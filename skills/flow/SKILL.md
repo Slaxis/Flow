@@ -1,0 +1,117 @@
+---
+name: flow
+description: The head of the Flow skills. Shows where the project's plan stands (the piles, the open releases), the cycle, and the one skill to run next; in a workspace, every project at once and the requests between them; explains any Flow skill on request; and starts Flow in a project or a workspace that has none (`/flow init`). Use when the user types /flow, or asks "e agora?", "o que eu faço", "por onde sigo", "me situa", "como funciona o ciclo", "quais skills eu tenho", "help", or wants to set up Flow in a repo, even if they don't name the skill.
+argument-hint: "[skill | init [indie|client|team|corporate|workspace] | --all]"
+---
+
+# /flow
+
+Read `${CLAUDE_SKILL_DIR}/contract.md` first. This skill only reads, except for `/flow init`, which writes
+the project's Flow files after a yes. Answer in the user's language.
+
+## 1. Where we are
+
+From the project folder:
+
+```bash
+python "${CLAUDE_SKILL_DIR}/scripts/flow.py"
+python "${CLAUDE_SKILL_DIR}/scripts/flow.py" --next
+```
+
+Paste the first output as it prints (it is markdown, not inside a code block), then the `👉` line. When
+`flow.json` names an integration branch, run `--sync` first and say which states it would change (it
+writes nothing without `--fix`; offer it). No project found → say so and offer `/flow init`.
+
+**In a workspace** (a `.claude/flow-workspace.json` here or above, contract section 10): start with
+`flow.py --workspace`, pasted as it prints, so the author sees every project at once; then the header of
+the project this session works on. When the header shows requests (`📨`, `📬`), run `--inbox` or
+`--requests` and paste the table: an unadopted request goes to `/roadmap`, a delivery waiting to be taken
+is the author's to pull.
+
+## 2. The cycle (always, short)
+
+```
+            /roadmap              /feature            /pr              /release --close
+ ideias ─────────────► todo ─► doing ─────► built ─────────► review ─► dev ─────────────► done
+ um release ─desdobra─┘                                                │ você testa a build
+        ▲                                                              │ de dev na mão
+        └──────────────── /test-notes: as notas viram itens ◄──────────┘
+ /flow = onde estou · /checklist = um release, pack, feature ou lote · /canon = revisão do repo
+```
+
+## 3. The skills
+
+With no argument, show this table:
+
+| Skill | Move | Bare (the conservative run) | Own parameters |
+|---|---|---|---|
+| `/roadmap` | fills `todo` | collects a prompt into the backlog, or unfolds a release level by level; ends with the next 10 | `unfold <release>` |
+| `/feature [ids]` | `todo → built` | a plan, your yes, the build of the batch, local commits | `--verify` |
+| `/pr` | `built → review → dev` | the PR text for you to open; reads comments and drafts replies | `merge <id>` |
+| `/release` | `dev → done` | where the release stands; `--plan` composes one, `--close` checks the gate | `--plan`, `--close` |
+| `/test-notes <notes>` | notes → `todo` | triages the notes of your hand test; builds nothing | |
+| `/checklist [x]` | — | a release, pack, feature or batch, read-only | |
+| `/canon` | — | the engineering review of the repo | |
+
+Then the general flags, one line each: `--dont-ask` (no stop for a yes), `--subagents` (parallel, more
+tokens), `--verify` (an independent verifier), `--act` (push, PRs, merge what you name, tag), `--tracker`
+(writes to the tracker). State once: **bare is the most conservative run**; each flag opens one thing.
+
+## 4. Arguments
+
+- `/flow <skill>`: that skill only, read from its `SKILL.md`: what it moves, its bare run, its flags,
+  one example. Skip sections 2 and 3.
+- `/flow --all`: sections 1 to 3 and the gates of the contract (section 8) as a short table.
+- `/flow init`: below.
+
+## 5. `/flow init`
+
+Starts Flow in the current repo. Read first: the README, the manifest (`pyproject.toml`,
+`project.godot`, `package.json`...), `CLAUDE.md`, the git branches and remotes, the plan and process
+files the repo already keeps (in `.claude/` or `docs/`), and a workspace above. Then propose, and write only after a yes:
+
+0. **The preset** (contract, section 2). `/flow init <preset>` takes it; with none, ask one question,
+   recommending the one the repo suggests: who else works here, and where does the scope come from?
+   Alone on your own project → `indie`; alone for a client → `client`; a few people → `team`; inside a
+   company's process, with a tracker → `corporate`. `flow.py --preset <name>` prints the `flow.json` to
+   start from. Say in one line what the preset decided (`ship`, `review`, `tracker`, `origin`), so the
+   author can change one field instead of the preset. A library other projects depend on is worth
+   `ship: pr` even when its author is alone: the PRs are the history its users read.
+1. **`.claude/flow.json`**, from the preset: title (with an emoji the user may change), `ids` (letters
+   for the areas the user names; default `F` for features and `T` for tools and process; never `R` or
+   `P`, which name requests and packs), the version file the repo already has, the hand-test item
+   (`T1`), `git` true when the docs are committed, `branches` (the names the repo uses; propose `dev`
+   and `main`), `provider` (`github` only when `gh` is installed and the remote is GitHub; else `none`,
+   and say what `/pr` will leave to the author), `uses` (each submodule or vendored checkout that is a
+   project of the workspace, by its name there), `limits`, `size`, `ledger`. A plan config the repo
+   already keeps in `.claude/` becomes `flow.json`, its fields kept where they match.
+2. **`.claude/flow.md`**, short, with the sections the contract lists as the project's (where things
+   live, ids and areas, how behavior is written, validation, version and build, commits, subagents,
+   closing report). Fill what the repo shows; leave the rest as questions in the reply, not guesses in
+   the file. A process file the repo already keeps in `.claude/` becomes `flow.md`, its content kept.
+3. **`docs/ROADMAP.md`** and **`docs/CHECKLIST.md`** when missing, with the tables the script reads:
+   `| Release | Packs | O que o autor vê |`, `| Id | Pack | Features | Release |`,
+   `| Id | Item | Release |` in the roadmap; `| Id | Feature | Depende de | Estado | Prova |` in the
+   checklist, with the hand-test item `T1` open.
+4. **The integration branch**, when `ship` is `pr` and it does not exist: propose
+   `git branch <integration> <stable>`; push only with `--act`.
+
+5. **The workspace,** when there is one above: propose the line that names this project in its
+   `flow-workspace.json`, and write it only if this session is the one opened in the workspace folder;
+   otherwise print the line for the session that owns it.
+
+End with `flow.py` run once on the new files, and `/roadmap` as the next step.
+
+### `/flow init workspace`
+
+For a folder above several projects (an engine and the games that use it, a client's repos). Read the
+folders below, two or three levels, for git repos, manifests and Flow files. Propose, and write
+only after a yes, `.claude/flow-workspace.json`: a title, `projects` (a short lowercase name for each,
+the one the others will write in their requests, and the folder that holds, or will hold, its
+`.claude/`), and `home` (the project this folder's session works on; leave it out when the folder is
+only a lookout). It writes nothing inside the projects: each one is started by `/flow init` from its own
+folder. End with `flow.py --workspace`.
+
+## 6. Close
+
+End with the `👉` command again, alone on the last line, so the next move is one copy away. Do not run it.

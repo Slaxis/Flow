@@ -1,0 +1,200 @@
+# The Flow contract
+
+Every Flow skill reads this file first. A subagent's brief carries sections 3, 6 and 7 **verbatim**: a
+worker knows only what its brief says.
+
+## 1. The model
+
+```
+          /roadmap               /feature              /pr                 /release --close
+ ideas ──────────► todo ──► doing ──────► built ──────────► review ──► dev ─────────────────► done
+ a release ─unfold─┘                                                  │ the author tests the build
+       ▲                                                              │ of dev by hand (G4)
+       └──────────────────── /test-notes: notes become items ◄────────┘
+```
+
+- **release ⊃ pack ⊃ feature.** The feature is the only thing that is built: one change, one branch,
+  one PR, born PR-sized. Releases and packs group features.
+- **A release has an origin.** `planned`: it comes first, with its scope, and is unfolded into packs and
+  features; it closes when its whole scope is in `dev`, and anything missing is a cut that needs the
+  owner's yes. `harvested`: it is whatever the author cuts from `dev`. One project may have both.
+- **A feature's release is optional** until the release is cut.
+- **A tracker** (Jira, GitHub issues), when the project has one, is the source of releases and packs and
+  wins on what it owns: titles, points, status. Features live only in the repo.
+
+## 2. The project
+
+The project is the nearest folder, from the current one up, with `.claude/flow.json`. Read its
+**`.claude/flow.md`** before anything: where
+the code and the decisions live, the id letters, how behavior is written, the test and validation
+commands, the measurement, the version files, the build, the commit policy, the recipe for
+`--subagents`, the extra headers, the closing report. **When it and a skill disagree, `flow.md` wins
+for that project.** No project yet → `/flow init`.
+
+`flow.json` holds what a script reads (see the docstring of `scripts/flow.py`): title, roots, plan files,
+version file, ids, the hand-test item, `ship` (`pr` or `direct`), `branches` (`integration`, `stable`,
+`feature`), `limits`, `size`, `provider` (`github` or `none`), `review` (approvals of someone else a PR
+needs), `tracker` (`none`, `github`, `jira`), `origin` (what a new release is: `harvested` or `planned`),
+`uses` (checkouts of other projects, section 10), `ledger`.
+
+**The way of working is the project's, not the user's.** The same person is alone in one repo, in a team
+in another and inside a company's process in a third; the folder decides. A preset only fills the five
+fields that differ, and the project changes any of them afterwards:
+
+| Preset | For | `ship` | `review` | `tracker` | `origin` |
+|---|---|---|---|---|---|
+| `indie` | alone, the author's own project | `direct` | 0 | `none` | `harvested` |
+| `client` | alone, a client's scope | `pr` | 0 | `none` | `planned` |
+| `team` | a few people, peer review | `pr` | 1 | `none` | `harvested` |
+| `corporate` | a team inside a company's process | `pr` | 1 | `jira` | `planned` |
+
+What belongs to one company or client (tracker ids, reviewers' names, the steps of its process) lives in
+that project's `flow.md`, never in a skill.
+
+**The script.** `python <flow>/scripts/flow.py` (`<flow>` is the folder of this file; `py` or `python3`
+where `python` is missing). It spends no model tokens: use it for every count, state and suggestion
+instead of counting by hand.
+
+| Call | Gives |
+|---|---|
+| `flow.py` | the header: version, plan size, the piles, the open releases |
+| `flow.py --save S` / `--since S` | the numbers before; what changed since |
+| `flow.py --top 10` | the bar of the priority list |
+| `flow.py --next` | the one skill to run next |
+| `flow.py --sync [--fix]` | the states against git and the provider; `--fix` writes them |
+| `flow.py --ledger REV --ids A,B --model M --tests P/F/S` | one line of the ledger |
+| `flow.py --preset NAME` | a `flow.json` to start from |
+| `flow.py --workspace` | one row per project of the workspace |
+| `flow.py --inbox` / `--requests` | what the other projects ask of this one; what this one asked |
+| `flow.py --project NAME ...` | any call, on a project of the workspace by its name |
+
+## 3. Flags: bare is the most conservative run
+
+Bare (no flag): one thing at a time, in the main session, no subagents; stop for a yes at every step;
+read-only on the tracker and the provider; commits stay local; nothing written in the user's name.
+What would be an action becomes a draft or a row the user applies.
+
+| Flag | Opens | Without it |
+|---|---|---|
+| `--dont-ask` | no stop for a yes; still stops on a conflict, red tests, a PR over `size.max`, or a decision with no safe default | stop and ask |
+| `--subagents` | parallel agents: one writer per checkout, readers in worktrees | serial, in the main session |
+| `--verify` | an independent verifier (gate G2) | the builder's own checks only |
+| `--act` | push; open PRs; merge a PR the user names in the request; tag | local commits; PR text, branch and URL printed for the user |
+| `--tracker` | writes to the tracker: create, edit, transition the user's own items | read-only; changes listed under **Tracker (você aplica)** |
+
+A flag holds only for the invocation that carries it. A subagent never gets a flag the user did not
+type. `flow.md` may turn a flag on for its project ("commit and push always"): that is the user's
+standing word, and it says so.
+
+**Never, with any flag:** force-push; rebase a pushed branch; delete a branch; `--no-verify` or skip
+signing; approve, vote or comment in the user's name; post a message as the user (drafts only); delete
+anything in the tracker; deploy to production.
+
+## 4. The states
+
+`todo → doing → built → review → dev → done`, in the column `Estado` (or `State`) of the checklist.
+
+| State | Means | Moved by |
+|---|---|---|
+| `todo` | planned | `/roadmap`, `/test-notes` |
+| `doing` | being built | `/feature` |
+| `built` | committed on its feature branch, gate G1 green | `/feature` |
+| `review` | PR open against the integration branch | `/pr` |
+| `dev` | merged into the integration branch, waiting for the hand test | `/pr`; `/feature` when `ship` is `direct` |
+| `done` | its release closed on the stable branch | `/release --close` |
+
+- A project with no `branches.integration` has no `review` and no `dev`: `/feature` closes
+  a feature as `done`, and the release closes when it takes a version.
+- **Observed truth wins.** What git or the provider owns (branch, merge, PR) comes from `flow.py --sync`,
+  never from memory. A state never moves backwards on its own: a bug in something done is a new item.
+- **Limits** (`limits` of `flow.json`): a pile at its limit stops the work upstream of it. `built` full →
+  ship before building more; `review` full → follow the PRs before opening more.
+
+## 5. Branches, versions, size
+
+- `feature/<id>-<slug>` from the integration branch → PR → `integration` (`dev`) → PR → `stable`
+  (`main`), tagged. A batch may share one branch named for its first id when its features cannot be
+  split.
+- **The hand test is the gate from `dev` to `main`.** The author tries the build of `dev` and writes
+  `/test-notes`; a release goes to `main` only after that.
+- **Approval:** the user's merge is the approval, unless `flow.json` requires a review from someone else.
+- **Versions** `x.y.z`: a batch `[A1, ..., An]` merged moves `y` once and zeroes `z`; one feature alone,
+  or a feature redone after its test, moves `z`. A closed release is the tag on `stable`.
+- **Size** of a PR, insertions plus deletions against its base: up to `size.ok` (1000) fine; up to
+  `size.max` (1500) needs a yes; above, split **before** building, never after.
+
+## 6. Worker rules (every brief carries these)
+
+- Work only in the checkout named in the brief. `git status` first: tracked changes that are not yours →
+  stop and report (another session may own them).
+- A path of `uses` in `flow.json` (a submodule, a vendored library) is another project's code: read it,
+  never edit it. A change it needs goes in the report as a request for that project.
+- One writer per checkout. Read-only work goes in a `git worktree`.
+- What the author wrote is law; the machine fills only what is blank. A change that bends a decision of
+  the author stops that feature and goes back as a question.
+- Ideas and old bugs found on the way go to the report as suggestions, never quietly into the code.
+- Commit messages start with the ids (`A5: ...`, or the tags `flow.md` names), end with the attribution
+  line the session gives, and never claim a fix to production that was not one.
+- Measure the size as section 5 says. Above `size.max` → stop and propose the cut.
+- No external call that costs money or touches shared state (cloud jobs, databases, the tracker) without
+  the profile or the flag the user named for this task.
+- Stop and report instead of guessing. "Stopped, because X" beats a guess.
+
+## 7. Report format (every worker returns exactly this)
+
+```
+item: <id>            result: done | stopped
+branch: <name>        base: <name>        pushed: yes | no
+commits: <sha subject>, ...
+tests: <passed>/<failed>/<skipped>   suite: <command>
+lines: <n> (<band>)
+external calls: <what, with which profile> | none
+decisions hit: <question -> what I did, or why I stopped>
+suggestions: <ideas and old bugs, one line each>
+try it: <2 or 3 steps the author can run, "do X; Y should happen">
+```
+
+## 8. Gates
+
+| Gate | When | Who | Always? |
+|---|---|---|---|
+| G0 plan | before the build | the author answers the plan | yes; `--dont-ask` skips the stop, not the plan |
+| G1 builder | before `built` | the builder: suite, the validation of `flow.md`, size, lint of new code | yes |
+| G2 verifier | before `built` | a fresh agent that gets the plan and the diff, not the builder's report, and tries to refute | with `--verify` |
+| G3 review | in `review` | the PR: CI, reviewers, or the user's merge | when `ship` is `pr` |
+| G4 hand test | from `dev` to `main` | the author, by hand | yes |
+
+## 9. Shared habits
+
+- **The author's words stay.** An item keeps what was asked, cut to one line, dated. Claude's proposals
+  are marked `[P]`, the author's decisions `[D]` (or the marks `flow.md` names).
+- **Every reply that moves the plan** opens with the header of `flow.py` and closes with the priority
+  list of `/roadmap`.
+- **Questions** go numbered, the recommended answer first and in bold, so the author can answer
+  "(1) ok (2) ok".
+- **Language:** skills, code, commits and docs a developer reads follow `flow.md` (English by default);
+  every report to the author is in the author's language.
+- **The ledger:** each batch that reaches `built` (or `dev`, with `ship: direct`) and each release that
+  closes writes one line with `flow.py --ledger`, from the commit where the work started. Counters and
+  ids only, never the text of a request. It is never shown to the agent as a target.
+
+## 10. The workspace and the requests between projects
+
+A folder above several projects may hold `.claude/flow-workspace.json`: a title, the `projects` (a name
+for each, and the folder of its `.claude/`), and `home`, the project a session opened in that folder
+works on. `flow.py --workspace` shows them all at once.
+
+- **A session writes only in its own project.** It reads the others, and never edits their files: not
+  their code, not their plan. This holds for a library checked out inside the project (`uses`).
+- **A request goes up as a row** of the asker's own roadmap, in the table
+  `| Id | Para | Pedido | Espera | Estado |`: `R` and the next free number, the name of the project asked,
+  the author's words, the features that wait for it.
+- **The project asked adopts it** in its own roadmap (`/roadmap`, from `flow.py --inbox`): the request
+  becomes an item whose row carries `<asker>:R<n>`, with the asker's words kept. It may also answer no:
+  then the row says why, and the asker decides.
+- **Where it stands is read, never typed:** asked (no item names it) → adopted (the item and its state) →
+  delivered (the item is `done`, with the version of its release) → in use (the asker's checkout of
+  `uses` has the tag `v<version>`). The asker updates its checkout itself, and closes the row with
+  `done`.
+- The header of `flow.py` shows the requests nobody adopted yet and the deliveries waiting to be taken;
+  `--next` puts an unadopted request before starting anything new.

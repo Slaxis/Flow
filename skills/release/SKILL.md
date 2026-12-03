@@ -1,0 +1,62 @@
+---
+name: release
+description: Plan, follow and close a release of a Flow project. --plan composes the next release (from packs given from above, or harvested from what is in dev); bare shows where a release stands; --close checks the gate (the scope in dev, the author's hand test of the dev build), opens the PR from the integration branch to the stable one, and with --act merges it and tags the version. A release closes only after the author tests it by hand. Use when the user runs /release, asks what goes in the next version, what is missing for a version, whether it can ship, or to close or tag a release.
+argument-hint: "[release] [--plan | --close] [--act] [--tracker]"
+---
+
+# /release
+
+Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then `.claude/flow.md`. This skill owns
+**dev → done**. `FLOW` is `python "${CLAUDE_SKILL_DIR}/../flow/scripts/flow.py"`.
+
+A release has a name and no number while it is open ("A banda"); it takes the version the integration
+branch is at when it closes, and its row in the Releases table starts with that number ("0.4.0 A banda").
+
+## Bare: where it stands
+
+`FLOW --sync`, then `FLOW`. For the named release (or the first open one): its packs and features by
+state, what is in `dev`, what is still `todo` or `doing`, whether the hand test of the current dev
+version is recorded, and what waits for the author. End with `FLOW --next`.
+
+## --plan
+
+Composes the next release, as a proposal the author accepts or cuts.
+
+- **Planned** (the scope came from above, unfolded by `/roadmap`): show its packs and features by
+  dependency, then by value; what is not yet planned in features goes back to `/roadmap unfold`.
+- **Harvested** (the author builds from the backlog): propose the packs that make one playable step,
+  something the author can test by hand, not a pile of features; or, at the end, take what is already in
+  `dev` as the release.
+- A release takes packs whole. To ship part of a pack, split it in the roadmap first.
+- Write, after a yes: the row in the Releases table (`| Release | Packs | O que o autor vê |`), with its
+  origin, and the release of each pack; the checklist sections of its packs, one line per feature with
+  its proof (how we will know it works). With `--tracker`, the release's items on the tracker; without
+  it, the list under **Tracker (você aplica)**.
+
+## --close (gate G4)
+
+1. **The scope.** Every feature of the release is `dev` or `done`. A planned release with features
+   missing: list them, and close only with the owner's yes that cuts them (the cut ones go back to the
+   backlog, out of the release). A harvested release is what is in `dev`.
+2. **The hand test.** The author tested the build of the current dev version and the notes went through
+   `/test-notes`: the hand-test item (`hand_proof`) has a line for this version, with what the author
+   felt. No line → stop: the release waits for the author. Tests and simulations alone never close it.
+3. **The validation** of `flow.md` on the integration branch, once.
+4. **The PR to stable:** title `<version> <release name>`, body with the packs, the features and the hand
+   test. Bare: print it and the compare URL. With `--act`: open it, and merge it only when the user
+   named the merge in this request (`/release --close --act merge`), with a merge commit.
+5. **The tag:** with `--act`, `git tag -a v<version> -m "<release name>"` on the merge in `stable`, and
+   push the tag. Bare: print the commands.
+6. **Write:** the version at the start of the release's row; the features `done`, each with the version
+   in the last column of its row in the backlog; the hand-test line closed;
+   `FLOW --ledger <the stable branch before the merge> --kind release --ids <ids> --model <model>`.
+7. **Who was waiting.** In a workspace, `FLOW --inbox`: for each request this release delivered, one
+   line in the report with the asker, the request and the version, and the step that is the asker's own
+   (update its checkout to `v<version>`, then close the request). Nothing is written in the asker's
+   files.
+
+## Rules
+
+- Never close on green tests alone; never tag without `--act`; never delete a branch.
+- In a project with no integration branch (`ship: direct`), `--close` is steps 1, 2, 3, 6 and 7, and the
+  tag with `--act`.

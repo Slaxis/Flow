@@ -1,0 +1,117 @@
+---
+name: roadmap
+description: Fill the plan of a Flow project. Two ways in on the same tables - collect a free prompt (ideas, feedback, priorities, things to drop) into backlog items, each in a pack; or unfold a release given from above (a tracker's story, a pitch) into packs and features, one level at a time with a yes at each. Builds nothing, and closes with the next 10 priorities. Use when the user runs /roadmap, hands over ideas or feedback about the project, asks to add, move, cut or reprioritize something, to plan a release or a sprint, to break a ticket into subtasks or features, or answers the questions of an earlier triage, even when the notes mix ideas, questions and bug reports. Notes of a hand test go to /test-notes.
+argument-hint: "<prompt> | unfold <release or ticket> [--dont-ask] [--tracker]"
+---
+
+# /roadmap
+
+Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then the project's `.claude/flow.md`. This skill
+writes only the plan (the roadmap, the checklist where an open item changed, the doc of decisions when
+`flow.md` names one) and, with `--tracker`, the tracker. It builds nothing.
+
+## The header
+
+`/roadmap` and `/test-notes` grow the plan, `/feature` burns it; the author watches both. So:
+
+```bash
+python "${CLAUDE_SKILL_DIR}/../flow/scripts/flow.py" --save <scratchpad>/flow.json    # first
+python "${CLAUDE_SKILL_DIR}/../flow/scripts/flow.py" --since <scratchpad>/flow.json   # last, for the reply
+```
+
+The reply opens with what the second call prints, as it prints it. Fix what it warns about (a feature
+out of every pack, a pack naming an id the backlog lacks) before replying.
+
+## Collect: a free prompt
+
+1. **Read it to the end first.** Each part goes to its place:
+   - a feature or a fix → an item of the backlog;
+   - a decision about what the project is → the doc of decisions `flow.md` names, as the author's, dated;
+   - a rule that changes today's behavior → an item; it reaches the code only through `/feature`;
+   - a change in another project's code (a library of `uses`, the engine, the process itself) → a
+     request, never an item here: a row of `| Id | Para | Pedido | Espera | Estado |` in this roadmap,
+     `R` and the next free number, the name of that project in the workspace, the author's words, and
+     the features of this project that wait for it (contract, section 10);
+   - a question → answered in the reply (the answer may produce an item);
+   - an answer to a question of an earlier reply → a decision, in the item it unlocks or in the doc.
+2. **Give every item an id:** a letter of `flow.json`'s `ids` for its area, and the next free number of
+   that letter. Ids never change and are never reused.
+3. **Put every item in a pack** (`P` and the next free number). When no pack fits, open one. A pack may
+   belong to a release, or to none yet.
+4. **Keep the author's words** in the item, cut to what they recognize, dated. Say what they asked, not
+   how you would build it. When the code tells something the words do not (today's behavior, the
+   cause), add it after the words, in one line.
+5. **Name conflicts** with the doc of decisions, the roadmap or another item, and ask instead of picking
+   one quietly.
+6. **Report a delta:** the header, then a short table of what entered, moved and left.
+
+## Adopt: what the other projects ask
+
+In a workspace, `flow.py --inbox` lists the open requests made of this project. For each one nobody
+adopted, read the asker's words and the code it touches here, and propose one fate, with a yes:
+
+- **an item** of this backlog, in a pack, with the asker's words kept and `<asker>:R<n>` in its row; a
+  request an open item already covers gets its mark added to that item instead;
+- **not here:** it belongs in the asker's own code, or bends a decision of this project. Say why in the
+  reply, for the author to carry back; nothing is written in the asker's files.
+
+A request weighs as its asker's block: in the priority list, its gain is at least that of the features
+waiting for it there.
+
+## Unfold: a release from above
+
+For a release with its scope given: a tracker's story, a client's list, the author's pitch of a version.
+
+1. **Read the source.** With a tracker, read it (read-only without `--tracker`): title, description,
+   acceptance criteria, points, existing children. When the tracker and the plan disagree on what the
+   tracker owns, the tracker wins: fix the plan and say so in one line. The meaning of a vague ticket
+   comes from the author's pitch; with none, look in the docs and the conversation, and if nothing
+   explains it, ask instead of guessing.
+2. **Read the code it touches, lightly:** the modules and what already exists there, enough to name the
+   pieces. A feature planned against code nobody read ends up wrong.
+3. **Level 1, the packs** (subtasks, on a tracker). One table per release:
+   `Id | Title | Description | Definition of done | Pts | Depends on`. The title says a result, verb
+   first; the definition of done is one to three checkable sentences. Add the work the release needs but
+   does not name, marked `(novo)`: the PR to `stable`, a doc, a measurement the decision rests on. The
+   project's sizing rules (points per pack, per person) come from `flow.md`; show the check under the
+   table. Stop for a yes.
+4. **Level 2, the features**, for each approved pack. One row each:
+   `Pack | Id | Feature | Delivers | Size (lines) | Check | Depends on`. A feature over `size.ok` is
+   split here into two ids; work that is not a code change (a run, a message, a decision) is a task of
+   the pack with no branch. Features stay out of the tracker. Stop for a yes.
+5. **Write:** the release in the Releases table with its origin (`planned`), the packs with their
+   release, the features in the backlog. With `--tracker`, create or edit the approved packs and read
+   them back; without it, list the rows under **Tracker (você aplica)**.
+
+The author may open one pack at a time ("desdobra o P2"), and `/roadmap` with no argument continues an
+unfold in progress from where the roadmap shows it stopped.
+
+## The priority list
+
+Every reply of `/roadmap`, `/test-notes` and `/checklist`, and every round of answers that moves the
+plan, ends with the next **10** to build:
+
+```bash
+python "${CLAUDE_SKILL_DIR}/../flow/scripts/flow.py" --top 10
+```
+
+Paste the bar in a code block, right above the table:
+
+| # | Id | O quê | Ganho | Custo | Por quê | Espera |
+|:-:|---|---|:-:|:-:|---|---|
+
+- **Inside a planned release,** order by dependency: the release's scope is decided, only its order is
+  not. **In the loose backlog,** order by gain ÷ cost, and by gain in a tie.
+- **Say what gain means now,** in one line above the bar: what blocks the author; after a test, what the
+  notes complain about most; near the end of a release, what closes it.
+- **Gain** 1 to 5 against that line. **Cost** 1 to 5, after reading the code: 1 a value in a data file,
+  2 one rule or one view, 3 a few files with tests, 4 several layers or a measured change, 5 a design of
+  its own.
+- An item never comes before the one it depends on; a cheap item that unlocks others earns their gain.
+- **Espera** names the open question or the item that holds it. 🆕 marks what came in this run.
+- It is a recommendation and changes no file. The author builds by naming items: `/feature [A1, A2]`.
+
+## Keep the difference
+
+The roadmap says what comes next; the doc of decisions says what the project is. An idea becomes
+behavior only through `/feature`.

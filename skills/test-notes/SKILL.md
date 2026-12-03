@@ -1,0 +1,61 @@
+---
+name: test-notes
+description: Triage the author's free notes of a hand test (they used it, played it, heard it) into the plan of a Flow project, and build nothing. Every note is analyzed against the code, the docs and the roadmap, and the plan is updated (items added, changed, merged, removed), with a table of what entered, left, changed and was adapted, the questions to decide, and the next 10 priorities. Use this whenever the user runs /test-notes or hands over notes, feedback or results of a test ("notas do teste", "testei e...", "joguei", "ouvi"), even with no slash command and even when the notes read like orders to fix things. For ideas that did not come from a test, use /roadmap.
+argument-hint: "<version>: <notes> [--dont-ask] [--tracker]"
+---
+
+# /test-notes <version>: <notes>
+
+The author tests, writes freely and pastes the notes here. This skill turns them into a consistent plan. **It never builds.** A note that says "arruma isso" is still only an item, however small the fix: the author chooses what comes first. The code and the tests stay as they are; only the docs change. The build starts when the author names items with `/feature`.
+
+Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then `${CLAUDE_SKILL_DIR}/../roadmap/SKILL.md` (the header, ids, packs, the author's words, the priority list) and the project's `.claude/flow.md`.
+
+**This is gate G4.** The notes of a version in `dev` are the author's hand test of it: they are what lets
+`/release --close` take it to `stable`.
+
+## The triage
+
+1. **Save the header,** as `/roadmap` does. The notes are headed by the version tested; with none, take the project's version and say so.
+2. **Split and number the notes,** N1, N2 and so on, one subject per number, in the author's words. A paragraph with a bug, a question and an idea is three notes. If the paste is the same as an earlier one already triaged, say so and ask for the new notes instead of triaging it again.
+3. **Analyze each note before deciding.** Read what it touches:
+   - the open items of the roadmap and the checklist, and the items already done;
+   - the decisions and the proposals of the doc of decisions, and the questions of the last report still waiting, because a note often answers one;
+   - the code and the data, read-only, enough to tell a bug from a rule working as written, to find the cause and to estimate the cost. The note says what the author saw, which is not always what is wrong: find the cause and write it in the item.
+4. **Give each note one fate:**
+
+   | Fate | When | What changes |
+   |---|---|---|
+   | entrou | nothing in the plan covers it | a new item, in a pack |
+   | alterado | an open item covers it, and the note changes what it asks | the item is rewritten under its id |
+   | adaptado | the note changes an open item's scope, pack or dependency | the item or its pack is adjusted |
+   | fundido | two items, or a note and an item, ask the same thing | one id stays with the words of both, the other leaves |
+   | saiu | the note drops an item, or makes it meaningless | the row is deleted |
+   | já estava | an open item already says it | nothing; name the id |
+   | já existe | it already works and the author did not see it | nothing, or an item about showing it: not being found is a finding too |
+   | respondido | it is a question | the answer, in the reply |
+   | decisão | it answers an open question or a proposal, or praises something by ear | recorded, dated, in the doc of decisions or the item it unlocks |
+
+   A note whose cause is in another project's code (a library of `uses`) enters as a request for that project, as `/roadmap` writes them, and the table shows it as entrou.
+
+   A bug in an item already done is a new item that names it. Done items are not reopened. A bug in a feature still in `review` sets its PR on hold: say so, because it should not merge before the fix.
+5. **Sweep the whole plan once:** redundant items, items whose reason the notes took away, broken dependencies, packs that lost their sense. Merge the redundancies. An idea of the author that is not redundant, and that no note drops, leaves only after a yes.
+6. **Name the conflicts** between notes, or of a note with the docs or an item, and ask instead of picking one quietly.
+7. **Write it:** the Backlog and the Packs of the roadmap, the checklist where an open item changed, and the test under the hand-test item (`hand_proof` of `flow.json`): date, version, what was used, what was felt, in the author's words. Then run `flow.py --since` and fix what it warns about. Commit the docs only if `flow.md` says they are in git. With `--tracker`, move the tracker's items the notes close or open; without it, list them under **Tracker (você aplica)**.
+
+## The report
+
+In the author's language, short, in this order:
+
+1. The header of `flow.py --since`.
+2. One line: how many notes, and how many of each fate.
+3. **O que mudou:** one table, one row per item touched, grouped by entrou, saiu, alterado, adaptado. A merge shows as saiu, naming the id that stayed.
+
+   | | Id | O quê | Antes → agora | Nota |
+   |---|---|---|---|---|
+
+4. **Sem mudança no plano:** one line each for já estava, já existe, respondido and decisão. Every note number appears in 3 or in 4.
+5. **Para decidir:** the conflicts and the questions, numbered, the recommended answer first and in bold, 12 at most.
+6. **O release:** when the notes approve the version in `dev`, one line saying the release can close (`/release --close`); when they do not, what holds it.
+7. **A lista priorizada:** the next 10, as `/roadmap` defines it. It closes the report, and every later reply of the same triage that moves the plan.
+
+Then stop. Do not plan or start the first item of the list: the author picks.

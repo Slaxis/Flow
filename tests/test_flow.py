@@ -1,0 +1,278 @@
+"""flow.py on a throwaway project: the plan, the piles, the releases, --next, --sync --fix, the ledger."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / "skills" / "flow" / "scripts" / "flow.py"
+
+ROADMAP = """# Roadmap
+
+## Releases
+
+| Release | Packs | What |
+|---|---|---|
+| 0.1.0 First | P1 | closed |
+| Second | P2 | open |
+
+## Packs
+
+| Id | Pack | Features | Release |
+|---|---|---|---|
+| P1 | Base | F1 | 0.1.0 |
+| P2 | More | F2, F3, F4 | Second |
+
+## Backlog
+
+| Id | Item | Release |
+|---|---|---|
+| F1 | the first | 0.1.0 |
+| F2 | the second | |
+| F3 | the third | |
+| F4 | the fourth | |
+| F5 | loose one | |
+"""
+
+CHECKLIST = """# Checklist
+
+| Id | Feature | Depende de | Estado | Prova |
+|---|---|---|---|---|
+| F2 | the second | | built | |
+| F3 | the third | | todo | |
+"""
+
+
+def sh(cwd, *args):
+    subprocess.run(args, cwd=cwd, check=True, capture_output=True)
+
+
+class FlowTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        (self.dir / ".claude").mkdir()
+        (self.dir / "docs").mkdir()
+        (self.dir / ".claude" / "flow.json").write_text(json.dumps({
+            "title": "Test", "ids": "F", "version": "version.txt", "git": True, "ship": "pr",
+            "branches": {"integration": "dev", "stable": "main", "feature": "feature/"},
+            "limits": {"built": 1, "review": 3}}))
+        (self.dir / "version.txt").write_text('version = "0.2.0"\n')
+        (self.dir / "docs" / "ROADMAP.md").write_text(ROADMAP)
+        (self.dir / "docs" / "CHECKLIST.md").write_text(CHECKLIST)
+        for args in (["git", "init", "-q", "-b", "main"], ["git", "config", "user.email", "t@t"],
+                     ["git", "config", "user.name", "t"], ["git", "add", "-A"], ["git", "commit", "-qm", "base"],
+                     ["git", "branch", "dev"]):
+            sh(self.dir, *args)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_flow(self, *args):
+        out = subprocess.run([sys.executable, str(SCRIPT), *args], cwd=self.dir, capture_output=True,
+                             text=True, encoding="utf-8")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        return out.stdout
+
+    def data(self):
+        return json.loads(self.run_flow("--json"))
+
+    def test_a_closed_release_makes_its_features_done(self):
+        d = self.data()
+        self.assertEqual(d["state"]["F1"], "done")
+        self.assertEqual(d["version"], "0.2.0")
+
+    def test_the_checklist_gives_the_state_and_the_rest_is_todo(self):
+        d = self.data()
+        self.assertEqual(d["state"]["F2"], "built")
+        self.assertEqual(d["state"]["F4"], "todo")
+
+    def test_only_open_releases_are_counted(self):
+        d = self.data()
+        self.assertEqual([r["name"] for r in d["releases"]], ["Second"])
+        self.assertEqual(d["releases"][0]["features"], 3)
+
+    def test_a_feature_out_of_every_pack_is_reported(self):
+        self.assertIn("F5", self.data()["loose"])
+
+    def test_a_full_pile_shows_red_and_built_work_asks_for_a_pr(self):
+        out = self.run_flow()
+        self.assertIn("1 built 🟡", out)
+        self.assertIn("/pr", self.run_flow("--next"))
+
+    def test_sync_moves_a_merged_branch_to_dev_and_fix_writes_it(self):
+        sh(self.dir, "git", "checkout", "-qb", "feature/F3-third")
+        (self.dir / "f3.txt").write_text("x")
+        sh(self.dir, "git", "add", "-A")
+        sh(self.dir, "git", "commit", "-qm", "F3")
+        sh(self.dir, "git", "checkout", "-q", "dev")
+        sh(self.dir, "git", "merge", "-q", "--no-ff", "-m", "merge F3", "feature/F3-third")
+        out = self.run_flow("--sync", "--fix")
+        self.assertIn("F3: todo -> dev", out)
+        self.assertEqual(self.data()["state"]["F3"], "dev")
+
+    def test_sync_never_moves_a_state_back(self):
+        sh(self.dir, "git", "checkout", "-qb", "feature/F2-second")
+        out = self.run_flow("--sync")
+        self.assertNotIn("F2:", out)
+
+    def test_the_ledger_counts_from_a_base_to_head(self):
+        base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.dir, capture_output=True, text=True).stdout.strip()
+        (self.dir / "a.txt").write_text("one\ntwo\n")
+        sh(self.dir, "git", "add", "-A")
+        sh(self.dir, "git", "commit", "-qm", "a")
+        line = json.loads(self.run_flow("--ledger", base, "--ids", "F2,F3", "--model", "m"))
+        self.assertEqual((line["commits"], line["insertions"], line["ids"]), (1, 2, ["F2", "F3"]))
+        self.assertTrue((self.dir / ".claude" / "flow-ledger.jsonl").is_file())
+
+    def test_the_ledger_refuses_a_base_that_is_not_a_commit(self):
+        out = subprocess.run([sys.executable, str(SCRIPT), "--ledger", "nope", "--ids", "F2"], cwd=self.dir,
+                             capture_output=True, text=True, encoding="utf-8")
+        self.assertNotEqual(out.returncode, 0)
+        self.assertFalse((self.dir / ".claude" / "flow-ledger.jsonl").exists())
+
+    def test_the_hand_test_item_is_not_planned_work(self):
+        cfg = self.dir / ".claude" / "flow.json"
+        cfg.write_text(cfg.read_text().replace('"ids": "F"', '"ids": "FT", "hand_proof": ["T1"]'))
+        road = self.dir / "docs" / "ROADMAP.md"
+        road.write_text(road.read_text().replace("| F5 | loose one | |", "| F5 | loose one | |\n| T1 | hand test | |"))
+        d = self.data()
+        self.assertNotIn("T1", d["features"] + d["done"] + d["loose"])
+        self.assertIn("T1", d["state"])
+
+    def test_save_and_since_show_what_moved(self):
+        saved = self.dir / "s.json"
+        self.run_flow("--save", str(saved))
+        text = (self.dir / "docs" / "ROADMAP.md").read_text().replace("| F5 | loose one | |", "| F5 | loose one | |\n| F6 | new | |")
+        (self.dir / "docs" / "ROADMAP.md").write_text(text)
+        self.assertIn("entraram: F6", self.run_flow("--since", str(saved)))
+
+
+
+LIB_ROADMAP = """# Roadmap
+
+| Release | Packs | What |
+|---|---|---|
+| Next | P1 | open |
+
+| Id | Pack | Features | Release |
+|---|---|---|---|
+| P1 | Base | F1 | Next |
+
+| Id | Item | Release |
+|---|---|---|
+| F1 | read a count | |
+"""
+
+GAME_ROADMAP = """# Roadmap
+
+| Id | Item | Release |
+|---|---|---|
+| G1 | the first screen | |
+
+## Requests
+
+| Id | To | Request | Waits | State |
+|---|---|---|---|---|
+| R1 | lib | find an exported file | G1 | |
+| R2 | lib | an old one | | done |
+"""
+
+
+class WorkspaceTest(unittest.TestCase):
+    """A library and a game that uses it, under one workspace."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.lib, self.game = self.dir / "lib", self.dir / "games" / "one"
+        (self.dir / ".claude").mkdir()
+        (self.dir / ".claude" / "flow-workspace.json").write_text(json.dumps(
+            {"title": "WS", "home": "lib", "projects": {"lib": "lib", "game": "games/one", "ghost": "nowhere"}}))
+        for home, title, ids, roadmap in ((self.lib, "Lib", "F", LIB_ROADMAP), (self.game, "Game", "G", GAME_ROADMAP)):
+            (home / ".claude").mkdir(parents=True)
+            (home / "docs").mkdir()
+            (home / ".claude" / "flow.json").write_text(json.dumps({"title": title, "ids": ids}))
+            (home / "docs" / "ROADMAP.md").write_text(roadmap)
+            (home / "docs" / "CHECKLIST.md").write_text("| Id | Feature | State |\n|---|---|---|\n")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_flow(self, cwd, *args, ok=True):
+        out = subprocess.run([sys.executable, str(SCRIPT), *args], cwd=cwd, capture_output=True,
+                             text=True, encoding="utf-8")
+        if ok:
+            self.assertEqual(out.returncode, 0, out.stderr)
+        return out.stdout if ok else out
+
+    def adopt(self, release=""):
+        road = self.lib / "docs" / "ROADMAP.md"
+        road.write_text(road.read_text() + f"| F2 | find an exported file (game:R1) | {release} |\n")
+
+    def test_the_workspace_folder_works_on_its_home_project(self):
+        self.assertIn("### Lib", self.run_flow(self.dir))
+        self.assertIn("### Game", self.run_flow(self.dir, "--project", "game"))
+
+    def test_a_workspace_with_no_home_asks_for_a_project(self):
+        cfg = self.dir / ".claude" / "flow-workspace.json"
+        cfg.write_text(cfg.read_text().replace('"home": "lib", ', ""))
+        out = self.run_flow(self.dir, ok=False)
+        self.assertNotEqual(out.returncode, 0)
+        self.assertIn("--project", out.stderr)
+
+    def test_the_workspace_lists_every_project_and_the_ones_with_no_flow(self):
+        out = self.run_flow(self.dir, "--workspace")
+        self.assertIn("| lib | Lib |", out)
+        self.assertIn("| game | Game |", out)
+        self.assertIn("| ghost |", out)
+
+    def test_an_open_request_reaches_the_inbox_and_a_closed_one_does_not(self):
+        out = self.run_flow(self.lib, "--inbox")
+        self.assertIn("game:R1", out)
+        self.assertIn("sem adotar", out)
+        self.assertNotIn("R2", out)
+        self.assertIn("/roadmap", self.run_flow(self.lib, "--next"))
+        self.assertIn("game:R1", self.run_flow(self.lib))
+
+    def test_a_request_is_adopted_by_naming_it_in_an_item(self):
+        self.adopt()
+        row = json.loads(self.run_flow(self.game, "--requests", "--json"))[0]
+        self.assertEqual((row["status"], row["item"]), ("adopted", "F2"))
+        self.assertNotIn("/roadmap", self.run_flow(self.lib, "--next"))
+
+    def test_a_delivered_request_is_in_use_when_the_checkout_has_the_tag(self):
+        self.adopt("0.3.0")
+        for args in (["git", "init", "-q", "-b", "main"], ["git", "config", "user.email", "t@t"],
+                     ["git", "config", "user.name", "t"], ["git", "add", "-A"], ["git", "commit", "-qm", "base"]):
+            sh(self.lib, *args)
+        sh(self.game, "git", "clone", "-q", str(self.lib), "addons/lib")
+        (self.lib / "new.txt").write_text("x")
+        for args in (["git", "add", "-A"], ["git", "commit", "-qm", "F2"], ["git", "tag", "v0.3.0"]):
+            sh(self.lib, *args)
+        cfg = self.game / ".claude" / "flow.json"
+        cfg.write_text(json.dumps({**json.loads(cfg.read_text()), "uses": {"lib": "addons/lib"}}))
+        row = json.loads(self.run_flow(self.game, "--requests", "--json"))[0]
+        self.assertEqual((row["status"], row["version"]), ("delivered", "0.3.0"))
+        self.assertIn("atualize", self.run_flow(self.game))
+        sh(self.game / "addons" / "lib", "git", "pull", "-q", "--tags")
+        row = json.loads(self.run_flow(self.game, "--requests", "--json"))[0]
+        self.assertEqual(row["status"], "in use")
+
+    def test_a_request_to_a_project_the_workspace_does_not_name_is_flagged(self):
+        road = self.game / "docs" / "ROADMAP.md"
+        road.write_text(road.read_text().replace("| R1 | lib |", "| R1 | elsewhere |"))
+        row = json.loads(self.run_flow(self.game, "--requests", "--json"))[0]
+        self.assertEqual(row["status"], "unknown")
+
+    def test_a_preset_is_a_flow_json_to_start_from(self):
+        indie = json.loads(self.run_flow(self.dir, "--preset", "indie"))
+        corp = json.loads(self.run_flow(self.dir, "--preset", "corporate"))
+        self.assertEqual((indie["ship"], indie["tracker"], indie["origin"]), ("direct", "none", "harvested"))
+        self.assertEqual((corp["ship"], corp["tracker"], corp["review"]), ("pr", "jira", 1))
+
+
+if __name__ == "__main__":
+    unittest.main()

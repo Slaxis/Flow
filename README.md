@@ -1,0 +1,65 @@
+# Flow
+
+A set of agent skills for [Claude Code](https://code.claude.com) that carries one software process, from
+plan to release, for a developer working with a coding agent: alone, or with a team.
+
+```
+            /roadmap              /feature            /pr              /release --close
+ ideas ──────────────► todo ─► doing ─────► built ─────────► review ─► dev ─────────────► done
+ a release ─unfold─┘                                                   │ the author tests the
+        ▲                                                              │ build of dev by hand
+        └──────────────── /test-notes: notes become items ◄────────────┘
+```
+
+- **release ⊃ pack ⊃ feature.** A feature is one change, one branch, one PR, born PR-sized. A release is
+  either planned from above (a tracker, a client) and unfolded, or harvested from what was built.
+- **Bare is the most conservative run.** With no flag, nothing is pushed, opened or written in your name;
+  `--act`, `--dont-ask`, `--subagents`, `--verify` and `--tracker` each open one thing.
+- **The project wins.** The skills are generic; a project's `.claude/flow.md` says what it does
+  differently.
+- **The numbers come from a script.** `skills/flow/scripts/flow.py` reads the plan and git, and spends no
+  model tokens.
+- **One Flow, the project decides how.** `/flow init indie | client | team | corporate` fills the few
+  fields that differ (PRs or not, reviews, a tracker); there is no mode to switch.
+- **Several projects, one writer each.** In a workspace, a game asks its engine for a change with a row of
+  its own roadmap, the engine adopts it, and the script says where it stands.
+
+## Skills
+
+| Skill | Does |
+|---|---|
+| `/flow` | where the plan stands and what to run next; help; `/flow init` starts Flow in a repo |
+| `/roadmap` | collects ideas into the backlog, or unfolds a release; ends with the next 10 |
+| `/feature` | plans, then builds, a feature or a batch |
+| `/pr` | opens, follows and merges the PRs into the integration branch |
+| `/release` | plans and closes a release, after the hand test |
+| `/test-notes` | turns the notes of a hand test into the plan |
+| `/checklist` | a release, pack, feature or batch, read-only |
+| `/canon` | an engineering review of a repo's canon |
+
+## Install
+
+```sh
+git clone https://github.com/Slaxis/flow
+powershell -ExecutionPolicy Bypass -File flow\install.ps1    # Windows: junctions in ~\.claude\skills
+sh flow/install.sh                                         # macOS, Linux: symlinks in ~/.claude/skills
+```
+
+Then, in a repo, `/flow init`. Requires Python 3.10+ and git; `gh` lets `/pr` open and merge PRs itself.
+A skill of the same name already installed is moved to `~/.claude/skills-backup-<date>` first.
+
+## Layout
+
+```
+skills/<skill>/SKILL.md       the skills
+skills/flow/contract.md       the rules every skill reads first
+skills/flow/scripts/flow.py   the plan, the piles, --next, --sync, the ledger
+tests/                        the tests of flow.py
+TESTING.md                    for the people trying it before it opens
+docs/DESIGN.md                the design
+docs/decisions/               one file per decision
+```
+
+## Status
+
+0.2.0, private, in use by its author. It opens when the process holds in more than one project.

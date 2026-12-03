@@ -1,0 +1,145 @@
+---
+name: feature
+description: Plan, then build, one feature or a batch of features of a Flow project by their ids, moving them from todo to built - the code, the tests, the docs and the plan together, on a feature branch, born PR-sized. It first presents the plan and waits for the author's answer (unless --dont-ask). With ship "direct" it also closes the batch as a version (bump, build, report to test from). Use when the user runs /feature <id> or /feature [A1, ..., An], asks to implement, build or change an item of the plan, says "faz isso" or "go" about one, or picks items of /checklist. Flags - --dont-ask, --subagents, --verify, --act.
+argument-hint: "<id> | [A1, ..., An] [--dont-ask] [--subagents] [--verify] [--act]"
+---
+
+# /feature <id> | [A1, ..., An]
+
+Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then the project's `.claude/flow.md`: it holds what
+this file leaves to the project (where the code and the rules live, how behavior is written, the
+validation, the measurement, the version files, the build, the commit policy, the recipe for
+`--subagents`, the closing report), and wins when the two disagree.
+
+With no id, take the first of the priority list (`/roadmap`). A feature leaves the idea working in the
+code, in the doc of decisions and in the plan at once. A list is a **batch**: one plan, one answer, one
+report, built in the order given (a feature that waits for another of the list runs after it).
+
+`FLOW` below is `python "${CLAUDE_SKILL_DIR}/../flow/scripts/flow.py"`.
+
+## Before the plan
+
+- `git status`: tracked changes that are not yours → stop and ask (another session may own them).
+- `FLOW` for the header; `FLOW --sync` when there is an integration branch.
+- **Back-pressure:** the `built` pile at its limit → say so and suggest `/pr` first; build only if the
+  author insists.
+- **Another project's code stays as it is.** A path of `uses` in `flow.json` is read-only here. When the
+  feature needs a change there, the plan says so under **Para decidir**, as a request for that project
+  (`/roadmap` records it), and the feature waits for it or is built around it.
+- Each id must exist in the backlog or the checklist; an unknown one is recorded first, as `/roadmap`
+  does. A suggestion `S2` of an earlier report is recorded the same way, and planned under its new id.
+
+## Part 1: the plan (gate G0)
+
+1. **Read before planning:** the code each item touches, the data that shares its numbers, the lines
+   of the doc of decisions that decide it. When a result matters, measure it with a short script, so the
+   plan carries numbers instead of guesses.
+2. **Write the rule first,** in one or two lines, as the author would read it. If that is hard, the
+   design is not ready: stop and talk.
+3. **Size it.** Estimate the lines with tests. Above `size.ok`, split it **now** into two ids
+   (`A5a`, `A5b`), each its own branch, never after the build.
+4. **Present the plan, then stop.** In the author's language, short, one block per feature:
+   - **A regra:** its lines for the doc of decisions.
+   - **O que muda:** one line per place it touches.
+   - **Branch:** `feature/<id>-<slug>` from the integration branch (or the base it stacks on), and the
+     commits in PR shape, one to three, each under `size.ok`.
+   - **Testes:** their names, which read like the rule.
+   - **Medição:** what runs over which cases, compared against what, and which result means the rule is
+     broken.
+   - **Para testar na mão:** what the author will try, and the question for each.
+   - **Riscos:** what else moves with the change.
+   - **Tamanho:** ~lines (ok | ⚠️ needs a yes).
+
+   And one **Para decidir** for the whole batch: numbered, each naming its feature, the recommended
+   answer first. Every conflict with the docs or another item goes here.
+
+   Then wait. The answer holds for the whole batch.
+
+**`--dont-ask`:** do Part 1 but do not present it or wait: take every recommended answer and build. The
+questions and the answers taken go in the report under **Decidido sem perguntar**. It still stops on a
+change to a decision of the author with no recommended answer: ask, and go on with the features that do
+not depend on it.
+
+## Part 2: the build (gate G1)
+
+5. **Start:** `FLOW --save <scratchpad>/flow.json` and keep `git rev-parse HEAD` as the batch's base for
+   the ledger. Mark the items `doing`. Open `<scratchpad>/batch.md`: the answers, each feature as it
+   starts and closes, its numbers, every doubt. If the conversation is summarized midway, the batch
+   picks up from it.
+6. **Branch:** with an integration branch, `git switch -c feature/<id>-<slug> <base>` per feature, as the
+   plan said. With `ship: direct` and no integration branch, work where `flow.md` says.
+7. **Implement** as `flow.md` says the project writes behavior. Everywhere:
+   - what the author wrote is law; the machine fills only what is blank;
+   - seeded and deterministic: the same input and seed give the same output;
+   - data, not branches: numbers, vocabulary and content live in data files; no code branches on the id
+     of a piece of content.
+8. **Make it reachable.** A rule nothing triggers is never tested: real content or a real path uses it.
+9. **Test it** (names that read like the rule), run the suite and the validation of `flow.md`. Red
+   outside the feature's scope → stop that feature and report.
+10. **Measure it** as `flow.md` says, against the numbers before.
+11. **Check the size,** `git diff --shortstat <base>...HEAD`: over `size.max` → stop and propose the cut.
+12. **Keep doubts in the log** instead of stopping: an unforeseen detail takes the smallest path and is
+    reported as a deviation; a change to a decision of the author sends that feature back to `todo`
+    (its changes kept as a patch in the scratchpad) and the batch goes on without it and what depends
+    on it; a bug or an idea outside the batch becomes a suggestion.
+13. **Update the docs:** the doc of decisions (how it works now, the author's `[D]`, Claude's `[P]`) and the
+    others `flow.md` names.
+14. **Commit** in PR-shaped commits, messages starting with the ids. Push only with `--act` (or when
+    `flow.md` says pushing is the author's standing word).
+
+### `--verify` (gate G2)
+
+Per feature, one fresh agent, read-only in a `git worktree`, given the **plan and the diff**, not the
+builder's report. It tries to refute: deviations from the plan or from a decision of the author, tests
+that would pass with the feature broken, rules of the contract broken, facts of the plan the code
+contradicts. It returns findings `severity · file:line · claim · evidence`. Critical ones go back to the
+builder once; what remains goes in the report.
+
+### `--subagents`
+
+The features are built by agents at the same time, following the recipe of `flow.md` (worktrees, or
+the same folder with each agent owning its files). Features that touch the same files go to one agent.
+Each brief carries sections 3, 6 and 7 of the contract verbatim, the approved plan of its features, and
+only the flags the user typed. An agent owns its code, data and tests, runs its tests and the suite, and
+returns the report of the contract. The parent owns the docs, the plan, the version, the build and the
+merges: it integrates each report as it comes, runs the full validation once at the end, and writes the
+docs. Launch only what the dependencies allow.
+
+## Part 3: close
+
+15. **The state:**
+    - `ship: pr` → each feature `built`, with its branch and sha in the proof. The version and the build
+        happen when `/pr` merges it.
+    - `ship: direct` → merge or commit into the integration branch, each feature `dev` (or `done` in a
+        project with no integration branch); move the version (contract, section 5) in every version
+        file of `flow.md`; build with the project's build command and test the build.
+16. **The ledger:** `FLOW --ledger <base> --ids <ids> --model <model of this session> --tests <p/f/s>`.
+17. **The report,** for someone about to try it, in the author's language, 40 lines at most, in the
+    template of `flow.md`. With no template:
+
+```
+# <project> <version, or "construído: <ids>">
+Uma linha: o que este lote traz.
+
+## O que mudou
+- um fato por bullet, até 6
+- **Ainda não:** o que falta, com o id que vai fazer
+**Teste:** 2 ou 3 passos numerados, "faça X; deve acontecer Y"
+
+## Para quem mexe
+- `<arquivo>`, `campo`: o que faz, o valor, um valor para tentar e o que ele causa
+
+<next command: /pr with ship pr, /test-notes <version> with ship direct>
+```
+
+After it: `FLOW --since <scratchpad>/flow.json`; **Desvios**; with `--dont-ask`, **Decidido sem
+perguntar**; with `--verify`, what the verifier left; **Sugestões** `S1, S2`, each with the feature it
+came from; the questions still open, recommended answer first. Nothing in the report is a guess: each
+value to try and each test was run before it was written. What only a human can judge is marked "só na
+mão" or "só de ouvido".
+
+## Scope
+
+Only the features named, as the author's answer left them. The smallest rule that makes the idea visible
+is better than the complete one. A suggestion waits for the author, however small it looks. Green tests
+do not close a feature: the author tries it.

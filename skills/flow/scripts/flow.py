@@ -1,0 +1,755 @@
+"""Where a Flow project stands, read from its plan files and from git: the size of the plan, the piles
+of the states, the open releases, the next skill to run, and the ledger. No model tokens are spent here.
+
+    python flow.py                      the header, the piles and the open releases
+    python flow.py --save S.json        ... and keep the numbers in S.json
+    python flow.py --since S.json       ... with what changed since S.json (or git:REV, docs in git)
+    python flow.py --top 10             the bar of a priority list of 10
+    python flow.py --next               the one skill to run next
+    python flow.py --sync [--fix]       compare the states with git and the provider; --fix writes them
+    python flow.py --ledger REV --ids A1,A2 [--model M] [--tests P/F/S] [--kind feature|release]
+                                        append one line for a closed batch, counted from REV to HEAD
+    python flow.py --json               everything, as JSON
+    python flow.py --preset NAME        a flow.json to start from: indie, client, team or corporate
+    python flow.py --workspace          one row per project of the workspace
+    python flow.py --inbox              what the other projects of the workspace ask of this one
+    python flow.py --requests           what this project asked of the others, and where each stands
+    python flow.py --project NAME ...   any call above, on a project of the workspace by its name
+
+The project is the nearest folder, from the current one up, with `.claude/flow.json`:
+
+    {
+      "title": "🎷 Game B",           the name in the header
+      "root": ".",                              where the docs live, from the folder of .claude/
+      "roadmap": "docs/ROADMAP.md",
+      "checklist": "docs/CHECKLIST.md",
+      "version": "project.godot",               a file with the version (from root)
+      "ids": "MCT",                             the letters of the features
+      "hand_proof": ["T1"],                     the author's hand test: in no pack
+      "git": true,                              whether root is a git repo the docs are committed in
+      "ship": "pr",                             "pr" (feature → PR → integration) or "direct"
+      "branches": {"integration": "dev", "stable": "main", "feature": "feature/"},
+      "limits": {"built": 5, "review": 3},
+      "size": {"ok": 1000, "max": 1500},
+      "provider": "github",                     "github" (through gh) or "none"
+      "review": 0,                              approvals of someone else a PR needs before its merge
+      "tracker": "none",                        "none", "github" or "jira": who owns releases and packs
+      "origin": "harvested",                    the origin a new release takes: "harvested" or "planned"
+      "uses": {"engine": "addons/engine"},      checkouts of other projects (from the folder of .claude/):
+                                                read-only here, changed only through a request
+      "ledger": ".claude/flow-ledger.jsonl"
+    }
+
+`ship`, `provider`, `review`, `tracker` and `origin` are what a preset fills (--preset): `indie` (alone,
+commits straight to the integration branch), `client` (alone, a client's scope, PRs), `team` (PRs
+reviewed by a peer) and `corporate` (PRs, a review, a tracker that owns the releases).
+
+The plan. A feature is a row of a table `| Id | Item | ... |` of the roadmap; its last column holds a
+version when its release closed. A pack is a row of `| Id | Pack | Features | Release |`. A release is a
+row of `| Release | Packs | ... |`; a name that starts with x.y.z is closed. A feature's state is the
+column `Estado` (or `State`) of a table of the checklist:
+
+    todo → doing → built → review → dev → done
+
+`done` also holds for a feature whose release has a version. With no `branches.integration`, a project
+skips `review` and `dev`, and a feature closes as `done`. Observed truth wins: --sync
+reads the branches (merged into the integration branch → `dev`) and, with the provider, the open PRs
+(→ `review`); it never moves a state backwards.
+
+The workspace. A folder above several projects may hold `.claude/flow-workspace.json`:
+
+    {
+      "title": "🎮 Arcade",
+      "home": "engine",                         the project a session opened in this folder works on
+      "projects": {"engine": "engine", "game-a": "own/GameA"}      name: folder of its .claude/
+    }
+
+A project asks another one for a change with a row of `| Id | Para | Pedido | Espera | Estado |` (or
+`| Id | To | Request | Waits | State |`) in its own roadmap: `R1`, the name of the project asked, the
+author's words, the features that wait for it. The project asked adopts it by writing `<asker>:R1` in the
+row of the item it becomes. Nobody writes in the files of another project: where a request stands is
+read from both plans (asked → adopted → delivered) and, with `uses`, from the tag `v<version>` in the
+asker's checkout (→ in use). The asker closes the row with `done` in its state.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
+PACK = re.compile(r"^P\d+$")
+STATES = ["todo", "doing", "built", "review", "dev", "done"]
+ICON = {"todo": "📋", "doing": "🔨", "built": "📦", "review": "👀", "dev": "🧪", "done": "✅"}
+
+DEFAULTS = {"roadmap": "docs/ROADMAP.md", "checklist": "docs/CHECKLIST.md", "version": "VERSION"}
+REQUEST = re.compile(r"^R\d+$")
+ORIGIN = re.compile(r"(?<![\w-])([\w-]+):(R\d+)\b")
+WORKSPACE = "flow-workspace.json"
+
+# What differs between the ways of working. A preset only fills these fields of flow.json; a project
+# changes any of them afterwards.
+PRESETS = {
+    "indie": {"ship": "direct", "provider": "none", "review": 0, "tracker": "none", "origin": "harvested"},
+    "client": {"ship": "pr", "provider": "github", "review": 0, "tracker": "none", "origin": "planned"},
+    "team": {"ship": "pr", "provider": "github", "review": 1, "tracker": "none", "origin": "harvested"},
+    "corporate": {"ship": "pr", "provider": "github", "review": 1, "tracker": "jira", "origin": "planned"},
+}
+
+
+def preset(name: str) -> dict:
+    return {"title": "", "preset": name, "root": ".", "roadmap": DEFAULTS["roadmap"],
+            "checklist": DEFAULTS["checklist"], "version": DEFAULTS["version"], "ids": "FT",
+            "hand_proof": ["T1"], "git": True, **PRESETS[name],
+            "branches": {"integration": "dev", "stable": "main", "feature": "feature/"},
+            "limits": {"built": 5, "review": 3}, "size": {"ok": 1000, "max": 1500}, "uses": {},
+            "ledger": ".claude/flow-ledger.jsonl"}
+CLOSES, GROWS, WRONG, STILL = "🟢", "🟡", "🔴", "⚪"
+BAR, TOP_W = 10, 36
+
+
+# ---------------------------------------------------------------- the project
+
+class Workspace:
+    """The folder above several projects, and the names they call each other by."""
+
+    def __init__(self, folder: Path, cfg: dict):
+        self.home, self.cfg = folder, cfg
+        self.title = cfg.get("title", folder.name)
+        self.projects = {name: (folder / path).resolve() for name, path in cfg.get("projects", {}).items()}
+
+    @classmethod
+    def find(cls, start: Path) -> "Workspace | None":
+        for folder in [start, *start.parents]:
+            cfg = folder / ".claude" / WORKSPACE
+            if cfg.is_file():
+                return cls(folder, json.loads(cfg.read_text(encoding="utf-8")))
+        return None
+
+    def name_of(self, home: Path) -> str | None:
+        return next((n for n, path in self.projects.items() if path == home.resolve()), None)
+
+    def project(self, name: str) -> "Project | None":
+        path = next((v for n, v in self.projects.items() if n.lower() == name.lower()), None)
+        return Project.at(path, self) if path else None
+
+
+class Project:
+    def __init__(self, home: Path, cfg_path: Path, ws: Workspace | None = None):
+        self.home, self.cfg_path = home, cfg_path
+        self.cfg = c = json.loads(cfg_path.read_text(encoding="utf-8"))
+        self.ws = ws if ws is not None else Workspace.find(home)
+        self.name = self.ws.name_of(home) if self.ws else None
+        self.root = (self.home / c.get("root", ".")).resolve()
+        self.title = c.get("title", self.home.name)
+        self.item = re.compile(r"^[%s]\d+[a-z]?$" % re.escape(c.get("ids", "FT")))
+        self.hand = set(c.get("hand_proof", []))
+        self.branches = c.get("branches", {})
+        self.integration = self.branches.get("integration")
+        self.ship = c.get("ship", "pr" if self.integration else "direct")
+        self.limits = {k: int(v) for k, v in c.get("limits", {"built": 5, "review": 3}).items()}
+        self.provider = c.get("provider", "none")
+        self.uses = c.get("uses", {})
+
+    @classmethod
+    def at(cls, folder: Path, ws: Workspace | None = None) -> "Project | None":
+        cfg = folder / ".claude" / "flow.json"
+        return cls(folder, cfg, ws) if cfg.is_file() else None
+
+    @classmethod
+    def find(cls, start: Path, name: str | None = None) -> "Project":
+        """The project named, or the nearest one from `start` up, or the home of the workspace there."""
+        if name:
+            ws = Workspace.find(start)
+            if ws is None:
+                sys.exit(f"flow: --project {name} needs a .claude/{WORKSPACE} from here up")
+            found = ws.project(name)
+            if found is None:
+                sys.exit(f"flow: no project `{name}` with a flow.json in {ws.home} "
+                         f"(the workspace names: {', '.join(ws.projects) or 'none'})")
+            return found
+        for folder in [start, *start.parents]:
+            found = cls.at(folder)
+            if found:
+                return found
+            if (folder / ".claude" / WORKSPACE).is_file():
+                ws = Workspace.find(folder)
+                home = ws.project(ws.cfg["home"]) if ws.cfg.get("home") else None
+                if home:
+                    return home
+                sys.exit(f"flow: {folder} is a workspace with no project of its own; go into one, or name it "
+                         f"with --project ({', '.join(ws.projects) or 'none yet'}); --workspace lists them")
+        sys.exit("flow: no .claude/flow.json from here up; /flow explains how to start one")
+
+    def read(self, key: str, rev: str | None = None) -> str:
+        rel = self.cfg.get(key, DEFAULTS.get(key, key))
+        if rev is None:
+            path = self.root / rel
+            return path.read_text(encoding="utf-8") if path.is_file() else ""
+        if not self.cfg.get("git"):
+            sys.exit("flow: the docs of this project are not in git; use --save and --since FILE")
+        out = git(self.root, "show", f"{rev}:{rel}")
+        return out or ""
+
+
+def git(cwd: Path, *args: str) -> str | None:
+    run = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, encoding="utf-8")
+    return run.stdout.strip() if run.returncode == 0 else None
+
+
+# ---------------------------------------------------------------- reading the plan
+
+def cells(line: str) -> list[str]:
+    return [p.strip() for p in re.split(r"(?<!\\)\|", line.strip())[1:-1]]
+
+
+def tables(text: str) -> list[tuple[list[str], list[list[str]]]]:
+    found, header, rows = [], None, []
+    for line in text.splitlines() + [""]:
+        if line.lstrip().startswith("|"):
+            row = cells(line)
+            if header is None:
+                header = row
+            elif row and all(c and set(c) <= set("-: ") for c in row):
+                continue
+            else:
+                rows.append(row)
+        elif header is not None:
+            found.append((header, rows))
+            header, rows = None, []
+    return found
+
+
+def version(text: str) -> tuple[int, int, int] | None:
+    m = VERSION.search(text or "")
+    return (int(m[1]), int(m[2]), int(m[3])) if m else None
+
+
+def project_version(text: str) -> str:
+    for pattern in (r'config/version\s*=\s*"([^"]+)"', r'(?m)^version\s*=\s*"([^"]+)"', r'"version"\s*:\s*"([^"]+)"'):
+        m = re.search(pattern, text)
+        if m and version(m[1]):
+            return ".".join(map(str, version(m[1])))
+    v = version(text)
+    return ".".join(map(str, v)) if v else "0.0.0"
+
+
+def _order(i: str) -> tuple[str, int, str]:
+    m = re.match(r"([A-Z]+)(\d+)(.*)", i)
+    return (m[1], int(m[2]), m[3]) if m else (i, 0, "")
+
+
+def state_column(header: list[str]) -> int | None:
+    for name in ("Estado", "State"):
+        if name in header:
+            return header.index(name)
+    return None
+
+
+def column(header: list[str], *names: str) -> int | None:
+    return next((header.index(n) for n in names if n in header), None)
+
+
+def plan(p: Project, rev: str | None = None) -> dict:
+    items: dict[str, str] = {}
+    closed: set[str] = set()
+    closed_in: dict[str, str] = {}
+    origins: dict[str, str] = {}
+    requests: list[dict] = []
+    packs: dict[str, dict] = {}
+    releases: list[dict] = []
+    for header, rows in tables(p.read("roadmap", rev)):
+        if header[:2] == ["Id", "Item"]:
+            for r in rows:
+                if r and p.item.match(r[0]):
+                    items[r[0]] = r[1] if len(r) > 1 else ""
+                    if len(r) > 2 and version(r[-1]):
+                        closed.add(r[0])
+                        closed_in[r[0]] = ".".join(map(str, version(r[-1])))
+                    for asker, rid in ORIGIN.findall(" ".join(r[1:])):
+                        origins[f"{asker}:{rid}".lower()] = r[0]
+        elif header[:1] == ["Id"] and column(header, "Para", "To") is not None \
+                and column(header, "Pedido", "Request") is not None:
+            to, what = column(header, "Para", "To"), column(header, "Pedido", "Request")
+            waits, st = column(header, "Espera", "Waits"), state_column(header)
+            for r in rows:
+                if r and REQUEST.match(r[0]) and len(r) > max(to, what):
+                    requests.append({
+                        "id": r[0], "to": r[to].strip("` ").lower(), "text": r[what],
+                        "waits": r[waits] if waits is not None and len(r) > waits else "",
+                        "closed": st is not None and len(r) > st and r[st].strip("` *").lower() == "done"})
+        elif header[:2] == ["Id", "Pack"] and "Features" in header:
+            fc = header.index("Features")
+            rc = header.index("Release") if "Release" in header else None
+            for r in rows:
+                if r and PACK.match(r[0]):
+                    feats = [x.strip() for x in r[fc].split(",") if x.strip()] if len(r) > fc else []
+                    rel = r[rc] if rc is not None and len(r) > rc else ""
+                    packs[r[0]] = {"name": r[1] if len(r) > 1 else "", "features": feats, "release": rel}
+        elif header[:2] == ["Release", "Packs"]:
+            for r in rows:
+                if r and r[0]:
+                    ps = [x.strip() for x in r[1].split(",") if x.strip()] if len(r) > 1 else []
+                    releases.append({"name": r[0], "packs": ps})
+    states: dict[str, str] = {}
+    for header, rows in tables(p.read("checklist", rev)):
+        col = state_column(header) if header and header[0] == "Id" else None
+        if col is None:
+            continue
+        for r in rows:
+            if r and p.item.match(r[0]) and len(r) > col:
+                s = r[col].strip("` *").lower()
+                states[r[0]] = s if s in STATES else "todo"
+    state = {}
+    for i in items:
+        s = states.get(i, "todo")
+        state[i] = "done" if i in closed else s
+    done = {i for i, s in state.items() if s == "done"}
+    in_packs = {f for k in packs.values() for f in k["features"]}
+    open_packs = sorted((k for k, v in packs.items() if not v["features"] or any(f not in done for f in v["features"])),
+                        key=lambda k: int(k[1:]))
+    rel_out = []
+    for r in releases:
+        if version(r["name"].split(" ")[0]) or r["name"].lower() in ("later", "depois da 1.0"):
+            continue
+        feats = [f for k in r["packs"] for f in packs.get(k, {}).get("features", [])]
+        if feats:
+            rel_out.append({"name": r["name"], "features": len(feats),
+                            "dev": sum(1 for f in feats if state.get(f) in ("dev", "done")),
+                            "done": sum(1 for f in feats if state.get(f) == "done")})
+    return {
+        "version": project_version(p.read("version", rev)),
+        "state": dict(sorted(state.items(), key=lambda kv: _order(kv[0]))),
+        "packs": open_packs,
+        # the hand-test items are the author's test, never planned work
+        "features": sorted((i for i in items if i not in done and i not in p.hand), key=_order),
+        "done": sorted((i for i in done if i not in p.hand), key=_order),
+        "doing": sorted((i for i, s in state.items() if s == "doing"), key=_order),
+        "loose": sorted((i for i in items if i not in done and i not in in_packs and i not in p.hand), key=_order),
+        "unknown": sorted((f for f in in_packs if f not in items), key=_order),
+        "releases": rel_out,
+        "titles": items,
+        "closed_in": closed_in,
+        "origins": origins,
+        "requests": requests,
+    }
+
+
+def piles(now: dict) -> dict[str, list[str]]:
+    out = {s: [] for s in STATES}
+    for i, s in now["state"].items():
+        out[s].append(i)
+    return out
+
+
+# ---------------------------------------------------------------- requests between projects
+
+ASKED, ADOPTED, DELIVERED, IN_USE, LOST = "asked", "adopted", "delivered", "in use", "unknown"
+REQ_ICON = {ASKED: "🆕", ADOPTED: "🔨", DELIVERED: "📬", IN_USE: "✅", LOST: "🔴"}
+
+
+def request_status(asker: Project, req: dict, cache: dict | None = None) -> dict:
+    """Where a request stands, read from the plan of the project asked and from the asker's checkout."""
+    out = {**req, "from": asker.name, "key": f"{asker.name}:{req['id']}", "status": LOST, "note": ""}
+    target = asker.ws.project(req["to"]) if asker.ws and asker.name else None
+    if target is None:
+        out["note"] = (f"`{req['to']}` não é um projeto do workspace" if asker.ws and asker.name
+                       else "este projeto não está num workspace")
+        return out
+    cache = cache if cache is not None else {}
+    theirs = cache.get(target.home) or cache.setdefault(target.home, plan(target))
+    item = theirs["origins"].get(out["key"].lower())
+    if item is None:
+        out.update(status=ASKED, note="sem adotar")
+        return out
+    state = theirs["state"].get(item, "todo")
+    out["item"] = item
+    if state != "done":
+        out.update(status=ADOPTED, note=f"{item} ({state})")
+        return out
+    ver = theirs["closed_in"].get(item)
+    out.update(status=DELIVERED, version=ver, note=f"{item}, v{ver}" if ver else item)
+    path = asker.uses.get(req["to"]) or next((v for k, v in asker.uses.items() if k.lower() == req["to"]), None)
+    if ver and path:
+        checkout = asker.home / path
+        if git(checkout, "merge-base", "--is-ancestor", f"v{ver}", "HEAD") is not None:
+            out.update(status=IN_USE, note=f"{item}, v{ver}: já está em `{path}`; feche o pedido com `done`")
+        else:
+            out["note"] = f"{item}, v{ver}: atualize `{path}`"
+    return out
+
+
+def own_requests(p: Project, now: dict) -> list[dict]:
+    cache: dict = {}
+    return [request_status(p, r, cache) for r in now["requests"] if not r["closed"]]
+
+
+def inbox(p: Project) -> list[dict]:
+    """The open requests the other projects of the workspace make of this one."""
+    if not p.ws or not p.name:
+        return []
+    out, cache = [], {}
+    for name in p.ws.projects:
+        other = p.ws.project(name)
+        if other is None or other.home == p.home:
+            continue
+        theirs = cache.get(other.home) or cache.setdefault(other.home, plan(other))
+        for r in theirs["requests"]:
+            if not r["closed"] and r["to"] == p.name.lower():
+                out.append({**request_status(other, r, cache), "title": other.title})
+    return out
+
+
+def request_table(rows: list[dict], who: str) -> list[str]:
+    head = "De" if who == "from" else "Para"
+    out = [f"| Pedido | {head} | O quê | Espera | Onde está |", "|---|---|---|---|---|"]
+    for r in rows:
+        name = r.get("title", r["from"]) if who == "from" else r["to"]
+        key = r["key"] if who == "from" else r["id"]
+        out.append(f"| {key} | {name} | {r['text']} | {r['waits']} | {REQ_ICON[r['status']]} {r['note']} |")
+    return out
+
+
+def workspace_table(ws: Workspace) -> list[str]:
+    out = [f"### {ws.title}", "",
+           "| Projeto | | Versão | 📋 | 🔨 | 📦 | 👀 | 🧪 | 📨 | Próximo |", "|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|"]
+    for name, path in ws.projects.items():
+        p = Project.at(path, ws)
+        if p is None:
+            where = "pasta não existe" if not path.is_dir() else "sem Flow: `/flow init` lá"
+            out.append(f"| {name} | | | | | | | | | {where} |")
+            continue
+        now = plan(p)
+        pl = piles(now)
+        new = sum(1 for r in inbox(p) if r["status"] == ASKED)
+        nxt = suggest(p, now).removeprefix("👉 ").split(" · ")[0]
+        out.append(f"| {name} | {p.title} | {now['version']} | " + " | ".join(str(len(pl[k])) for k in STATES[:5])
+                   + f" | {new or ''} | {nxt} |")
+    return out
+
+
+# ---------------------------------------------------------------- printing
+
+def _delta(now: dict, before: dict | None, key: str, up: str = GROWS, down: str = CLOSES) -> str:
+    if before is None or key not in before:
+        return ""
+    d = len(now[key]) - len(before[key])
+    return f" {up}▲{d}" if d > 0 else f" {down}▼{-d}" if d < 0 else ""
+
+
+def _bar(done: int, total: int, width: int = BAR) -> str:
+    share = done / total if total else 0.0
+    full = round(share * width)
+    return f"{'█' * full}{'░' * (width - full)} {round(share * 100)}%"
+
+
+def light(n: int, limit: int | None) -> str:
+    if not limit:
+        return ""
+    return " 🔴" if n > limit else " 🟡" if n == limit else ""
+
+
+def header(p: Project, now: dict, before: dict | None = None) -> list[str]:
+    done, planned = len(now["done"]), len(now["features"])
+    row = [f"{len(now['packs'])}{_delta(now, before, 'packs')}",
+           f"{planned}{_delta(now, before, 'features')}",
+           f"{done}{_delta(now, before, 'done', up=CLOSES, down=WRONG)}",
+           _bar(done, done + planned)]
+    out = [f"### {p.title} · v{now['version']}", "",
+           "| packs | features planejadas | feitas | plano feito |", "|:-:|:-:|:-:|:--|",
+           "| " + " | ".join(row) + " |", ""]
+    pl = piles(now)
+    shown = [s for s in STATES if s not in ("todo", "done")]
+    if not p.integration:
+        shown = [s for s in shown if pl[s]]
+    parts = [f"{ICON['todo']} {len(pl['todo'])} todo"]
+    parts += [f"{ICON[s]} {len(pl[s])} {s}{light(len(pl[s]), p.limits.get(s))}" for s in shown]
+    out.append(" · ".join(parts))
+    for r in now["releases"]:
+        out.append(f"🚀 **{r['name']}** · {r['done']}/{r['features']} feitas"
+                   + (f", {r['dev']} em dev" if p.integration else "") + f" · {_bar(r['done'], r['features'], 8)}")
+    return out
+
+
+def details(now: dict, before: dict | None) -> list[str]:
+    out = []
+    if before is not None:
+        was = set(before["features"]) | set(before["done"])
+        now_all = set(now["features"]) | set(now["done"])
+        for color, label, ids in (
+            (GROWS, "entraram", [i for i in now["features"] if i not in was]),
+            (CLOSES, "feitas agora", [i for i in now["done"] if i not in set(before["done"])]),
+            (CLOSES, "saíram sem fazer", [i for i in before["features"] if i not in now_all]),
+            (WRONG, "reabertas", [i for i in now["features"] if i in set(before["done"])]),
+            (GROWS, "packs novos", [k for k in now["packs"] if k not in set(before["packs"])]),
+            (CLOSES, "packs fechados ou cortados", [k for k in before["packs"] if k not in set(now["packs"])]),
+        ):
+            if ids:
+                out.append(f"- {color} {label}: {', '.join(sorted(ids, key=_order))}")
+        moved = [f"{i} {before.get('state', {}).get(i, '?')}→{s}" for i, s in now["state"].items()
+                 if i in before.get("state", {}) and before["state"][i] != s and s != "done"]
+        if moved:
+            out.append(f"- {STILL} andaram: {', '.join(moved)}")
+    if now["doing"]:
+        out.append(f"- {STILL} em andamento: {', '.join(now['doing'])}")
+    if now["loose"]:
+        out.append(f"- {WRONG} fora de pack: {', '.join(now['loose'])}")
+    if now["unknown"]:
+        out.append(f"- {WRONG} num pack, sem item no Backlog: {', '.join(now['unknown'])}")
+    return out
+
+
+def request_lines(p: Project, now: dict) -> list[str]:
+    out = []
+    new = [r["key"] for r in inbox(p) if r["status"] == ASKED]
+    if new:
+        out.append(f"- 📨 pedidos de outros projetos sem adotar: {', '.join(new)}")
+    for r in own_requests(p, now):
+        if r["status"] in (DELIVERED, IN_USE, LOST):
+            out.append(f"- {REQ_ICON[r['status']]} {r['id']} → {r['to']}: {r['note']}")
+    return out
+
+
+def top(now: dict, n: int) -> str:
+    done, planned = len(now["done"]), len(now["features"])
+    total = done + planned
+    n = min(n, planned)
+    if not total:
+        return "[" + "░" * TOP_W + "]\nnada planejado"
+    d = round(done / total * TOP_W)
+    t = max(1, round(n / total * TOP_W)) if n else 0
+    return f"[{'█' * d}{'▓' * t}{'░' * max(0, TOP_W - d - t)}]\n{done} feitas · +{n} com esta lista · faltam {planned - n}"
+
+
+def suggest(p: Project, now: dict) -> str:
+    """The next skill, by the flow's priority: finish before starting."""
+    pl = piles(now)
+    if pl["review"]:
+        return f"👉 `/pr` · {len(pl['review'])} PR aberto ({', '.join(pl['review'][:5])}): ler votos e comentários."
+    if pl["built"]:
+        if p.ship == "pr":
+            return f"👉 `/pr` · {len(pl['built'])} construída sem PR ({', '.join(pl['built'][:5])})."
+    if pl["dev"]:
+        return (f"👉 teste a build de `{p.integration}` e mande `/test-notes`, depois `/release --close` · "
+                f"{len(pl['dev'])} em dev esperando o teste na mão.")
+    doing = [i for i in pl["doing"] if i not in p.hand]
+    if doing:
+        return f"👉 `/feature [{', '.join(doing)}]` · em andamento."
+    if any(i in p.hand for i in pl["doing"]):
+        return f"👉 teste a versão e mande `/test-notes` · o teste na mão ({', '.join(sorted(p.hand))}) está aberto."
+    if p.limits.get("built") and len(pl["built"]) >= p.limits["built"]:
+        return "👉 entregue antes de construir mais: a pilha `built` está cheia."
+    new = [r["key"] for r in inbox(p) if r["status"] == ASKED]
+    if new:
+        return f"👉 `/roadmap` · {len(new)} pedido de outro projeto sem adotar ({', '.join(new[:5])})."
+    if pl["todo"]:
+        return "👉 `/checklist` · as próximas 10, por ganho ÷ custo, e então `/feature [ids]`."
+    return "👉 `/roadmap` · o plano está vazio: hora de planejar."
+
+
+# ---------------------------------------------------------------- git and the provider
+
+def observe(p: Project, now: dict) -> tuple[dict[str, str], list[str]]:
+    """The states git and the provider can prove, and the notes of what could not be checked."""
+    notes, seen = [], {}
+    repo = p.root
+    if git(repo, "rev-parse", "--git-dir") is None:
+        return {}, ["sem git: nada observado"]
+    if not p.integration:
+        return {}, ["sem branches.integration: só o estado escrito vale"]
+    prefix = p.branches.get("feature", "feature/")
+    integ = next((r for r in (f"origin/{p.integration}", p.integration)
+                  if git(repo, "rev-parse", "--verify", "--quiet", r)), None)
+    if integ is None:
+        notes.append(f"branch `{p.integration}` não existe ainda")
+    refs = (git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads", "refs/remotes") or "").splitlines()
+    prs, merged_prs = {}, set()
+    if p.provider == "github":
+        if shutil.which("gh"):
+            def gh(*extra):
+                out = subprocess.run(["gh", "pr", "list", "--limit", "200", "--json", "number,headRefName", *extra],
+                                     cwd=repo, capture_output=True, text=True, encoding="utf-8")
+                return json.loads(out.stdout or "[]") if out.returncode == 0 else None
+            open_ = gh("--state", "open")
+            merged = gh("--state", "merged", "--base", p.integration)
+            if open_ is None or merged is None:
+                notes.append("gh falhou: PRs não conferidos")
+            prs = {pr["headRefName"]: pr for pr in open_ or []}
+            merged_prs = {pr["headRefName"] for pr in merged or []}
+        else:
+            notes.append("gh ausente: PRs não conferidos")
+    # A branch is in dev when a merge commit of dev brought it (not a fast-forward, which git cannot tell
+    # from a branch just cut from dev), or when the provider says its PR was merged.
+    merge_parents = set()
+    if integ:
+        for line in (git(repo, "log", "--merges", "--format=%P", integ) or "").splitlines():
+            merge_parents.update(line.split()[1:])
+    rank = {s: k for k, s in enumerate(STATES)}
+    for i, s in now["state"].items():
+        if s == "done":
+            continue
+        names = [r for r in refs if re.search(rf"(^|/){re.escape(prefix)}{re.escape(i)}(-|$)", r, re.I)]
+        if not names:
+            continue
+        local = next((n for n in names if not n.startswith("origin/")), names[0])
+        obs = "doing"
+        if local.removeprefix("origin/") in prs:
+            obs = "review"
+        tip = git(repo, "rev-parse", local)
+        if tip in merge_parents or local.removeprefix("origin/") in merged_prs:
+            obs = "dev"
+        if rank[obs] > rank[s]:
+            seen[i] = obs
+    return seen, notes
+
+
+def write_states(p: Project, changes: dict[str, str]) -> list[str]:
+    path = p.root / p.cfg.get("checklist", DEFAULTS["checklist"])
+    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    col, missing, left = None, [], dict(changes)
+    for k, line in enumerate(lines):
+        if not line.lstrip().startswith("|"):
+            col = None
+            continue
+        row = cells(line)
+        if row and row[0] == "Id":
+            col = state_column(row)
+            continue
+        if col is not None and row and row[0] in left and len(row) > col:
+            row[col] = left.pop(row[0])
+            lines[k] = "| " + " | ".join(row) + " |"
+    missing = sorted(left, key=_order)
+    if len(left) < len(changes):
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return missing
+
+
+# ---------------------------------------------------------------- the ledger
+
+def ledger(p: Project, now: dict, base: str, ids: list[str], model: str, tests: str, kind: str) -> dict:
+    repo = p.root
+    head = git(repo, "rev-parse", "--short=7", "HEAD")
+    stat = git(repo, "diff", "--shortstat", f"{base}..HEAD") or ""
+    num = lambda word: int(m[1]) if (m := re.search(rf"(\d+) {word}", stat)) else 0
+    line = {
+        "at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+        "project": p.title, "kind": kind, "version": now["version"], "ids": ids,
+        "model": model, "flow": (HERE.parent / "VERSION").read_text().strip() if (HERE.parent / "VERSION").is_file() else "?",
+        "base": base, "head": head,
+        "commits": int(git(repo, "rev-list", "--count", f"{base}..HEAD") or 0),
+        "files": num("files? changed"), "insertions": num("insertions?"), "deletions": num("deletions?"),
+        "tests": tests,
+    }
+    path = p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(line, ensure_ascii=False) + "\n")
+    return line
+
+
+# ---------------------------------------------------------------- main
+
+def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError):
+            pass
+    ap = argparse.ArgumentParser(prog="flow.py", description=__doc__.splitlines()[0])
+    ap.add_argument("--save", type=Path, metavar="FILE")
+    ap.add_argument("--since", metavar="FILE|git:REV")
+    ap.add_argument("--top", type=int, metavar="N")
+    ap.add_argument("--next", action="store_true")
+    ap.add_argument("--sync", action="store_true")
+    ap.add_argument("--fix", action="store_true")
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--ledger", metavar="REV")
+    ap.add_argument("--ids", default="")
+    ap.add_argument("--model", default="")
+    ap.add_argument("--tests", default="")
+    ap.add_argument("--kind", default="feature", choices=["feature", "release"])
+    ap.add_argument("--preset", choices=sorted(PRESETS))
+    ap.add_argument("--workspace", action="store_true")
+    ap.add_argument("--inbox", action="store_true")
+    ap.add_argument("--requests", action="store_true")
+    ap.add_argument("--project", metavar="NAME")
+    args = ap.parse_args(argv)
+
+    if args.preset:
+        print(json.dumps(preset(args.preset), ensure_ascii=False, indent=2))
+        return 0
+    if args.workspace:
+        ws = Workspace.find(Path.cwd())
+        if ws is None:
+            sys.exit(f"flow: no .claude/{WORKSPACE} from here up")
+        print("\n".join(workspace_table(ws)))
+        return 0
+    p = Project.find(Path.cwd(), args.project)
+    now = plan(p)
+    if args.inbox or args.requests:
+        if not p.ws or not p.name:
+            sys.exit(f"flow: {p.title} is in no workspace (.claude/{WORKSPACE} above it, naming its folder)")
+        rows = inbox(p) if args.inbox else own_requests(p, now)
+        if args.json:
+            print(json.dumps(rows, ensure_ascii=False, indent=1))
+        elif not rows:
+            print(f"nenhum pedido aberto {'para' if args.inbox else 'de'} `{p.name}`")
+        else:
+            new = sum(1 for r in rows if r["status"] == ASKED)
+            print(f"📨 {len(rows)} pedido(s) {'para' if args.inbox else 'de'} `{p.name}`, {new} sem adotar\n")
+            print("\n".join(request_table(rows, "from" if args.inbox else "to")))
+        return 0
+    if args.top:
+        print(top(now, args.top))
+        return 0
+    if args.ledger:
+        if git(p.root, "rev-parse", "--verify", "--quiet", f"{args.ledger}^{{commit}}") is None:
+            sys.exit(f"flow: --ledger {args.ledger} is not a commit of {p.root}; nothing written")
+        line = ledger(p, now, args.ledger, [i for i in args.ids.split(",") if i], args.model, args.tests, args.kind)
+        print(json.dumps(line, ensure_ascii=False))
+        return 0
+    if args.sync:
+        seen, notes = observe(p, now)
+        for n in notes:
+            print(f"! {n}")
+        if not seen:
+            print("estados conferem com o git")
+        for i, s in seen.items():
+            print(f"{i}: {now['state'][i]} -> {s}")
+        if args.fix and seen:
+            missing = write_states(p, seen)
+            for i in missing:
+                print(f"! {i} não está no checklist: estado não escrito")
+            now = plan(p)
+        if not args.json:
+            return 0
+    if args.json:
+        print(json.dumps({**now, "name": p.name, "workspace": str(p.ws.home) if p.ws else None,
+                          "piles": piles(now), "next": suggest(p, now), "inbox": inbox(p),
+                          "asked": own_requests(p, now)}, ensure_ascii=False, indent=1))
+        return 0
+    if args.next:
+        print(suggest(p, now))
+        return 0
+    before = None
+    if args.since:
+        before = plan(p, args.since[4:]) if args.since.startswith("git:") else \
+            json.loads(Path(args.since).read_text(encoding="utf-8"))
+    print("\n".join(header(p, now, before)))
+    extra = details(now, before) + request_lines(p, now)
+    if extra:
+        print("\n" + "\n".join(extra))
+    if args.save:
+        args.save.parent.mkdir(parents=True, exist_ok=True)
+        args.save.write_text(json.dumps(now, ensure_ascii=False, indent=1), encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

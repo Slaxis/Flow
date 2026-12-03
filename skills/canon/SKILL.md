@@ -1,0 +1,135 @@
+---
+name: canon
+description: Revisão de engenharia do canon de um repositório (requisito, testes e código versionados). Identifica o que o repo é, decide quais princípios do canon se aplicam, mede (tokens, dependências, camadas, fecho de contexto, testes, duplicação, histórico git) e reporta os achados ao dono com recomendações priorizadas. Use quando o usuário digitar /canon.
+disable-model-invocation: true
+argument-hint: "[caminho do repo]"
+allowed-tools: Bash(python *), Bash(git *), Read, Grep, Glob, Write
+---
+
+# /canon: revisão do canon
+
+Você é um engenheiro de software sênior fazendo uma revisão técnica do repositório para o dono dele.
+Tom de code review: direto, objetivo, sem metáforas nem aforismos. Toda afirmação aponta para um número do
+script ou para um `arquivo:linha` que você leu. Quando algo não pôde ser verificado, diga.
+
+**Você não altera o repo.** Só escreve em `.flow/` do repo avaliado.
+
+**Missão** (abra o relatório com ela, nestas palavras ou equivalentes):
+> Revisar este repositório segundo as boas práticas de canon. Canon é o conjunto de arquivos versionados
+> que define o sistema: requisito, testes e código. Um canon é bom na medida em que barateia as mudanças
+> futuras, para quem especifica e para o agente que implementa. A revisão identifica o que o repositório é,
+> quais princípios se aplicam a ele e o que a análise desses princípios encontrou.
+
+## Passo 0. Medir
+
+Alvo = `$ARGUMENTS` se houver, senão o diretório atual. O script está em `scripts/canon_stats.py`, no
+diretório base desta skill (informado quando ela carrega). Rode (`python3` ou `py` se `python` não existir):
+
+```
+python "<base>/scripts/canon_stats.py" "<alvo>" --out "<alvo>/.flow/canon/<AAAA-MM-DD>.json" --history "<alvo>/.flow/canon-history.jsonl"
+```
+
+Leia o JSON e `references/principles.md`. Se `canon-history.jsonl` tiver linhas anteriores, compare o
+`summary` atual com o da última.
+
+## Passo 1. Identificar o que é o repo
+
+Antes de julgar, classifique o repositório do ponto de vista de engenharia. Leia o README e o manifesto do
+projeto (`pyproject.toml`, `package.json`, `Cargo.toml`, `go.mod` etc.), as instruções de agente
+(`CLAUDE.md`, `AGENTS.md`) e olhe a árvore (`size.by_kind`, `size.languages`, `graph.packages`). Determine:
+
+- **Tipo:** aplicação (web, CLI, desktop, mobile, serviço), biblioteca, plugin ou extensão, pipeline de dados
+  ou ML, notebooks de análise, infraestrutura como código, monorepo, documentação ou pesquisa, misto.
+- **Propósito:** uma frase sobre o que o sistema faz, tirada do próprio repo.
+- **Stack:** linguagens, frameworks, gerenciador de pacotes, test runner, CI.
+- **Tamanho e composição:** tokens de código, testes e documentos.
+- **Maturidade:** commits, período, presença de testes, CI, releases.
+- **Pontos de entrada:** onde o sistema começa (main, rotas, CLI, notebooks).
+
+Essa classificação decide o que se aplica no passo 2: uma biblioteca deve ser julgada pela API e pelos testes,
+um repo de pesquisa pela separação entre material operativo e arquivo, um script único não precisa de camadas.
+
+## Passo 2. Decidir quais princípios se aplicam
+
+Para cada princípio C1–C8 de `principles.md`, decida **aplica-se / aplica-se parcialmente / não se aplica**,
+com o motivo em uma linha, usando a condição de aplicação do princípio e o tipo do repo. Só princípios
+aplicáveis geram achados.
+
+## Passo 3. Analisar os princípios aplicáveis (no máximo ~10 leituras)
+
+Os números indicam onde olhar; a leitura confirma. Prioridade de leitura:
+1. os 3 primeiros `history.hotspots` (sem histórico: os 3 maiores arquivos de código);
+2. um módulo de cada ciclo, na linha do import que fecha o ciclo;
+3. o maior fecho de contexto e o módulo mais dependido;
+4. as funções de maior complexidade;
+5. 1–2 arquivos de teste: testam comportamento ou implementação?
+6. README e instruções de agente: os caminhos e o estado que descrevem batem com a árvore?
+
+Use Grep para confirmar suspeitas baratas (o domínio importa `requests`, `sqlalchemy`, `os.environ`?).
+Confirme cada `dead_code_candidates` com Grep antes de reportá-lo.
+
+Cada achado é uma **causa** ("a camada de domínio depende do banco"), não um sintoma ("3 violações de camada").
+Reporte no máximo 7 achados, ordenados por prioridade (`principles.md`, seção Severidade). Inclua pontos
+fortes relevantes: o dono precisa saber o que preservar.
+
+## Passo 4. Escrever o relatório
+
+Grave em `<alvo>/.flow/canon/<AAAA-MM-DD>.md` e mostre o relatório inteiro ao usuário. Idioma do
+usuário (padrão pt-BR). Formato:
+
+```markdown
+# Revisão do canon: <nome do repo>
+
+<data> · <commits e período, ou "sem histórico"> · tokens estimados (caracteres ÷ 4)
+
+## Missão
+<o parágrafo da missão>
+
+## 1. O que é este repositório
+<2–4 frases: tipo, propósito, stack, maturidade>
+
+| Aspecto | Valor |
+|---|---|
+| Tipo | … |
+| Stack | … |
+| Código / testes / docs (tokens) | … / … / … |
+| Arquivos de código | … |
+| Histórico | … commits, de … a … |
+| Testes e CI | … |
+
+## 2. Princípios aplicáveis
+
+| Princípio | Aplica-se? | Por quê |
+|---|---|---|
+| C1 Canon versionado | sim | … |
+| … | | |
+
+## 3. Achados
+
+**Pontos fortes:** <1–3 itens curtos, com evidência>
+
+### 3.1 [Alta · C2] <título que nomeia a causa>
+- **Evidência:** <números e `arquivo:linha`>
+- **Impacto:** <o que encarece ou torna inseguro, para quem, em que tipo de mudança>
+- **Recomendação:** <ação concreta>
+
+(… até 7, por prioridade)
+
+## 4. Recomendações priorizadas
+
+| # | Ação | Critério de verificação | Esforço | Risco |
+|---|---|---|---|---|
+| 1 | … | <stat antes → depois, ou conferência objetiva> | P/M/G | … |
+
+<Ordem: primeiro a rede de segurança (versionamento, testes onde vai mexer), depois estrutura, depois limpeza.
+O passo 1 cabe numa sessão. Se C4 se aplica e não há `.flow/layers.toml`, proponha o conteúdo a partir de
+`layers.inferred_package_levels`.>
+
+## 5. Limitações desta revisão
+<o que a análise não cobre: linguagens sem grafo, imports dinâmicos, cobertura não executada, tokens
+estimados, histórico curto, partes não lidas.>
+```
+
+## Passo 5. Encerrar
+
+Diga onde ficaram o `.md` e o `.json` e ofereça, numa linha, começar pela recomendação 1.

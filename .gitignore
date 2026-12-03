@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+
+# Local Claude Code state
+.claude/settings.local.json
+.claude/worktrees/
+
+# The packages made for testers (git archive)
+dist/

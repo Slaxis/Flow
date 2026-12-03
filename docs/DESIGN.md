@@ -1,0 +1,217 @@
+# Flow: design
+
+*v0.2 · 2026-12-03 · built as Flow 0.2.0.*
+
+Flow is a set of agent skills that carries one software process, from plan to release, for a
+developer working with a coding agent. The same skills serve a developer alone, a small team, a
+freelancer working for clients, and a team inside a company's process.
+
+## 1. What it is for
+
+- **A plan the author can read.** Items in the author's words, grouped into packs and releases, with a
+  priority list by gain over cost.
+- **Small, reviewable changes.** A feature is one branch and one PR, born PR-sized, built after the
+  author answers its plan.
+- **A human gate.** A release closes only after the author tries the build by hand.
+- **Numbers from a script, not from the agent.** The piles, the states and the ledger are read from the
+  plan files and from git.
+
+## 2. Principles
+
+1. **Files are the truth, memory is a cache.** A decision, a task or a rule lives in a versioned file.
+2. **Bare is the most conservative run.** With no flag: serial, supervised, nothing pushed, nothing
+   written in the user's name. Each flag opens one thing.
+3. **The project wins.** The skills are generic; `.claude/flow.md` says what a project does
+   differently, and wins when the two disagree.
+4. **The feature is the only thing that is built.** Releases and packs are groupings.
+5. **Observed truth wins.** What git or the provider owns (branch, sha, PR, merge) is read by a script,
+   never typed by the agent.
+6. **The author's words stay.** An item keeps what was asked, dated; the agent's proposals are marked.
+7. **Measured outside the agent.** The ledger is written by a script and is never a target.
+
+## 3. The plan: release, pack, feature
+
+| Level | Is | On a tracker |
+|---|---|---|
+| release | a set of packs that ships together and takes a version | a task (story) |
+| pack | a set of features with one theme, or one step of a release | a subtask |
+| feature | one change, one branch, one PR, born PR-sized | a feature |
+
+- **A feature's release is optional.** It may be set when the feature is born, or only when the
+  release is cut.
+- **The origin belongs to each release, not to the project:**
+  - `planned`: the release comes first, with its scope given, and is unfolded into packs and features.
+    It closes when its whole scope is in `dev`; what is missing is a cut, and a cut needs the owner's yes.
+  - `harvested`: features are built from the backlog, and the release is whatever the author cuts
+    from `dev`.
+  A project may have both kinds at once.
+- **A tracker is an adapter.** When there is one (Jira, GitHub issues), it is the source of releases
+  and packs, and wins on what it owns (title, points, status). Features live only in the repo.
+
+### The way of working is the project's
+
+One Flow serves every place the author works; what differs is five fields of `flow.json`, filled by a
+preset at `/flow init` and changed freely afterwards (decision 0002).
+
+| Preset | Where | `ship` | `review` | `tracker` | `origin` |
+|---|---|---|---|---|---|
+| `indie` | the author's own games (`Arcade/own`) | `direct` | 0 | `none` | `harvested` |
+| `client` | freelance projects (`freelance`) | `pr` | 0 | `none` | `planned` |
+| `team` | a few people (`Arcade/duo`) | `pr` | 1 | `none` | `harvested` |
+| `corporate` | inside a company's process | `pr` | 1 | `jira` | `planned` |
+
+There is no mode to switch: the folder a session opens in decides.
+
+## 4. The states
+
+`todo → doing → built → review → dev → done`
+
+| State | Means | Who moves it there |
+|---|---|---|
+| `todo` | planned | `/roadmap`, `/test-notes` |
+| `doing` | being built | `/feature` |
+| `built` | committed on its feature branch, checks green | `/feature` |
+| `review` | PR open against `dev` | `/pr` |
+| `dev` | merged into `dev`, waiting for the hand test | `/pr`, or `/feature` when `ship` is `direct` |
+| `done` | its release is closed on `main` | `/release --close` |
+
+- `review` is an optional station: a project with `"ship": "direct"` commits to `dev` with no PR.
+- The state lives in the column `Estado` (or `State`) of the checklist.
+- Limits, per repo, from `flow.json`: `built` at most 5, `review` at most 3. A full pile stops the
+  build upstream of it.
+
+## 5. Branches, environments and versions
+
+- `feature/<id>-<slug>` → PR → **`dev`** (integration; the test build is made here) → PR →
+  **`main`** (a closed release, tagged).
+- The names come from `flow.json` (`integration`, `stable`), so an existing branch keeps its name.
+- **The hand test is the gate from `dev` to `main`.** The author tries the build
+  of `dev`, writes `/test-notes`, and a release goes to `main` only after it.
+- **Approval:** the PR is opened from the user's account, and the user's merge
+  is the approval. A project may require an approving review from someone else in `flow.json`.
+- **Versions:** a batch merged into `dev` moves `y`; one feature alone, or a feature redone after its
+  test, moves `z`. A closed release is the tag on `main` of the version `dev` is at.
+- **PR size:** up to 1000 lines changed is fine, 1000 to 1500 needs a yes, above 1500 is split before
+  the build. The bands come from `flow.json`.
+
+## 6. The skills
+
+### v1
+
+| Skill | Moves | Bare |
+|---|---|---|
+| `/flow` | nothing | where the plan stands, the one command to run next, help on any skill |
+| `/roadmap` | fills `todo` | two entries on the same tables: **unfold** a release level by level, with a yes at each; **collect** a free prompt into the backlog. Closes with the next 10 |
+| `/feature <id> \| [ids]` | `todo → built` | plans, waits for the answer, builds, commits locally |
+| `/pr` | `built → review → dev` | prepares the PR text; reads comments and drafts replies |
+| `/release` | `dev → done` | `--plan` composes a release; `--close` checks the gate and prepares the PR to `main` |
+| `/test-notes` | notes → `todo` | triages the notes of a hand test into the plan; never builds |
+| `/checklist` | nothing | one release, pack, feature or batch, read-only |
+| `/canon` | nothing | the engineering review of a repo's canon |
+
+### Later
+
+A review of a peer's PR and a cleanup of merged branches (when there is a peer), `/retro` (after about
+10 batches in the ledger), test protection by hook, tried in one project first.
+
+### Flags
+
+| Flag | Opens |
+|---|---|
+| `--dont-ask` | no stop for a yes; still stops on a conflict, red tests, an oversized PR, or a decision with no safe default |
+| `--subagents` | parallel agents, one writer per checkout |
+| `--verify` | an independent agent that gets the plan and the diff, not the builder's report, and tries to refute |
+| `--act` | push, open PRs, merge a PR the user names |
+| `--tracker` | writes to the tracker; without it the changes are listed for the user to apply |
+
+A flag holds only for the invocation that carries it. Never, with any flag: force-push, delete a
+branch, skip hooks, approve or vote in the user's name, post text as the user.
+
+### Gates
+
+| Gate | When | Who |
+|---|---|---|
+| G0 plan | before the build | the author answers the plan |
+| G1 builder | before `built` | the builder: suite, the project's validation, size |
+| G2 verifier | before `built`, with `--verify` | an independent agent |
+| G3 review | in `review` | the PR: reviewers and CI, or the user's merge |
+| G4 hand test | from `dev` to `main` | the author, by hand |
+
+## 7. The files
+
+### This repo
+
+```
+skills/<skill>/SKILL.md      the skills, in English; reports in the user's language
+skills/flow/contract.md      what every skill reads first: sections 2 to 6 of this file, as rules
+skills/flow/scripts/flow.py  the plan's size, the piles, --next, --sync, the workspace, the ledger
+install.ps1, install.sh      links from ~/.claude/skills to skills/ (or copies)
+tests/                       the tests of flow.py
+docs/DESIGN.md               this file
+docs/decisions/              one file per decision
+TESTING.md                   for the people trying it before it opens
+```
+
+### A project
+
+```
+.claude/flow.md              what this project does differently
+.claude/flow.json            title, roots, version file, id letters, hand-test item, ship, branches,
+                             limits, provider, review, tracker, origin, uses
+.claude/flow-workspace.json  in a folder above several projects: their names and folders
+.claude/skills/              the skills only this project has
+docs/ROADMAP.md              releases, packs, backlog
+docs/CHECKLIST.md            the state of each feature, with its proof
+<ledger>.jsonl               one line per closed batch, written by flow.py
+```
+
+### The ledger (v1)
+
+One line per batch that closes: date, project, version, ids, model, the version of the skills,
+commits, lines changed, tests. Only counters and ids, never the text of a request. Tokens and active
+time come later, from the agent's telemetry.
+
+## 8. The workspace
+
+```
+~/.claude/skills/<skill>     a link to this repo; nothing lives there
+Flow/                        this repo. Owner: the chat project "Flow" designs, the CLI opened here builds
+Arcade/                      a workspace. Owner: the CLI opened in Arcade, whose project is engine
+  CLAUDE.md, .claude/        the engine's rules, skills and agents; flow-workspace.json
+  engine/                    the engine's own clone: the only place it is changed
+  libs/<lib>/                a library of the engine, in its own repo once a second game needs it
+  own/<Game>/                a game of the author alone. Owner: the CLI opened in the game
+  duo/games/<Game>/          a game of the team
+freelance/<project>/         a client project, with no level between; a workspace when wanted
+```
+
+- A folder above several projects is a **workspace**: `.claude/flow-workspace.json` names them
+  (`Arcade`: the engine, its libraries, the games of `own` and `duo`; `freelance`: the client projects,
+  when the author wants them on one screen). `flow.py --workspace` shows them all.
+- A session writes only in its own project, reads the others, and asks with a **request**: a row `R1` of
+  its own roadmap, addressed to the other project by its name in the workspace. The project asked adopts
+  it by naming `<asker>:R1` in an item. Where it stands is computed by `flow.py` from both plans and from
+  the tag in the asker's checkout: asked → adopted → delivered → in use.
+- A library checked out inside a game (`uses`, a submodule) is read-only there: only the session of the
+  library's own clone changes it.
+- `CLAUDE.md` is inherited from every folder above. Skills are not, beyond the root of a git repo, so
+  a game opens with `--add-dir` on `Arcade` to see the engine's skills.
+- A project never redefines a skill of Flow by name (the personal one would win): it uses `flow.md`.
+
+## 9. Out of this repo
+
+- What belongs to a company or a client (tracker ids, reviewers' names, the steps of its process)
+  stays in that project's `flow.md`.
+- The repo is `flow`, on the author's GitHub account, private until the process holds in more than
+  one project.
+
+## 10. Open
+
+1. `/pr` as one skill for opening, following and merging PRs: to be tried.
+2. The ledger lives in `.claude/flow-ledger.jsonl` of each project; tokens and active time come later.
+3. Symlinks on macOS and Linux (`install.sh`): to be tried; Windows junctions work.
+4. Providers: GitHub and none. Others as adapters later.
+5. The engine level: `Arcade/` is a workspace with `engine` as its home; its own rules and skills are
+   set up by the session opened there.
+6. A tracker adapter for the `corporate` preset: later.
+7. A request to Flow itself (`flow:R1`) from a project outside any workspace that names this repo.

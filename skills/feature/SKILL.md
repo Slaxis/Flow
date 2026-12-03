@@ -1,6 +1,6 @@
 ---
 name: feature
-description: Plan, then build, one feature or a batch of features of a Flow project by their ids, moving them from todo to built - the code, the tests, the docs and the plan together, on a feature branch, born PR-sized. It first presents the plan and waits for the author's answer (unless --dont-ask). With ship "direct" it also closes the batch as a version (bump, build, report to test from). Use when the user runs /feature <id> or /feature [A1, ..., An], asks to implement, build or change an item of the plan, says "faz isso" or "go" about one, or picks items of /checklist. Flags - --dont-ask, --subagents, --verify, --act.
+description: Plan, then build, one feature or a batch of features of a Flow project by their ids, moving them from todo to built - the code, the tests, the docs and the plan together, on a feature branch, cut by the idea (and PR-sized where the project sets a size). It first presents the plan and waits for the author's answer (unless --dont-ask). With ship "direct" it also closes the batch as a version (bump, build, report to test from). Use when the user runs /feature <id> or /feature [A1, ..., An], asks to implement, build or change an item of the plan, says "faz isso" or "go" about one, or picks items of /checklist. Flags - --dont-ask, --subagents, --verify, --act.
 argument-hint: "<id> | [A1, ..., An] [--dont-ask] [--subagents] [--verify] [--act]"
 ---
 
@@ -36,19 +36,20 @@ report, built in the order given (a feature that waits for another of the list r
    plan carries numbers instead of guesses.
 2. **Write the rule first,** in one or two lines, as the author would read it. If that is hard, the
    design is not ready: stop and talk.
-3. **Size it.** Estimate the lines with tests. Above `size.ok`, split it **now** into two ids
-   (`A5a`, `A5b`), each its own branch, never after the build.
+3. **Size it.** Estimate the lines with tests. A feature is one idea, whatever its lines. Only when
+   `flow.json` sets `size`: above `size.ok`, split it **now** into two ids (`A5a`, `A5b`), each its own
+   branch, never after the build.
 4. **Present the plan, then stop.** In the author's language, short, one block per feature:
    - **A regra:** its lines for the doc of decisions.
    - **O que muda:** one line per place it touches.
    - **Branch:** `feature/<id>-<slug>` from the integration branch (or the base it stacks on), and the
-     commits in PR shape, one to three, each under `size.ok`.
+     commits, one to three, each one step that reads alone (under `size.ok` when set).
    - **Testes:** their names, which read like the rule.
    - **Medição:** what runs over which cases, compared against what, and which result means the rule is
      broken.
    - **Para testar na mão:** what the author will try, and the question for each.
    - **Riscos:** what else moves with the change.
-   - **Tamanho:** ~lines (ok | ⚠️ needs a yes).
+   - **Tamanho:** ~lines; with a `size`, ok | ⚠️ needs a yes.
 
    And one **Para decidir** for the whole batch: numbered, each naming its feature, the recommended
    answer first. Every conflict with the docs or another item goes here.
@@ -77,7 +78,8 @@ not depend on it.
 9. **Test it** (names that read like the rule), run the suite and the validation of `flow.md`. Red
    outside the feature's scope → stop that feature and report.
 10. **Measure it** as `flow.md` says, against the numbers before.
-11. **Check the size,** `git diff --shortstat <base>...HEAD`: over `size.max` → stop and propose the cut.
+11. **Check the size,** `git diff --shortstat <base>...HEAD`, for the report; over `size.max`, when the
+    project sets one → stop and propose the cut.
 12. **Keep doubts in the log** instead of stopping: an unforeseen detail takes the smallest path and is
     reported as a deviation; a change to a decision of the author sends that feature back to `todo`
     (its changes kept as a patch in the scratchpad) and the batch goes on without it and what depends

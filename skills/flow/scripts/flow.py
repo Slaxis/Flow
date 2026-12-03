@@ -30,7 +30,7 @@ The project is the nearest folder, from the current one up, with `.claude/flow.j
       "ship": "pr",                             "pr" (feature → PR → integration) or "direct"
       "branches": {"integration": "dev", "stable": "main", "feature": "feature/"},
       "limits": {"built": 5, "review": 3},
-      "size": {"ok": 1000, "max": 1500},
+      "size": {"ok": 1000, "max": 1500},       optional: the lines a feature may change; none in indie
       "provider": "github",                     "github" (through gh) or "none"
       "review": 0,                              approvals of someone else a PR needs before its merge
       "tracker": "none",                        "none", "github" or "jira": who owns releases and packs
@@ -97,9 +97,13 @@ WORKSPACE = "flow-workspace.json"
 # changes any of them afterwards.
 PRESETS = {
     "indie": {"ship": "direct", "provider": "none", "review": 0, "tracker": "none", "origin": "harvested"},
-    "client": {"ship": "pr", "provider": "github", "review": 0, "tracker": "none", "origin": "planned"},
-    "team": {"ship": "pr", "provider": "github", "review": 1, "tracker": "none", "origin": "harvested"},
-    "corporate": {"ship": "pr", "provider": "github", "review": 1, "tracker": "jira", "origin": "planned"},
+    # A size caps a feature only where someone imposes a PR size: alone, a feature is cut by the idea.
+    "client": {"ship": "pr", "provider": "github", "review": 0, "tracker": "none", "origin": "planned",
+               "size": {"ok": 1000, "max": 1500}},
+    "team": {"ship": "pr", "provider": "github", "review": 1, "tracker": "none", "origin": "harvested",
+             "size": {"ok": 1000, "max": 1500}},
+    "corporate": {"ship": "pr", "provider": "github", "review": 1, "tracker": "jira", "origin": "planned",
+                  "size": {"ok": 1000, "max": 1500}},
 }
 
 
@@ -108,7 +112,7 @@ def preset(name: str) -> dict:
             "checklist": DEFAULTS["checklist"], "version": DEFAULTS["version"], "ids": "FT",
             "hand_proof": ["T1"], "git": True, **PRESETS[name],
             "branches": {"integration": "dev", "stable": "main", "feature": "feature/"},
-            "limits": {"built": 5, "review": 3}, "size": {"ok": 1000, "max": 1500}, "uses": {},
+            "limits": {"built": 5, "review": 3}, "uses": {},
             "ledger": ".claude/flow-ledger.jsonl"}
 CLOSES, GROWS, WRONG, STILL = "🟢", "🟡", "🔴", "⚪"
 BAR, TOP_W = 10, 36

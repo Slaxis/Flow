@@ -16,7 +16,7 @@ Only reads: it never edits the plan. Read `${CLAUDE_SKILL_DIR}/../flow/contract.
 | `/checklist <release>` | that release: its packs, the features of each by state, what blocks it from closing (features not in `dev`, the hand test) |
 | `/checklist P57` or a pack's name | that pack: its open features in build order, then how many are done, and its release |
 | `/checklist A4` | that feature: its words, state, branch and PR when it has them, pack, release, what it depends on, what waits on it, its proof |
-| `/checklist [A4, C2, A9]` | that batch as `/feature` would take it: the build order by dependency, what each waits for, the size of the whole, and what would split it in two |
+| `/checklist [A4, C2, A9]` | that batch as `/feature` would take it: the build order by dependency, what each waits for, the size of the whole and, when the project sets a `size`, what would split it in two |
 
 Tell them apart by shape: `P` and a number, or a name matched without accents or case, is a pack; a name
 in the Releases table is a release; a letter of `flow.json`'s `ids` and a number is a feature; brackets

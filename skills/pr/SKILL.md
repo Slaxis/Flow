@@ -18,7 +18,7 @@ then `FLOW`. Scope: the ids or PR numbers given, else every feature in `built` a
 For each feature in `built`, upstream first when branches stack:
 
 1. **Check it:** the branch exists, `git status` clean, the suite of `flow.md` green on its tip, size
-   against its base under `size.max` (over it → stop, propose the cut). The `review` pile at its limit
+   against its base under `size.max` when the project sets one (over it → stop, propose the cut). The `review` pile at its limit
    → say so, and follow the open PRs first.
 2. **The text,** in the language of `flow.md`: title `<ids>: <what it delivers>`; body with what changed,
    how it was tested (the commands and the numbers), what the reviewer should try, and the ids. No line

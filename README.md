@@ -11,7 +11,7 @@ plan to release, for a developer working with a coding agent: alone, or with a t
         └──────────────── /test-notes: notes become items ◄────────────┘
 ```
 
-- **release ⊃ pack ⊃ feature.** A feature is one change, one branch, one PR, born PR-sized. A release is
+- **release ⊃ pack ⊃ feature.** A feature is one idea, one branch; PR-sized only where the project sets a size. A release is
   either planned from above (a tracker, a client) and unfolded, or harvested from what was built.
 - **Bare is the most conservative run.** With no flag, nothing is pushed, opened or written in your name;
   `--act`, `--dont-ask`, `--subagents`, `--verify` and `--tracker` each open one thing.

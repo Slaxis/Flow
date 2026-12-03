@@ -13,8 +13,8 @@ worker knows only what its brief says.
        └──────────────────── /test-notes: notes become items ◄────────┘
 ```
 
-- **release ⊃ pack ⊃ feature.** The feature is the only thing that is built: one change, one branch,
-  one PR, born PR-sized. Releases and packs group features.
+- **release ⊃ pack ⊃ feature.** The feature is the only thing that is built: one idea, one branch;
+  where the project sets a `size`, also born PR-sized. Releases and packs group features.
 - **A release has an origin.** `planned`: it comes first, with its scope, and is unfolded into packs and
   features; it closes when its whole scope is in `dev`, and anything missing is a cut that needs the
   owner's yes. `harvested`: it is whatever the author cuts from `dev`. One project may have both.
@@ -39,14 +39,14 @@ needs), `tracker` (`none`, `github`, `jira`), `origin` (what a new release is: `
 
 **The way of working is the project's, not the user's.** The same person is alone in one repo, in a team
 in another and inside a company's process in a third; the folder decides. A preset only fills the five
-fields that differ, and the project changes any of them afterwards:
+fields that differ, and `size`, and the project changes any of them afterwards:
 
-| Preset | For | `ship` | `review` | `tracker` | `origin` |
-|---|---|---|---|---|---|
-| `indie` | alone, the author's own project | `direct` | 0 | `none` | `harvested` |
-| `client` | alone, a client's scope | `pr` | 0 | `none` | `planned` |
-| `team` | a few people, peer review | `pr` | 1 | `none` | `harvested` |
-| `corporate` | a team inside a company's process | `pr` | 1 | `jira` | `planned` |
+| Preset | For | `ship` | `review` | `tracker` | `origin` | `size` |
+|---|---|---|---|---|---|---|
+| `indie` | alone, the author's own project | `direct` | 0 | `none` | `harvested` | none |
+| `client` | alone, a client's scope | `pr` | 0 | `none` | `planned` | 1000 / 1500 |
+| `team` | a few people, peer review | `pr` | 1 | `none` | `harvested` | 1000 / 1500 |
+| `corporate` | a team inside a company's process | `pr` | 1 | `jira` | `planned` | 1000 / 1500 |
 
 What belongs to one company or client (tracker ids, reviewers' names, the steps of its process) lives in
 that project's `flow.md`, never in a skill.
@@ -76,7 +76,7 @@ What would be an action becomes a draft or a row the user applies.
 
 | Flag | Opens | Without it |
 |---|---|---|
-| `--dont-ask` | no stop for a yes; still stops on a conflict, red tests, a PR over `size.max`, or a decision with no safe default | stop and ask |
+| `--dont-ask` | no stop for a yes; still stops on a conflict, red tests, a change over `size.max` (when the project sets one), or a decision with no safe default | stop and ask |
 | `--subagents` | parallel agents: one writer per checkout, readers in worktrees | serial, in the main session |
 | `--verify` | an independent verifier (gate G2) | the builder's own checks only |
 | `--act` | push; open PRs; merge a PR the user names in the request; tag | local commits; PR text, branch and URL printed for the user |
@@ -120,8 +120,10 @@ anything in the tracker; deploy to production.
 - **Approval:** the user's merge is the approval, unless `flow.json` requires a review from someone else.
 - **Versions** `x.y.z`: a batch `[A1, ..., An]` merged moves `y` once and zeroes `z`; one feature alone,
   or a feature redone after its test, moves `z`. A closed release is the tag on `stable`.
-- **Size** of a PR, insertions plus deletions against its base: up to `size.ok` (1000) fine; up to
-  `size.max` (1500) needs a yes; above, split **before** building, never after.
+- **Size.** A feature is cut by the idea, never by its lines. Only a project whose `flow.json` sets `size`
+  (a reviewer reads its PRs, or a process imposes a PR size) caps it: insertions plus deletions against its
+  base, up to `size.ok` (1000) fine; up to `size.max` (1500) needs a yes; above, split **before** building,
+  never after. With no `size` (the `indie` preset), the lines are reported and decide nothing.
 
 ## 6. Worker rules (every brief carries these)
 
@@ -135,7 +137,7 @@ anything in the tracker; deploy to production.
 - Ideas and old bugs found on the way go to the report as suggestions, never quietly into the code.
 - Commit messages start with the ids (`A5: ...`, or the tags `flow.md` names), end with the attribution
   line the session gives, and never claim a fix to production that was not one.
-- Measure the size as section 5 says. Above `size.max` → stop and propose the cut.
+- Measure the size as section 5 says. Above `size.max`, when the project sets one → stop and propose the cut.
 - No external call that costs money or touches shared state (cloud jobs, databases, the tracker) without
   the profile or the flag the user named for this task.
 - Stop and report instead of guessing. "Stopped, because X" beats a guess.
@@ -159,7 +161,7 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
 | Gate | When | Who | Always? |
 |---|---|---|---|
 | G0 plan | before the build | the author answers the plan | yes; `--dont-ask` skips the stop, not the plan |
-| G1 builder | before `built` | the builder: suite, the validation of `flow.md`, size, lint of new code | yes |
+| G1 builder | before `built` | the builder: suite, the validation of `flow.md`, size (when set), lint of new code | yes |
 | G2 verifier | before `built` | a fresh agent that gets the plan and the diff, not the builder's report, and tries to refute | with `--verify` |
 | G3 review | in `review` | the PR: CI, reviewers, or the user's merge | when `ship` is `pr` |
 | G4 hand test | from `dev` to `main` | the author, by hand | yes |

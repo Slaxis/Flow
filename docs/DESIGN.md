@@ -10,8 +10,8 @@ freelancer working for clients, and a team inside a company's process.
 
 - **A plan the author can read.** Items in the author's words, grouped into packs and releases, with a
   priority list by gain over cost.
-- **Small, reviewable changes.** A feature is one branch and one PR, born PR-sized, built after the
-  author answers its plan.
+- **One idea per change.** A feature is one branch, cut by the idea and built after the author answers
+  its plan; where someone reads the PRs, it is also born PR-sized.
 - **A human gate.** A release closes only after the author tries the build by hand.
 - **Numbers from a script, not from the agent.** The piles, the states and the ledger are read from the
   plan files and from git.
@@ -35,7 +35,7 @@ freelancer working for clients, and a team inside a company's process.
 |---|---|---|
 | release | a set of packs that ships together and takes a version | a task (story) |
 | pack | a set of features with one theme, or one step of a release | a subtask |
-| feature | one change, one branch, one PR, born PR-sized | a feature |
+| feature | one idea, one branch (PR-sized where a size is set) | a feature |
 
 - **A feature's release is optional.** It may be set when the feature is born, or only when the
   release is cut.
@@ -91,8 +91,9 @@ There is no mode to switch: the folder a session opens in decides.
   is the approval. A project may require an approving review from someone else in `flow.json`.
 - **Versions:** a batch merged into `dev` moves `y`; one feature alone, or a feature redone after its
   test, moves `z`. A closed release is the tag on `main` of the version `dev` is at.
-- **PR size:** up to 1000 lines changed is fine, 1000 to 1500 needs a yes, above 1500 is split before
-  the build. The bands come from `flow.json`.
+- **PR size:** only where `flow.json` sets `size` (the `client`, `team` and `corporate` presets): up to
+  1000 lines changed is fine, 1000 to 1500 needs a yes, above 1500 is split before the build. The `indie`
+  preset has none: a feature is cut by the idea (decision 0003).
 
 ## 6. The skills
 
@@ -118,7 +119,7 @@ A review of a peer's PR and a cleanup of merged branches (when there is a peer),
 
 | Flag | Opens |
 |---|---|
-| `--dont-ask` | no stop for a yes; still stops on a conflict, red tests, an oversized PR, or a decision with no safe default |
+| `--dont-ask` | no stop for a yes; still stops on a conflict, red tests, an oversized PR where a size is set, or a decision with no safe default |
 | `--subagents` | parallel agents, one writer per checkout |
 | `--verify` | an independent agent that gets the plan and the diff, not the builder's report, and tries to refute |
 | `--act` | push, open PRs, merge a PR the user names |
@@ -132,7 +133,7 @@ branch, skip hooks, approve or vote in the user's name, post text as the user.
 | Gate | When | Who |
 |---|---|---|
 | G0 plan | before the build | the author answers the plan |
-| G1 builder | before `built` | the builder: suite, the project's validation, size |
+| G1 builder | before `built` | the builder: suite, the project's validation, size (when set) |
 | G2 verifier | before `built`, with `--verify` | an independent agent |
 | G3 review | in `review` | the PR: reviewers and CI, or the user's merge |
 | G4 hand test | from `dev` to `main` | the author, by hand |

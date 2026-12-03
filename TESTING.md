@@ -15,15 +15,14 @@ Precisa de: [Claude Code](https://code.claude.com), Python 3.10+, git. O [`gh`](
 é opcional; sem ele, o `/pr` te entrega o texto e o link do PR em vez de abrir sozinho.
 
 1. Descompacte o zip numa pasta que vai ficar (as skills apontam para ela).
-2. Rode o instalador:
-   - **Windows:** `powershell -ExecutionPolicy Bypass -File install.ps1`
-   - **macOS / Linux:** `sh install.sh`
+2. Abra o Claude Code nessa pasta e diga: **instale o flow**.
 
-   Ele liga cada skill em `~/.claude/skills`. Se você já tiver uma skill com o mesmo nome (`/feature`,
-   `/roadmap`, `/checklist`...), ela vai para `~/.claude/skills-backup-<data>` antes; nada é apagado.
-3. No Claude Code: `/reload-skills` (ou abra uma sessão nova), depois `/flow`.
+O agente confere o que precisa, instala e te diz o próximo passo. Se você já tiver uma skill com o mesmo
+nome (`/feature`, `/roadmap`, `/checklist`...), ela vai para `~/.claude/skills-backup-<data>` antes;
+nada é apagado.
 
-Para desinstalar: `install.ps1 -Uninstall` ou `sh install.sh --uninstall`, e devolva o backup, se houver.
+Para desinstalar, diga **desinstale o flow** na mesma pasta, ou rode `install.ps1 -Uninstall` (Windows)
+ou `sh install.sh --uninstall` (macOS, Linux).
 
 ## Um teste de 20 minutos
 

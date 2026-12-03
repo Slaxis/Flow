@@ -45,6 +45,7 @@ powershell -ExecutionPolicy Bypass -File flow\install.ps1    # Windows: junction
 sh flow/install.sh                                         # macOS, Linux: symlinks in ~/.claude/skills
 ```
 
+Or open Claude Code in the folder and say "install flow": `CLAUDE.md` tells the agent how.
 Then, in a repo, `/flow init`. Requires Python 3.10+ and git; `gh` lets `/pr` open and merge PRs itself.
 A skill of the same name already installed is moved to `~/.claude/skills-backup-<date>` first.
 
@@ -56,6 +57,7 @@ skills/flow/contract.md       the rules every skill reads first
 skills/flow/scripts/flow.py   the plan, the piles, --next, --sync, the ledger
 tests/                        the tests of flow.py
 TESTING.md                    for the people trying it before it opens
+CLAUDE.md                     what the agent does when asked to install Flow
 docs/DESIGN.md                the design
 docs/decisions/               one file per decision
 ```

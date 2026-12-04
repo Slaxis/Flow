@@ -120,6 +120,7 @@ A review of a peer's PR and a cleanup of merged branches (when there is a peer),
 | Flag | Opens |
 |---|---|
 | `--dont-ask` | no stop for a yes; still stops on a conflict, red tests, an oversized PR where a size is set, or a decision with no safe default |
+| `--no-test` | no hand test asked for the batch; the automated tests still run, and the release still waits for one (decision 0004) |
 | `--subagents` | parallel agents, one writer per checkout |
 | `--verify` | an independent agent that gets the plan and the diff, not the builder's report, and tries to refute |
 | `--act` | push, open PRs, merge a PR the user names |

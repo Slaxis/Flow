@@ -14,7 +14,7 @@ plan to release, for a developer working with a coding agent: alone, or with a t
 - **release ⊃ pack ⊃ feature.** A feature is one idea, one branch; PR-sized only where the project sets a size. A release is
   either planned from above (a tracker, a client) and unfolded, or harvested from what was built.
 - **Bare is the most conservative run.** With no flag, nothing is pushed, opened or written in your name;
-  `--act`, `--dont-ask`, `--subagents`, `--verify` and `--tracker` each open one thing.
+  `--act`, `--dont-ask`, `--no-test`, `--subagents`, `--verify` and `--tracker` each open one thing.
 - **The project wins.** The skills are generic; a project's `.claude/flow.md` says what it does
   differently.
 - **The numbers come from a script.** `skills/flow/scripts/flow.py` reads the plan and git, and spends no

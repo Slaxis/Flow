@@ -46,15 +46,15 @@ With no argument, show this table:
 | Skill | Move | Bare (the conservative run) | Own parameters |
 |---|---|---|---|
 | `/roadmap` | fills `todo` | collects a prompt into the backlog, or unfolds a release level by level; ends with the next 10 | `unfold <release>` |
-| `/feature [ids]` | `todo → built` | a plan, your yes, the build of the batch, local commits | `--verify` |
+| `/feature [ids]` | `todo → built` | a plan, your yes, the build of the batch, local commits; with no id, the next of the list | `--verify`, `--no-test` |
 | `/pr` | `built → review → dev` | the PR text for you to open; reads comments and drafts replies | `merge <id>` |
 | `/release` | `dev → done` | where the release stands; `--plan` composes one, `--close` checks the gate | `--plan`, `--close` |
 | `/test-notes <notes>` | notes → `todo` | triages the notes of your hand test; builds nothing | |
 | `/checklist [x]` | — | a release, pack, feature or batch, read-only | |
 | `/canon` | — | the engineering review of the repo | |
 
-Then the general flags, one line each: `--dont-ask` (no stop for a yes), `--subagents` (parallel, more
-tokens), `--verify` (an independent verifier), `--act` (push, PRs, merge what you name, tag), `--tracker`
+Then the general flags, one line each: `--dont-ask` (no stop for a yes), `--no-test` (no hand test asked
+for this batch; the automated tests still run), `--subagents` (parallel, more tokens), `--verify` (an independent verifier), `--act` (push, PRs, merge what you name, tag), `--tracker`
 (writes to the tracker). State once: **bare is the most conservative run**; each flag opens one thing.
 
 ## 4. Arguments
@@ -83,7 +83,7 @@ files the repo already keeps (in `.claude/` or `docs/`), and a workspace above. 
    (`T1`), `git` true when the docs are committed, `branches` (the names the repo uses; propose `dev`
    and `main`), `provider` (`github` only when `gh` is installed and the remote is GitHub; else `none`,
    and say what `/pr` will leave to the author), `uses` (each submodule or vendored checkout that is a
-   project of the workspace, by its name there), `limits`, `size`, `ledger`. A plan config the repo
+   project of the workspace, by its name there), `limits`, `size` (only when the preset brings one), `ledger`. A plan config the repo
    already keeps in `.claude/` becomes `flow.json`, its fields kept where they match.
 2. **`.claude/flow.md`**, short, with the sections the contract lists as the project's (where things
    live, ids and areas, how behavior is written, validation, version and build, commits, subagents,

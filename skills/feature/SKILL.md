@@ -1,6 +1,6 @@
 ---
 name: feature
-description: Plan, then build, one feature or a batch of features of a Flow project by their ids, moving them from todo to built - the code, the tests, the docs and the plan together, on a feature branch, cut by the idea (and PR-sized where the project sets a size). It first presents the plan and waits for the author's answer (unless --dont-ask). With ship "direct" it also closes the batch as a version (bump, build, report to test from). Use when the user runs /feature <id> or /feature [A1, ..., An], asks to implement, build or change an item of the plan, says "faz isso" or "go" about one, or picks items of /checklist. Flags - --dont-ask, --subagents, --verify, --act.
+description: Plan, then build, one feature or a batch of features of a Flow project by their ids, moving them from todo to built - the code, the tests, the docs and the plan together, on a feature branch, cut by the idea (and PR-sized where the project sets a size). It first presents the plan and waits for the author's answer (unless --dont-ask). With ship "direct" it also closes the batch as a version (bump, build, report to test from). Use when the user runs /feature <id> or /feature [A1, ..., An], asks to implement, build or change an item of the plan, says "faz isso" or "go" about one, or picks items of /checklist. Flags - --dont-ask, --no-test, --subagents, --verify, --act.
 argument-hint: "<id> | [A1, ..., An] [--dont-ask] [--no-test] [--subagents] [--verify] [--act]"
 ---
 
@@ -63,9 +63,11 @@ not depend on it.
 
 **`--no-test`:** the author will not try this batch by hand. The build is the same: the tests, the suite,
 the validation and the measurement all run. The report drops **Teste** and its "faça X; deve acontecer
-Y" steps, says in one line that the batch waits for the next hand test, and ends with `/feature --next`
-instead of `/test-notes`. The features stay in `dev`: the next `/test-notes` covers them with the rest,
-and a release still closes only after a hand test (G4).
+Y" steps, and says in one line that the batch waits for the next hand test. With `ship: direct` the
+features stay in `dev`, and the report ends with `/feature` (bare, it takes the next of the priority list)
+instead of `/test-notes`; the next `/test-notes` covers them with the rest. With `ship: pr` nothing
+changes but the report: the features stop at `built` and the next command is still `/pr`. Either way a
+release closes only after a hand test (G4).
 
 ## Part 2: the build (gate G1)
 
@@ -137,7 +139,7 @@ Uma linha: o que este lote traz.
 ## Para quem mexe
 - `<arquivo>`, `campo`: o que faz, o valor, um valor para tentar e o que ele causa
 
-<next command: /pr with ship pr, /test-notes <version> with ship direct, /feature --next with --no-test>
+<next command: /pr with ship pr; /test-notes <version> with ship direct; /feature with ship direct and --no-test>
 ```
 
 After it: `FLOW --since <scratchpad>/flow.json`; **Desvios**; with `--dont-ask`, **Decidido sem

@@ -539,21 +539,31 @@ def suggest(p: Project, now: dict) -> str:
     if pl["built"]:
         if p.ship == "pr":
             return f"👉 `/pr` · {len(pl['built'])} construída sem PR ({', '.join(pl['built'][:5])})."
-    if pl["dev"]:
-        return (f"👉 teste a build de `{p.integration}` e mande `/test-notes`, depois `/release --close` · "
-                f"{len(pl['dev'])} em dev esperando o teste na mão.")
     doing = [i for i in pl["doing"] if i not in p.hand]
+    todo = [i for i in pl["todo"] if i not in p.hand]
+    waiting = ""
+    if pl["dev"]:
+        # A build waiting for the hand test does not stop the work: the test comes first only when there
+        # is nothing left to build, or when it is what a release waits for to close (G4).
+        ready = [r["name"] for r in now["releases"] if r["features"] and r["dev"] == r["features"] > r["done"]]
+        test = (f"👉 teste a build de `{p.integration or 'dev'}` e mande `/test-notes`, depois `/release --close`"
+                f" · {len(pl['dev'])} em dev esperando o teste na mão")
+        if ready:
+            return f"{test}; fecha {', '.join(ready)}."
+        if not doing and not todo:
+            return f"{test}."
+        waiting = f" · 🧪 {len(pl['dev'])} em dev esperando o teste na mão"
     if doing:
-        return f"👉 `/feature [{', '.join(doing)}]` · em andamento."
-    if any(i in p.hand for i in pl["doing"]):
+        return f"👉 `/feature [{', '.join(doing)}]` · em andamento{waiting}."
+    if not waiting and any(i in p.hand for i in pl["doing"]):
         return f"👉 teste a versão e mande `/test-notes` · o teste na mão ({', '.join(sorted(p.hand))}) está aberto."
     if p.limits.get("built") and len(pl["built"]) >= p.limits["built"]:
         return "👉 entregue antes de construir mais: a pilha `built` está cheia."
     new = [r["key"] for r in inbox(p) if r["status"] == ASKED]
     if new:
-        return f"👉 `/roadmap` · {len(new)} pedido de outro projeto sem adotar ({', '.join(new[:5])})."
-    if pl["todo"]:
-        return "👉 `/checklist` · as próximas 10, por ganho ÷ custo, e então `/feature [ids]`."
+        return f"👉 `/roadmap` · {len(new)} pedido de outro projeto sem adotar ({', '.join(new[:5])}){waiting}."
+    if todo:
+        return f"👉 `/feature` · a próxima da lista (ou `/checklist` para escolher){waiting}."
     return "👉 `/roadmap` · o plano está vazio: hora de planejar."
 
 

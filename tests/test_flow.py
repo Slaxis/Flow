@@ -102,6 +102,30 @@ class FlowTest(unittest.TestCase):
         self.assertIn("1 built 🟡", out)
         self.assertIn("/pr", self.run_flow("--next"))
 
+    def set_states(self, **states):
+        rows = "".join(f"| {i} | x | | {st} | |\n" for i, st in states.items())
+        (self.dir / "docs" / "CHECKLIST.md").write_text(
+            "# Checklist\n\n| Id | Feature | Depende de | Estado | Prova |\n|---|---|---|---|---|\n" + rows)
+
+    def test_a_build_waiting_for_the_hand_test_does_not_stop_the_work(self):
+        self.set_states(F2="dev", F3="todo", F4="todo")
+        out = self.run_flow("--next")
+        self.assertIn("`/feature`", out)
+        self.assertIn("1 em dev esperando o teste na mão", out)
+        self.assertNotIn("/test-notes", out)
+
+    def test_the_hand_test_comes_first_when_a_release_waits_only_for_it(self):
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        out = self.run_flow("--next")
+        self.assertIn("/test-notes", out)
+        self.assertIn("fecha Second", out)
+
+    def test_the_hand_test_comes_first_when_nothing_is_left_to_build(self):
+        road = self.dir / "docs" / "ROADMAP.md"
+        road.write_text(road.read_text().replace("| P2 | More | F2, F3, F4 | Second |", "| P2 | More | F2, F3, F4 | |"))
+        self.set_states(F2="dev", F3="done", F4="done", F5="done")
+        self.assertIn("/test-notes", self.run_flow("--next"))
+
     def test_sync_moves_a_merged_branch_to_dev_and_fix_writes_it(self):
         sh(self.dir, "git", "checkout", "-qb", "feature/F3-third")
         (self.dir / "f3.txt").write_text("x")

@@ -1,0 +1,63 @@
+# Flow: what this project does differently
+
+The skills of Flow, developed with Flow. The skills and the contract win where this file is silent.
+
+## Where things live
+
+- The skills: `skills/<skill>/SKILL.md`; the rules every skill reads first: `skills/flow/contract.md`.
+- The script: `skills/flow/scripts/flow.py`, standard library only; its tests: `tests/test_flow.py`.
+- The doc of decisions: `docs/decisions/`, one numbered file per decision (`0006-<slug>.md`, next free
+  number), status and date on top. `docs/DESIGN.md` says how the whole fits; it is updated when a
+  decision changes it.
+- The plan: `docs/ROADMAP.md` (releases, packs, backlog) and `docs/CHECKLIST.md` (states and proofs).
+- Installers: `install.ps1` (Windows), `install.sh` (macOS, Linux). Testers: `TESTING.md`. What an agent
+  does when asked to install: `CLAUDE.md`.
+
+## Ids
+
+| Letter | Area |
+|---|---|
+| `F` | what the skills and the script do: a rule, a flag, a state, an output |
+| `T` | the tools around them: tests, installers, the package, the docs for testers |
+
+`T1` is the hand test.
+
+## How a change is written
+
+1. The rule first, in the file that states it: `contract.md` when every skill follows it, the skill's
+   `SKILL.md` when only one does. Skills are in English; what they tell the author is in his language.
+2. A change to `flow.py` comes with a test in `tests/` whose name reads like the rule.
+3. A change that bends a rule of the contract or a past decision gets a new decision file.
+4. The repo will be public: it tells no story of where Flow came from. Before every commit and every
+   package, run the provenance scan this session keeps in its local memory, over the diff, the tree and
+   the commit message.
+
+## Validation
+
+`python -m unittest discover -s tests`, all green, then the provenance scan.
+
+## Version and build
+
+- The version is `skills/flow/VERSION`. A batch moves `y`; one feature alone, or a fix after a test,
+  moves `z` (contract, section 5).
+- The build: `git archive --format=zip --prefix=flow-<version>/ -o dist/flow-<version>.zip HEAD`.
+
+## The hand test (T1)
+
+`dev` stays checked out in this folder, and the skills installed on this machine are links to it: every
+project here already runs `dev`. Trying a version is using it in a real session (Engine, a game, a client
+project). Its notes, and the notes of testers, come in through `/test-notes`.
+
+## Commits
+
+In English, starting with the ids (`F3: ...`), ending with the attribution line the session gives.
+Pushes, tags and PRs only with `--act`, or when the author runs them himself.
+
+## Subagents
+
+One writer: `flow.py` and the skills are small and tied together. Subagents only read (a review, a check
+of the docs against the code).
+
+## Closing report
+
+The template of `/feature`, in Portuguese. "Para quem mexe" names the skill or the function changed.

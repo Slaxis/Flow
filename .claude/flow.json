@@ -1,0 +1,20 @@
+{
+  "title": "🌊 Flow",
+  "preset": "indie",
+  "root": ".",
+  "roadmap": "docs/ROADMAP.md",
+  "checklist": "docs/CHECKLIST.md",
+  "version": "skills/flow/VERSION",
+  "ids": "FT",
+  "hand_proof": ["T1"],
+  "git": true,
+  "ship": "direct",
+  "provider": "none",
+  "review": 0,
+  "tracker": "none",
+  "origin": "harvested",
+  "branches": {"integration": "dev", "stable": "main", "feature": "feature/"},
+  "limits": {"built": 5, "review": 3},
+  "uses": {},
+  "ledger": ".claude/flow-ledger.jsonl"
+}

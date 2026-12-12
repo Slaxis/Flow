@@ -1,6 +1,7 @@
 """flow.py on a throwaway project: the plan, the piles, the releases, --next, --sync --fix, the ledger."""
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -207,6 +208,15 @@ class FlowTest(unittest.TestCase):
         (self.dir / "docs" / "ROADMAP.md").write_text(text)
         self.assertIn("entraram: F6", self.run_flow("--since", str(saved)))
 
+
+
+class DocsTest(unittest.TestCase):
+    def test_the_docs_a_reader_opens_carry_no_version_number(self):
+        # skills/flow/VERSION is the only place the version is written; a number copied into a doc goes stale.
+        repo = SCRIPT.parents[3]
+        for name in ("README.md", "TESTING.md", "CLAUDE.md", "docs/DESIGN.md"):
+            text = (repo / name).read_text(encoding="utf-8")
+            self.assertIsNone(re.search(r"\b\d+\.\d+\.\d+\b", text), f"{name} carries a version number")
 
 
 LIB_ROADMAP = """# Roadmap

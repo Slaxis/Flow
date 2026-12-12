@@ -65,4 +65,5 @@ docs/decisions/               one file per decision
 
 ## Status
 
-0.2.0, private, in use by its author. It opens when the process holds in more than one project.
+Private, in use by its author; the version is in `skills/flow/VERSION`. It opens when the process holds in
+more than one project.

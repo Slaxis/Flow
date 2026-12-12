@@ -1,6 +1,6 @@
 # Testando o Flow
 
-Obrigado por testar. O Flow ainda é privado (0.2.0): o que você achar aqui decide o que muda antes de ele
+Obrigado por testar. O Flow ainda é privado (a versão está em `skills/flow/VERSION`): o que você achar aqui decide o que muda antes de ele
 abrir.
 
 ## O que é, em uma linha

@@ -1,6 +1,6 @@
 # Flow: design
 
-*v0.2 · 2026-12-03 · built as Flow 0.2.0.*
+*The version of Flow is in `skills/flow/VERSION`; the decisions that shaped this design are in `docs/decisions/`.*
 
 Flow is a set of agent skills that carries one software process, from plan to release, for a
 developer working with a coding agent. The same skills serve a developer alone, a small team, a

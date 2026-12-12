@@ -3,7 +3,7 @@
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
 | T1 | o teste na mão | | todo | |
-| T2 | a versão nos docs | | doing | README, TESTING, CLAUDE e DESIGN não carregam número de versão (`test_the_docs_a_reader_opens_carry_no_version_number`) |
+| T2 | a versão nos docs |  | dev | README, TESTING, CLAUDE e DESIGN não carregam número de versão (`test_the_docs_a_reader_opens_carry_no_version_number`) |
 | T3 | "atualize o flow" | | todo | num clone velho, "atualize o flow" deixa as skills na versão nova |
 | T4 | o build num comando | T2 | todo | um comando dá o zip, ou para na suíte ou na varredura |
 | T5 | CI no GitHub | | todo | um push mostra a suíte verde nos três sistemas |

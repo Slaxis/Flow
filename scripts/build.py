@@ -74,21 +74,29 @@ def terms(repo: Path) -> list[re.Pattern]:
 def scan(repo: Path, found_terms: list[re.Pattern]) -> int:
     """Every blob of every commit, and every message and author. Returns how many blobs were read."""
     hits: list[str] = []
-    seen: set[str] = set()
+    names: dict[str, str] = {}
     for line in git(repo, "rev-list", "--all", "--objects").splitlines():
         sha, _, name = line.partition(" ")
-        if not name or sha in seen:
+        if name and sha not in names:
+            names[sha] = name
+    # One git process reads every object: `cat-file --batch` answers "<sha> <type> <size>\n<content>\n".
+    feed = "".join(f"{sha}\n" for sha in names).encode()
+    out = subprocess.run(["git", "-C", str(repo), "cat-file", "--batch"], input=feed, capture_output=True).stdout
+    at = 0
+    while at < len(out):
+        eol = out.index(b"\n", at)
+        sha, kind, size = out[at:eol].decode().split()
+        body = out[eol + 1:eol + 1 + int(size)]
+        at = eol + 1 + int(size) + 1
+        if kind != "blob":
             continue
-        seen.add(sha)
-        if git(repo, "cat-file", "-t", sha).strip() != "blob":
-            continue
-        raw = subprocess.run(["git", "-C", str(repo), "cat-file", "blob", sha], capture_output=True).stdout
-        text = raw.decode("utf-8", errors="replace")
+        text = body.decode("utf-8", errors="replace")
         for t in found_terms:
             m = t.search(text)
             if m:
                 ln = text.count("\n", 0, m.start()) + 1
-                hits.append(f"{name}:{ln} (blob {sha[:7]}) matches `{t.pattern}`")
+                hits.append(f"{names[sha]}:{ln} (blob {sha[:7]}) matches `{t.pattern}`")
+    seen = names
     for entry in git(repo, "log", "--all", "--format=%H%x00%an <%ae>%x00%B%x01").split("\x01"):
         if not entry.strip():
             continue

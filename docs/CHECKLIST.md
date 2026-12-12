@@ -8,7 +8,7 @@
 | T4 | o build num comando | T2 | dev | `python scripts/build.py` dá o zip, ou para na árvore suja, na suíte ou na varredura (`tests/test_build.py`) |
 | T5 | CI no GitHub | | todo | um push mostra a suíte verde nos três sistemas |
 | T6 | install.sh provado | | todo | um testador num Mac instala e o `/flow` aparece |
-| F1 | aviso de preset destoante | | doing | um `indie` com `size` aparece no cabeçalho (⚪); um valor que o Flow não lê, em 🔴 (`test_a_field_that_differs_from_the_preset_is_shown_as_a_choice` e mais 3) |
+| F1 | aviso de preset destoante | | dev | um `indie` com `size` aparece no cabeçalho (⚪); um valor que o Flow não lê, em 🔴 (`test_a_field_that_differs_from_the_preset_is_shown_as_a_choice` e mais 3) |
 | F2 | pedido ao Flow de fora | | todo | |
 | F3 | tokens e tempo no ledger | | todo | |
 | F4 | /retro | F3 | todo | |

@@ -323,6 +323,31 @@ class WorkspaceTest(unittest.TestCase):
         self.assertIn("| game | Game |", out)
         self.assertIn("| ghost |", out)
 
+    def set_cfg(self, home, **fields):
+        cfg = home / ".claude" / "flow.json"
+        cfg.write_text(json.dumps({**json.loads(cfg.read_text()), **fields}))
+
+    def test_the_workspace_counts_the_warnings_of_each_project(self):
+        self.set_cfg(self.lib, preset="indie", origin="new")
+        self.set_cfg(self.game, preset="indie", size={"ok": 1000, "max": 1500})
+        out = self.run_flow(self.dir, "--workspace")
+        self.assertRegex(out, r"\| lib \| Lib \|.*\| 🔴1 \|")
+        self.assertRegex(out, r"\| game \| Game \|.*\| ⚪1 \|")
+
+    def test_the_workspace_lists_each_red_warning_under_the_table(self):
+        self.set_cfg(self.lib, preset="indie", origin="new")
+        self.set_cfg(self.game, preset="indie", size={"ok": 1000, "max": 1500})
+        out = self.run_flow(self.dir, "--workspace")
+        self.assertIn("- 🔴 lib: `origin: new` não é um valor do Flow", out)
+        self.assertNotIn("- ⚪ game", out)
+
+    def test_a_project_in_progress_counts_no_warning(self):
+        (self.lib / "docs" / "CHECKLIST.md").write_text(
+            "| Id | Feature | State |\n|---|---|---|\n| F1 | export the session | doing |\n")
+        self.assertIn("em andamento", self.run_flow(self.lib))
+        out = self.run_flow(self.dir, "--workspace")
+        self.assertNotIn("⚪", [line for line in out.splitlines() if line.startswith("| lib")][0])
+
     def test_an_open_request_reaches_the_inbox_and_a_closed_one_does_not(self):
         out = self.run_flow(self.lib, "--inbox")
         self.assertIn("game:R1", out)

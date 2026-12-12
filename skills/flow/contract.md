@@ -191,7 +191,8 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
 
 A folder above several projects may hold `.claude/flow-workspace.json`: a title, the `projects` (a name
 for each, and the folder of its `.claude/`), and `home`, the project a session opened in that folder
-works on. `flow.py --workspace` shows them all at once.
+works on. `flow.py --workspace` shows them all at once, with each project's config warnings counted
+(⚠️) and the red ones listed under the table, so a wrong `root` or value is seen from above.
 
 - **A session writes only in its own project.** It reads the others, and never edits their files: not
   their code, not their plan. This holds for a library checked out inside the project (`uses`).

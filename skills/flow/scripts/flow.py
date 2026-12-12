@@ -456,20 +456,25 @@ def request_table(rows: list[dict], who: str) -> list[str]:
 
 def workspace_table(ws: Workspace) -> list[str]:
     out = [f"### {ws.title}", "",
-           "| Projeto | | Versão | 📋 | 🔨 | 📦 | 👀 | 🧪 | 📨 | Próximo |", "|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|"]
+           "| Projeto | | Versão | 📋 | 🔨 | 📦 | 👀 | 🧪 | 📨 | ⚠️ | Próximo |",
+           "|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|"]
+    reds = []
     for name, path in ws.projects.items():
         p = Project.at(path, ws)
         if p is None:
             where = "pasta não existe" if not path.is_dir() else "sem Flow: `/flow init` lá"
-            out.append(f"| {name} | | | | | | | | | {where} |")
+            out.append(f"| {name} | | | | | | | | | | {where} |")
             continue
+        warn = warnings(p)
+        reds += [f"- {WRONG} {name}: {w.removeprefix(WRONG).strip()}" for w in warn if w.startswith(WRONG)]
+        count = " ".join(f"{mark}{n}" for mark in (WRONG, STILL) if (n := sum(w.startswith(mark) for w in warn)))
         now = plan(p)
         pl = piles(now)
         new = sum(1 for r in inbox(p) if r["status"] == ASKED)
         nxt = suggest(p, now).removeprefix("👉 ").split(" · ")[0]
         out.append(f"| {name} | {p.title} | {now['version']} | " + " | ".join(str(len(pl[k])) for k in STATES[:5])
-                   + f" | {new or ''} | {nxt} |")
-    return out
+                   + f" | {new or ''} | {count} | {nxt} |")
+    return out + ([""] + reds if reds else [])
 
 
 # ---------------------------------------------------------------- printing
@@ -720,6 +725,13 @@ def keep_out_of_git(path: Path) -> str | None:
     return str(ignore)
 
 
+def warnings(p: Project) -> list[str]:
+    """What is wrong or chosen in the project's config: the git `root` lands in, and its preset.
+    The header prints them; the workspace counts them and lists the red ones."""
+    why = repo_warning(p)
+    return ([f"{WRONG} {why}"] if why else []) + preset_drift(p)
+
+
 def repo_warning(p: Project) -> str | None:
     """The git that `root` lands in must be the project's own, not a repo above it (a workspace's)."""
     top = git(p.root, "rev-parse", "--show-toplevel")
@@ -830,10 +842,7 @@ def main(argv: list[str] | None = None) -> int:
             json.loads(Path(args.since).read_text(encoding="utf-8"))
     print("\n".join(header(p, now, before)))
     extra = details(now, before) + request_lines(p, now)
-    why = repo_warning(p)
-    if why:
-        extra.append(f"- {WRONG} {why}")
-    extra += [f"- {line}" for line in preset_drift(p)]
+    extra += [f"- {line}" for line in warnings(p)]
     if extra:
         print("\n" + "\n".join(extra))
     if args.save:

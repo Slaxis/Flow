@@ -11,7 +11,7 @@
 | Id | Pack | Features | Release |
 |---|---|---|---|
 | P1 | Pronto para os testadores | T2, T3, T4, T5, T6 | |
-| P2 | O que o uso pede | F1, F2 | |
+| P2 | O que o uso pede | F1, F2, F9 | |
 | P3 | Medir o processo | F3, F4, F5 | |
 | P4 | Quando houver um par | F6, F7, F8 | |
 
@@ -35,3 +35,4 @@
 | F6 | [P] 2026-12-12 · revisar o PR de um par: ler, comentar em rascunho, nunca votar em nome do autor (DESIGN, "Later") | |
 | F7 | [P] 2026-12-12 · limpar os branches já mergeados, com um sim por branch (DESIGN, "Later") | |
 | F8 | [P] 2026-12-12 · outros providers além do GitHub, como adaptadores (DESIGN, aberto 4) | |
+| F9 | [D] 2026-12-12 · "cadê?" o aviso do F1 não chegou na tela de Arcade. A tabela do `--workspace` passa a contar os avisos de cada projeto (🔴, ⚪) e lista os 🔴 embaixo; o `/flow` cola as linhas `- ` como saem, sem resumir. Hoje a sessão de Arcade resumiu os 📬 e perdeu a linha ⚪ do game-a, e o 🔴 do `names` só aparece no cabeçalho dele (S4, do F1) | |

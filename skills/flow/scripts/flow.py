@@ -40,7 +40,9 @@ The project is the nearest folder, from the current one up, with `.claude/flow.j
       "ledger": ".claude/flow-ledger.jsonl"
     }
 
-`ship`, `provider`, `review`, `tracker` and `origin` are what a preset fills (--preset): `indie` (alone,
+`ship`, `provider`, `review`, `tracker`, `origin` and `size` are what a preset fills (--preset), and
+`preset` keeps its name: the header shows each field that differs from it, and a value Flow cannot read.
+The presets: `indie` (alone,
 commits straight to the integration branch), `client` (alone, a client's scope, PRs), `team` (PRs
 reviewed by a peer) and `corporate` (PRs, a review, a tracker that owns the releases).
 
@@ -105,6 +107,38 @@ PRESETS = {
     "corporate": {"ship": "pr", "provider": "github", "review": 1, "tracker": "jira", "origin": "planned",
                   "size": {"ok": 1000, "max": 1500}},
 }
+
+
+# The values each field of a preset may take; anything else is read by no part of Flow.
+ALLOWED = {"ship": ("pr", "direct"), "provider": ("github", "none"), "tracker": ("none", "github", "jira"),
+           "origin": ("harvested", "planned")}
+
+
+def preset_drift(p: "Project") -> list[str]:
+    """What flow.json says against the preset it declares: a value Flow cannot read is wrong; a field that
+    differs is the project's own choice, shown so it is a choice and not a leftover."""
+    name = p.cfg.get("preset")
+    if not name:
+        return []
+    if name not in PRESETS:
+        return [f"{WRONG} preset `{name}` não existe (há {', '.join(PRESETS)})"]
+    out, differs, wrong = [], [], set()
+    for key, allowed in ALLOWED.items():
+        value = p.cfg.get(key)
+        if value is not None and value not in allowed:
+            wrong.add(key)
+            out.append(f"{WRONG} `{key}: {value}` não é um valor do Flow ({' ou '.join(allowed)})")
+    review = p.cfg.get("review")
+    if review is not None and not (isinstance(review, int) and review >= 0):
+        out.append(f"{WRONG} `review: {review}` deveria ser um número de aprovações, 0 ou mais")
+    expected = PRESETS[name]
+    for key in ("ship", "provider", "review", "tracker", "origin", "size"):
+        if key in p.cfg and key not in wrong and p.cfg[key] != expected.get(key):
+            want = json.dumps(expected[key], ensure_ascii=False) if key in expected else "nenhum"
+            differs.append(f"`{key}` (o preset diz {want})")
+    if differs:
+        out.append(f"{STILL} difere do preset `{name}`: {', '.join(differs)}")
+    return out
 
 
 def preset(name: str) -> dict:
@@ -799,6 +833,7 @@ def main(argv: list[str] | None = None) -> int:
     why = repo_warning(p)
     if why:
         extra.append(f"- {WRONG} {why}")
+    extra += [f"- {line}" for line in preset_drift(p)]
     if extra:
         print("\n" + "\n".join(extra))
     if args.save:

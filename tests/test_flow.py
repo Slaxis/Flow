@@ -201,6 +201,32 @@ class FlowTest(unittest.TestCase):
         self.assertNotIn("acima do projeto", run().stdout)
         self.assertEqual(run("--ledger", sha).returncode, 0)
 
+    def with_cfg(self, **fields):
+        cfg = self.dir / ".claude" / "flow.json"
+        cfg.write_text(json.dumps({**json.loads(cfg.read_text()), **fields}))
+
+    def test_a_field_that_differs_from_the_preset_is_shown_as_a_choice(self):
+        self.with_cfg(preset="indie", ship="direct", provider="none", review=0, tracker="none",
+                      origin="harvested", size={"ok": 1000, "max": 1500})
+        out = self.run_flow()
+        self.assertIn("difere do preset `indie`: `size` (o preset diz nenhum)", out)
+        self.assertNotIn("🔴", out.split("difere")[0].splitlines()[-1])
+
+    def test_a_project_that_matches_its_preset_shows_nothing(self):
+        self.with_cfg(preset="indie", ship="direct", provider="none", review=0, tracker="none", origin="harvested")
+        self.assertNotIn("preset", self.run_flow())
+
+    def test_a_value_no_part_of_flow_reads_is_wrong(self):
+        self.with_cfg(preset="indie", origin="new")
+        out = self.run_flow()
+        self.assertIn("🔴 `origin: new` não é um valor do Flow", out)
+        drift = [line for line in out.splitlines() if "difere do preset" in line]
+        self.assertFalse(any("`origin`" in line for line in drift), drift)
+
+    def test_a_preset_that_does_not_exist_is_wrong(self):
+        self.with_cfg(preset="solo")
+        self.assertIn("🔴 preset `solo` não existe", self.run_flow())
+
     def test_save_and_since_show_what_moved(self):
         saved = self.dir / "s.json"
         self.run_flow("--save", str(saved))

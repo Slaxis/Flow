@@ -48,6 +48,10 @@ fields that differ, and `size`, and the project changes any of them afterwards:
 | `team` | a few people, peer review | `pr` | 1 | `none` | `harvested` | 1000 / 1500 |
 | `corporate` | a team inside a company's process | `pr` | 1 | `jira` | `planned` | 1000 / 1500 |
 
+`flow.json` keeps the name of its preset (`"preset": "indie"`). The header of `flow.py` shows each of
+those fields that differs from it, as the project's choice (⚪), so a leftover is seen and a choice is
+kept; a value no part of Flow reads (`origin: new`) is wrong (🔴).
+
 What belongs to one company or client (tracker ids, reviewers' names, the steps of its process) lives in
 that project's `flow.md`, never in a skill.
 

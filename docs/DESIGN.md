@@ -171,7 +171,7 @@ docs/CHECKLIST.md            the state of each feature, with its proof
 
 One line per batch that closes: date, project, version, ids, model, the version of the skills,
 commits, lines changed, tests. Only counters and ids, never the text of a request. Tokens and active
-time come later, from the agent's telemetry.
+time come later, from the agent's telemetry. It stays out of git (decision 0005).
 
 ## 8. The workspace
 

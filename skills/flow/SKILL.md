@@ -83,8 +83,11 @@ files the repo already keeps (in `.claude/` or `docs/`), and a workspace above. 
    (`T1`), `git` true when the docs are committed, `branches` (the names the repo uses; propose `dev`
    and `main`), `provider` (`github` only when `gh` is installed and the remote is GitHub; else `none`,
    and say what `/pr` will leave to the author), `uses` (each submodule or vendored checkout that is a
-   project of the workspace, by its name there), `limits`, `size` (only when the preset brings one), `ledger`. A plan config the repo
-   already keeps in `.claude/` becomes `flow.json`, its fields kept where they match.
+   project of the workspace, by its name there), `limits`, `size` (only when the preset brings one),
+   `ledger` (and its path in the repo's `.gitignore`: it is never committed). `root` is the folder of the
+   project's own git repo: when `.claude/` sits outside the repo (one level above it, say), `root` names
+   the repo's folder, or `--sync` and `--ledger` read a repo above. A plan config the repo already keeps
+   in `.claude/` becomes `flow.json`, its fields kept where they match.
 2. **`.claude/flow.md`**, short, with the sections the contract lists as the project's (where things
    live, ids and areas, how behavior is written, validation, version and build, commits, subagents,
    closing report). Fill what the repo shows; leave the rest as questions in the reply, not guesses in

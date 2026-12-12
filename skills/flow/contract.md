@@ -179,7 +179,9 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   every report to the author is in the author's language.
 - **The ledger:** each batch that reaches `built` (or `dev`, with `ship: direct`) and each release that
   closes writes one line with `flow.py --ledger`, from the commit where the work started. Counters and
-  ids only, never the text of a request. It is never shown to the agent as a target.
+  ids only, never the text of a request. It is never shown to the agent as a target. It is never
+  committed either: written after the commit it counts, it could never be in it, so `flow.py` keeps it
+  in the `.gitignore` of the repo that holds it.
 
 ## 10. The workspace and the requests between projects
 

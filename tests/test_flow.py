@@ -166,6 +166,40 @@ class FlowTest(unittest.TestCase):
         self.assertNotIn("T1", d["features"] + d["done"] + d["loose"])
         self.assertIn("T1", d["state"])
 
+    def test_the_ledger_stays_out_of_git(self):
+        base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.dir, capture_output=True, text=True).stdout.strip()
+        self.run_flow("--ledger", base, "--ids", "F2")
+        self.run_flow("--ledger", base, "--ids", "F3")
+        ignore = (self.dir / ".gitignore").read_text()
+        self.assertEqual(ignore.count("/.claude/flow-ledger.jsonl"), 1)
+        status = subprocess.run(["git", "status", "--porcelain"], cwd=self.dir, capture_output=True, text=True).stdout
+        self.assertNotIn("flow-ledger", status)
+
+    def test_a_root_that_lands_in_a_repo_above_the_project_is_flagged(self):
+        # self.dir is a repo; the project sits in a folder of it, with the game's own repo right below
+        home = self.dir / "proj"
+        game = home / "game"
+        (home / ".claude").mkdir(parents=True)
+        (home / "docs").mkdir()
+        (home / "docs" / "ROADMAP.md").write_text(ROADMAP)
+        (home / ".claude" / "flow.json").write_text(json.dumps({"title": "P", "ids": "F"}))
+        game.mkdir()
+        (game / "x.txt").write_text("x")
+        for args in (["git", "init", "-q", "-b", "main"], ["git", "config", "user.email", "t@t"],
+                     ["git", "config", "user.name", "t"], ["git", "add", "-A"], ["git", "commit", "-qm", "g"]):
+            sh(game, *args)
+        sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=game, capture_output=True, text=True).stdout.strip()
+        run = lambda *a: subprocess.run([sys.executable, str(SCRIPT), *a], cwd=home, capture_output=True,
+                                        text=True, encoding="utf-8")
+        self.assertIn("acima do projeto", run().stdout)
+        refused = run("--ledger", sha)
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn("acima do projeto", refused.stderr)
+        (home / ".claude" / "flow.json").write_text(json.dumps({"title": "P", "ids": "F", "root": "game",
+                                                                 "roadmap": "../docs/ROADMAP.md"}))
+        self.assertNotIn("acima do projeto", run().stdout)
+        self.assertEqual(run("--ledger", sha).returncode, 0)
+
     def test_save_and_since_show_what_moved(self):
         saved = self.dir / "s.json"
         self.run_flow("--save", str(saved))

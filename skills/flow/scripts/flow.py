@@ -664,7 +664,41 @@ def ledger(p: Project, now: dict, base: str, ids: list[str], model: str, tests: 
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as f:
         f.write(json.dumps(line, ensure_ascii=False) + "\n")
+    keep_out_of_git(path)
     return line
+
+
+def keep_out_of_git(path: Path) -> str | None:
+    """The ledger is written after the commit it counts, so it can never be in that commit: it stays out of
+    git, ignored by the repo that holds it. Returns the .gitignore written, if one was."""
+    top = git(path.parent, "rev-parse", "--show-toplevel")
+    if top is None:
+        return None
+    if subprocess.run(["git", "-C", str(path.parent), "check-ignore", "-q", str(path)]).returncode == 0:
+        return None
+    top = Path(top)
+    rel = path.resolve().relative_to(top.resolve()).as_posix()
+    ignore = top / ".gitignore"
+    text = ignore.read_text(encoding="utf-8") if ignore.is_file() else ""
+    sep = "" if not text or text.endswith("\n") else "\n"
+    ignore.write_text(f"{text}{sep}# Flow's ledger: written after each batch, never committed\n/{rel}\n",
+                      encoding="utf-8")
+    return str(ignore)
+
+
+def repo_warning(p: Project) -> str | None:
+    """The git that `root` lands in must be the project's own, not a repo above it (a workspace's)."""
+    top = git(p.root, "rev-parse", "--show-toplevel")
+    if top is None:
+        return None
+    top, home = Path(top).resolve(), p.home.resolve()
+    # A project inside a bigger repo (a monorepo) is fine; the mistake is a repo of its own right below
+    # .claude/ that `root` does not name, so git answers from a repo above.
+    own = [d for d in home.iterdir() if d.is_dir() and (d / ".git").exists()]
+    if own and top != home and top in home.parents:
+        return (f"`root` ({p.cfg.get('root', '.')}) cai no git de `{top}`, acima do projeto: aponte `root` em "
+                f"`.claude/flow.json` para a pasta do repo do projeto, ou --sync e --ledger contam o repo errado")
+    return None
 
 
 # ---------------------------------------------------------------- main
@@ -724,12 +758,17 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.ledger:
         if git(p.root, "rev-parse", "--verify", "--quiet", f"{args.ledger}^{{commit}}") is None:
-            sys.exit(f"flow: --ledger {args.ledger} is not a commit of {p.root}; nothing written")
+            why = repo_warning(p)
+            sys.exit(f"flow: --ledger {args.ledger} is not a commit of {p.root}; nothing written"
+                     + (f"\nflow: {why}" if why else ""))
         line = ledger(p, now, args.ledger, [i for i in args.ids.split(",") if i], args.model, args.tests, args.kind)
         print(json.dumps(line, ensure_ascii=False))
         return 0
     if args.sync:
         seen, notes = observe(p, now)
+        why = repo_warning(p)
+        if why:
+            notes.insert(0, why)
         for n in notes:
             print(f"! {n}")
         if not seen:
@@ -757,6 +796,9 @@ def main(argv: list[str] | None = None) -> int:
             json.loads(Path(args.since).read_text(encoding="utf-8"))
     print("\n".join(header(p, now, before)))
     extra = details(now, before) + request_lines(p, now)
+    why = repo_warning(p)
+    if why:
+        extra.append(f"- {WRONG} {why}")
     if extra:
         print("\n" + "\n".join(extra))
     if args.save:

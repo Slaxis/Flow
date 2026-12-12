@@ -38,6 +38,7 @@ in the backup folder, if anything, and offer to move it back.
 
 ## When working on Flow itself
 
-- The suite: `python -m unittest discover -s tests`.
+- The suite: `python -m unittest discover -s tests`. The package: `python scripts/build.py`, which needs
+  a clean tree and the local `.claude/scan-terms.txt`.
 - The skills are written in English; reports to the user are in the user's language.
 - `skills/flow/contract.md` is what every skill reads first: a rule that changes there changes for all.

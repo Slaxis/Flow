@@ -28,19 +28,21 @@ The skills of Flow, developed with Flow. The skills and the contract win where t
    `SKILL.md` when only one does. Skills are in English; what they tell the author is in his language.
 2. A change to `flow.py` comes with a test in `tests/` whose name reads like the rule.
 3. A change that bends a rule of the contract or a past decision gets a new decision file.
-4. The repo will be public: it tells no story of where Flow came from. Before every commit and every
-   package, run the provenance scan this session keeps in its local memory, over the diff, the tree and
-   the commit message.
+4. The repo will be public: it tells no story of where Flow came from. The terms that must never appear
+   are in `.claude/scan-terms.txt`, local and never committed; `scripts/build.py` scans every commit
+   with them, and a commit is checked against them before it is made.
 
 ## Validation
 
-`python -m unittest discover -s tests`, all green, then the provenance scan.
+`python -m unittest discover -s tests`, all green. Before a package, `python scripts/build.py` runs it
+again with the provenance scan.
 
 ## Version and build
 
 - The version is `skills/flow/VERSION`. A batch moves `y`; one feature alone, or a fix after a test,
   moves `z` (contract, section 5).
-- The build: `git archive --format=zip --prefix=flow-<version>/ -o dist/flow-<version>.zip HEAD`.
+- The build: `python scripts/build.py`, from a clean tree. It stops on a change not committed, a red
+  suite or a term of the scan; otherwise it writes `dist/flow-<version>.zip` and removes the older zips.
 
 ## The hand test (T1)
 

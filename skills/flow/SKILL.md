@@ -18,12 +18,16 @@ python "${CLAUDE_SKILL_DIR}/scripts/flow.py"
 python "${CLAUDE_SKILL_DIR}/scripts/flow.py" --next
 ```
 
-Paste the first output as it prints (it is markdown, not inside a code block), then the `👉` line. When
+Paste the first output as it prints (it is markdown, not inside a code block), then the `👉` line. Its
+lines that start with `- ` go as they are, every one: comment after them, never in their place (a
+summary of the requests once dropped the warning under them). When
 `flow.json` names an integration branch, run `--sync` first and say which states it would change (it
 writes nothing without `--fix`; offer it). No project found → say so and offer `/flow init`.
 
 **In a workspace** (a `.claude/flow-workspace.json` here or above, contract section 10): start with
-`flow.py --workspace`, pasted as it prints, so the author sees every project at once; then the header of
+`flow.py --workspace`, pasted as it prints, so the author sees every project at once: its ⚠️ column
+counts each project's config warnings (🔴 wrong, ⚪ a field changed from the preset), and the red ones
+are listed under the table; then the header of
 the project this session works on. When the header shows requests (`📨`, `📬`), run `--inbox` or
 `--requests` and paste the table: an unadopted request goes to `/roadmap`, a delivery waiting to be taken
 is the author's to pull.

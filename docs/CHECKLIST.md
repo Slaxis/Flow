@@ -16,4 +16,4 @@
 | F6 | revisão de PR de um par | | todo | |
 | F7 | limpeza de branches | | todo | |
 | F8 | outros providers | | todo | |
-| F9 | avisos na visão do workspace | F1 | todo | o `--workspace` em Arcade mostra o 🔴 do `names` sem abrir o projeto |
+| F9 | avisos na visão do workspace | F1 | doing | o `--workspace` em Arcade mostra o 🔴 do `names` sem abrir o projeto |

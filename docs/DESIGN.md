@@ -152,11 +152,17 @@ skills/<skill>/SKILL.md      the skills, in English; reports in the user's langu
 skills/flow/contract.md      what every skill reads first: sections 2 to 6 of this file, as rules
 skills/flow/scripts/flow.py  the plan's size, the piles, --next, --sync, the workspace, the ledger
 install.ps1, install.sh      links from ~/.claude/skills to skills/ (or copies)
-tests/                       the tests of flow.py
+tests/                       the tests of flow.py and of the build
+scripts/build.py             the package: a clean tree, a green suite, the provenance scan, the zip
 docs/DESIGN.md               this file
 docs/decisions/              one file per decision
+docs/CHANGES.md              what changed, one line per version
+research/                    the research: the question, the hypotheses, the method, the findings
 TESTING.md                   for the people trying it before it opens
 ```
+
+The package for testers (`.gitattributes`, `export-ignore`) carries only the skills, the installers,
+`README.md`, `TESTING.md`, `CLAUDE.md` and `docs/CHANGES.md`.
 
 ### A project
 

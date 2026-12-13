@@ -56,11 +56,18 @@ A skill of the same name already installed is moved to `~/.claude/skills-backup-
 skills/<skill>/SKILL.md       the skills
 skills/flow/contract.md       the rules every skill reads first
 skills/flow/scripts/flow.py   the plan, the piles, --next, --sync, the ledger
-tests/                        the tests of flow.py
 TESTING.md                    for the people trying it before it opens
-CLAUDE.md                     what the agent does when asked to install Flow
+CLAUDE.md                     what the agent does when asked to install or update Flow
+docs/CHANGES.md               what changed, one line per version
+```
+
+Only these travel in the package for testers. The repo also keeps:
+
+```
+tests/, scripts/build.py      the tests, and the package in one command
 docs/DESIGN.md                the design
 docs/decisions/               one file per decision
+research/                     the author's research on agentic software engineering, with the canon as its object
 ```
 
 ## Status

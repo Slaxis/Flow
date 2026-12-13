@@ -273,6 +273,24 @@ class DocsTest(unittest.TestCase):
             self.assertEqual(list((tmp / "home" / ".claude").glob("skills-backup-*")), [],
                              "a link was backed up as if it were a folder")
 
+    def test_the_research_states_its_question_before_any_finding(self):
+        text = (SCRIPT.parents[3] / "research" / "README.md").read_text(encoding="utf-8")
+        heads = [line[3:].strip() for line in text.splitlines() if line.startswith("## ")]
+        self.assertEqual(heads, ["Pergunta", "Hipóteses", "Método", "Achados"])
+
+    def test_the_package_carries_only_what_installs_and_uses_flow(self):
+        # The zip for testers is `git archive`: what .gitattributes marks export-ignore stays out of it.
+        repo = SCRIPT.parents[3]
+        files = subprocess.run(["git", "-C", str(repo), "ls-files"], capture_output=True, text=True,
+                               check=True).stdout.split()
+        attrs = subprocess.run(["git", "-C", str(repo), "check-attr", "export-ignore", "--", *files],
+                               capture_output=True, text=True, check=True).stdout.splitlines()
+        packed = {line.split(": ")[0] for line in attrs if not line.endswith(": set")}
+        allowed = re.compile(r"(skills/.+|install\.(ps1|sh)|CLAUDE\.md|README\.md|TESTING\.md|docs/CHANGES\.md)$")
+        self.assertEqual(sorted(f for f in packed if not allowed.match(f)), [])
+        self.assertIn("skills/flow/scripts/flow.py", packed)
+        self.assertIn("docs/CHANGES.md", packed)
+
 
 LIB_ROADMAP = """# Roadmap
 

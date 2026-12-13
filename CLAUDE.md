@@ -33,6 +33,25 @@ user's language, without asking them to read anything:
    - Nothing is pushed or opened in your name unless you add `--act`.
    - If this is a test, `TESTING.md` lists what the author wants to hear back.
 
+## When the user asks to update Flow
+
+"atualize o flow", "update flow", "tem versão nova" or the like. In the user's language:
+
+1. **The version they had:** `~/.claude/skills/flow` is a link; the `skills/flow/VERSION` of the folder it
+   points to. No link there → Flow is not installed: install instead.
+2. **Get the new version:**
+   - This folder is a git clone (`git rev-parse` works): `git pull`. A change of theirs in the way → stop
+     and show it.
+   - It came from a zip: the new version is a new zip. If this folder is already the new one (its
+     `VERSION` is newer than the linked one), go on; otherwise ask them to unzip the new zip into a new
+     folder, open Claude Code there and say it again. Never unzip over the old folder: files the new
+     version removed would stay.
+3. **Run the installer of this folder** (as in installing, step 3). It moves every link here.
+4. **Check it** as in installing, step 4.
+5. **Tell them:** the version before and after; the rows of `docs/CHANGES.md` after the old version, as
+   they are; `/reload-skills` or a new session; and, when the links moved, that the old folder can be
+   deleted. The same version → "já está na última".
+
 When the user asks to uninstall: `install.ps1 -Uninstall` or `sh install.sh --uninstall`; then say what is
 in the backup folder, if anything, and offer to move it back.
 

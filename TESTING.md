@@ -21,6 +21,10 @@ O agente confere o que precisa, instala e te diz o próximo passo. Se você já 
 nome (`/feature`, `/roadmap`, `/checklist`...), ela vai para `~/.claude/skills-backup-<data>` antes;
 nada é apagado.
 
+Para atualizar, descompacte o zip novo numa pasta nova, abra o Claude Code nela e diga **atualize o
+flow**: ele religa as skills à pasta nova e mostra o que mudou desde a sua versão (a lista está em
+`docs/CHANGES.md`). Depois a pasta antiga pode ser apagada.
+
 Para desinstalar, diga **desinstale o flow** na mesma pasta, ou rode `install.ps1 -Uninstall` (Windows)
 ou `sh install.sh --uninstall` (macOS, Linux).
 
@@ -54,5 +58,5 @@ de `python ~/.claude/skills/flow/scripts/flow.py`.
 
 ## Para ler mais
 
-`README.md` (o resumo), `docs/DESIGN.md` (o desenho e de onde ele vem), `skills/flow/contract.md` (as
+`README.md` (o resumo), `docs/DESIGN.md` (o desenho), `docs/CHANGES.md` (o que mudou), `skills/flow/contract.md` (as
 regras que toda skill segue).

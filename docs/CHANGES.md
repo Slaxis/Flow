@@ -1,0 +1,16 @@
+# O que mudou
+
+Uma linha por versão, a mais nova em cima: os ids e o que quem usa vê. "atualize o flow" mostra as linhas
+entre a versão que você tinha e a nova.
+
+| Versão | Ids | O que você vê |
+|---|---|---|
+| 0.3.7 | F9 | no workspace, a coluna ⚠️ conta os avisos de cada projeto e os 🔴 aparecem embaixo da tabela |
+| 0.3.6 | F1 | o cabeçalho mostra o que o `flow.json` mudou do preset (⚪) e um valor que o Flow não lê (🔴) |
+| 0.3.5 | T4 | o pacote sai de `python scripts/build.py`, ou ele diz por que parou |
+| 0.3.4 | T2 | o README e o TESTING não carregam mais número de versão: ela está em `skills/flow/VERSION` |
+| 0.3.3 | | o ledger fica fora do git; um `root` que cai no repo de cima é apontado |
+| 0.3.2 | | um build esperando o teste na mão não trava mais o trabalho: o `/flow` sugere seguir construindo |
+| 0.3.1 | | `/feature --no-test`, um lote sem teste na mão |
+| 0.3.0 | | o tamanho de uma feature é campo do preset; `indie` não tem limite |
+| 0.2.0 | | os presets (`indie`, `client`, `team`, `corporate`), o workspace e os pedidos entre projetos |

@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | T1 | o teste na mão | | todo | |
 | T2 | a versão nos docs |  | dev | README, TESTING, CLAUDE e DESIGN não carregam número de versão (`test_the_docs_a_reader_opens_carry_no_version_number`) |
-| T3 | "atualize o flow" | | todo | num clone velho, "atualize o flow" deixa as skills na versão nova |
+| T3 | "atualize o flow" | | doing | num clone velho, "atualize o flow" deixa as skills na versão nova e mostra as linhas do `docs/CHANGES.md` (`test_the_changes_name_the_current_version`, `test_installing_from_a_new_folder_moves_the_links_there`) |
 | T4 | o build num comando | T2 | dev | `python scripts/build.py` dá o zip, ou para na árvore suja, na suíte ou na varredura (`tests/test_build.py`) |
 | T5 | CI no GitHub | | todo | um push mostra a suíte verde nos três sistemas |
 | T6 | install.sh provado | | todo | um testador num Mac instala e o `/flow` aparece |

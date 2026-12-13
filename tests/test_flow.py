@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -243,6 +244,34 @@ class DocsTest(unittest.TestCase):
         for name in ("README.md", "TESTING.md", "CLAUDE.md", "docs/DESIGN.md"):
             text = (repo / name).read_text(encoding="utf-8")
             self.assertIsNone(re.search(r"\b\d+\.\d+\.\d+\b", text), f"{name} carries a version number")
+
+    def test_the_changes_name_the_current_version(self):
+        # "atualize o flow" reads what changed from docs/CHANGES.md: a version with no line there says nothing.
+        repo = SCRIPT.parents[3]
+        version = (repo / "skills" / "flow" / "VERSION").read_text(encoding="utf-8").strip()
+        rows = [line for line in (repo / "docs" / "CHANGES.md").read_text(encoding="utf-8").splitlines()
+                if re.match(r"\| \d+\.\d+\.\d+ \|", line)]
+        self.assertTrue(rows and rows[0].startswith(f"| {version} |"), f"docs/CHANGES.md has no line for {version} on top")
+
+    @unittest.skipUnless(sys.platform == "win32", "install.ps1 makes junctions, a Windows thing")
+    def test_installing_from_a_new_folder_moves_the_links_there(self):
+        # An update from a new zip is the installer run from the new folder: the links follow it.
+        repo = SCRIPT.parents[3]
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            for name in ("old", "new"):
+                shutil.copytree(repo / "skills", tmp / name / "skills")
+                shutil.copy(repo / "install.ps1", tmp / name / "install.ps1")
+            (tmp / "new" / "skills" / "flow" / "VERSION").write_text("9.9.9\n", encoding="utf-8")
+            env = {**os.environ, "USERPROFILE": str(tmp / "home")}
+            for name in ("old", "new"):
+                out = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                                      str(tmp / name / "install.ps1")], env=env, capture_output=True, text=True)
+                self.assertEqual(out.returncode, 0, out.stderr)
+            installed = tmp / "home" / ".claude" / "skills" / "flow" / "VERSION"
+            self.assertEqual(installed.read_text(encoding="utf-8").strip(), "9.9.9")
+            self.assertEqual(list((tmp / "home" / ".claude").glob("skills-backup-*")), [],
+                             "a link was backed up as if it were a folder")
 
 
 LIB_ROADMAP = """# Roadmap

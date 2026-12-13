@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.3.9 | T7 | o zip leva só o que instala e usa o Flow: as skills, os instaladores, o README, o TESTING e esta lista |
 | 0.3.8 | T3 | "atualize o flow": num clone, `git pull` e o instalador; com um zip novo, a pasta nova e o instalador; e esta lista do que mudou |
 | 0.3.7 | F9 | no workspace, a coluna ⚠️ conta os avisos de cada projeto e os 🔴 aparecem embaixo da tabela |
 | 0.3.6 | F1 | o cabeçalho mostra o que o `flow.json` mudou do preset (⚪) e um valor que o Flow não lê (🔴) |

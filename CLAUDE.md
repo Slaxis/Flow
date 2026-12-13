@@ -60,4 +60,6 @@ in the backup folder, if anything, and offer to move it back.
 - The suite: `python -m unittest discover -s tests`. The package: `python scripts/build.py`, which needs
   a clean tree and the local `.claude/scan-terms.txt`.
 - The skills are written in English; reports to the user are in the user's language.
+- `research/` is the author's research (in Portuguese): the question and the hypotheses are written
+  before anything is measured; each finding points to its data in `research/data/`.
 - `skills/flow/contract.md` is what every skill reads first: a rule that changes there changes for all.

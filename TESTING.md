@@ -58,5 +58,5 @@ de `python ~/.claude/skills/flow/scripts/flow.py`.
 
 ## Para ler mais
 
-`README.md` (o resumo), `docs/DESIGN.md` (o desenho), `docs/CHANGES.md` (o que mudou), `skills/flow/contract.md` (as
+`README.md` (o resumo), `docs/CHANGES.md` (o que mudou), `skills/flow/contract.md` (as
 regras que toda skill segue).

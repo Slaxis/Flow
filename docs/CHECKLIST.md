@@ -11,9 +11,21 @@
 | F1 | aviso de preset destoante | | dev | um `indie` com `size` aparece no cabeçalho (⚪); um valor que o Flow não lê, em 🔴 (`test_a_field_that_differs_from_the_preset_is_shown_as_a_choice` e mais 3) |
 | F2 | pedido ao Flow de fora | | todo | |
 | F3 | tokens e tempo no ledger | | todo | |
-| F4 | /retro | F3 | todo | |
+| F4 | /retro | F3, F10, F11 | todo | |
 | F5 | proteção dos testes | | todo | |
 | F6 | revisão de PR de um par | | todo | |
 | F7 | limpeza de branches | | todo | |
 | F8 | outros providers | | todo | |
 | F9 | avisos na visão do workspace | F1 | dev | o `--workspace` em Arcade mostra o 🔴 do `names`, do `game-b` e do `game-c` sem abrir o projeto (`test_the_workspace_counts_the_warnings_of_each_project` e mais 2) |
+| T7 | a pasta da pesquisa | | todo | `research/` com a pergunta e o método, e a varredura passa por ela |
+| F10 | ledger entre projetos | | todo | |
+| F11 | canon a cada release | | todo | |
+| F12 | canon em GDScript | | todo | |
+| T8 | linha de base do canon | F12 | todo | |
+| F13 | limiares por tipo | T8 | todo | |
+| F14 | perfil de canon do projeto | F13 | todo | |
+| F15 | achados viram itens | | todo | |
+| F16 | o plano mede o canon | F14 | todo | |
+| F17 | nível de explicação | | todo | |
+| F18 | primeiro projeto guiado | F17 | todo | |
+| T9 | glossário | | todo | |

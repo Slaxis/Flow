@@ -16,6 +16,10 @@ freelancer working for clients, and a team inside a company's process.
 - **Numbers from a script, not from the agent.** The piles, the states and the ledger are read from the
   plan files and from git.
 
+From 2026-12-13 the plan is ordered by four aims: research on agentic software engineering, the
+canon as its object, skills that bring each application to its best canon, and the same skills for
+beginners (decision 0006).
+
 ## 2. Principles
 
 1. **Files are the truth, memory is a cache.** A decision, a task or a rule lives in a versioned file.

@@ -36,4 +36,11 @@ implementação." So `auto` never stops for a plan (the release briefing, F24, i
 on), `semi` stops for the briefing and for short rounds of adjustment (F25), `manual` stops at every
 feature.
 
+How it works now (F24–F28): `flow.py --auto` names in `brief` what a build is about to start, and
+`--brief` prints its plan; in `semi` that is a stop, and `/flow sim` (`--go`) builds it. A release closes
+only when the last notes of its version approve it and ask for nothing; notes that ask for changes are
+built first, and the next version waits for its own test. `--subagents` and `--verify` typed with
+`/flow` go to every build of the loop; `--act` and `--tracker` never do. The `Sₜ` line shows one face
+per fifth, 😞 to 😄.
+
 Built by F22; the contract, the README, the DESIGN and the cycle diagram change with it.

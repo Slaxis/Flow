@@ -16,7 +16,8 @@ plan to release, for a developer working with a coding agent: alone, or with a t
   what was built.
 - **`/flow` does it for you.** In `mode: auto` (a new project's default), bare `/flow` builds the next
   pack, composes the release and asks for your test; `/flow <notas>` triages what you felt and goes on.
-  `/flow --manual` shows where you are and you run each skill.
+  `mode: semi` stops first for your yes on the plan of each release; `/flow --manual` shows where you
+  are and you run each skill. Move between the three as the project moves.
 - **🔒 Never without you.** Nothing is pushed, opened or written in your name without `--act`, and a
   release closes only after your hand test. A skill run alone stops for your yes; `--dont-ask`,
   `--release`, `--subagents`, `--verify` and `--tracker` each open one thing.

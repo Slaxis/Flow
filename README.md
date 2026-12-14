@@ -14,14 +14,18 @@ plan to release, for a developer working with a coding agent: alone, or with a t
 - **release ⊃ pack ⊃ feature.** A feature is one idea, one branch; PR-sized only where the project sets
   a size. A release is either planned from above (a tracker, a client) and unfolded, or harvested from
   what was built.
-- **Bare is the most conservative run.** With no flag, nothing is pushed, opened or written in your name;
-  `--act`, `--dont-ask`, `--release`, `--subagents`, `--verify` and `--tracker` each open one thing.
+- **`/flow` does it for you.** In `mode: auto` (a new project's default), bare `/flow` builds the next
+  pack, composes the release and asks for your test; `/flow <notas>` triages what you felt and goes on.
+  `/flow --manual` shows where you are and you run each skill.
+- **🔒 Never without you.** Nothing is pushed, opened or written in your name without `--act`, and a
+  release closes only after your hand test. A skill run alone stops for your yes; `--dont-ask`,
+  `--release`, `--subagents`, `--verify` and `--tracker` each open one thing.
 - **The project wins.** The skills are generic; a project's `.claude/flow.md` says what it does
   differently.
 - **The numbers come from a script.** `skills/flow/scripts/flow.py` reads the plan and git, and spends no
   model tokens.
 - **One Flow, the project decides how.** `/flow init indie | client | team | corporate` fills the few
-  fields that differ (PRs or not, reviews, a tracker); there is no mode to switch.
+  fields that differ (PRs or not, reviews, a tracker); `mode` says whether `/flow` runs or shows.
 - **Several projects, one writer each.** In a workspace, a game asks its engine for a change with a row of
   its own roadmap, the engine adopts it, and the script says where it stands.
 

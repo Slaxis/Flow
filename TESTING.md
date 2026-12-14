@@ -5,9 +5,9 @@ abrir.
 
 ## O que é, em uma linha
 
-Um conjunto de skills do Claude Code que leva um projeto do plano à versão: você joga ideias no
-`/roadmap`, constrói com `/feature`, abre os PRs com `/pr`, testa a build na mão, manda as notas no
-`/test-notes` e fecha a versão com `/release`. O `/flow` diz onde você está e o que rodar em seguida.
+Um conjunto de skills do Claude Code que leva um projeto do plano à versão. Você diz o que quer e testa;
+o `/flow` faz o resto: planeja, constrói, monta a versão e para quando é a sua vez (testar, publicar, dar
+ideias). Quem quiser dirigir cada passo usa `/flow --manual` e as skills uma a uma.
 
 ## Instalar
 
@@ -33,15 +33,15 @@ ou `sh install.sh --uninstall` (macOS, Linux).
 Num repo seu, de verdade, com git (de preferência um branch ou uma cópia):
 
 1. `/flow init`, e escolha o jeito de trabalhar: `indie` (você sozinho), `client` (sozinho, escopo de um
-   cliente), `team` (com outras pessoas, PRs com review). Ele propõe os arquivos e só escreve depois do seu
-   sim.
-2. `/roadmap` com umas ideias soltas, do jeito que você falaria ("quero X, o Y está lento, talvez Z").
-3. `/checklist` para ver as 10 próximas.
-4. `/feature <id>` em uma coisa pequena. Ele mostra o plano e espera. Responda, deixe construir.
-5. `/flow` de novo: ele deve saber o que vem em seguida.
+   cliente), `team` (com outras pessoas, PRs com review), e o modo: automático (recomendado) ou manual.
+   Ele propõe os arquivos e só escreve depois do seu sim.
+2. `/flow` com umas ideias soltas, do jeito que você falaria ("quero X, o Y está lento, talvez Z"). Ele
+   planeja, constrói o primeiro pedaço, monta a versão e para pedindo o seu teste.
+3. Teste. Depois `/flow` com o que você achou ("testei, o X ficou bom, o Y quebrou"). Ele tria, segue
+   construindo e para de novo no próximo teste.
 
-Rodado sem flags, nada é empurrado, aberto ou escrito em seu nome: os commits ficam locais. `--act` libera
-push e PR; `--dont-ask` tira as paradas para o sim.
+🔒 Em qualquer modo, nada é empurrado, aberto ou escrito em seu nome sem `--act`, e uma versão só fecha
+depois do seu teste. No `--manual`, cada skill para e espera o seu sim.
 
 ## O que eu quero saber
 

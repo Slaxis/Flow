@@ -15,12 +15,8 @@ especifica e para o agente que implementa.
 
 ## Hipóteses
 
-- **H1** [P] 2026-12-13 · Quanto maior o fecho de contexto dos módulos que um lote toca, mais tokens o
-  agente gasta por linha mudada.
-- **H2** [P] 2026-12-13 · Quanto menos do código os testes alcançam, mais itens voltam do teste na mão
-  (notas do `/test-notes` sobre o que acabou de ser feito).
-- **H3** [P] 2026-12-13 · Num hotspot (muda muito e é grande), um lote fica maior para uma ideia do mesmo
-  tamanho.
+Moram em [`canon-theory.md`](canon-theory.md#hipóteses), junto com a tese, as definições e as medidas que
+as testam (H1 a H5). Aqui não se repetem, para não divergirem.
 
 ## Método
 
@@ -28,7 +24,7 @@ especifica e para o agente que implementa.
 - **Custo da mudança:** commits, arquivos, linhas `+/-` e testes, já no ledger; tokens e tempo ativo,
   quando o F3 gravar; itens que voltam do teste na mão.
 - **Estado do canon:** o `canon_stats` gravado a cada release fechado (F11), e a linha de base dos repos
-  (T8). GDScript só entra depois do F12.
+  (T8). GDScript entra desde o F12.
 - **Projetos:** só os do autor (Flow, Engine, os jogos, as libs). Nada medido no processo do trabalho
   entra aqui.
 - **Variáveis de confusão,** registradas em cada linha e separadas na análise:

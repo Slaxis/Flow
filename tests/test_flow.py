@@ -292,6 +292,21 @@ class DocsTest(unittest.TestCase):
         text = (SCRIPT.parents[3] / "research" / "README.md").read_text(encoding="utf-8")
         heads = [line[3:].strip() for line in text.splitlines() if line.startswith("## ")]
         self.assertEqual(heads, ["Pergunta", "Hipóteses", "Método", "Achados"])
+        self.assertIn("(canon-theory.md#hipóteses)", text)
+
+    def test_the_theory_defines_before_it_hypothesizes(self):
+        text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
+        heads = [line[3:].strip() for line in text.splitlines() if line.startswith("## ")]
+        self.assertEqual(heads, ["Tese", "Postulados", "Definições", "Hipóteses", "Medidas",
+                                 "Ameaças à validade", "Analogias", "Trabalhos relacionados"])
+
+    def test_every_reference_has_a_link_or_waits_for_t11(self):
+        text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
+        refs = text.split("## Trabalhos relacionados", 1)[1]
+        entries = re.split(r"\n(?=- )", refs.split("\n- ", 1)[1])
+        self.assertGreater(len(entries), 5)
+        for entry in entries:
+            self.assertTrue("http" in entry or "a conferir (T11)" in entry or "a buscar (T11)" in entry, entry[:60])
 
     def test_the_package_carries_only_what_installs_and_uses_flow(self):
         # The zip for testers is `git archive`: what .gitattributes marks export-ignore stays out of it.

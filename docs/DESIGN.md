@@ -157,7 +157,7 @@ scripts/build.py             the package: a clean tree, a green suite, the prove
 docs/DESIGN.md               this file
 docs/decisions/              one file per decision
 docs/CHANGES.md              what changed, one line per version
-research/                    the research: the question, the hypotheses, the method, the findings
+research/                    the research: the question, the method, the findings; canon-theory.md, the theory
 TESTING.md                   for the people trying it before it opens
 ```
 

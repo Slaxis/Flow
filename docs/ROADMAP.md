@@ -13,7 +13,7 @@
 | P1 | Pronto para os testadores | T2, T3, T4, T5, T6 | |
 | P2 | O que o uso pede | F1, F2, F9, F19 | |
 | P4 | Quando houver um par | F6, F7, F8 | |
-| P5 | O laboratório | T7, F3, F10, F11, F20, T10, T11, F4 | |
+| P5 | O laboratório | T7, F3, F10, F11, F20, F21, T10, T11, F4 | |
 | P6 | Canon calibrado | F12, T8, F13 | |
 | P7 | Canon no ciclo | F14, F15, F16, F5 | |
 | P8 | Para quem não é dev | F17, F18, T9 | |
@@ -52,6 +52,7 @@
 | T9 | [D] 2026-12-13 · um glossário curto em português: release, pack, feature, branch, PR, teste na mão, canon | |
 | F19 | [D] 2026-12-14 · "se eu to feature a feature vai acumulando até eu decidir testar... /feature [X,..,Z] --release monta o release e pede o test-notes": sem flag o `/feature` constrói, junta em `dev` e termina com `/feature`; `--release` fecha o release com o que está em `dev`, roda o canon (F11), grava o ledger e termina com `/test-notes <versão>`; o `--no-test` sai, porque vira o padrão | |
 | F20 | [D] 2026-12-14 · "cada test-notes tem um indício verbal de satisfação vs um input de bugs e melhorias": a satisfação `S_t` de cada teste na mão, tirada dos destinos da triagem (aprovação contra demanda), gravada no ledger a cada `/test-notes` | |
+| F21 | [D] 2026-12-14 · a qualidade da instrução `q_t`: "se o operador manda dois prompts seguidos com 80% de overlap é um prompt ruidoso. Se ele envia comandos contraditórios..."; `I_t` é um sinal contaminado de `i_t`. Medida pela redundância entre instruções seguidas (distância de compressão) e pelos conflitos que a triagem nomeia, gravada no ledger | |
 | T10 | [D] 2026-12-14 · `research/canon-theory.md`, o manifesto: "ir construindo essa teoria". Os postulados (C1–C8), as definições (canon `C_t`, satisfação `S_t`, massa `I_t + s_i`, energia em tokens `E_t`) e a otimalidade do autor: "com o mínimo de energia eu maximizo a satisfação". O `README.md` da pesquisa aponta para ele; o paper sai em inglês quando a teoria e os dados estiverem prontos | |
 | T11 | [D] 2026-12-14 · "pesquisar outros cientistas no mundo que estão fazendo isso e ir mantendo referências": a busca de trabalhos relacionados (custo de agentes de código, satisfação, evolução de software), cada referência conferida com o link, nunca citada de memória | |
 | F9 | [D] 2026-12-12 · "cadê?" o aviso do F1 não chegou na tela de Arcade. A tabela do `--workspace` passa a contar os avisos de cada projeto (🔴, ⚪) e lista os 🔴 embaixo; o `/flow` cola as linhas `- ` como saem, sem resumir. Hoje a sessão de Arcade resumiu os 📬 e perdeu a linha ⚪ do game-a, e o 🔴 do `names` só aparece no cabeçalho dele (S4, do F1) | |

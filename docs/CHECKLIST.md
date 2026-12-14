@@ -18,7 +18,8 @@
 | F8 | outros providers | | todo | |
 | F19 | `--release` fecha o release | | dev | sem flag o lote espera em `dev` e o `--next` aponta `/feature --release`; `--release` monta o release e pede `/test-notes` (`test_with_nothing_left_to_build_the_next_step_is_to_compose_the_release` e mais 2) |
 | F20 | a satisfação de cada teste | | todo | |
-| T10 | o manifesto da teoria do canon | | todo | |
+| F21 | a qualidade da instrução | | todo | |
+| T10 | o manifesto da teoria do canon | | doing | |
 | T11 | trabalhos relacionados | T10 | todo | |
 | F9 | avisos na visão do workspace | F1 | dev | o `--workspace` em Arcade mostra o 🔴 do `names`, do `game-b` e do `game-c` sem abrir o projeto (`test_the_workspace_counts_the_warnings_of_each_project` e mais 2) |
 | T7 | a pasta da pesquisa | | dev | `research/` com a pergunta, as hipóteses e o método antes de qualquer achado; o pacote leva só as skills, os instaladores e o que se lê para usar (`test_the_research_states_its_question_before_any_finding`, `test_the_package_carries_only_what_installs_and_uses_flow`) |

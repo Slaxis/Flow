@@ -50,15 +50,15 @@ With no argument, show this table:
 | Skill | Move | Bare (the conservative run) | Own parameters |
 |---|---|---|---|
 | `/roadmap` | fills `todo` | collects a prompt into the backlog, or unfolds a release level by level; ends with the next 10 | `unfold <release>` |
-| `/feature [ids]` | `todo → built` | a plan, your yes, the build of the batch, local commits; with no id, the next of the list | `--verify`, `--no-test` |
+| `/feature [ids]` | `todo → built` | a plan, your yes, the build of the batch, local commits; with no id, the next of the list | `--verify`, `--release` |
 | `/pr` | `built → review → dev` | the PR text for you to open; reads comments and drafts replies | `merge <id>` |
 | `/release` | `dev → done` | where the release stands; `--plan` composes one, `--close` checks the gate | `--plan`, `--close` |
 | `/test-notes <notes>` | notes → `todo` | triages the notes of your hand test; builds nothing | |
 | `/checklist [x]` | — | a release, pack, feature or batch, read-only | |
 | `/canon` | — | the engineering review of the repo | |
 
-Then the general flags, one line each: `--dont-ask` (no stop for a yes), `--no-test` (no hand test asked
-for this batch; the automated tests still run), `--subagents` (parallel, more tokens), `--verify` (an independent verifier), `--act` (push, PRs, merge what you name, tag), `--tracker`
+Then the general flags, one line each: `--dont-ask` (no stop for a yes), `--release` (`/feature` only: composes
+the release from what is in `dev` and asks for its hand test), `--subagents` (parallel, more tokens), `--verify` (an independent verifier), `--act` (push, PRs, merge what you name, tag), `--tracker`
 (writes to the tracker). State once: **bare is the most conservative run**; each flag opens one thing.
 
 ## 4. Arguments

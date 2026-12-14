@@ -16,7 +16,7 @@
 | F6 | revisão de PR de um par | | todo | |
 | F7 | limpeza de branches | | todo | |
 | F8 | outros providers | | todo | |
-| F19 | `--release` fecha o release | | todo | |
+| F19 | `--release` fecha o release | | doing | |
 | F20 | a satisfação de cada teste | | todo | |
 | T10 | o manifesto da teoria do canon | | todo | |
 | T11 | trabalhos relacionados | T10 | todo | |

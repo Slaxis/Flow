@@ -582,16 +582,16 @@ def suggest(p: Project, now: dict) -> str:
     todo = [i for i in pl["todo"] if i not in p.hand]
     waiting = ""
     if pl["dev"]:
-        # A build waiting for the hand test does not stop the work: the test comes first only when there
-        # is nothing left to build, or when it is what a release waits for to close (G4).
+        # The author tests releases, not batches (decision 0008): features in dev do not stop the work.
+        # The hand test comes first only when a composed release waits only for it (G4); with nothing
+        # left to build, the next step is to compose the release.
         ready = [r["name"] for r in now["releases"] if r["features"] and r["dev"] == r["features"] > r["done"]]
-        test = (f"👉 teste a build de `{p.integration or 'dev'}` e mande `/test-notes`, depois `/release --close`"
-                f" · {len(pl['dev'])} em dev esperando o teste na mão")
         if ready:
-            return f"{test}; fecha {', '.join(ready)}."
+            return (f"👉 teste a build de `{p.integration or 'dev'}` e mande `/test-notes`, depois `/release --close`"
+                    f" · fecha {', '.join(ready)}.")
         if not doing and not todo:
-            return f"{test}."
-        waiting = f" · 🧪 {len(pl['dev'])} em dev esperando o teste na mão"
+            return f"👉 `/feature --release` · {len(pl['dev'])} em dev: monta o release e pede o teste na mão."
+        waiting = f" · 🧪 {len(pl['dev'])} em dev; `/feature --release` quando quiser testar"
     if doing:
         return f"👉 `/feature [{', '.join(doing)}]` · em andamento{waiting}."
     if not waiting and any(i in p.hand for i in pl["doing"]):

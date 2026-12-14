@@ -81,7 +81,7 @@ What would be an action becomes a draft or a row the user applies.
 | Flag | Opens | Without it |
 |---|---|---|
 | `--dont-ask` | no stop for a yes; still stops on a conflict, red tests, a change over `size.max` (when the project sets one), or a decision with no safe default | stop and ask |
-| `--no-test` | no hand test asked for this batch: the report has no **Teste** steps and points to the next build, and the features wait in `dev` for the next `/test-notes`; the automated tests and the validation still run, and G4 still holds for the release | the report asks for the hand test of this version |
+| `--release` | `/feature` only: composes the release from what is in `dev` and asks for its hand test (`/test-notes <version>`); with no id it builds nothing; G4 still holds | the batch waits in `dev`; the report ends with `/feature` |
 | `--subagents` | parallel agents: one writer per checkout, readers in worktrees | serial, in the main session |
 | `--verify` | an independent verifier (gate G2) | the builder's own checks only |
 | `--act` | push; open PRs; merge a PR the user names in the request; tag | local commits; PR text, branch and URL printed for the user |

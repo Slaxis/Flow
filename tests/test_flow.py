@@ -113,7 +113,7 @@ class FlowTest(unittest.TestCase):
         self.set_states(F2="dev", F3="todo", F4="todo")
         out = self.run_flow("--next")
         self.assertIn("`/feature`", out)
-        self.assertIn("1 em dev esperando o teste na mão", out)
+        self.assertIn("1 em dev; `/feature --release` quando quiser testar", out)
         self.assertNotIn("/test-notes", out)
 
     def test_the_hand_test_comes_first_when_a_release_waits_only_for_it(self):
@@ -122,11 +122,14 @@ class FlowTest(unittest.TestCase):
         self.assertIn("/test-notes", out)
         self.assertIn("fecha Second", out)
 
-    def test_the_hand_test_comes_first_when_nothing_is_left_to_build(self):
+    def test_with_nothing_left_to_build_the_next_step_is_to_compose_the_release(self):
         road = self.dir / "docs" / "ROADMAP.md"
-        road.write_text(road.read_text().replace("| P2 | More | F2, F3, F4 | Second |", "| P2 | More | F2, F3, F4 | |"))
+        text = road.read_text().replace("| P2 | More | F2, F3, F4 | Second |", "| P2 | More | F2, F3, F4 | |")
+        road.write_text(text.replace("| Second | P2 | open |\n", ""))
         self.set_states(F2="dev", F3="done", F4="done", F5="done")
-        self.assertIn("/test-notes", self.run_flow("--next"))
+        out = self.run_flow("--next")
+        self.assertIn("`/feature --release`", out)
+        self.assertNotIn("/test-notes", out)
 
     def test_sync_moves_a_merged_branch_to_dev_and_fix_writes_it(self):
         sh(self.dir, "git", "checkout", "-qb", "feature/F3-third")
@@ -244,6 +247,18 @@ class DocsTest(unittest.TestCase):
         for name in ("README.md", "TESTING.md", "CLAUDE.md", "docs/DESIGN.md"):
             text = (repo / name).read_text(encoding="utf-8")
             self.assertIsNone(re.search(r"\b\d+\.\d+\.\d+\b", text), f"{name} carries a version number")
+
+    def test_the_hand_test_is_asked_by_release_and_no_skill_offers_no_test(self):
+        """Decision 0008: bare, a batch waits in dev; --release asks for the hand test."""
+        root = Path(__file__).resolve().parent.parent
+        readable = [*root.glob("skills/*/SKILL.md"), root / "skills/flow/contract.md", root / "README.md",
+                    root / "docs/DESIGN.md"]
+        for f in readable:
+            self.assertNotIn("--no-test", f.read_text(encoding="utf-8"), f.name)
+        feature = (root / "skills/feature/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("**`--release`:**", feature)
+        self.assertIn("/test-notes <version> with --release", feature)
+        self.assertIn("`--release`", (root / "skills/flow/contract.md").read_text(encoding="utf-8"))
 
     def test_the_changes_name_the_current_version(self):
         # "atualize o flow" reads what changed from docs/CHANGES.md: a version with no line there says nothing.

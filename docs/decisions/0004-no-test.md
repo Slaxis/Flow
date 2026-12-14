@@ -1,5 +1,7 @@
 # 0004 · `--no-test`: a batch with no hand test
 
+**Superseded by 0008** (2026-12-14): bare, a batch no longer asks for a hand test; `--release` does.
+
 2026-12-03 · the author: "adiciona um parametro --no-test q eu vou usar as vezes quando nao eu nao precisar testar"
 
 **Decision.** `/feature --no-test` builds as always (the tests, the suite, the validation, the measurement) but

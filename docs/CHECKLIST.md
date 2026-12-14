@@ -2,7 +2,7 @@
 
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
-| T1 | o teste na mão | | todo | 2026-12-13 · 0.3.9 · T2, T3, T4, T7, F1, F9 · "tudo ok" ; 2026-12-14 · 0.3.19 · o `/flow` automático (F22, F23) neste repo, primeiras iterações · "acho que o full auto flow pra mim tá incomodando. Eu tô sentindo falta de um passo intermediário"; "sinto falta de um briefing do release"; sem aprovação, o testador ainda vai mandar as dele |
+| T1 | o teste na mão | | todo | 2026-12-13 · 0.3.9 · T2, T3, T4, T7, F1, F9 · "tudo ok" ; 2026-12-14 · 0.3.19 · o `/flow` automático (F22, F23) neste repo, primeiras iterações · "acho que o full auto flow pra mim tá incomodando. Eu tô sentindo falta de um passo intermediário"; "sinto falta de um briefing do release"; sem aprovação, o testador ainda vai mandar as dele ; 2026-12-14 · 0.3.19, continuação · os três níveis do automático · "rápida prototipagem [no full auto] é legal, pq vc só dá feedback de teste sem se preocupar muito" |
 | T2 | a versão nos docs |  | dev | README, TESTING, CLAUDE e DESIGN não carregam número de versão (`test_the_docs_a_reader_opens_carry_no_version_number`) |
 | T3 | "atualize o flow" | | dev | num clone velho, "atualize o flow" deixa as skills na versão nova e mostra as linhas do `docs/CHANGES.md` (`test_the_changes_name_the_current_version`, `test_installing_from_a_new_folder_moves_the_links_there`) |
 | T4 | o build num comando | T2 | dev | `python scripts/build.py` dá o zip, ou para na árvore suja, na suíte ou na varredura (`tests/test_build.py`) |
@@ -25,6 +25,7 @@
 | F25 | o modo semi-automático | F24 | todo | |
 | F26 | as flags do `/flow` valem para o laço | | todo | |
 | F27 | o automático fecha só com aprovação | | todo | |
+| F28 | a carinha do `Sₜ` em cinco faixas | | todo | |
 | T13 | a máquina paralela na teoria | | dev | `E ≈ k·Σ_j M_j·Δ_j/q`, tempo e potência, o `--verify` como segundo observador, Amdahl, H7 e H8 (`test_every_hypothesis_names_its_measure`) |
 | T14 | a teoria em fórmulas e diagramas | | dev | 22 blocos de fórmula, 4 diagramas Mermaid, as falas mantidas (`test_the_theory_writes_its_equations_as_math_and_its_loops_as_diagrams`) |
 | T12 | banco de provas das skills | F3 | todo | |

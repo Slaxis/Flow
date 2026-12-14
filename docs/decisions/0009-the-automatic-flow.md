@@ -27,4 +27,13 @@ item, no test command in `flow.md`) keeps it off even with a yes; ⚠️ (`ship:
 than 3 packs left, a dirty tree, an empty plan) switch it on with a yes. `/flow manual` switches it off
 (F23).
 
+**Three levels** ([D] 2026-12-14, the author after the first test of the automatic Flow): "full auto é
+apenas 1 iteração: test notes / implementação. O semi-auto é test-notes / planning do release +
+iterações curtas de ajuste / implementação. O manual é planning feature a feature." The author moves
+between them as the project moves: "rápida prototipagem [no full auto] é legal, pq vc só dá feedback de
+teste sem se preocupar muito. Daí depois, a gosto, dá pra ir descendo pra micrar melhor certas coisas da
+implementação." So `auto` never stops for a plan (the release briefing, F24, is shown and the loop goes
+on), `semi` stops for the briefing and for short rounds of adjustment (F25), `manual` stops at every
+feature.
+
 Built by F22; the contract, the README, the DESIGN and the cycle diagram change with it.

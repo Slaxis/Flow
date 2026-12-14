@@ -21,4 +21,10 @@ automatic.
 - **Stopping for a yes** happens in `--manual` and in a skill run alone, as before; the automatic `/flow`
   does not stop.
 
+[D] 2026-12-14 · "Por repo, fazer um prepare to autoflow e só aí ligar." The mode is switched on by
+`/flow auto`, after a check of the repo: a 🔴 (a config warning, states git disagrees with, no hand-test
+item, no test command in `flow.md`) keeps it off even with a yes; ⚠️ (`ship: pr`, a release with more
+than 3 packs left, a dirty tree, an empty plan) switch it on with a yes. `/flow manual` switches it off
+(F23).
+
 Built by F22; the contract, the README, the DESIGN and the cycle diagram change with it.

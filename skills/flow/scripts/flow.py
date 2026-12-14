@@ -386,6 +386,7 @@ def plan(p: Project, rev: str | None = None) -> dict:
         "origins": origins,
         "requests": requests,
         "hand_proofs": proofs,
+        "listed": sorted(states, key=_order),
     }
 
 
@@ -660,6 +661,44 @@ def auto_step(p: Project, now: dict) -> dict:
     if pl["dev"]:
         return step("/feature --release --dont-ask", False, f"monta o release com os {len(pl['dev'])} em dev")
     return step(None, True, "o plano está vazio: me conte o que você quer, `/flow <ideias>`")
+
+
+# Above this many packs left in an open release, one automatic /flow builds them all before it stops (F23).
+AUTO_PACKS_WARN = 3
+
+
+def prepare_auto(p: Project, now: dict) -> list[dict]:
+    """Is the repo ready for `mode: auto` (F23)? What blocks it (🔴), what will weigh (⚠️), what is ready
+    (✅). The skill adds one check the script cannot read: flow.md says how to run the tests."""
+    out = []
+    add = lambda level, check, why: out.append({"level": level, "check": check, "why": why})
+    red = [w for w in warnings(p) if w.startswith(WRONG)]
+    for w in red:
+        add(WRONG, "configuração", w[len(WRONG):].strip() + " · corrija o `flow.json`")
+    if not red:
+        add("✅", "configuração", "sem aviso vermelho")
+    seen, _ = observe(p, now)
+    if seen:
+        add(WRONG, "estados", f"o git discorda do checklist em {len(seen)} ({', '.join(list(seen)[:5])}) · `flow.py --sync --fix`")
+    else:
+        add("✅", "estados", "o checklist confere com o git")
+    if not p.hand or not any(h in now.get("listed", []) for h in p.hand):
+        add(WRONG, "teste na mão", "nenhum item de teste na mão no checklist · `hand_proof` e a linha `T1` aberta")
+    else:
+        add("✅", "teste na mão", f"{', '.join(sorted(p.hand))} no checklist")
+    if p.ship == "pr":
+        add("⚠️", "ship: pr", "o automático para a cada pack, para você abrir o PR")
+    pl = piles(now)
+    todo = set(pl["todo"]) | set(pl["doing"])
+    for r in now["releases"]:
+        left = [k for k, fs in r.get("packs", []) if any(f in todo for f in fs)]
+        if len(left) > AUTO_PACKS_WARN:
+            add("⚠️", "release grande", f"{r['name']}: um `/flow` constrói {len(left)} packs antes de parar no teste")
+    if git(p.root, "status", "--porcelain", "--untracked-files=no"):
+        add("⚠️", "árvore suja", "há mudanças sem commit: o primeiro passo vai parar nelas")
+    if not now["features"] and not pl["dev"]:
+        add("⚠️", "plano vazio", "o primeiro `/flow` vai pedir as suas ideias")
+    return out
 
 
 # ---------------------------------------------------------------- git and the provider
@@ -949,6 +988,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--top", type=int, metavar="N")
     ap.add_argument("--next", action="store_true")
     ap.add_argument("--auto", action="store_true")
+    ap.add_argument("--prepare-auto", action="store_true")
     ap.add_argument("--sync", action="store_true")
     ap.add_argument("--fix", action="store_true")
     ap.add_argument("--json", action="store_true")
@@ -1040,6 +1080,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.auto:
         print(json.dumps(auto_step(p, now), ensure_ascii=False))
+        return 0
+    if args.prepare_auto:
+        print(json.dumps(prepare_auto(p, now), ensure_ascii=False))
         return 0
     if args.next:
         if p.mode == "auto":

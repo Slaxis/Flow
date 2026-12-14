@@ -20,7 +20,7 @@
 | T7 | a pasta da pesquisa | | dev | `research/` com a pergunta, as hipóteses e o método antes de qualquer achado; o pacote leva só as skills, os instaladores e o que se lê para usar (`test_the_research_states_its_question_before_any_finding`, `test_the_package_carries_only_what_installs_and_uses_flow`) |
 | F10 | ledger entre projetos | | todo | |
 | F11 | canon a cada release | | todo | |
-| F12 | canon em GDScript | | doing | |
+| F12 | canon em GDScript | | dev | |
 | T8 | linha de base do canon | F12 | todo | |
 | F13 | limiares por tipo | T8 | todo | |
 | F14 | perfil de canon do projeto | F13 | todo | |

@@ -48,7 +48,10 @@ O tempo `t` conta releases: cada release fechado é um ponto, com um teste na m�
 - **Deslocamento `Δ_t`** [P] 2026-12-14 · o quanto o canon andou de `C_t` para `C_{t+1}`: arquivos e
   linhas mudados.
 - **Máquina `s_i`** [P] 2026-12-14 · a versão `i` das skills do Flow e o modelo: o mesmo para todas as
-  instruções de um período.
+  instruções de um período. [D] 2026-12-14 · com o modelo de cada papel (quem constrói, quem verifica).
+- **Agentes `j = 1..n`** [D] 2026-12-14 · os agentes que trabalham num lote: um só, ou vários com
+  `--subagents`, mais o verificador com `--verify`. "faltou uma parada importante na canon theory. o uso de --subagents".
+- **Tempo `T_t`** [D] 2026-12-14 · o tempo de relógio do passo de `C_t` a `C_{t+1}`.
 - **Energia `E_t`** [D] 2026-12-14 · os tokens que o agente gasta para levar `C_t` a `C_{t+1}`.
 - **Satisfação `S_t`** [D] 2026-12-14 · a resposta do operador ao teste na mão do release `t`, tirada da
   triagem: `S_t = a_t / (a_t + d_t)`, entre 0 e 1.
@@ -59,6 +62,8 @@ O tempo `t` conta releases: cada release fechado é um ponto, com um teste na m�
   A satisfação não é emitida pelo canon sozinho: é a relação entre `C_t` e a intenção acumulada do
   operador, como a energia potencial de uma posição num relevo cuja forma é a intenção.
 - **Eficiência `η_t`** [P] 2026-12-14 · `η_t = (S_{t+1} − S_t) / E_t`: satisfação ganha por token.
+- **Potência `P_t`** [D] 2026-12-14 · `P_t = E_t / T_t`: energia por tempo de relógio. Pedir
+  `--subagents` é pedir mais potência.
 
 ### A equação
 
@@ -72,6 +77,24 @@ E_t ≈ k · M_t · Δ_t / q_t
 Cada fator é uma alavanca: o canon reduz `M`; a feature pequena reduz `Δ`; o operador e a triagem
 aumentam `q`. `k` absorve a máquina `s_i` e é estimado por período.
 
+[D] 2026-12-14 · **A massa é paga por agente.** Cada agente lê o próprio contexto do zero, então, com `n`
+agentes:
+
+```
+E_t ≈ k · Σ_j M_j · Δ_j / q_t
+```
+
+`M_j` é o fecho que o agente `j` precisa ler para a sua parte; `Δ_j`, o quanto ele muda. Paralelizar só
+compensa num canon modular: com fechos separados, cada `M_j` é pequeno e a soma fica perto da de um
+agente só; num canon emaranhado, cada agente arrasta o mesmo fecho grande, e a energia cresce com `n`.
+
+[P] 2026-12-14 · **O limite do paralelo** é a lei de Amdahl: a parte do fecho que todos os agentes
+precisam ler é a fração serial, e ela limita o ganho de tempo, por mais agentes que se ponham. O canon
+diz de antemão quanto o paralelo pode render.
+
+[D] 2026-12-14 · **O ótimo é uma fronteira,** não um ponto: mínima energia, mínimo tempo, ou o equilíbrio
+que o operador escolher. Os subagentes trocam energia por tempo.
+
 ### O Flow como controle
 
 [D] 2026-12-14 · "O flow é controle dinâmico": ele consolida um canon com o menor número de instruções,
@@ -82,6 +105,10 @@ maximizando a satisfação. Na linguagem de controle:
   funde as redundantes, nomeia as contraditórias. É um filtro, no sentido de Kalman: "se basearmos o flow
   no Kalman no primeiro momento faz muito sentido, é um método já provado em muitos domínios".
 - **Controlador:** o agente com as skills, que transforma o plano em mudança do canon (`/feature`).
+  Com `--subagents`, vários controladores em paralelo, cada um numa parte da planta.
+- **Segundo observador:** o verificador (`--verify`) olha o mesmo estado por outro caminho (o plano e o
+  diff, não o relato de quem construiu). Juntar dois sensores reduz o erro da estimativa, como na fusão
+  de sensores do filtro de Kalman: gasta energia agora para pegar o desvio antes do operador.
 - **Referência:** a intenção acumulada do operador. Ela se move, porque depende da saída: cada release
   mostrado muda o que se quer. O sistema é acoplado.
 - **Custo:** a energia total `Σ E_t` até a satisfação passar de um limiar `s*` (controle ótimo).
@@ -107,6 +134,13 @@ Todas [P] 2026-12-14, à espera do sim do autor; cada uma diz o número que a te
   máquina (o comprimento mínimo de descrição). [D] 2026-12-14 · "o `s_i` quem anda somos nós (que
   publicamos o flow)": a passagem `s_i → s_{i+1}` é decisão de quem mantém o Flow, medida no banco de
   provas, com o canon e a instrução parados. *Mede:* o tamanho das skills (F3) e o banco de provas (T12).
+- **H7** O custo extra do paralelo cai com a modularidade: com `--subagents`, a energia por `ΔS` fica
+  perto da do serial quando o custo de propagação é baixo e os fechos das partes são separados, e passa
+  dela num canon emaranhado. *Mede:* agentes, tokens por agente e flags (F3), contra o fecho e o custo de
+  propagação do canon (F11).
+- **H8** O segundo observador se paga: o `--verify` reduz a demanda do teste seguinte (`d_{t+1}`) mais do
+  que a energia que custa, ou seja, aumenta `η` somando os dois releases. *Mede:* as flags e os tokens do
+  verificador (F3) contra `d_{t+1}` (F20).
 
 ## Medidas
 
@@ -117,7 +151,9 @@ Todas [P] 2026-12-14, à espera do sim do autor; cada uma diz o número que a te
 | `E_t` | a telemetria do agente: tokens e tempo ativo | F3 | não existe |
 | `S_t`, `a_t`, `d_t` | os destinos da triagem do `/test-notes` | F20 | a triagem classifica; ninguém grava |
 | `q_t` | redundância entre instruções seguidas e conflitos nomeados | F21 | não existe |
-| `s_i` | a versão do Flow e o modelo, em cada linha do ledger | já existe | gravado |
+| `s_i` | a versão do Flow e o modelo, em cada linha do ledger | já existe | gravado; o modelo de cada papel, não |
+| `T_t`, `P_t` | o tempo de relógio do lote | F3 | não existe |
+| agentes, flags | quantos agentes, os tokens e o modelo de cada um, e as flags do lote | F3 | não existe |
 
 Os cruzamentos (a visão da pesquisa) são do F4; a linha de base `C_0` de cada repo, do T8.
 
@@ -130,6 +166,8 @@ Os cruzamentos (a visão da pesquisa) são do F4; a linha de base `C_0` de cada 
 - **A medida da satisfação é a triagem,** feita pelo agente: o destino de cada nota é um julgamento, e o
   mesmo agente que constrói também classifica.
 - **Tokens estimados:** o canon estima tokens por caracteres / 4.
+- **Subagentes invisíveis:** a telemetria pode não separar os tokens de cada subagente; sem isso, a H7
+  só se mede pelo total do lote.
 
 ## Analogias
 
@@ -168,6 +206,8 @@ memória no paper.
   a conferir (T11)
 - Landauer, R. (1961). Irreversibility and heat generation in the computing process. Informação e
   energia. · a conferir (T11)
+- Amdahl, G. M. (1967). Validity of the single processor approach to achieving large scale computing
+  capabilities. O limite do paralelo (H7). · a conferir (T11)
 - Kirkpatrick, S.; Gelatt, C. D.; Vecchi, M. P. (1983). Optimization by simulated annealing. *Science*.
   O recozimento. · a conferir (T11)
 - Rissanen, J. (1978). Modeling by shortest data description. *Automatica*. O comprimento mínimo de

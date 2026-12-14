@@ -339,6 +339,12 @@ class DocsTest(unittest.TestCase):
         self.assertEqual(heads, ["Tese", "Postulados", "Definições", "Hipóteses", "Medidas",
                                  "Ameaças à validade", "Analogias", "Trabalhos relacionados"])
 
+    def test_the_theory_writes_its_equations_as_math_and_its_loops_as_diagrams(self):
+        text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
+        self.assertGreaterEqual(text.count("\n$$\n"), 2 * 8)
+        self.assertGreaterEqual(text.count("```mermaid"), 4)
+        self.assertNotIn("\n```\nE_t", text)
+
     def test_every_hypothesis_names_its_measure(self):
         text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
         block = text.split("## Hipóteses", 1)[1].split("\n## ", 1)[0]

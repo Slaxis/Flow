@@ -212,6 +212,52 @@ class FlowTest(unittest.TestCase):
         self.direct()
         self.assertIn("👉 `/flow` · vai rodar", self.run_flow("--next"))
 
+    def prepare(self):
+        return {(c["level"], c["check"]) for c in json.loads(self.run_flow("--prepare-auto"))}
+
+    def test_a_ready_repo_has_no_red(self):
+        self.direct()
+        self.set_states(F2="todo", F3="todo", T1="doing")
+        checks = self.prepare()
+        self.assertFalse([c for c in checks if c[0] == "🔴"], checks)
+        self.assertIn(("✅", "teste na mão"), checks)
+
+    def test_prepare_blocks_without_a_hand_test_item(self):
+        self.direct()
+        self.set_states(F2="todo", F3="todo")
+        self.assertIn(("🔴", "teste na mão"), self.prepare())
+
+    def test_prepare_blocks_when_sync_disagrees_with_the_checklist(self):
+        self.direct()
+        self.set_states(F2="todo", F3="todo", T1="doing")
+        sh(self.dir, "git", "checkout", "-qb", "feature/F3-third")
+        (self.dir / "f3.txt").write_text("x")
+        sh(self.dir, "git", "add", "-A")
+        sh(self.dir, "git", "commit", "-qm", "F3")
+        sh(self.dir, "git", "checkout", "-q", "dev")
+        sh(self.dir, "git", "merge", "-q", "--no-ff", "-m", "merge F3", "feature/F3-third")
+        self.assertIn(("🔴", "estados"), self.prepare())
+
+    def test_prepare_blocks_on_a_wrong_config_value(self):
+        # the same red warnings as the header: a `root` in a repo above, or a value Flow cannot read
+        self.direct()
+        cfg = json.loads((self.dir / ".claude" / "flow.json").read_text())
+        cfg.update(preset="indie", origin="new")
+        (self.dir / ".claude" / "flow.json").write_text(json.dumps(cfg))
+        self.set_states(F2="todo", T1="doing")
+        self.assertIn(("🔴", "configuração"), self.prepare())
+
+    def test_prepare_warns_on_ship_pr_and_a_long_release(self):
+        road = self.dir / "docs" / "ROADMAP.md"
+        packs = "".join(f"| P{n} | p{n} | F{n} | Second |\n" for n in range(3, 8))
+        text = road.read_text().replace("| Second | P2 | open |", "| Second | P2, P3, P4, P5, P6, P7 | open |")
+        text = text.replace("| P2 | More | F2, F3, F4 | Second |", "| P2 | More | F2, F3, F4 | Second |\n" + packs)
+        text = text.replace("| F5 | loose one | |", "| F5 | loose one | |\n" + "".join(f"| F{n} | x | |\n" for n in range(6, 8)))
+        road.write_text(text)
+        checks = self.prepare()
+        self.assertIn(("⚠️", "ship: pr"), checks)
+        self.assertIn(("⚠️", "release grande"), checks)
+
     def test_sync_moves_a_merged_branch_to_dev_and_fix_writes_it(self):
         sh(self.dir, "git", "checkout", "-qb", "feature/F3-third")
         (self.dir / "f3.txt").write_text("x")

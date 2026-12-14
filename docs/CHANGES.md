@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.3.16 | F20 | cada `/test-notes` grava a satisfação `Sₜ` do teste e mostra quanto ela andou; a triagem ganha o destino *aprovou* |
 | 0.3.15 | T14 | a teoria do canon em fórmulas e diagramas; nada muda nas skills |
 | 0.3.14 | T13 | a teoria do canon ganha a máquina paralela (subagentes, verificador, tempo e potência); nada muda nas skills |
 | 0.3.13 | F11 | cada release montado mede o canon (`flow.py --canon`) e mostra o que melhorou 🟢 e piorou 🔴 desde o anterior; o que piorou entra no `/test-notes` como notas do canon (C1, C2...), ao lado das suas |

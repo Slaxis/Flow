@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.3.14 | T13 | a teoria do canon ganha a máquina paralela (subagentes, verificador, tempo e potência); nada muda nas skills |
 | 0.3.13 | F11 | cada release montado mede o canon (`flow.py --canon`) e mostra o que melhorou 🟢 e piorou 🔴 desde o anterior; o que piorou entra no `/test-notes` como notas do canon (C1, C2...), ao lado das suas |
 | 0.3.12 | T10 | a teoria do canon escrita em `research/canon-theory.md` (fica no repo, fora do pacote); nada muda nas skills |
 | 0.3.11 | F19 | você testa releases, não lotes: sem flag o `/feature` junta o lote em `dev` e segue; `/feature [ids] --release` (ou só `/feature --release`) monta o release com o que está em `dev` e pede o `/test-notes`; o `--no-test` saiu, porque virou o padrão |

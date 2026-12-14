@@ -1,7 +1,7 @@
 {
   "title": "🌊 Flow",
   "preset": "indie",
-  "mode": "manual",
+  "mode": "auto",
   "root": ".",
   "roadmap": "docs/ROADMAP.md",
   "checklist": "docs/CHECKLIST.md",

@@ -5,19 +5,24 @@
 | Release | Packs | O que o autor vê |
 |---|---|---|
 | 0.3.3 Base | — | as skills, o contrato, o flow.py, os presets, o workspace, os instaladores |
+| O canon em todos os repos | P9, P10, P11, P12, P13 | planned · [D] 2026-12-14 · "um milestone de quando eu posso rodar um canon em todos os meus repos, já na teoria nova (e mandar pro testador o release)": o canon roda em todos os repos (GDScript incluído) e a linha de base de cada um fica na pesquisa; cada release mede o próprio canon (`C_t`) e a satisfação do teste (`S_t`); a teoria está escrita; o testador recebe um zip em que basta digitar `/flow` |
 
 ## Packs
 
 | Id | Pack | Features | Release |
 |---|---|---|---|
-| P1 | Pronto para os testadores | T2, T3, T4, T5, T6 | |
-| P2 | O que o uso pede | F1, F2, F9, F19 | |
+| P1 | Pronto para os testadores | T5, T6 | |
+| P2 | O que o uso pede | F2 | |
 | P4 | Quando houver um par | F6, F7, F8 | |
-| P5 | O laboratório | T7, F3, F10, F11, F20, F21, T10, T13, T11, T12, F4 | |
-| P6 | Canon calibrado | F12, T8, F13 | |
+| P5 | O laboratório | F3, F10, F21, T11, T12, F4 | |
+| P6 | Canon calibrado | F13 | |
 | P7 | Canon no ciclo | F14, F15, F16, F5 | |
 | P8 | Para quem não é dev | F17, F18, T9 | |
-| P9 | O Flow automático | F22 | |
+| P9 | O Flow automático | F22 | O canon em todos os repos |
+| P10 | Pronto para testar | T2, T3, T4 | O canon em todos os repos |
+| P11 | O que o uso pediu | F1, F9, F19 | O canon em todos os repos |
+| P12 | A teoria e o canon por release | T7, T10, T13, F11, F20 | O canon em todos os repos |
+| P13 | O canon em todos os repos | F12, T8 | O canon em todos os repos |
 
 ## Backlog
 

@@ -103,6 +103,10 @@ Todas [P] 2026-12-14, à espera do sim do autor; cada uma diz o número que a te
   releases seguidos. *Mede:* `S_t` e `d_t` por release (F20), as áreas das notas.
 - **H5** O operador aprende: `q_t` cresce com o tempo de uso, e `I_t − i_t → 0`. *Mede:* `q_t` (F21) por
   período, por operador.
+- **H6** A máquina se comprime: dá para encurtar `s_i` sem perder `η`, até um limite, que é o ótimo da
+  máquina (o comprimento mínimo de descrição). [D] 2026-12-14 · "o `s_i` quem anda somos nós (que
+  publicamos o flow)": a passagem `s_i → s_{i+1}` é decisão de quem mantém o Flow, medida no banco de
+  provas, com o canon e a instrução parados. *Mede:* o tamanho das skills (F3) e o banco de provas (T12).
 
 ## Medidas
 
@@ -166,6 +170,8 @@ memória no paper.
   energia. · a conferir (T11)
 - Kirkpatrick, S.; Gelatt, C. D.; Vecchi, M. P. (1983). Optimization by simulated annealing. *Science*.
   O recozimento. · a conferir (T11)
+- Rissanen, J. (1978). Modeling by shortest data description. *Automatica*. O comprimento mínimo de
+  descrição (H6). · a conferir (T11)
 - Cilibrasi, R.; Vitányi, P. (2005). Clustering by compression. A distância de compressão (`q_t`, F21). ·
   a conferir (T11)
 - Trabalhos atuais sobre custo e eficiência de agentes de código: a buscar (T11).

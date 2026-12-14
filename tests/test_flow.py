@@ -160,6 +160,44 @@ class FlowTest(unittest.TestCase):
         path = self.dir / ".claude" / "flow-ledger.jsonl"
         return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if '"canon"' in l]
 
+    def notes_lines(self):
+        path = self.dir / ".claude" / "flow-ledger.jsonl"
+        return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if '"notes"' in l]
+
+    def test_notes_writes_the_satisfaction_from_the_fates(self):
+        out = self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=1", "--conflicts", "2")
+        line = self.notes_lines()[0]
+        self.assertEqual((line["version"], line["satisfaction"], line["conflicts"]), ("0.2.0", 0.5, 2))
+        self.assertIn("Sₜ = 0.50", out)
+        self.assertIn("primeiro teste", out)
+        status = subprocess.run(["git", "-C", str(self.dir), "status", "--porcelain"], capture_output=True,
+                                text=True).stdout
+        self.assertNotIn("flow-ledger", status)
+
+    def test_neutral_fates_stay_out_of_the_satisfaction(self):
+        self.run_flow("--notes", "0.2.0", "--fates",
+                      "aprovou=1,alterado=1,decisão=3,respondido=2,já estava=1,fundido=1,saiu=1,já existe=1")
+        line = self.notes_lines()[0]
+        self.assertEqual((line["approve"], line["demand"], line["satisfaction"], line["notes"]), (1, 1, 0.5, 11))
+
+    def test_notes_with_no_approval_or_demand_have_no_satisfaction(self):
+        out = self.run_flow("--notes", "0.2.0", "--fates", "respondido=2")
+        self.assertIsNone(self.notes_lines()[0]["satisfaction"])
+        self.assertIn("nenhuma nota conta", out)
+
+    def test_notes_compare_with_the_previous_hand_test(self):
+        self.run_flow("--notes", "0.1.0", "--fates", "aprovou=1")
+        out = self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=3")
+        self.assertIn("Sₜ = 0.25", out)
+        self.assertIn("antes 1.00 (v0.1.0) ▼", out)
+
+    def test_an_unknown_fate_stops_and_writes_nothing(self):
+        out = subprocess.run([sys.executable, str(SCRIPT), "--notes", "0.2.0", "--fates", "gostei=1"],
+                             cwd=self.dir, capture_output=True, text=True, encoding="utf-8")
+        self.assertNotEqual(out.returncode, 0)
+        self.assertIn("nothing written", out.stderr)
+        self.assertFalse((self.dir / ".claude" / "flow-ledger.jsonl").exists())
+
     def test_canon_writes_one_ledger_line_with_the_release_and_the_summary(self):
         self.run_flow("--canon", "Second")
         lines = self.canon_lines()

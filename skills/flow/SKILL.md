@@ -1,7 +1,7 @@
 ---
 name: flow
 description: The head of the Flow skills. In a project with mode auto, bare /flow runs the process itself - builds the next pack, composes the release, triages the notes the author sends with it - until a step that is the author's (the hand test, publishing, the ideas). With --manual, or mode manual, it shows where the project's plan stands (the piles, the open releases), the cycle, and the one skill to run next; in a workspace, every project at once and the requests between them; explains any Flow skill on request; and starts Flow in a project or a workspace that has none (`/flow init`). Use when the user types /flow, or asks "e agora?", "o que eu faço", "por onde sigo", "me situa", "como funciona o ciclo", "quais skills eu tenho", "help", or wants to set up Flow in a repo, even if they don't name the skill.
-argument-hint: "[notes or ideas | --manual | skill | init [indie|client|team|corporate|workspace] | --all]"
+argument-hint: "[notes or ideas | --manual | auto | manual | skill | init [indie|client|team|corporate|workspace] | --all]"
 ---
 
 # /flow
@@ -92,6 +92,12 @@ automatic `/flow` does not.
   one example. Skip sections 2 and 3.
 - `/flow --all`: sections 1 to 3 and the gates of the contract (section 8) as a short table.
 - `/flow init`: below.
+- `/flow auto`: prepares the repo, then switches the automatic Flow on. Run `flow.py --prepare-auto` and
+  add one check of your own: `flow.md` says how to run the tests (no command there → 🔴, since a red
+  test could not stop anything). Show one table, 🔴 first, then ⚠️, then ✅, each with its why. Any 🔴 →
+  say how to fix each one and stop: the mode stays as it is, even with a yes. No 🔴 → show the ⚠️ and
+  ask "ligo o automático?"; with a yes, write `"mode": "auto"` in `flow.json` and end with `/flow`.
+- `/flow manual`: writes `"mode": "manual"`; nothing to check.
 
 ## 5. `/flow init`
 

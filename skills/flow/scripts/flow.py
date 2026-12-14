@@ -786,6 +786,61 @@ def canon_delta(line: dict, prev: dict | None) -> list[str]:
             "| Medida | Princípio | Antes | Agora | |", "|---|:-:|--:|--:|:-:|", *rows]
 
 
+# The fates of the triage of /test-notes, and what each is for the satisfaction S_t = a / (a + d) (F20).
+FATES = {
+    "aprovou": "approve",
+    "entrou": "demand", "alterado": "demand", "adaptado": "demand",
+    "fundido": "neutral", "saiu": "neutral", "já estava": "neutral", "já existe": "neutral",
+    "respondido": "neutral", "decisão": "neutral",
+}
+
+
+def parse_fates(text: str) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for part in filter(None, (x.strip() for x in text.split(","))):
+        name, _, n = part.partition("=")
+        name = name.strip().lower()
+        if name not in FATES or not n.strip().isdigit():
+            raise ValueError(f"{part!r}: the fates are {', '.join(FATES)}, each as name=count")
+        out[name] = out.get(name, 0) + int(n)
+    return out
+
+
+def hand_test(p: Project, now: dict, version: str, fates: dict[str, int], conflicts: int) -> tuple[dict, dict | None]:
+    """The hand test of a version (F20): the fates of its triage, one `kind: notes` line in the ledger with the
+    satisfaction S_t, and the notes line before it, to compare. The canon's notes never come in here."""
+    a = sum(n for f, n in fates.items() if FATES[f] == "approve")
+    d = sum(n for f, n in fates.items() if FATES[f] == "demand")
+    prev = next((l for l in reversed(ledger_lines(p)) if l.get("kind") == "notes"), None)
+    line = {
+        "at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+        "project": p.title, "kind": "notes", "version": version or now["version"],
+        "flow": (HERE.parent / "VERSION").read_text().strip() if (HERE.parent / "VERSION").is_file() else "?",
+        "notes": sum(fates.values()), "fates": fates, "approve": a, "demand": d,
+        "satisfaction": round(a / (a + d), 3) if a + d else None, "conflicts": conflicts,
+    }
+    path = p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(line, ensure_ascii=False) + "\n")
+    keep_out_of_git(path)
+    return line, prev
+
+
+def notes_line(line: dict, prev: dict | None) -> str:
+    s = line["satisfaction"]
+    head = (f"😊 Sₜ = {s:.2f} · {line['approve']} aprovação, {line['demand']} demanda" if s is not None
+            else "😊 Sₜ: nenhuma nota conta (nem aprovação nem demanda)")
+    head += f", {line['conflicts']} conflito{'s' if line['conflicts'] != 1 else ''}"
+    if prev is None:
+        return head + " · primeiro teste do projeto"
+    b = prev.get("satisfaction")
+    if s is None or b is None:
+        return head + f" · antes (v{prev.get('version')}) sem comparação"
+    arrow = "▲" if s > b else "▼" if s < b else "="
+    return head + f" · antes {b:.2f} (v{prev.get('version')}) {arrow}"
+
+
 def keep_out_of_git(path: Path) -> str | None:
     """The ledger is written after the commit it counts, so it can never be in that commit: it stays out of
     git, ignored by the repo that holds it. Returns the .gitignore written, if one was."""
@@ -844,6 +899,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--ledger", metavar="REV")
     ap.add_argument("--canon", metavar="RELEASE")
+    ap.add_argument("--notes", metavar="VERSION")
+    ap.add_argument("--fates", default="")
+    ap.add_argument("--conflicts", type=int, default=0)
     ap.add_argument("--ids", default="")
     ap.add_argument("--model", default="")
     ap.add_argument("--tests", default="")
@@ -881,6 +939,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.top:
         print(top(now, args.top))
+        return 0
+    if args.notes:
+        try:
+            fates = parse_fates(args.fates)
+        except ValueError as e:
+            sys.exit(f"flow: --fates {e}; nothing written")
+        line, prev = hand_test(p, now, args.notes, fates, args.conflicts)
+        print(notes_line(line, prev))
         return 0
     if args.canon:
         line, prev = canon(p, now, args.canon)

@@ -17,7 +17,7 @@
 | F7 | limpeza de branches | | todo | |
 | F8 | outros providers | | todo | |
 | F19 | `--release` fecha o release | | dev | sem flag o lote espera em `dev` e o `--next` aponta `/feature --release`; `--release` monta o release e pede `/test-notes` (`test_with_nothing_left_to_build_the_next_step_is_to_compose_the_release` e mais 2) |
-| F20 | a satisfação de cada teste | | todo | |
+| F20 | a satisfação de cada teste | | doing | |
 | F21 | a qualidade da instrução | | todo | |
 | F22 | o Flow automático | | todo | |
 | T13 | a máquina paralela na teoria | | dev | `E ≈ k·Σ_j M_j·Δ_j/q`, tempo e potência, o `--verify` como segundo observador, Amdahl, H7 e H8 (`test_every_hypothesis_names_its_measure`) |

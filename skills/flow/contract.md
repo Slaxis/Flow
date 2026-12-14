@@ -68,6 +68,7 @@ instead of counting by hand.
 | `flow.py --sync [--fix]` | the states against git and the provider; `--fix` writes them |
 | `flow.py --ledger REV --ids A,B --model M --tests P/F/S` | one line of the ledger |
 | `flow.py --canon RELEASE` | the canon of a release: one `kind: canon` line of the ledger, and what changed since the one before |
+| `flow.py --notes VERSION --fates ... --conflicts N` | the hand test of a version: one `kind: notes` line with the fates of its triage and the satisfaction `S = a/(a+d)` (aprovou against entrou, alterado, adaptado), and how it moved since the test before |
 | `flow.py --preset NAME` | a `flow.json` to start from |
 | `flow.py --workspace` | one row per project of the workspace |
 | `flow.py --inbox` / `--requests` | what the other projects ask of this one; what this one asked |
@@ -186,7 +187,8 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   closes writes one line with `flow.py --ledger`, from the commit where the work started. Counters and
   ids only, never the text of a request. It is never shown to the agent as a target. A release that is
   composed also writes its canon (`flow.py --canon`, `kind: canon`): the summary of `canon_stats`, the
-  state `C_t` of the research; its 🔴 measures are the canon's notes in the triage of that release. It is never
+  state `C_t` of the research; its 🔴 measures are the canon's notes in the triage of that release. Each
+  `/test-notes` writes its satisfaction (`flow.py --notes`, `kind: notes`), the `S_t` of the research. It is never
   committed either: written after the commit it counts, it could never be in it, so `flow.py` keeps it
   in the `.gitignore` of the repo that holds it.
 

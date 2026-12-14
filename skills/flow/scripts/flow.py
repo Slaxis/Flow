@@ -190,6 +190,9 @@ class Project:
         self.title = c.get("title", self.home.name)
         self.item = re.compile(r"^[%s]\d+[a-z]?$" % re.escape(c.get("ids", "FT")))
         self.hand = set(c.get("hand_proof", []))
+        # "auto": bare /flow runs the steps itself until a stop that is the author's; with no field, manual
+        # (decision 0009: the projects of before stay as they were; /flow init writes "auto" in a new one)
+        self.mode = c.get("mode", "manual")
         self.branches = c.get("branches", {})
         self.integration = self.branches.get("integration")
         self.ship = c.get("ship", "pr" if self.integration else "direct")
@@ -338,6 +341,7 @@ def plan(p: Project, rev: str | None = None) -> dict:
                     ps = [x.strip() for x in r[1].split(",") if x.strip()] if len(r) > 1 else []
                     releases.append({"name": r[0], "packs": ps})
     states: dict[str, str] = {}
+    proofs: dict[str, str] = {}
     for header, rows in tables(p.read("checklist", rev)):
         col = state_column(header) if header and header[0] == "Id" else None
         if col is None:
@@ -346,6 +350,8 @@ def plan(p: Project, rev: str | None = None) -> dict:
             if r and p.item.match(r[0]) and len(r) > col:
                 s = r[col].strip("` *").lower()
                 states[r[0]] = s if s in STATES else "todo"
+                if r[0] in p.hand and len(r) > col + 1:
+                    proofs[r[0]] = " ".join(r[col + 1:])
     state = {}
     for i in items:
         s = states.get(i, "todo")
@@ -360,7 +366,8 @@ def plan(p: Project, rev: str | None = None) -> dict:
             continue
         feats = [f for k in r["packs"] for f in packs.get(k, {}).get("features", [])]
         if feats:
-            rel_out.append({"name": r["name"], "features": len(feats),
+            rel_out.append({"name": r["name"], "features": len(feats), "ids": feats,
+                            "packs": [(k, packs.get(k, {}).get("features", [])) for k in r["packs"]],
                             "dev": sum(1 for f in feats if state.get(f) in ("dev", "done")),
                             "done": sum(1 for f in feats if state.get(f) == "done")})
     return {
@@ -378,6 +385,7 @@ def plan(p: Project, rev: str | None = None) -> dict:
         "closed_in": closed_in,
         "origins": origins,
         "requests": requests,
+        "hand_proofs": proofs,
     }
 
 
@@ -606,6 +614,52 @@ def suggest(p: Project, now: dict) -> str:
     if todo:
         return f"👉 `/feature` · a próxima da lista (ou `/checklist` para escolher){waiting}."
     return "👉 `/roadmap` · o plano está vazio: hora de planejar."
+
+
+def tested(p: Project, now: dict) -> bool:
+    """The author's hand test of the version dev is at is recorded: its notes line in the ledger (F20), or
+    the version named in the proof of the hand-test item."""
+    v = now["version"]
+    if any(l.get("kind") == "notes" and l.get("version") == v for l in ledger_lines(p)):
+        return True
+    word = re.compile(rf"(?<![\d.]){re.escape(v)}(?![\d.])")
+    return any(word.search(t) for t in now.get("hand_proofs", {}).values())
+
+
+def auto_step(p: Project, now: dict) -> dict:
+    """The next step of the automatic /flow (decision 0009): the command it runs, and whether it stops
+    there because what comes next is the author's (the hand test, publishing, the ideas)."""
+    pl = piles(now)
+    step = lambda run, stop, why, ids=None: {"run": run, "stop": stop, "why": why, "ids": ids}
+    if pl["review"] or (pl["built"] and p.ship == "pr"):
+        return step("/pr", True, "o texto dos PRs está pronto; abrir, mergear e publicar é seu (`--act`)")
+    ready = [r for r in now["releases"] if r["features"] and r["dev"] == r["features"] > r["done"]]
+    if ready:
+        if tested(p, now):
+            return step("/release --close", True, f"fecha {ready[0]['name']}; o PR e a tag são seus (`--act`)")
+        return step(None, True, f"teste a build de `{p.integration or 'dev'}` e me mande as notas: `/flow <notas>`")
+    doing = [i for i in pl["doing"] if i not in p.hand]
+    if doing:
+        return step(f"/feature [{', '.join(doing)}] --dont-ask", False, "termina o que está em andamento", doing)
+    if any(r["status"] == ASKED for r in inbox(p)):
+        return step("/roadmap --dont-ask", False, "adota os pedidos de outros projetos")
+    todo = [i for i in pl["todo"] if i not in p.hand]
+    if todo:
+        for r in now["releases"]:
+            # one pack per call, in the release's order; the last pack left also composes the release
+            left = [(k, [f for f in fs if f in todo]) for k, fs in r["packs"]]
+            left = [(k, ids) for k, ids in left if ids]
+            if left:
+                k, ids = left[0]
+                last = len(left) == 1
+                return step(f"/feature [{', '.join(ids)}] --dont-ask" + (" --release" if last else ""), False,
+                            f"constrói o {k} de {r['name']}" + (" e monta o release" if last else
+                                                                 f" ({len(left) - 1} pack{'s' if len(left) > 2 else ''} depois dele)"), ids)
+        return step("/feature <o pack do 1º da lista> --dont-ask --release", False,
+                    "constrói o pack do primeiro item da lista de prioridade e monta o release")
+    if pl["dev"]:
+        return step("/feature --release --dont-ask", False, f"monta o release com os {len(pl['dev'])} em dev")
+    return step(None, True, "o plano está vazio: me conte o que você quer, `/flow <ideias>`")
 
 
 # ---------------------------------------------------------------- git and the provider
@@ -894,6 +948,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--since", metavar="FILE|git:REV")
     ap.add_argument("--top", type=int, metavar="N")
     ap.add_argument("--next", action="store_true")
+    ap.add_argument("--auto", action="store_true")
     ap.add_argument("--sync", action="store_true")
     ap.add_argument("--fix", action="store_true")
     ap.add_argument("--json", action="store_true")
@@ -983,8 +1038,15 @@ def main(argv: list[str] | None = None) -> int:
                           "piles": piles(now), "next": suggest(p, now), "inbox": inbox(p),
                           "asked": own_requests(p, now)}, ensure_ascii=False, indent=1))
         return 0
+    if args.auto:
+        print(json.dumps(auto_step(p, now), ensure_ascii=False))
+        return 0
     if args.next:
-        print(suggest(p, now))
+        if p.mode == "auto":
+            st = auto_step(p, now)
+            print(f"👉 `/flow` · vai rodar `{st['run']}`: {st['why']}." if st["run"] else f"👉 {st['why']}.")
+        else:
+            print(suggest(p, now))
         return 0
     before = None
     if args.since:

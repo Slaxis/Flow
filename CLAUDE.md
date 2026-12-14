@@ -26,10 +26,11 @@ user's language, without asking them to read anything:
    - Flow is installed (the version is in `skills/flow/VERSION`), and what was backed up, if anything.
    - If `/flow` does not show up in the `/` menu, type `/reload-skills` or open a new session.
    - Now go to a project of yours, a git repo, open Claude Code there and type **`/flow init`**. It asks
-     how you work there (alone, for a client, in a team, inside a company's process), proposes the files,
-     and writes them only after your yes.
-   - Then `/roadmap` with a few loose ideas, `/checklist` for the next 10, and `/feature <id>` on a small
-     one. `/flow` anytime says where you are and what to run next.
+     how you work there (alone, for a client, in a team, inside a company's process) and whether `/flow`
+     runs the steps for you (automatic, recommended) or shows them (manual), proposes the files, and
+     writes them only after your yes.
+   - Then **`/flow` with a few loose ideas**: it plans, builds the first piece and stops for your test.
+     After testing, `/flow` with what you felt. To drive each step instead: `/flow --manual`.
    - Nothing is pushed or opened in your name unless you add `--act`.
    - If this is a test, `TESTING.md` lists what the author wants to hear back.
 

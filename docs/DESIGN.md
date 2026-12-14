@@ -23,8 +23,10 @@ beginners (decision 0006).
 ## 2. Principles
 
 1. **Files are the truth, memory is a cache.** A decision, a task or a rule lives in a versioned file.
-2. **Bare is the most conservative run.** With no flag: serial, supervised, nothing pushed, nothing
-   written in the user's name. Each flag opens one thing.
+2. **Never without the author; stop for a yes only by hand** (decision 0009). Publishing (push, PR,
+   merge, tag, tracker) needs `--act`, and a release closes only after the hand test, in any mode. A
+   skill run alone, or `/flow --manual`, stops for a yes; the automatic `/flow` runs the skills until one
+   of those 🔒. Each flag opens one thing.
 3. **The project wins.** The skills are generic; `.claude/flow.md` says what a project does
    differently, and wins when the two disagree.
 4. **The feature is the only thing that is built.** Releases and packs are groupings.
@@ -64,7 +66,8 @@ preset at `/flow init` and changed freely afterwards (decision 0002).
 | `team` | a few people (`Arcade/duo`) | `pr` | 1 | `none` | `harvested` |
 | `corporate` | inside a company's process | `pr` | 1 | `jira` | `planned` |
 
-There is no mode to switch: the folder a session opens in decides.
+The way of working is the folder's, not a switch of the user's. Within it, `mode` (`auto` or `manual`)
+says whether bare `/flow` runs the steps or shows them.
 
 ## 4. The states
 

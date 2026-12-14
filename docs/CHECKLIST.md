@@ -19,7 +19,7 @@
 | F19 | `--release` fecha o release | | dev | sem flag o lote espera em `dev` e o `--next` aponta `/feature --release`; `--release` monta o release e pede `/test-notes` (`test_with_nothing_left_to_build_the_next_step_is_to_compose_the_release` e mais 2) |
 | F20 | a satisfação de cada teste | | dev | `flow.py --notes`: `S = a/(a+d)` pelos destinos, o destino *aprovou*, os conflitos (S12); 5 testes |
 | F21 | a qualidade da instrução | | todo | |
-| F22 | o Flow automático | | todo | |
+| F22 | o Flow automático | | doing | |
 | T13 | a máquina paralela na teoria | | dev | `E ≈ k·Σ_j M_j·Δ_j/q`, tempo e potência, o `--verify` como segundo observador, Amdahl, H7 e H8 (`test_every_hypothesis_names_its_measure`) |
 | T14 | a teoria em fórmulas e diagramas | | dev | 22 blocos de fórmula, 4 diagramas Mermaid, as falas mantidas (`test_the_theory_writes_its_equations_as_math_and_its_loops_as_diagrams`) |
 | T12 | banco de provas das skills | F3 | todo | |

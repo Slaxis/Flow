@@ -35,7 +35,8 @@ for that project.** No project yet → `/flow init`.
 version file, ids, the hand-test item, `ship` (`pr` or `direct`), `branches` (`integration`, `stable`,
 `feature`), `limits`, `size`, `provider` (`github` or `none`), `review` (approvals of someone else a PR
 needs), `tracker` (`none`, `github`, `jira`), `origin` (what a new release is: `harvested` or `planned`),
-`uses` (checkouts of other projects, section 10), `ledger`.
+`uses` (checkouts of other projects, section 10), `ledger`, `mode` (`auto`: bare `/flow` runs the steps
+itself; `manual`, or no field: it shows where you are and you run each skill; decision 0009).
 
 **The way of working is the project's, not the user's.** The same person is alone in one repo, in a team
 in another and inside a company's process in a third; the folder decides. A preset only fills the five
@@ -64,7 +65,8 @@ instead of counting by hand.
 | `flow.py` | the header: version, plan size, the piles, the open releases |
 | `flow.py --save S` / `--since S` | the numbers before; what changed since |
 | `flow.py --top 10` | the bar of the priority list |
-| `flow.py --next` | the one skill to run next |
+| `flow.py --next` | the one skill to run next (in `mode: auto`, what `/flow` will run) |
+| `flow.py --auto` | the next step of the automatic `/flow`, as JSON: `run` (the command, or null), `stop` (a 🔒 after it), `why` |
 | `flow.py --sync [--fix]` | the states against git and the provider; `--fix` writes them |
 | `flow.py --ledger REV --ids A,B --model M --tests P/F/S` | one line of the ledger |
 | `flow.py --canon RELEASE` | the canon of a release: one `kind: canon` line of the ledger, and what changed since the one before |
@@ -74,11 +76,20 @@ instead of counting by hand.
 | `flow.py --inbox` / `--requests` | what the other projects ask of this one; what this one asked |
 | `flow.py --project NAME ...` | any call, on a project of the workspace by its name |
 
-## 3. Flags: bare is the most conservative run
+## 3. Flags: what never happens without the author, and what a flag opens
 
-Bare (no flag): one thing at a time, in the main session, no subagents; stop for a yes at every step;
-read-only on the tracker and the provider; commits stay local; nothing written in the user's name.
-What would be an action becomes a draft or a row the user applies.
+Two rules (decision 0009):
+
+- **Never without the author, in any mode:** nothing is published or written in their name (push, PR,
+  merge, tag, tracker) without `--act` or `--tracker`; a release closes only after their hand test (G4).
+  Every run also stops on red tests, a conflict, and a decision with no safe default. These are the 🔒 of
+  the cycle diagram of `/flow`.
+- **Stopping for a yes** happens in a skill run alone and in `/flow --manual`. The automatic `/flow`
+  (`mode: auto`) runs the skills with `--dont-ask`, one step after another, until a 🔒.
+
+Bare (no flag), a skill runs one thing at a time, in the main session, no subagents; stops for a yes at
+every step; is read-only on the tracker and the provider; commits stay local. What would be an action
+becomes a draft or a row the user applies.
 
 | Flag | Opens | Without it |
 |---|---|---|

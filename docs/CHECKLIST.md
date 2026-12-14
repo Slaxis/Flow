@@ -16,7 +16,7 @@
 | F6 | revisão de PR de um par | | todo | |
 | F7 | limpeza de branches | | todo | |
 | F8 | outros providers | | todo | |
-| F19 | `--release` fecha o release | | doing | |
+| F19 | `--release` fecha o release | | dev | sem flag o lote espera em `dev` e o `--next` aponta `/feature --release`; `--release` monta o release e pede `/test-notes` (`test_with_nothing_left_to_build_the_next_step_is_to_compose_the_release` e mais 2) |
 | F20 | a satisfação de cada teste | | todo | |
 | T10 | o manifesto da teoria do canon | | todo | |
 | T11 | trabalhos relacionados | T10 | todo | |

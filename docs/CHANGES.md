@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.3.11 | F19 | você testa releases, não lotes: sem flag o `/feature` junta o lote em `dev` e segue; `/feature [ids] --release` (ou só `/feature --release`) monta o release com o que está em `dev` e pede o `/test-notes`; o `--no-test` saiu, porque virou o padrão |
 | 0.3.10 | F12 | o `/canon` enxerga GDScript: grafo, fecho de contexto, ciclos, funções e alcance dos testes; cada linguagem é um arquivo de dados em `skills/canon/languages/`, e um projeto pode trazer a sua; o que muda junto no histórico vale para qualquer linguagem |
 | 0.3.9 | T7 | o zip leva só o que instala e usa o Flow: as skills, os instaladores, o README, o TESTING e esta lista |
 | 0.3.8 | T3 | "atualize o flow": num clone, `git pull` e o instalador; com um zip novo, a pasta nova e o instalador; e esta lista do que mudou |

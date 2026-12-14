@@ -34,7 +34,8 @@ Num repo seu, de verdade, com git (de preferência um branch ou uma cópia):
 
 1. `/flow init`, e escolha o jeito de trabalhar: `indie` (você sozinho), `client` (sozinho, escopo de um
    cliente), `team` (com outras pessoas, PRs com review), e o modo: automático (recomendado) ou manual.
-   Num projeto que já usa o Flow, `/flow auto` verifica o repo e liga o automático.
+   Num projeto que já usa o Flow, `/flow auto` verifica o repo e liga o automático; `/flow semi` liga o
+   semi-automático, que mostra o plano de cada release e espera o seu `/flow sim` antes de construir.
    Ele propõe os arquivos e só escreve depois do seu sim.
 2. `/flow` com umas ideias soltas, do jeito que você falaria ("quero X, o Y está lento, talvez Z"). Ele
    planeja, constrói o primeiro pedaço, monta a versão e para pedindo o seu teste.

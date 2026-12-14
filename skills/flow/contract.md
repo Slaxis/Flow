@@ -36,7 +36,8 @@ version file, ids, the hand-test item, `ship` (`pr` or `direct`), `branches` (`i
 `feature`), `limits`, `size`, `provider` (`github` or `none`), `review` (approvals of someone else a PR
 needs), `tracker` (`none`, `github`, `jira`), `origin` (what a new release is: `harvested` or `planned`),
 `uses` (checkouts of other projects, section 10), `ledger`, `mode` (`auto`: bare `/flow` runs the steps
-itself; `manual`, or no field: it shows where you are and you run each skill; decision 0009).
+itself; `semi`: the same, after the author's yes on the plan of each release; `manual`, or no field: it
+shows where you are and you run each skill; decision 0009).
 
 **The way of working is the project's, not the user's.** The same person is alone in one repo, in a team
 in another and inside a company's process in a third; the folder decides. A preset only fills the five
@@ -67,7 +68,8 @@ instead of counting by hand.
 | `flow.py --top 10` | the bar of the priority list |
 | `flow.py --next` | the one skill to run next (in `mode: auto`, what `/flow` will run) |
 | `flow.py --prepare-auto` | is the repo ready for `mode: auto`: each check as JSON, 🔴 blocks, ⚠️ weighs, ✅ ready (`/flow auto`) |
-| `flow.py --auto` | the next step of the automatic `/flow`, as JSON: `run` (the command, or null), `stop` (a 🔒 after it), `why` |
+| `flow.py --auto [--go] [--flags subagents,verify]` | the next step of the automatic `/flow`, as JSON: `run` (the command, or null), `stop` (a 🔒 after it), `why`, `brief` (the release or `pack` about to start), in `semi` `then` (what the author's yes, `--go`, runs), `ignored` (flags that do not pass) |
+| `flow.py --brief RELEASE\|P1,P2` | the plan of a release or of packs before they are built: packs, features, states, dependencies |
 | `flow.py --sync [--fix]` | the states against git and the provider; `--fix` writes them |
 | `flow.py --ledger REV --ids A,B --model M --tests P/F/S` | one line of the ledger |
 | `flow.py --canon RELEASE` | the canon of a release: one `kind: canon` line of the ledger, and what changed since the one before |
@@ -86,7 +88,8 @@ Two rules (decision 0009):
   Every run also stops on red tests, a conflict, and a decision with no safe default. These are the 🔒 of
   the cycle diagram of `/flow`.
 - **Stopping for a yes** happens in a skill run alone and in `/flow --manual`. The automatic `/flow`
-  (`mode: auto`) runs the skills with `--dont-ask`, one step after another, until a 🔒.
+  (`mode: auto`) runs the skills with `--dont-ask`, one step after another, until a 🔒; `mode: semi`
+  also stops for a yes on the plan of each release and each round of fixes.
 
 Bare (no flag), a skill runs one thing at a time, in the main session, no subagents; stops for a yes at
 every step; is read-only on the tracker and the provider; commits stay local. What would be an action

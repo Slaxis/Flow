@@ -206,6 +206,80 @@ class FlowTest(unittest.TestCase):
         self.assertIsNone(st["run"])
         self.assertIn("plano está vazio", st["why"])
 
+    def set_cfg(self, **kv):
+        path = self.dir / ".claude" / "flow.json"
+        cfg = json.loads(path.read_text())
+        cfg.update(kv)
+        path.write_text(json.dumps(cfg))
+
+    def test_notes_that_ask_for_changes_do_not_close_the_release(self):
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev", F5="dev")
+        self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=1")
+        st = self.auto()
+        self.assertIsNone(st["run"])
+        self.assertIn("não aprovou", st["why"])
+
+    def test_notes_that_ask_for_changes_build_them_before_the_next_test(self):
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev", F5="todo")
+        self.run_flow("--notes", "0.2.0", "--fates", "entrou=1")
+        st = self.auto()
+        self.assertEqual(st["run"], "/feature <o pack do 1º da lista> --dont-ask")
+        self.assertEqual(st["brief"], "pack")
+
+    def test_notes_that_only_approve_close_the_release(self):
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        self.run_flow("--notes", "0.2.0", "--fates", "entrou=1")
+        self.run_flow("--notes", "0.2.0", "--fates", "aprovou=2,decisão=1")
+        self.assertEqual(self.auto()["run"], "/release --close")
+
+    def test_the_flags_typed_with_flow_go_to_every_build_and_publishing_stays_out(self):
+        self.direct()
+        self.set_states(F2="dev", F3="todo", F4="todo")
+        st = json.loads(self.run_flow("--auto", "--flags", "--subagents --act --verify"))
+        self.assertEqual(st["run"], "/feature [F3, F4] --dont-ask --release --subagents --verify")
+        self.assertEqual(st["ignored"], ["--act"])
+        one = json.loads(self.run_flow("--auto", "--flags", "subagents"))
+        self.assertTrue(one["run"].endswith("--release --subagents"))
+
+    def test_the_briefing_shows_the_packs_and_features_of_a_release(self):
+        out = self.run_flow("--brief", "Second")
+        self.assertIn("### 📋 O plano: Second", out)
+        self.assertIn("| P2 | F3 |", out)
+        self.assertIn("a construir em 1 pack", out)
+        bad = subprocess.run([sys.executable, str(SCRIPT), "--brief", "Nope"], cwd=self.dir,
+                             capture_output=True, text=True, encoding="utf-8")
+        self.assertNotEqual(bad.returncode, 0)
+
+    def test_auto_shows_the_plan_of_a_fresh_release_and_goes_on(self):
+        self.direct()
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        st = self.auto()
+        self.assertEqual((st["brief"], st["stop"]), ("Second", False))
+
+    def test_semi_stops_for_the_plan_before_a_release_starts_and_builds_on_a_yes(self):
+        self.direct()
+        self.set_cfg(mode="semi")
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        st = self.auto()
+        self.assertIsNone(st["run"])
+        self.assertTrue(st["stop"])
+        self.assertEqual(st["then"], "/feature [F2, F3, F4] --dont-ask --release")
+        go = json.loads(self.run_flow("--auto", "--go"))
+        self.assertEqual((go["run"], go["stop"]), ("/feature [F2, F3, F4] --dont-ask --release", False))
+
+    def test_semi_does_not_stop_a_release_already_started(self):
+        self.direct()
+        self.set_cfg(mode="semi")
+        self.set_states(F2="dev", F3="todo", F4="todo")
+        self.assertFalse(self.auto()["stop"])
+
+    def test_a_mode_flow_does_not_know_is_wrong(self):
+        self.set_cfg(preset="indie", mode="turbo")
+        self.assertIn("`mode: turbo` não é um valor do Flow", self.run_flow())
+
     def test_a_project_without_mode_is_manual(self):
         self.set_states(F2="built", F3="todo")
         self.assertNotIn("vai rodar", self.run_flow("--next"))
@@ -317,6 +391,13 @@ class FlowTest(unittest.TestCase):
         out = self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=3")
         self.assertIn("Sₜ = 0.25", out)
         self.assertIn("antes 1.00 (v0.1.0) ▼", out)
+
+    def test_the_face_follows_the_satisfaction(self):
+        faces = {"entrou=1": "😞 Sₜ = 0.00", "aprovou=1,entrou=3": "🙁 Sₜ = 0.25",
+                 "aprovou=1,entrou=1": "😐 Sₜ = 0.50", "aprovou=3,entrou=1": "🙂 Sₜ = 0.75", "aprovou=1": "😄 Sₜ = 1.00"}
+        for fates, head in faces.items():
+            self.assertTrue(self.run_flow("--notes", "0.2.0", "--fates", fates).startswith(head), fates)
+        self.assertTrue(self.run_flow("--notes", "0.2.0", "--fates", "respondido=1").startswith("Sₜ: nenhuma"))
 
     def test_an_unknown_fate_stops_and_writes_nothing(self):
         out = subprocess.run([sys.executable, str(SCRIPT), "--notes", "0.2.0", "--fates", "gostei=1"],

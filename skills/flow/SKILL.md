@@ -1,35 +1,51 @@
 ---
 name: flow
-description: The head of the Flow skills. In a project with mode auto, bare /flow runs the process itself - builds the next pack, composes the release, triages the notes the author sends with it - until a step that is the author's (the hand test, publishing, the ideas). With --manual, or mode manual, it shows where the project's plan stands (the piles, the open releases), the cycle, and the one skill to run next; in a workspace, every project at once and the requests between them; explains any Flow skill on request; and starts Flow in a project or a workspace that has none (`/flow init`). Use when the user types /flow, or asks "e agora?", "o que eu faço", "por onde sigo", "me situa", "como funciona o ciclo", "quais skills eu tenho", "help", or wants to set up Flow in a repo, even if they don't name the skill.
-argument-hint: "[notes or ideas | --manual | auto | manual | skill | init [indie|client|team|corporate|workspace] | --all]"
+description: The head of the Flow skills. Three levels of automation, set by mode in flow.json. auto - bare /flow runs the process itself (builds, composes the release, triages the notes the author sends with it) until a step that is the author's (the hand test, publishing, the ideas). semi - the same, but it stops for the author's yes on the plan of each release or round of fixes before building. manual, or --manual - it shows where the project's plan stands (the piles, the open releases), the cycle, and the one skill to run next; in a workspace, every project at once and the requests between them; explains any Flow skill on request; and starts Flow in a project or a workspace that has none (`/flow init`). Use when the user types /flow, or asks "e agora?", "o que eu faço", "por onde sigo", "me situa", "como funciona o ciclo", "quais skills eu tenho", "help", or wants to set up Flow in a repo, even if they don't name the skill.
+argument-hint: "[notes or ideas | sim | --manual | --subagents | --verify | auto | semi | manual | skill | init [indie|client|team|corporate|workspace] | --all]"
 ---
 
 # /flow
 
 Read `${CLAUDE_SKILL_DIR}/contract.md` first. Answer in the user's language.
 
-**Which `/flow`.** `mode` of `.claude/flow.json`: `auto` → bare `/flow` is section 0, the automatic one.
-`manual`, no field, or `/flow --manual` → sections 1 to 6, which only read (except `/flow init`, which
-writes the project's Flow files after a yes). `/flow <skill>`, `--all` and `init` are the same in both.
+**Which `/flow`.** `mode` of `.claude/flow.json`, the three levels of decision 0009: `auto` or `semi` →
+bare `/flow` is section 0. `manual`, no field, or `/flow --manual` → sections 1 to 6, which only read
+(except `/flow init`, which writes the project's Flow files after a yes). `/flow <skill>`, `--all` and
+`init` are the same in all three.
 
-## 0. Automatic (`mode: auto`)
+## 0. Automatic (`mode: auto` or `semi`)
 
 The author wants the result, not the process: run the skills yourself, taking every recommended answer,
-until the next step is theirs.
+until the next step is theirs. `auto` is one iteration, the hand test and the build: it shows the plan
+of what it starts and goes on. `semi` stops for the author's yes on that plan, before each release and
+each round of fixes, and then builds it all.
 
 1. **What the author sent.** Text after `/flow` that reads as notes of a test ("testei", "joguei", what
    worked, what broke) → run `/test-notes <version>: <text>` first. Ideas, wishes, a direction → run
-   `/roadmap` with the text first. Nothing → go on.
-2. **The loop.** Run `flow.py --auto`. `run` set → invoke that skill as if the author had typed it
-   (`--dont-ask` is in the command); `run` is `/feature <o pack do 1º da lista> ...` → make the priority
-   list as `/roadmap` does and take the open features of the pack of its first item. After each skill,
-   run `--auto` again. Stop when `stop` is true (after running its `run`, if any), or when a skill stops
+   `/roadmap` with the text first. In `semi`, text that approves the plan shown last ("sim", "ok",
+   "vai", "constrói") → `--go` below; text that changes it → `/roadmap` with it, then the plan again.
+   Nothing → go on.
+2. **The loop.** Run `flow.py --auto` (with `--go` after the author's yes, and `--flags <flags>` with the
+   ones they typed, below). `run` set → invoke that skill as if the author had typed it (`--dont-ask`
+   is in the command); `run` is `/feature <o pack do 1º da lista> ...` → make the priority list as
+   `/roadmap` does and take the open features of the pack of its first item. After each skill, run
+   `--auto` again. Stop when `stop` is true (after running its `run`, if any), or when a skill stops
    (red tests, a conflict, a decision with no safe default): relay its question.
-3. **Never add** `--act`, `--tracker` or `--subagents`; only the author types them. One release per
-   `/flow` at most: the loop always meets the hand test.
-4. **Report:** one line per step run (the skill, what it did, the version), then the report of the last
+3. **The plan before a build (F24).** `brief` set → show the plan of what is about to start before
+   building: `flow.py --brief "<brief>"` for a release, `--brief <pack ids>` for the pack you took from
+   the priority list (`brief: pack`), pasted as it prints, then one line of what the author will be
+   able to try. In `auto` go on; in `semi` it is the stop (`run` is null, `then` is what the yes runs):
+   end with `/flow sim` to build it and `/flow <o que mudar>` to change it.
+4. **Flags.** `--subagents` and `--verify` typed after `/flow` go to every `/feature` of the loop
+   (`--flags subagents,verify`). Never add a flag the author did not type. `--act` and `--tracker` do
+   not pass (`ignored`): say that publishing is `/release --close --act`, run by the author. One release
+   per `/flow` at most: the loop always meets the hand test, and a release closes only when the last
+   test of its version approves it (no demand), never on notes that ask for changes (F27): those are
+   built first, and the next version waits for its own test.
+5. **Report:** one line per step run (the skill, what it did, the version), then the report of the last
    skill as it is, then the 🔒 line: what the author does now, in their words (`why`), and how to come
-   back: `/flow <notas>` after a test, `/flow <ideias>` on an empty plan, `/flow --manual` to drive.
+   back: `/flow <notas>` after a test, `/flow <ideias>` on an empty plan, `/flow sim` on a plan in
+   `semi`, `/flow --manual` to drive.
 
 ## 1. Where we are
 
@@ -97,7 +113,9 @@ automatic `/flow` does not.
   test could not stop anything). Show one table, 🔴 first, then ⚠️, then ✅, each with its why. Any 🔴 →
   say how to fix each one and stop: the mode stays as it is, even with a yes. No 🔴 → show the ⚠️ and
   ask "ligo o automático?"; with a yes, write `"mode": "auto"` in `flow.json` and end with `/flow`.
-- `/flow manual`: writes `"mode": "manual"`; nothing to check.
+- `/flow semi`: the same checks and the same yes, then `"mode": "semi"`.
+- `/flow manual`: writes `"mode": "manual"`; nothing to check. The author moves between the three as
+  the project moves (decision 0009): `auto` to prototype fast, `semi` and `manual` to work the details.
 
 ## 5. `/flow init`
 
@@ -123,8 +141,9 @@ files the repo already keeps (in `.claude/` or `docs/`), and a workspace above. 
    project's own git repo: when `.claude/` sits outside the repo (one level above it, say), `root` names
    the repo's folder, or `--sync` and `--ledger` read a repo above. A plan config the repo already keeps
    in `.claude/` becomes `flow.json`, its fields kept where they match. `mode`: ask in the same question
-   as the preset, recommending `auto` (you say what you want and test; Flow does the rest) unless the
-   author wants to drive each step (`manual`); a new project starts `auto`.
+   as the preset, recommending `auto` (you say what you want and test; Flow does the rest), `semi` when
+   the author wants to approve the plan of each release first, `manual` to drive each step; a new
+   project starts `auto`.
 2. **`.claude/flow.md`**, short, with the sections the contract lists as the project's (where things
    live, ids and areas, how behavior is written, validation, version and build, commits, subagents,
    closing report). Fill what the repo shows; leave the rest as questions in the reply, not guesses in

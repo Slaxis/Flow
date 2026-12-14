@@ -37,13 +37,16 @@ O canon diz o necessário com o mínimo de tokens.
 
 ## C4. Hierarquia de dependências
 As dependências apontam numa só direção, e as camadas, se existirem, estão declaradas.
-- **Aplica-se:** quando há grafo (Python ou JS/TS) com pelo menos 2 pacotes que dependem um do outro.
+- **Aplica-se:** quando há grafo (`graph.languages_analyzed`: Python, ou uma linguagem com arquivo em
+  `languages/`) com pelo menos 2 pacotes que dependem um do outro.
   Com módulos independentes entre si, não se aplica ainda.
 - **Indícios:** `module_cycles`, `package_cycles` (ideal 0: princípio das dependências acíclicas, Martin;
   hierarquia "usa" de Parnas, 1979); `layer_violations` contra `.flow/layers.toml` (reflexion models,
   Murphy et al., 1995); `sdp_violations` (pacote estável dependendo de instável; I = Ce/(Ca+Ce), Martin);
   `propagation_cost` (MacCormack et al., 2006: até ~0,10 modular, acima de ~0,30 as mudanças se espalham);
-  domínio importando I/O ou framework (conferir com Grep).
+  domínio importando I/O ou framework (conferir com Grep); `cross_package_commit_ratio` (fração dos
+  commits de código com mais de um arquivo que cruzam pacotes: o acoplamento que o histórico mostra, em
+  qualquer linguagem, mesmo sem grafo).
 - Sem `layers.toml`, use `layers.inferred_package_levels` (levelização de Lakos) para propor um.
 
 ## C5. Contexto limitado
@@ -57,8 +60,8 @@ Para mudar uma parte, o agente precisa ler pouco além dela.
 Cada módulo, classe e função tem uma razão para mudar.
 - **Aplica-se:** quando há código.
 - **Indícios:** `functions.worst` (complexidade ciclomática > 10, McCabe 1976); `largest_classes`;
-  módulos `utils/helpers/common` que viram depósito; `change_coupling_cross_package` (arquivos que sempre mudam
-  juntos mas moram em pacotes distintos: fronteira no lugar errado). Julgamento a partir da leitura.
+  módulos `utils/helpers/common` que viram depósito; `history.cochange_code` (arquivos de código que sempre
+  mudam juntos; com `same_package: false`, fronteira no lugar errado). Julgamento a partir da leitura.
 
 ## C7. Rede de testes eficiente
 Os testes descrevem comportamento e alcançam o que muda.

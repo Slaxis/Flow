@@ -1,0 +1,41 @@
+{
+ "name": "javascript",
+ "about": "JavaScript and TypeScript. A file depends on another when it imports it by a relative path.",
+ "extensions": [
+  ".js",
+  ".jsx",
+  ".ts",
+  ".tsx",
+  ".mjs",
+  ".cjs"
+ ],
+ "test_file": "\\.(test|spec)\\.[jt]sx?$",
+ "test_case": "\\b(?:it|test)\\s*\\(",
+ "refer_path": [
+  "(?:import\\s+(?:[^'\"]*?\\s+from\\s+)?|export\\s+[^'\"]*?\\s+from\\s+|require\\(\\s*|import\\(\\s*)['\"]([^'\"]+)['\"]"
+ ],
+ "path": {
+  "relative_only": true,
+  "relative": true,
+  "swap_ext": {
+   ".js": [
+    ".ts",
+    ".tsx"
+   ],
+   ".jsx": [
+    ".ts",
+    ".tsx"
+   ],
+   ".mjs": [
+    ".ts",
+    ".tsx"
+   ],
+   ".cjs": [
+    ".ts",
+    ".tsx"
+   ]
+  },
+  "try_ext": true,
+  "index": "index"
+ }
+}

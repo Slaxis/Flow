@@ -339,6 +339,14 @@ class DocsTest(unittest.TestCase):
         self.assertEqual(heads, ["Tese", "Postulados", "Definições", "Hipóteses", "Medidas",
                                  "Ameaças à validade", "Analogias", "Trabalhos relacionados"])
 
+    def test_every_hypothesis_names_its_measure(self):
+        text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
+        block = text.split("## Hipóteses", 1)[1].split("\n## ", 1)[0]
+        hyps = re.split(r"\n(?=- \*\*H\d)", block)[1:]
+        self.assertEqual([re.match(r"- \*\*H(\d+)", h)[1] for h in hyps], [str(i) for i in range(1, 9)])
+        for h in hyps:
+            self.assertIn("*Mede:*", h, h[:20])
+
     def test_every_reference_has_a_link_or_waits_for_t11(self):
         text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
         refs = text.split("## Trabalhos relacionados", 1)[1]

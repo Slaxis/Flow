@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.3.17 | F22 | o `/flow` automático: com `mode: auto` ele constrói, monta a versão e tria as suas notas sozinho, até uma parada 🔒 (testar, publicar, dar ideias); `/flow --manual` é o de antes; projeto sem `mode` continua manual |
 | 0.3.16 | F20 | cada `/test-notes` grava a satisfação `Sₜ` do teste e mostra quanto ela andou; a triagem ganha o destino *aprovou* |
 | 0.3.15 | T14 | a teoria do canon em fórmulas e diagramas; nada muda nas skills |
 | 0.3.14 | T13 | a teoria do canon ganha a máquina paralela (subagentes, verificador, tempo e potência); nada muda nas skills |

@@ -156,6 +156,45 @@ class FlowTest(unittest.TestCase):
         self.assertEqual((line["commits"], line["insertions"], line["ids"]), (1, 2, ["F2", "F3"]))
         self.assertTrue((self.dir / ".claude" / "flow-ledger.jsonl").is_file())
 
+    def canon_lines(self):
+        path = self.dir / ".claude" / "flow-ledger.jsonl"
+        return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if '"canon"' in l]
+
+    def test_canon_writes_one_ledger_line_with_the_release_and_the_summary(self):
+        self.run_flow("--canon", "Second")
+        lines = self.canon_lines()
+        self.assertEqual(len(lines), 1)
+        self.assertEqual((lines[0]["kind"], lines[0]["release"]), ("canon", "Second"))
+        self.assertIn("closure_tokens_median", lines[0]["summary"])
+        status = subprocess.run(["git", "-C", str(self.dir), "status", "--porcelain"], capture_output=True,
+                                text=True).stdout
+        self.assertNotIn("flow-ledger", status)
+
+    def test_the_first_canon_of_a_project_has_nothing_to_compare(self):
+        out = self.run_flow("--canon", "Second")
+        self.assertIn("Primeiro canon do projeto", out)
+        self.assertNotIn("🔴", out)
+
+    def test_canon_compares_with_the_previous_canon_line_by_the_direction_of_each_principle(self):
+        self.run_flow("--canon", "First")
+        branches = "".join(f"    if x == {i}:\n        return {i}\n" for i in range(12))
+        (self.dir / "tangle.py").write_text("def f(x):\n" + branches + "    return -1\n")
+        out = self.run_flow("--canon", "Second")
+        self.assertIn("| funções com complexidade > 10 | C6 | 0 | 1 | ↑ 🔴 |", out)
+        self.assertIn("desde First", out)
+        (self.dir / "tangle.py").unlink()
+        out = self.run_flow("--canon", "Third")
+        self.assertIn("| funções com complexidade > 10 | C6 | 1 | 0 | ↓ 🟢 |", out)
+
+    def test_a_canon_line_leaves_the_batch_lines_as_they_were(self):
+        base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.dir, capture_output=True, text=True).stdout.strip()
+        self.run_flow("--ledger", base, "--ids", "F2")
+        self.run_flow("--canon", "Second")
+        self.run_flow("--ledger", base, "--ids", "F3")
+        lines = [json.loads(l) for l in (self.dir / ".claude" / "flow-ledger.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([l["kind"] for l in lines], ["feature", "canon", "feature"])
+        self.assertEqual([l.get("ids") for l in lines if l["kind"] == "feature"], [["F2"], ["F3"]])
+
     def test_the_ledger_refuses_a_base_that_is_not_a_commit(self):
         out = subprocess.run([sys.executable, str(SCRIPT), "--ledger", "nope", "--ids", "F2"], cwd=self.dir,
                              capture_output=True, text=True, encoding="utf-8")

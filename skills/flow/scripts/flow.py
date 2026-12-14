@@ -9,6 +9,8 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --sync [--fix]       compare the states with git and the provider; --fix writes them
     python flow.py --ledger REV --ids A1,A2 [--model M] [--tests P/F/S] [--kind feature|release]
                                         append one line for a closed batch, counted from REV to HEAD
+    python flow.py --canon RELEASE      measure the canon when a release is composed: one `kind: canon` line in
+                                        the ledger, and what changed since the canon of the release before
     python flow.py --json               everything, as JSON
     python flow.py --preset NAME        a flow.json to start from: indie, client, team or corporate
     python flow.py --workspace          one row per project of the workspace
@@ -707,6 +709,83 @@ def ledger(p: Project, now: dict, base: str, ids: list[str], model: str, tests: 
     return line
 
 
+# (summary field of canon_stats, what the author reads, principle, better when it goes "down" or "up")
+CANON_MEASURES = [
+    ("closure_tokens_median", "fecho de contexto, mediana (tokens)", "C5", "down"),
+    ("closure_tokens_p90", "fecho de contexto, p90 (tokens)", "C5", "down"),
+    ("module_cycles", "ciclos de módulos", "C4", "down"),
+    ("modules_in_cycles", "módulos em ciclo", "C4", "down"),
+    ("propagation_cost", "custo de propagação", "C4", "down"),
+    ("cross_package_commit_ratio", "commits que cruzam pacotes", "C4", "down"),
+    ("funcs_complexity_over_10", "funções com complexidade > 10", "C6", "down"),
+    ("files_over_4k_tokens", "arquivos > 4k tokens", "C5", "down"),
+    ("reached_by_tests_ratio", "alcance dos testes", "C7", "up"),
+    ("dead_candidates", "candidatos a código morto", "C3", "down"),
+]
+
+
+def ledger_lines(p: Project) -> list[dict]:
+    path = p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl")
+    if not path.is_file():
+        return []
+    out = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            out.append(json.loads(line))
+        except json.JSONDecodeError:
+            continue
+    return out
+
+
+def canon(p: Project, now: dict, release: str) -> tuple[dict, dict | None]:
+    """The canon of a release (F11): canon_stats over the project's repo, one `kind: canon` line in the
+    ledger, and the canon line before it, to compare."""
+    sys.path.insert(0, str(HERE.parent.parent / "canon" / "scripts"))
+    import canon_stats
+    layers = p.root / ".flow" / "layers.toml"
+    data = canon_stats.analyze(str(p.root), str(layers), 10, True)
+    prev = next((l for l in reversed(ledger_lines(p)) if l.get("kind") == "canon"), None)
+    line = {
+        "at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+        "project": p.title, "kind": "canon", "release": release, "version": now["version"],
+        "flow": (HERE.parent / "VERSION").read_text().strip() if (HERE.parent / "VERSION").is_file() else "?",
+        "head": git(p.root, "rev-parse", "--short=7", "HEAD"),
+        "languages": data["graph"]["languages_analyzed"],
+        "summary": data["summary"],
+    }
+    path = p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(line, ensure_ascii=False, default=int) + "\n")
+    keep_out_of_git(path)
+    return line, prev
+
+
+def canon_delta(line: dict, prev: dict | None) -> list[str]:
+    """What changed in the canon since the release before, each measure judged by its principle:
+    🟢 better, 🔴 worse. The 🔴 rows are the canon's notes for /test-notes."""
+    head = f"#### 🔬 Canon · {line['release']} · v{line['version']}"
+    if prev is None:
+        rows = [f"| {label} | {pr} | {line['summary'].get(k)} |" for k, label, pr, _ in CANON_MEASURES]
+        return [head, "", "Primeiro canon do projeto: nada a comparar; esta é a linha de base.", "",
+                "| Medida | Princípio | Agora |", "|---|:-:|--:|", *rows]
+    rows, worse, better = [], 0, 0
+    for k, label, pr, good in CANON_MEASURES:
+        a, b = prev.get("summary", {}).get(k), line["summary"].get(k)
+        if a == b or a is None or b is None:
+            continue
+        up = b > a
+        ok = up == (good == "up")
+        worse += not ok
+        better += ok
+        rows.append(f"| {label} | {pr} | {a} | {b} | {'↑' if up else '↓'} {'🟢' if ok else '🔴'} |")
+    since = f"desde {prev.get('release')} (v{prev.get('version')})"
+    if not rows:
+        return [head, "", f"Nada mudou nas medidas do canon {since}."]
+    return [head, "", f"{since}: 🟢 {better} melhoraram · 🔴 {worse} pioraram", "",
+            "| Medida | Princípio | Antes | Agora | |", "|---|:-:|--:|--:|:-:|", *rows]
+
+
 def keep_out_of_git(path: Path) -> str | None:
     """The ledger is written after the commit it counts, so it can never be in that commit: it stays out of
     git, ignored by the repo that holds it. Returns the .gitignore written, if one was."""
@@ -764,6 +843,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--fix", action="store_true")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--ledger", metavar="REV")
+    ap.add_argument("--canon", metavar="RELEASE")
     ap.add_argument("--ids", default="")
     ap.add_argument("--model", default="")
     ap.add_argument("--tests", default="")
@@ -801,6 +881,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.top:
         print(top(now, args.top))
+        return 0
+    if args.canon:
+        line, prev = canon(p, now, args.canon)
+        print("\n".join(canon_delta(line, prev)))
         return 0
     if args.ledger:
         if git(p.root, "rev-parse", "--verify", "--quiet", f"{args.ledger}^{{commit}}") is None:

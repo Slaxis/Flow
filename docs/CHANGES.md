@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.3.19 | T8 | a linha de base do canon de 9 projetos na pesquisa; nada muda nas skills. Monta o release "O canon em todos os repos" |
 | 0.3.18 | F23 | `/flow auto` verifica o repo (🔴 bloqueia, ⚠️ pesa, ✅ pronto) e só então liga o automático; `/flow manual` desliga |
 | 0.3.17 | F22 | o `/flow` automático: com `mode: auto` ele constrói, monta a versão e tria as suas notas sozinho, até uma parada 🔒 (testar, publicar, dar ideias); `/flow --manual` é o de antes; projeto sem `mode` continua manual |
 | 0.3.16 | F20 | cada `/test-notes` grava a satisfação `Sₜ` do teste e mostra quanto ela andou; a triagem ganha o destino *aprovou* |

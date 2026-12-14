@@ -38,7 +38,8 @@ Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then `${CLAUDE_SKILL_DIR}/
    | já estava | an open item already says it | nothing; name the id |
    | já existe | it already works and the author did not see it | nothing, or an item about showing it: not being found is a finding too |
    | respondido | it is a question | the answer, in the reply |
-   | decisão | it answers an open question or a proposal, or praises something by ear | recorded, dated, in the doc of decisions or the item it unlocks |
+   | aprovou | it approves what was tested: "tudo ok", praise, "ficou bom" | recorded, dated, under the hand-test item |
+   | decisão | it answers an open question or a proposal | recorded, dated, in the doc of decisions or the item it unlocks |
 
    A note of the canon (C1, C2...) takes a fate like any other: usually entrou (an item to bring the
    measure back, naming the principle and the numbers before and after) or já estava.
@@ -48,20 +49,20 @@ Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then `${CLAUDE_SKILL_DIR}/
    A bug in an item already done is a new item that names it. Done items are not reopened. A bug in a feature still in `review` sets its PR on hold: say so, because it should not merge before the fix.
 6. **Sweep the whole plan once:** redundant items, items whose reason the notes took away, broken dependencies, packs that lost their sense. Merge the redundancies. An idea of the author that is not redundant, and that no note drops, leaves only after a yes.
 7. **Name the conflicts** between notes, or of a note with the docs or an item, and ask instead of picking one quietly.
-8. **Write it:** the Backlog and the Packs of the roadmap, the checklist where an open item changed, and the test under the hand-test item (`hand_proof` of `flow.json`): date, version, what was used, what was felt, in the author's words. Then run `flow.py --since` and fix what it warns about. Commit the docs only if `flow.md` says they are in git. With `--tracker`, move the tracker's items the notes close or open; without it, list them under **Tracker (você aplica)**.
+8. **Write it:** the Backlog and the Packs of the roadmap, the checklist where an open item changed, and the test under the hand-test item (`hand_proof` of `flow.json`): date, version, what was used, what was felt, in the author's words. Then run `flow.py --since` and fix what it warns about. Then record the satisfaction: `flow.py --notes <version> --fates "aprovou=1,entrou=2,..." --conflicts <n>`, with the count of each fate of the author's notes (the canon's notes stay out) and the conflicts named in step 7; it writes one `kind: notes` line of the ledger and prints `Sₜ`. Commit the docs only if `flow.md` says they are in git. With `--tracker`, move the tracker's items the notes close or open; without it, list them under **Tracker (você aplica)**.
 
 ## The report
 
 In the author's language, short, in this order:
 
 1. The header of `flow.py --since`.
-2. One line: how many notes, and how many of each fate.
+2. The `Sₜ` line `flow.py --notes` printed, then one line: how many notes, and how many of each fate.
 3. **O que mudou:** one table, one row per item touched (the canon's notes with their C number), grouped by entrou, saiu, alterado, adaptado. A merge shows as saiu, naming the id that stayed.
 
    | | Id | O quê | Antes → agora | Nota |
    |---|---|---|---|---|
 
-4. **Sem mudança no plano:** one line each for já estava, já existe, respondido and decisão. Every note number appears in 3 or in 4.
+4. **Sem mudança no plano:** one line each for já estava, já existe, respondido, aprovou and decisão. Every note number appears in 3 or in 4.
 5. **Para decidir:** the conflicts and the questions, numbered, the recommended answer first and in bold, 12 at most.
 6. **O release:** when the notes approve the version in `dev`, one line saying the release can close (`/release --close`); when they do not, what holds it.
 7. **A lista priorizada:** the next 10, as `/roadmap` defines it. It closes the report, and every later reply of the same triage that moves the plan.

@@ -80,8 +80,8 @@ $$
 I_t = i_t + \text{ruído}, \qquad q_t = 1 - r_t - c_t \in [0, 1]
 $$
 
-**A satisfação sai dos destinos da triagem.** [D] Aprovação $a_t$: notas com destino *decisão* que aprovam
-("tudo ok", elogio). Demanda $d_t$: notas que viram trabalho (*entrou*, *alterado*, *adaptado*). Fora da
+**A satisfação sai dos destinos da triagem.** [D] Aprovação $a_t$: notas com destino *aprovou* ("tudo ok",
+elogio). Demanda $d_t$: notas que viram trabalho (*entrou*, *alterado*, *adaptado*). Fora da
 conta: *respondido*, *já estava*, *já existe*, *fundido*, *saiu*.
 
 $$
@@ -239,8 +239,8 @@ flowchart LR
 | $E_t$ | a telemetria do agente: tokens | F3 | ⏳ |
 | $T_t$, $P_t$ | o tempo de relógio do lote | F3 | ⏳ |
 | agentes, flags | quantos agentes, tokens e modelo de cada um, as flags | F3 | ⏳ |
-| $S_t$, $a_t$, $d_t$ | os destinos da triagem do `/test-notes` | F20 | ⏳ a triagem classifica, ninguém grava |
-| $q_t$ | redundância entre instruções seguidas e conflitos nomeados | F21 | ⏳ |
+| $S_t$, $a_t$, $d_t$ | os destinos da triagem do `/test-notes` (*aprovou* contra *entrou*, *alterado*, *adaptado*) | F20 | ✅ `flow.py --notes`, linha `kind: notes` do ledger |
+| $q_t$ | redundância entre instruções seguidas e conflitos nomeados | F21 | ⏳ a redundância; ✅ os conflitos, na linha `kind: notes` |
 
 Os cruzamentos são do F4; a linha de base $C_0$ de cada repo, do T8.
 

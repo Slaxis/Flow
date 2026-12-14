@@ -21,11 +21,11 @@
 | F21 | a qualidade da instrução | | todo | |
 | F22 | o Flow automático | | dev | `flow.py --auto` (um pack por chamada, `--release` no último, paradas 🔒), `mode` manual quando ausente; 9 testes; medido nos 8 projetos de Arcade |
 | F23 | preparar o repo para o automático | F22 | dev | `flow.py --prepare-auto` + `/flow auto`, `/flow manual`; 5 testes; medido em Arcade: só o names tem 🔴 |
-| F24 | o briefing do release | | doing | |
-| F25 | o modo semi-automático | F24 | doing | |
-| F26 | as flags do `/flow` valem para o laço | | doing | |
-| F27 | o automático fecha só com aprovação | | doing | |
-| F28 | a carinha do `Sₜ` em cinco faixas | | doing | |
+| F24 | o briefing do release | | dev | `flow.py --brief` (release ou packs) e `brief` no `--auto`; o `auto` mostra e segue (2 testes) |
+| F25 | o modo semi-automático | F24 | dev | `mode: semi` para no plano, `/flow sim` (`--go`) constrói; não para num release já começado; `/flow semi` (3 testes) |
+| F26 | as flags do `/flow` valem para o laço | | dev | `--flags subagents,verify` vão para todo `/feature` do laço; `--act` fica de fora (1 teste) |
+| F27 | o automático fecha só com aprovação | | dev | fecha só quando as últimas notas da versão aprovam e não pedem nada; senão constrói as mudanças (3 testes); aqui o `--auto` deixou de fechar a 0.3.19 |
+| F28 | a carinha do `Sₜ` em cinco faixas | | dev | 😞 🙁 😐 🙂 😄 por quinto de `Sₜ` (1 teste) |
 | T13 | a máquina paralela na teoria | | dev | `E ≈ k·Σ_j M_j·Δ_j/q`, tempo e potência, o `--verify` como segundo observador, Amdahl, H7 e H8 (`test_every_hypothesis_names_its_measure`) |
 | T14 | a teoria em fórmulas e diagramas | | dev | 22 blocos de fórmula, 4 diagramas Mermaid, as falas mantidas (`test_the_theory_writes_its_equations_as_math_and_its_loops_as_diagrams`) |
 | T12 | banco de provas das skills | F3 | todo | |

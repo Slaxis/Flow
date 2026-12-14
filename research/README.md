@@ -24,7 +24,7 @@ as testam (H1 a H5). Aqui não se repetem, para não divergirem.
 - **Custo da mudança:** commits, arquivos, linhas `+/-` e testes, já no ledger; tokens e tempo ativo,
   quando o F3 gravar; itens que voltam do teste na mão.
 - **Estado do canon:** o `canon_stats` gravado a cada release fechado (F11), e a linha de base dos repos
-  (T8). GDScript entra desde o F12.
+  (T8, `data/2026-12-14-canon-baseline.md`, refeita por `baseline.py`). GDScript entra desde o F12.
 - **Projetos:** só os do autor (Flow, Engine, os jogos, as libs). Nada medido no processo do trabalho
   entra aqui.
 - **Variáveis de confusão,** registradas em cada linha e separadas na análise:
@@ -36,7 +36,17 @@ as testam (H1 a H5). Aqui não se repetem, para não divergirem.
 
 ## Achados
 
-Nenhum ainda. Uma entrada por achado, a mais nova em cima:
+Uma entrada por achado, a mais nova em cima.
+
+### 2026-12-14 · O alcance dos testes do canon não vê testes que rodam o código por processo
+- Hipótese: nenhuma; é uma ameaça ao instrumento (C7, H2).
+- Dados: `data/2026-12-14-canon-baseline.md`, a linha de base `C_0` de 9 projetos (T8). O Flow tem 83
+  testes, todos passando, e alcance 0,25: os testes chamam `flow.py` e `build.py` por `subprocess`, e o
+  grafo de imports não liga um teste ao script que ele roda.
+- O que muda no Flow: nada ainda; o alcance do Flow fica fora da H2 até o canon ver chamadas por processo
+  (sugestão S14).
+
+O formato de uma entrada:
 
 ```
 ### <data> · <o achado, numa frase>

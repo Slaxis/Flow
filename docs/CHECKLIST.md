@@ -31,7 +31,7 @@
 | F10 | ledger entre projetos | | todo | |
 | F11 | canon a cada release | F19 | dev | `flow.py --canon <release>` grava `kind: canon` no ledger e compara com o anterior; o 🔴 vira nota C no `/test-notes` (`test_canon_compares_with_the_previous_canon_line_by_the_direction_of_each_principle` e mais 3) |
 | F12 | canon em GDScript | | dev | |
-| T8 | linha de base do canon | F12 | todo | |
+| T8 | linha de base do canon | F12 | doing | |
 | F13 | limiares por tipo | T8 | todo | |
 | F14 | perfil de canon do projeto | F13 | todo | |
 | F15 | achados viram itens | | todo | |

@@ -131,6 +131,87 @@ class FlowTest(unittest.TestCase):
         self.assertIn("`/feature --release`", out)
         self.assertNotIn("/test-notes", out)
 
+    def auto(self):
+        return json.loads(self.run_flow("--auto"))
+
+    def direct(self):
+        cfg = json.loads((self.dir / ".claude" / "flow.json").read_text())
+        cfg.update(ship="direct", mode="auto", hand_proof=["T1"], ids="FT")
+        (self.dir / ".claude" / "flow.json").write_text(json.dumps(cfg))
+
+    def test_auto_builds_what_the_open_release_lacks_and_composes_it(self):
+        self.direct()
+        self.set_states(F2="dev", F3="todo", F4="todo")
+        st = self.auto()
+        self.assertEqual(st["run"], "/feature [F3, F4] --dont-ask --release")
+        self.assertFalse(st["stop"])
+
+    def test_auto_builds_one_pack_at_a_time_and_composes_on_the_last(self):
+        self.direct()
+        road = self.dir / "docs" / "ROADMAP.md"
+        text = road.read_text().replace("| Second | P2 | open |", "| Second | P2, P3 | open |")
+        text = text.replace("| P2 | More | F2, F3, F4 | Second |", "| P2 | More | F2, F3 | Second |\n| P3 | Last | F4 | Second |")
+        road.write_text(text)
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        st = self.auto()
+        self.assertEqual(st["run"], "/feature [F2, F3] --dont-ask")
+        self.set_states(F2="dev", F3="dev", F4="todo")
+        self.assertEqual(self.auto()["run"], "/feature [F4] --dont-ask --release")
+
+    def test_auto_with_no_open_release_builds_the_pack_of_the_first_priority(self):
+        self.direct()
+        road = self.dir / "docs" / "ROADMAP.md"
+        road.write_text(road.read_text().replace("| Second | P2 | open |\n", ""))
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        st = self.auto()
+        self.assertTrue(st["run"].startswith("/feature <o pack do 1º da lista>"))
+        self.assertIn("--release", st["run"])
+
+    def test_auto_stops_for_the_hand_test_of_a_ready_release(self):
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        st = self.auto()
+        self.assertIsNone(st["run"])
+        self.assertTrue(st["stop"])
+        self.assertIn("me mande as notas", st["why"])
+
+    def test_auto_closes_a_release_whose_version_has_its_hand_test(self):
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        with (self.dir / "docs" / "CHECKLIST.md").open("a", encoding="utf-8") as f:
+            f.write("| T1 | teste na mão | | doing | 2026-12-14 · 0.2.0 · tudo ok |\n")
+        st = self.auto()
+        self.assertEqual(st["run"], "/release --close")
+        self.assertTrue(st["stop"])
+
+    def test_a_hand_test_of_another_version_does_not_close_the_release(self):
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        with (self.dir / "docs" / "CHECKLIST.md").open("a", encoding="utf-8") as f:
+            f.write("| T1 | teste na mão | | doing | 2026-12-14 · 0.2.01 · tudo ok |\n")
+        self.assertIsNone(self.auto()["run"])
+
+    def test_auto_stops_before_publishing_a_pr(self):
+        self.set_states(F2="built", F3="todo")
+        st = self.auto()
+        self.assertEqual(st["run"], "/pr")
+        self.assertTrue(st["stop"])
+
+    def test_auto_stops_on_an_empty_plan(self):
+        self.direct()
+        self.set_states(F2="done", F3="done", F4="done", F5="done")
+        road = self.dir / "docs" / "ROADMAP.md"
+        road.write_text(road.read_text().replace("| Second | P2 | open |\n", ""))
+        st = self.auto()
+        self.assertIsNone(st["run"])
+        self.assertIn("plano está vazio", st["why"])
+
+    def test_a_project_without_mode_is_manual(self):
+        self.set_states(F2="built", F3="todo")
+        self.assertNotIn("vai rodar", self.run_flow("--next"))
+        self.direct()
+        self.assertIn("👉 `/flow` · vai rodar", self.run_flow("--next"))
+
     def test_sync_moves_a_merged_branch_to_dev_and_fix_writes_it(self):
         sh(self.dir, "git", "checkout", "-qb", "feature/F3-third")
         (self.dir / "f3.txt").write_text("x")

@@ -70,8 +70,10 @@ command is `/pr`.
 **`--release`:** after the batch closes, compose the release from what is in `dev`, as `/release --plan`
 does for a harvested one: whole packs (a pack only partly in `dev` is split in the roadmap first, as a
 recommended answer under **Para decidir**), a name for what the author will see, its row in the Releases
-table with the version `dev` is at. The report then carries the **Teste** steps of every feature in the
-release, not only this batch's, and ends with `/test-notes <version>`. `/feature --release` with no id
+table with the version `dev` is at. Then measure its canon: `FLOW --canon "<release name>"` writes one
+`kind: canon` line in the ledger and prints what changed since the release before (🟢 better, 🔴 worse,
+by the principle of each measure); paste it in the report. The report then carries the **Teste** steps of
+every feature in the release, not only this batch's, and ends with `/test-notes <version>`. `/feature --release` with no id
 builds nothing: it only composes the release. With `ship: pr`, features still in `built` or `review` stay
 out; say so and point to `/pr`. The release closes, as always, with `/release --close` after the notes
 (G4).

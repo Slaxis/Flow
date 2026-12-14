@@ -112,7 +112,7 @@ Todas [P] 2026-12-14, à espera do sim do autor; cada uma diz o número que a te
 
 | Variável | De onde sai | Item que grava | Hoje |
 |---|---|---|---|
-| `C_t`, `M_t` | `skills/canon/scripts/canon_stats.py` (fecho, grafo, testes, hotspots) | F11 (a cada release) | o canon mede; ninguém grava por release ainda |
+| `C_t`, `M_t` | `skills/canon/scripts/canon_stats.py` (fecho, grafo, testes, hotspots) | F11 (a cada release) | gravado: `flow.py --canon`, linha `kind: canon` do ledger |
 | `Δ_t` | o ledger: commits, arquivos, linhas `+/-` por lote | já existe | gravado em cada projeto |
 | `E_t` | a telemetria do agente: tokens e tempo ativo | F3 | não existe |
 | `S_t`, `a_t`, `d_t` | os destinos da triagem do `/test-notes` | F20 | a triagem classifica; ninguém grava |

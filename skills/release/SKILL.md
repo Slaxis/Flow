@@ -41,7 +41,9 @@ Composes the next release, as a proposal the author accepts or cuts.
 2. **The hand test.** The author tested the build of the current dev version and the notes went through
    `/test-notes`: the hand-test item (`hand_proof`) has a line for this version, with what the author
    felt. No line → stop: the release waits for the author. Tests and simulations alone never close it.
-3. **The validation** of `flow.md` on the integration branch, once.
+3. **The validation** of `flow.md` on the integration branch, once. **The canon:** when the ledger has no
+   `kind: canon` line for this version (a release composed by `--plan`, not by `/feature --release`), run
+   `FLOW --canon "<release name>"` now and put its table in the PR body.
 4. **The PR to stable:** title `<version> <release name>`, body with the packs, the features and the hand
    test. Bare: print it and the compare URL. With `--act`: open it, and merge it only when the user
    named the merge in this request (`/release --close --act merge`), with a merge commit.

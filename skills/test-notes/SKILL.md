@@ -16,12 +16,17 @@ Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then `${CLAUDE_SKILL_DIR}/
 ## The triage
 
 1. **Save the header,** as `/roadmap` does. The notes are headed by the version tested; with none, take the project's version and say so.
-2. **Split and number the notes,** N1, N2 and so on, one subject per number, in the author's words. A paragraph with a bug, a question and an idea is three notes. If the paste is the same as an earlier one already triaged, say so and ask for the new notes instead of triaging it again.
-3. **Analyze each note before deciding.** Read what it touches:
+2. **Read the canon of the release,** when the ledger has a `kind: canon` line for the version tested:
+   each 🔴 row of `FLOW --canon`'s table (a measure that got worse since the release before) is a note from
+   the canon, numbered C1, C2..., in the words of its measure and principle, triaged like the author's
+   below. They are the canon's, not the author's: they never count in the satisfaction of the test. A
+   🟢 row is no note; it goes in the report as one line of what got better.
+3. **Split and number the notes,** N1, N2 and so on, one subject per number, in the author's words. A paragraph with a bug, a question and an idea is three notes. If the paste is the same as an earlier one already triaged, say so and ask for the new notes instead of triaging it again.
+4. **Analyze each note before deciding.** Read what it touches:
    - the open items of the roadmap and the checklist, and the items already done;
    - the decisions and the proposals of the doc of decisions, and the questions of the last report still waiting, because a note often answers one;
    - the code and the data, read-only, enough to tell a bug from a rule working as written, to find the cause and to estimate the cost. The note says what the author saw, which is not always what is wrong: find the cause and write it in the item.
-4. **Give each note one fate:**
+5. **Give each note one fate:**
 
    | Fate | When | What changes |
    |---|---|---|
@@ -35,12 +40,15 @@ Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then `${CLAUDE_SKILL_DIR}/
    | respondido | it is a question | the answer, in the reply |
    | decisão | it answers an open question or a proposal, or praises something by ear | recorded, dated, in the doc of decisions or the item it unlocks |
 
+   A note of the canon (C1, C2...) takes a fate like any other: usually entrou (an item to bring the
+   measure back, naming the principle and the numbers before and after) or já estava.
+
    A note whose cause is in another project's code (a library of `uses`) enters as a request for that project, as `/roadmap` writes them, and the table shows it as entrou.
 
    A bug in an item already done is a new item that names it. Done items are not reopened. A bug in a feature still in `review` sets its PR on hold: say so, because it should not merge before the fix.
-5. **Sweep the whole plan once:** redundant items, items whose reason the notes took away, broken dependencies, packs that lost their sense. Merge the redundancies. An idea of the author that is not redundant, and that no note drops, leaves only after a yes.
-6. **Name the conflicts** between notes, or of a note with the docs or an item, and ask instead of picking one quietly.
-7. **Write it:** the Backlog and the Packs of the roadmap, the checklist where an open item changed, and the test under the hand-test item (`hand_proof` of `flow.json`): date, version, what was used, what was felt, in the author's words. Then run `flow.py --since` and fix what it warns about. Commit the docs only if `flow.md` says they are in git. With `--tracker`, move the tracker's items the notes close or open; without it, list them under **Tracker (você aplica)**.
+6. **Sweep the whole plan once:** redundant items, items whose reason the notes took away, broken dependencies, packs that lost their sense. Merge the redundancies. An idea of the author that is not redundant, and that no note drops, leaves only after a yes.
+7. **Name the conflicts** between notes, or of a note with the docs or an item, and ask instead of picking one quietly.
+8. **Write it:** the Backlog and the Packs of the roadmap, the checklist where an open item changed, and the test under the hand-test item (`hand_proof` of `flow.json`): date, version, what was used, what was felt, in the author's words. Then run `flow.py --since` and fix what it warns about. Commit the docs only if `flow.md` says they are in git. With `--tracker`, move the tracker's items the notes close or open; without it, list them under **Tracker (você aplica)**.
 
 ## The report
 
@@ -48,7 +56,7 @@ In the author's language, short, in this order:
 
 1. The header of `flow.py --since`.
 2. One line: how many notes, and how many of each fate.
-3. **O que mudou:** one table, one row per item touched, grouped by entrou, saiu, alterado, adaptado. A merge shows as saiu, naming the id that stayed.
+3. **O que mudou:** one table, one row per item touched (the canon's notes with their C number), grouped by entrou, saiu, alterado, adaptado. A merge shows as saiu, naming the id that stayed.
 
    | | Id | O quê | Antes → agora | Nota |
    |---|---|---|---|---|

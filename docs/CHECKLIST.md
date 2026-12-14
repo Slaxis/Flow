@@ -20,6 +20,7 @@
 | F20 | a satisfação de cada teste | | dev | `flow.py --notes`: `S = a/(a+d)` pelos destinos, o destino *aprovou*, os conflitos (S12); 5 testes |
 | F21 | a qualidade da instrução | | todo | |
 | F22 | o Flow automático | | dev | `flow.py --auto` (um pack por chamada, `--release` no último, paradas 🔒), `mode` manual quando ausente; 9 testes; medido nos 8 projetos de Arcade |
+| F23 | preparar o repo para o automático | F22 | todo | |
 | T13 | a máquina paralela na teoria | | dev | `E ≈ k·Σ_j M_j·Δ_j/q`, tempo e potência, o `--verify` como segundo observador, Amdahl, H7 e H8 (`test_every_hypothesis_names_its_measure`) |
 | T14 | a teoria em fórmulas e diagramas | | dev | 22 blocos de fórmula, 4 diagramas Mermaid, as falas mantidas (`test_the_theory_writes_its_equations_as_math_and_its_loops_as_diagrams`) |
 | T12 | banco de provas das skills | F3 | todo | |

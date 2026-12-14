@@ -242,7 +242,7 @@ flowchart LR
 | $S_t$, $a_t$, $d_t$ | os destinos da triagem do `/test-notes` (*aprovou* contra *entrou*, *alterado*, *adaptado*) | F20 | ✅ `flow.py --notes`, linha `kind: notes` do ledger |
 | $q_t$ | redundância entre instruções seguidas e conflitos nomeados | F21 | ⏳ a redundância; ✅ os conflitos, na linha `kind: notes` |
 
-Os cruzamentos são do F4; a linha de base $C_0$ de cada repo, do T8.
+Os cruzamentos são do F4. A linha de base $C_0$ de cada repo (T8) está em [`data/2026-12-14-canon-baseline.md`](data/2026-12-14-canon-baseline.md), refeita por `baseline.py`.
 
 ## Ameaças à validade
 

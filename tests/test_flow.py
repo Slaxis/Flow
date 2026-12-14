@@ -510,6 +510,19 @@ class DocsTest(unittest.TestCase):
         self.assertGreaterEqual(text.count("```mermaid"), 4)
         self.assertNotIn("\n```\nE_t", text)
 
+    def test_the_baseline_holds_every_measure_of_the_canon_and_no_path_of_the_machine(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        import flow
+        data = SCRIPT.parents[3] / "research" / "data"
+        files = sorted(data.glob("*-canon-baseline.json"))
+        self.assertTrue(files)
+        text = files[-1].read_text(encoding="utf-8")
+        self.assertNotRegex(text, r"[A-Za-z]:[\\/]|/home/|/Users/")
+        for row in json.loads(text)["projects"]:
+            for k, *_ in flow.CANON_MEASURES:
+                self.assertIn(k, row["summary"], row["project"])
+            self.assertTrue(row["head"], row["project"])
+
     def test_every_hypothesis_names_its_measure(self):
         text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
         block = text.split("## Hipóteses", 1)[1].split("\n## ", 1)[0]

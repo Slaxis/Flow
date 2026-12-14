@@ -26,7 +26,7 @@
 | F9 | avisos na visão do workspace | F1 | dev | o `--workspace` em Arcade mostra o 🔴 do `names`, do `game-b` e do `game-c` sem abrir o projeto (`test_the_workspace_counts_the_warnings_of_each_project` e mais 2) |
 | T7 | a pasta da pesquisa | | dev | `research/` com a pergunta, as hipóteses e o método antes de qualquer achado; o pacote leva só as skills, os instaladores e o que se lê para usar (`test_the_research_states_its_question_before_any_finding`, `test_the_package_carries_only_what_installs_and_uses_flow`) |
 | F10 | ledger entre projetos | | todo | |
-| F11 | canon a cada release | F19 | todo | |
+| F11 | canon a cada release | F19 | doing | |
 | F12 | canon em GDScript | | dev | |
 | T8 | linha de base do canon | F12 | todo | |
 | F13 | limiares por tipo | T8 | todo | |

@@ -13,7 +13,7 @@
 | P1 | Pronto para os testadores | T2, T3, T4, T5, T6 | |
 | P2 | O que o uso pede | F1, F2, F9, F19 | |
 | P4 | Quando houver um par | F6, F7, F8 | |
-| P5 | O laboratório | T7, F3, F10, F11, F20, F21, T10, T11, T12, F4 | |
+| P5 | O laboratório | T7, F3, F10, F11, F20, F21, T10, T13, T11, T12, F4 | |
 | P6 | Canon calibrado | F12, T8, F13 | |
 | P7 | Canon no ciclo | F14, F15, F16, F5 | |
 | P8 | Para quem não é dev | F17, F18, T9 | |
@@ -33,7 +33,7 @@
 | T6 | [P] 2026-12-12 · `install.sh` com links simbólicos provado num Mac ou Linux de verdade (DESIGN, aberto 3) | |
 | F1 | [P] 2026-12-12 · o `flow.py` avisa quando o `flow.json` destoa do preset que declara (um `indie` com `size`, decisão 0003) | |
 | F2 | [P] 2026-12-12 · um projeto fora de qualquer workspace pede algo ao próprio Flow (`flow:R1`) (DESIGN, aberto 7) | |
-| F3 | [P] 2026-12-12 · o ledger ganha tokens e tempo ativo, lidos da telemetria do agente (DESIGN, aberto 2). [D] 2026-12-14 · e o tamanho das skills em tokens, o sinal barato de `s_i` | |
+| F3 | [P] 2026-12-12 · o ledger ganha tokens e tempo ativo, lidos da telemetria do agente (DESIGN, aberto 2). [D] 2026-12-14 · e o tamanho das skills em tokens, o sinal barato de `s_i`. [D] 2026-12-14 · e as flags do lote, o número de agentes, os tokens e o modelo de cada um, e o tempo de relógio (H7, H8) | |
 | F4 | [P] 2026-12-12 · `/retro`: o que o ledger diz depois de uns 10 lotes (DESIGN, "Later"). [D] 2026-12-13 · vira a visão da pesquisa: o custo da mudança (ledger) contra o estado do canon, por projeto e entre projetos | |
 | F5 | [P] 2026-12-12 · proteção dos testes por hook: o agente não afrouxa um teste para passar (DESIGN, "Later") | |
 | F6 | [P] 2026-12-12 · revisar o PR de um par: ler, comentar em rascunho, nunca votar em nome do autor (DESIGN, "Later") | |
@@ -55,6 +55,7 @@
 | F20 | [D] 2026-12-14 · "cada test-notes tem um indício verbal de satisfação vs um input de bugs e melhorias": a satisfação `S_t` de cada teste na mão, tirada dos destinos da triagem (aprovação contra demanda), gravada no ledger a cada `/test-notes` | |
 | F21 | [D] 2026-12-14 · a qualidade da instrução `q_t`: "se o operador manda dois prompts seguidos com 80% de overlap é um prompt ruidoso. Se ele envia comandos contraditórios..."; `I_t` é um sinal contaminado de `i_t`. Medida pela redundância entre instruções seguidas (distância de compressão) e pelos conflitos que a triagem nomeia, gravada no ledger | |
 | F22 | [D] 2026-12-14 · o Flow automático, do pedido de um testador: "eu quero o modo autopilot que ele vai decidindo por mim, muito trabalho ficar falando: ok". "O /flow puro deveria ser o automático e o que eu estou fazendo agora ser o /flow --manual": o `/flow` lê onde o projeto está e faz o próximo passo (init, roadmap, construir e montar o release, pedir o teste, triar as notas), chamando as mesmas skills; `--manual` é o de hoje; o modo fica no `flow.json` (`mode`), e o `/flow init` pergunta. "Tem que ter ações que o flow automático não toma sem autorização dentro do processo. Ficam inclusive anotadas na documentação do flow (diagrama)": publicar (push, PR, merge, tag, tracker) e fechar release sem o teste; para em teste vermelho, conflito e decisão sem resposta segura (decisão 0009) | |
+| T13 | [D] 2026-12-14 · "faltou uma parada importante na canon theory. o uso de --subagents": a máquina paralela na teoria. A energia soma por agente (`Σ_j M_j·Δ_j/q`), e paralelizar só compensa num canon modular; o tempo `T` e a potência `P = E/T`, com o ótimo como fronteira entre energia e tempo; o `--verify` como segundo observador; o modelo de cada papel dentro de `s_i`; H7 (o custo do paralelo cai com a modularidade) e H8 (o `--verify` reduz a demanda do teste seguinte mais do que custa) | |
 | T12 | [D] 2026-12-14 · o banco de provas das skills: tarefas gravadas com o canon congelado, `s_i` contra `s_{i+1}` (energia, desvios, retrabalho) e ablação de seções. "O `s_i` quem anda somos nós (que publicamos o flow). Então a decisão `s_i → s_{i+1}` tem que ser nossa": é ferramenta de quem mantém o Flow, fica neste repo, fora do pacote | |
 | T10 | [D] 2026-12-14 · `research/canon-theory.md`, o manifesto: "ir construindo essa teoria". Os postulados (C1–C8), as definições (canon `C_t`, satisfação `S_t`, massa `I_t + s_i`, energia em tokens `E_t`) e a otimalidade do autor: "com o mínimo de energia eu maximizo a satisfação". O `README.md` da pesquisa aponta para ele; o paper sai em inglês quando a teoria e os dados estiverem prontos | |
 | T11 | [D] 2026-12-14 · "pesquisar outros cientistas no mundo que estão fazendo isso e ir mantendo referências": a busca de trabalhos relacionados (custo de agentes de código, satisfação, evolução de software), cada referência conferida com o link, nunca citada de memória | |

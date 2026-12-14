@@ -20,6 +20,7 @@
 | F20 | a satisfação de cada teste | | todo | |
 | F21 | a qualidade da instrução | | todo | |
 | F22 | o Flow automático | | todo | |
+| T13 | a máquina paralela na teoria | | todo | |
 | T12 | banco de provas das skills | F3 | todo | |
 | T10 | o manifesto da teoria do canon | | dev | `research/canon-theory.md`: tese, postulados, definições, a equação `E ≈ k·M·Δ/q`, o Flow como controle, H1–H5 (`test_the_theory_defines_before_it_hypothesizes`, `test_every_reference_has_a_link_or_waits_for_t11`) |
 | T11 | trabalhos relacionados | T10 | todo | |

@@ -6,6 +6,8 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --since S.json       ... with what changed since S.json (or git:REV, docs in git)
     python flow.py --top 10             the bar of a priority list of 10
     python flow.py --next               the one skill to run next
+    python flow.py --auto [--go] [--flags subagents,verify]   the next step of the automatic /flow, as JSON
+    python flow.py --brief RELEASE|P1,P2   the plan of a release or of packs before they are built
     python flow.py --sync [--fix]       compare the states with git and the provider; --fix writes them
     python flow.py --ledger REV --ids A1,A2 [--model M] [--tests P/F/S] [--kind feature|release]
                                         append one line for a closed batch, counted from REV to HEAD
@@ -113,7 +115,7 @@ PRESETS = {
 
 # The values each field of a preset may take; anything else is read by no part of Flow.
 ALLOWED = {"ship": ("pr", "direct"), "provider": ("github", "none"), "tracker": ("none", "github", "jira"),
-           "origin": ("harvested", "planned")}
+           "origin": ("harvested", "planned"), "mode": ("manual", "semi", "auto")}
 
 
 def preset_drift(p: "Project") -> list[str]:
@@ -339,9 +341,11 @@ def plan(p: Project, rev: str | None = None) -> dict:
             for r in rows:
                 if r and r[0]:
                     ps = [x.strip() for x in r[1].split(",") if x.strip()] if len(r) > 1 else []
-                    releases.append({"name": r[0], "packs": ps})
+                    releases.append({"name": r[0], "packs": ps, "sees": r[2] if len(r) > 2 else ""})
     states: dict[str, str] = {}
     proofs: dict[str, str] = {}
+    names: dict[str, str] = {}
+    deps: dict[str, str] = {}
     for header, rows in tables(p.read("checklist", rev)):
         col = state_column(header) if header and header[0] == "Id" else None
         if col is None:
@@ -350,6 +354,8 @@ def plan(p: Project, rev: str | None = None) -> dict:
             if r and p.item.match(r[0]) and len(r) > col:
                 s = r[col].strip("` *").lower()
                 states[r[0]] = s if s in STATES else "todo"
+                names[r[0]] = r[1] if len(r) > 1 and col > 1 else ""
+                deps[r[0]] = r[2] if len(r) > 2 and col > 2 else ""
                 if r[0] in p.hand and len(r) > col + 1:
                     proofs[r[0]] = " ".join(r[col + 1:])
     state = {}
@@ -366,7 +372,7 @@ def plan(p: Project, rev: str | None = None) -> dict:
             continue
         feats = [f for k in r["packs"] for f in packs.get(k, {}).get("features", [])]
         if feats:
-            rel_out.append({"name": r["name"], "features": len(feats), "ids": feats,
+            rel_out.append({"name": r["name"], "features": len(feats), "ids": feats, "sees": r.get("sees", ""),
                             "packs": [(k, packs.get(k, {}).get("features", [])) for k in r["packs"]],
                             "dev": sum(1 for f in feats if state.get(f) in ("dev", "done")),
                             "done": sum(1 for f in feats if state.get(f) == "done")})
@@ -386,6 +392,9 @@ def plan(p: Project, rev: str | None = None) -> dict:
         "origins": origins,
         "requests": requests,
         "hand_proofs": proofs,
+        "names": names,
+        "deps": deps,
+        "all_packs": packs,
         "listed": sorted(states, key=_order),
     }
 
@@ -617,34 +626,73 @@ def suggest(p: Project, now: dict) -> str:
     return "👉 `/roadmap` · o plano está vazio: hora de planejar."
 
 
+def hand_tests(p: Project, version: str) -> list[dict]:
+    return [l for l in ledger_lines(p) if l.get("kind") == "notes" and l.get("version") == version]
+
+
 def tested(p: Project, now: dict) -> bool:
     """The author's hand test of the version dev is at is recorded: its notes line in the ledger (F20), or
     the version named in the proof of the hand-test item."""
     v = now["version"]
-    if any(l.get("kind") == "notes" and l.get("version") == v for l in ledger_lines(p)):
+    if hand_tests(p, v):
         return True
     word = re.compile(rf"(?<![\d.]){re.escape(v)}(?![\d.])")
     return any(word.search(t) for t in now.get("hand_proofs", {}).values())
 
 
-def auto_step(p: Project, now: dict) -> dict:
+def approved(p: Project, now: dict) -> bool:
+    """The hand test approves the version (F27): its last notes line has an approval and asks for nothing.
+    A proof written before the notes lines existed (F20) still counts as it did."""
+    lines = hand_tests(p, now["version"])
+    if lines:
+        return lines[-1].get("approve", 0) > 0 and lines[-1].get("demand", 0) == 0
+    return tested(p, now)
+
+
+# The flags the author may type with /flow for the builds of its loop (F26); publishing stays out.
+PASS_FLAGS = ("--subagents", "--verify")
+
+
+def auto_step(p: Project, now: dict, go: bool = False, flags: tuple = ()) -> dict:
     """The next step of the automatic /flow (decision 0009): the command it runs, and whether it stops
-    there because what comes next is the author's (the hand test, publishing, the ideas)."""
+    there because what comes next is the author's (the hand test, publishing, the ideas). `brief` names
+    what a build is about to start (a release, or the pack of the first priority): `auto` shows its plan
+    and goes on, `semi` stops for the author's yes (`go`) first (F24, F25)."""
+    st = _auto_step(p, now)
+    if st["run"] and st["run"].startswith("/feature"):
+        st["run"] += "".join(f" {f}" for f in PASS_FLAGS if f in flags)
+    st["ignored"] = [f for f in flags if f not in PASS_FLAGS]
+    if p.mode == "semi" and st["brief"] and not go:
+        st.update(then=st["run"], run=None, stop=True,
+                  why="o plano antes de construir: `/flow sim` constrói, `/flow <o que mudar>` ajusta o plano")
+    return st
+
+
+def _auto_step(p: Project, now: dict) -> dict:
     pl = piles(now)
-    step = lambda run, stop, why, ids=None: {"run": run, "stop": stop, "why": why, "ids": ids}
+    step = lambda run, stop, why, ids=None, brief=None: {"run": run, "stop": stop, "why": why, "ids": ids,
+                                                         "brief": brief}
     if pl["review"] or (pl["built"] and p.ship == "pr"):
         return step("/pr", True, "o texto dos PRs está pronto; abrir, mergear e publicar é seu (`--act`)")
+    todo = [i for i in pl["todo"] if i not in p.hand]
     ready = [r for r in now["releases"] if r["features"] and r["dev"] == r["features"] > r["done"]]
     if ready:
-        if tested(p, now):
+        v = now["version"]
+        if approved(p, now):
             return step("/release --close", True, f"fecha {ready[0]['name']}; o PR e a tag são seus (`--act`)")
-        return step(None, True, f"teste a build de `{p.integration or 'dev'}` e me mande as notas: `/flow <notas>`")
+        if not tested(p, now):
+            return step(None, True, f"teste a build de `{p.integration or 'dev'}` e me mande as notas: `/flow <notas>`")
+        if not todo:
+            return step(None, True, f"o teste da v{v} não aprovou e não há nada a construir: teste de novo e "
+                                    "me mande as notas, `/flow <notas>`")
+        return step("/feature <o pack do 1º da lista> --dont-ask", False,
+                    f"o teste da v{v} pediu mudanças: constrói o pack do primeiro da lista; "
+                    f"{ready[0]['name']} espera o teste seguinte", brief="pack")
     doing = [i for i in pl["doing"] if i not in p.hand]
     if doing:
         return step(f"/feature [{', '.join(doing)}] --dont-ask", False, "termina o que está em andamento", doing)
     if any(r["status"] == ASKED for r in inbox(p)):
         return step("/roadmap --dont-ask", False, "adota os pedidos de outros projetos")
-    todo = [i for i in pl["todo"] if i not in p.hand]
     if todo:
         for r in now["releases"]:
             # one pack per call, in the release's order; the last pack left also composes the release
@@ -653,14 +701,40 @@ def auto_step(p: Project, now: dict) -> dict:
             if left:
                 k, ids = left[0]
                 last = len(left) == 1
+                fresh = all(now["state"].get(f, "todo") == "todo" for f in r["ids"])
                 return step(f"/feature [{', '.join(ids)}] --dont-ask" + (" --release" if last else ""), False,
                             f"constrói o {k} de {r['name']}" + (" e monta o release" if last else
-                                                                 f" ({len(left) - 1} pack{'s' if len(left) > 2 else ''} depois dele)"), ids)
+                                                                 f" ({len(left) - 1} pack{'s' if len(left) > 2 else ''} depois dele)"),
+                            ids, brief=r["name"] if fresh else None)
         return step("/feature <o pack do 1º da lista> --dont-ask --release", False,
-                    "constrói o pack do primeiro item da lista de prioridade e monta o release")
+                    "constrói o pack do primeiro item da lista de prioridade e monta o release", brief="pack")
     if pl["dev"]:
         return step("/feature --release --dont-ask", False, f"monta o release com os {len(pl['dev'])} em dev")
     return step(None, True, "o plano está vazio: me conte o que você quer, `/flow <ideias>`")
+
+
+def briefing(p: Project, now: dict, target: str) -> list[str]:
+    """The plan of what a build is about to start (F24): a release by its name, or packs by their ids."""
+    rel = next((r for r in now["releases"] if r["name"].lower() == target.strip().lower()), None)
+    if rel:
+        title, sees, packs = rel["name"], rel["sees"], [k for k, _ in rel["packs"]]
+    else:
+        packs = [x.strip() for x in target.split(",") if x.strip()]
+        missing = [k for k in packs if k not in now["all_packs"]]
+        if missing or not packs:
+            raise SystemExit(f"flow: no release or pack named {target!r}")
+        title, sees = " + ".join(f"{k} {now['all_packs'][k]['name']}" for k in packs), ""
+    out = [f"### 📋 O plano: {title}", ""] + ([sees, ""] if sees else [])
+    out += ["| Pack | Id | Feature | Estado | Depende de |", "|---|---|---|---|---|"]
+    left = 0
+    for k in packs:
+        for f in now["all_packs"].get(k, {}).get("features", []):
+            st = now["state"].get(f, "todo")
+            left += st in ("todo", "doing")
+            out.append(f"| {k} | {f} | {now['names'].get(f) or now['titles'].get(f, '')[:80]} | {st} | "
+                       f"{now['deps'].get(f, '')} |")
+    out += ["", f"{left} a construir em {len(packs)} pack{'s' if len(packs) != 1 else ''}"]
+    return out
 
 
 # Above this many packs left in an open release, one automatic /flow builds them all before it stops (F23).
@@ -920,10 +994,18 @@ def hand_test(p: Project, now: dict, version: str, fates: dict[str, int], confli
     return line, prev
 
 
+# One face per fifth of the satisfaction, from 0 to 1 (F28).
+FACES = ("😞", "🙁", "😐", "🙂", "😄")
+
+
+def face(s: float) -> str:
+    return FACES[min(int(s * len(FACES)), len(FACES) - 1)]
+
+
 def notes_line(line: dict, prev: dict | None) -> str:
     s = line["satisfaction"]
-    head = (f"😊 Sₜ = {s:.2f} · {line['approve']} aprovação, {line['demand']} demanda" if s is not None
-            else "😊 Sₜ: nenhuma nota conta (nem aprovação nem demanda)")
+    head = (f"{face(s)} Sₜ = {s:.2f} · {line['approve']} aprovação, {line['demand']} demanda" if s is not None
+            else "Sₜ: nenhuma nota conta (nem aprovação nem demanda)")
     head += f", {line['conflicts']} conflito{'s' if line['conflicts'] != 1 else ''}"
     if prev is None:
         return head + " · primeiro teste do projeto"
@@ -988,6 +1070,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--top", type=int, metavar="N")
     ap.add_argument("--next", action="store_true")
     ap.add_argument("--auto", action="store_true")
+    ap.add_argument("--go", action="store_true")
+    ap.add_argument("--flags", default="")
+    ap.add_argument("--brief")
     ap.add_argument("--prepare-auto", action="store_true")
     ap.add_argument("--sync", action="store_true")
     ap.add_argument("--fix", action="store_true")
@@ -1079,13 +1164,16 @@ def main(argv: list[str] | None = None) -> int:
                           "asked": own_requests(p, now)}, ensure_ascii=False, indent=1))
         return 0
     if args.auto:
-        print(json.dumps(auto_step(p, now), ensure_ascii=False))
+        print(json.dumps(auto_step(p, now, args.go, tuple("--" + f.lstrip("-") for f in args.flags.replace(",", " ").split())), ensure_ascii=False))
+        return 0
+    if args.brief:
+        print("\n".join(briefing(p, now, args.brief)))
         return 0
     if args.prepare_auto:
         print(json.dumps(prepare_auto(p, now), ensure_ascii=False))
         return 0
     if args.next:
-        if p.mode == "auto":
+        if p.mode in ("auto", "semi"):
             st = auto_step(p, now)
             print(f"👉 `/flow` · vai rodar `{st['run']}`: {st['why']}." if st["run"] else f"👉 {st['why']}.")
         else:

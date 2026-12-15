@@ -533,6 +533,17 @@ class DocsTest(unittest.TestCase):
             text = (repo / name).read_text(encoding="utf-8")
             self.assertIsNone(re.search(r"\b\d+\.\d+\.\d+\b", text), f"{name} carries a version number")
 
+    def test_a_tester_meets_the_cheat_sheet_before_any_jargon(self):
+        repo = SCRIPT.parents[3]
+        testing = (repo / "TESTING.md").read_text(encoding="utf-8")
+        sheet = testing.index("flow-cheat-sheet.html")
+        for jargon in ("preset", "--act", "indie", "contract.md"):
+            at = testing.find(jargon)
+            self.assertTrue(at == -1 or at > sheet, f"TESTING.md says {jargon} before the cheat sheet")
+        self.assertLess(sheet, testing.index("## Instalar"), "the sheet comes before installing")
+        readme = (repo / "README.md").read_text(encoding="utf-8")
+        self.assertLess(readme.index("flow-cheat-sheet.html"), readme.index("## Skills"))
+
     def test_the_hand_test_is_asked_by_release_and_no_skill_offers_no_test(self):
         """Decision 0008: bare, a batch waits in dev; --release asks for the hand test."""
         root = Path(__file__).resolve().parent.parent

@@ -270,6 +270,26 @@ class FlowTest(unittest.TestCase):
         go = json.loads(self.run_flow("--auto", "--go"))
         self.assertEqual((go["run"], go["stop"]), ("/feature [F2, F3, F4] --dont-ask --release", False))
 
+    def test_with_plain_explaining_every_stop_says_why_it_exists_in_everyday_words(self):
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        self.assertNotIn("explain", self.auto(), "a developer's project keeps its stops short")
+        self.set_cfg(explain="plain")
+        self.assertIn("só você sabe se ficou bom", self.auto()["explain"])
+        self.set_cfg(mode="semi")
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        self.assertIn("plano antes", self.auto()["explain"])
+        go = json.loads(self.run_flow("--auto", "--go"))
+        self.assertNotIn("explain", go, "a step that goes on needs no reason to stop")
+
+    def test_every_stop_of_the_automatic_flow_has_its_plain_reason(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("flow_mod", SCRIPT)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        kinds = set(re.findall(r'kind="(\w+)"', SCRIPT.read_text(encoding="utf-8")))
+        self.assertEqual(kinds, set(mod.EXPLAIN))
+
     def test_semi_does_not_stop_a_release_already_started(self):
         self.direct()
         self.set_cfg(mode="semi")

@@ -45,7 +45,8 @@ each round of fixes, and then builds it all.
 5. **Report:** one line per step run (the skill, what it did, the version), then the report of the last
    skill as it is, then the 🔒 line: what the author does now, in their words (`why`), and how to come
    back: `/flow <notas>` after a test, `/flow <ideias>` on an empty plan, `/flow sim` on a plan in
-   `semi`, `/flow --manual` to drive.
+   `semi`, `/flow --manual` to drive. With `explain` in the step (`explain: plain`), its line goes right
+   under the 🔒 line, as it is.
 
 ## 1. Where we are
 
@@ -143,7 +144,8 @@ files the repo already keeps (in `.claude/` or `docs/`), and a workspace above. 
    in `.claude/` becomes `flow.json`, its fields kept where they match. `mode`: ask in the same question
    as the preset, recommending `auto` (you say what you want and test; Flow does the rest), `semi` when
    the author wants to approve the plan of each release first, `manual` to drive each step; a new
-   project starts `auto`.
+   project starts `auto`. In the same question: is the author a developer? No, or "learning" →
+   `"explain": "plain"` (contract, section 9: each stop says why it exists, each word is explained once).
 2. **`.claude/flow.md`**, short, with the sections the contract lists as the project's (where things
    live, ids and areas, how behavior is written, validation, version and build, commits, subagents,
    closing report). Fill what the repo shows; leave the rest as questions in the reply, not guesses in

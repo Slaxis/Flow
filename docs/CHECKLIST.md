@@ -47,4 +47,4 @@
 | F29 | a escada antes de escrever | | todo | |
 | F17 | nível de explicação | | todo | |
 | F18 | primeiro projeto guiado | F17 | todo | |
-| T9 | glossário | | todo | |
+| T18 | a cola do Flow, com o glossário | | doing | |

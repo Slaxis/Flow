@@ -26,7 +26,7 @@
 | P13 | O canon em todos os repos | F12, T8 | O canon em todos os repos |
 | P14 | O Flow semi-automático | F24, F25, F26, F27 | O canon em todos os repos |
 | P15 | A teoria numa folha | F28, T16, T17 | Flow .4 Release |
-| P16 | O atalho | F30, F31, T20 | Flow .4 Release |
+| P16 | O atalho | F30, F31, T20, T21 | Flow .4 Release |
 
 ## Backlog
 
@@ -81,6 +81,7 @@
 | F30 | [D] 2026-12-15 · "eu quero '/f' ou 'f' sozinho como abreviatura pra /flow ou pra /flow sim. 'f' apenas, 1 token, a confirmação mais econômica de todas. Ou /f, a menor skill possível"; "sim" ao `/f`: `/f <texto>` é `/flow <texto>`; `/f` sozinho é `/flow sim`, segue (aprova o plano do semi que espera, ou faz o próximo passo). O `f` sem barra fica de fora: só o `/` chega a uma skill, e uma confirmação não pode ser adivinhada. [D] 2026-12-15 · "atualiza o cheat sheet com isso": o `/f` em cada passo do Fluxo e nos exemplos, com o início guiado e a explicação simples da 0.4.0 | |
 | F31 | [D] 2026-12-15 · "flow explica -> flow help. Usa args em inglês, vamos deixar internacional. Daí produz dentro da pasta dist o zip, o html do cheat sheet, o html do canon theory e uma imagem do cheat sheet. Vai ser o packzinho que eu vou mandar por zap junto com o link do repo pra gurizada": os argumentos do `/flow` em inglês (`/flow help`, `/flow yes`); o que o autor escreve (notas, ideias, um "sim") segue em qualquer língua | |
 | T20 | [D] 2026-12-15 · "flow explica -> flow help. Usa args em inglês, vamos deixar internacional. Daí produz dentro da pasta dist o zip, o html do cheat sheet, o html do canon theory e uma imagem do cheat sheet. Vai ser o packzinho que eu vou mandar por zap junto com o link do repo pra gurizada": o build deixa em `dist/` o pacote para mandar: o zip, a cheat sheet, a folha da teoria e uma imagem da cheat sheet | |
+| T21 | [D] 2026-12-15 · "eu to vendo que o readme.md da pagina ta muito off. esse cara tem q estar sempre atualizado": o README diz o Flow de hoje (os três modos, os argumentos em inglês, o `/f`, o `/flow help`, o início guiado, o pacote do zap, a teoria) e um teste o prende às skills, aos argumentos do `/flow` e aos arquivos que ele cita. A página do GitHub mostra o `main` (0.3.3) até o merge da 0.4.0 | |
 | T10 | [D] 2026-12-14 · `research/canon-theory.md`, o manifesto: "ir construindo essa teoria". Os postulados (C1–C8), as definições (canon `C_t`, satisfação `S_t`, massa `I_t + s_i`, energia em tokens `E_t`) e a otimalidade do autor: "com o mínimo de energia eu maximizo a satisfação". O `README.md` da pesquisa aponta para ele; o paper sai em inglês quando a teoria e os dados estiverem prontos | 0.3.22 |
 | T11 | [D] 2026-12-14 · "pesquisar outros cientistas no mundo que estão fazendo isso e ir mantendo referências": a busca de trabalhos relacionados (custo de agentes de código, satisfação, evolução de software), cada referência conferida com o link, nunca citada de memória | |
 | F9 | [D] 2026-12-12 · "cadê?" o aviso do F1 não chegou na tela de Arcade. A tabela do `--workspace` passa a contar os avisos de cada projeto (🔴, ⚪) e lista os 🔴 embaixo; o `/flow` cola as linhas `- ` como saem, sem resumir. Hoje a sessão de Arcade resumiu os 📬 e perdeu a linha ⚪ do game-a, e o 🔴 do `names` só aparece no cabeçalho dele (S4, do F1) | 0.3.22 |

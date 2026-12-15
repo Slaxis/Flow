@@ -47,4 +47,4 @@
 | F29 | a escada antes de escrever | | todo | |
 | F17 | nível de explicação | | todo | |
 | F18 | primeiro projeto guiado | F17 | todo | |
-| T18 | a cola do Flow, com o glossário | | doing | |
+| T18 | a cola do Flow, com o glossário | | dev | `COLA.html` no pacote: o ciclo, o que digitar, os três modos, um projeto novo e um existente, as palavras e o que é só seu (`test_the_cheat_sheet_starts_a_project_works_in_one_and_names_the_words`); o README e a instalação apontam para ela |

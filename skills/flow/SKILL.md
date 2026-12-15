@@ -45,8 +45,10 @@ each round of fixes, and then builds it all.
 5. **Report:** one line per step run (the skill, what it did, the version), then the report of the last
    skill as it is, then the 🔒 line: what the author does now, in their words (`why`), and how to come
    back: `/flow <notas>` after a test, `/flow <ideias>` on an empty plan, `/flow sim` on a plan in
-   `semi`, `/flow --manual` to drive. With `explain` in the step (`explain: plain`), its line goes right
-   under the 🔒 line, as it is.
+   `semi`, `/flow --manual` to drive. With `explain: plain`, each step line starts with the step's
+   `where` (📍, its place in the cycle), and the `explain` of the last one goes right under the 🔒 line,
+   as it is. The first release a guided project closes (below) ends with **O que você acabou de fazer**:
+   the five steps of the cycle, one line each, with what happened in each of them in this project.
 
 ## 1. Where we are
 
@@ -162,6 +164,14 @@ files the repo already keeps (in `.claude/` or `docs/`), and a workspace above. 
    otherwise print the line for the session that owns it.
 
 End with `flow.py` run once on the new files, and `/roadmap` as the next step.
+
+**The first project, guided (F18).** A folder with no code yet (empty, or only a README), or an author
+who says it is their first project: offer the guided start instead of the questions above, in one yes.
+It is `indie`, `mode: auto` and `explain: plain`; `git init` when there is no repo; the files written as
+above. Then one question, in everyday words: "o que você quer construir? conte do seu jeito, em poucas
+frases". The answer goes to `/flow <answer>` at once: the author learns the cycle by going round it,
+each step saying where it is (📍), never by reading about it first. Point to `flow-cheat-sheet.html` of
+the Flow folder once, at the end of the first report.
 
 ### `/flow init workspace`
 

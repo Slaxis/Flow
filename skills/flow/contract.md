@@ -212,7 +212,9 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   line of everyday words, why it exists (`flow.py --auto` gives that line as `explain`; a skill run alone
   writes its own); and the first time a report uses a word of the cheat sheet (feature, pack, release,
   branch, PR, dev and main, canon), it says what it is in a few words. Nothing else changes: the gates,
-  the states and the commands are the same.
+  the states and the commands are the same. Each step of the automatic `/flow` also says where it is in
+  the cycle (`where`: 📥 pedido → 🔨 faz → 👀 revisa → 🧪 você testa → 📤 pronto), so a first project
+  teaches the cycle by going round it (F18).
 
 ## 10. The workspace and the requests between projects
 

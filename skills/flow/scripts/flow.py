@@ -662,6 +662,19 @@ EXPLAIN = {
 }
 
 
+# The cycle of the cheat sheet, and the place of each kind of step in it: with `explain: plain`, every step
+# says where the author is, so the first project teaches the cycle by going round it (F18).
+CYCLE = ["📥 pedido", "🔨 faz", "👀 revisa", "🧪 você testa", "📤 pronto"]
+PLACE = {"empty": 0, "ask": 0, "plan": 0, "build": 1, "publish": 2, "test": 3, "retest": 3}
+PLACE_CLOSE = 4
+
+
+def where(kind: str, run: "str | None") -> str:
+    at = PLACE_CLOSE if run == "/release --close" else PLACE[kind]
+    path = " → ".join(f"**{c}**" if i == at else c for i, c in enumerate(CYCLE))
+    return f"📍 passo {at + 1} de {len(CYCLE)}: {path}"
+
+
 # The flags the author may type with /flow for the builds of its loop (F26); publishing stays out.
 PASS_FLAGS = ("--subagents", "--verify")
 
@@ -678,8 +691,10 @@ def auto_step(p: Project, now: dict, go: bool = False, flags: tuple = ()) -> dic
     if p.mode == "semi" and st["brief"] and not go:
         st.update(then=st["run"], run=None, stop=True, kind="plan",
                   why="o plano antes de construir: `/flow sim` constrói, `/flow <o que mudar>` ajusta o plano")
-    if p.cfg.get("explain") == "plain" and st["stop"]:
-        st["explain"] = EXPLAIN[st["kind"]]
+    if p.cfg.get("explain") == "plain":
+        st["where"] = where(st["kind"], st["run"])
+        if st["stop"]:
+            st["explain"] = EXPLAIN[st["kind"]]
     return st
 
 
@@ -705,12 +720,12 @@ def _auto_step(p: Project, now: dict) -> dict:
                                     "me mande as notas, `/flow <notas>`", kind="retest")
         return step("/feature <o pack do 1º da lista> --dont-ask", False,
                     f"o teste da v{v} pediu mudanças: constrói o pack do primeiro da lista; "
-                    f"{ready[0]['name']} espera o teste seguinte", brief="pack")
+                    f"{ready[0]['name']} espera o teste seguinte", brief="pack", kind="build")
     doing = [i for i in pl["doing"] if i not in p.hand]
     if doing:
-        return step(f"/feature [{', '.join(doing)}] --dont-ask", False, "termina o que está em andamento", doing)
+        return step(f"/feature [{', '.join(doing)}] --dont-ask", False, "termina o que está em andamento", doing, kind="build")
     if any(r["status"] == ASKED for r in inbox(p)):
-        return step("/roadmap --dont-ask", False, "adota os pedidos de outros projetos")
+        return step("/roadmap --dont-ask", False, "adota os pedidos de outros projetos", kind="ask")
     if todo:
         for r in now["releases"]:
             # one pack per call, in the release's order; the last pack left also composes the release
@@ -723,11 +738,13 @@ def _auto_step(p: Project, now: dict) -> dict:
                 return step(f"/feature [{', '.join(ids)}] --dont-ask" + (" --release" if last else ""), False,
                             f"constrói o {k} de {r['name']}" + (" e monta o release" if last else
                                                                  f" ({len(left) - 1} pack{'s' if len(left) > 2 else ''} depois dele)"),
-                            ids, brief=r["name"] if fresh else None)
+                            ids, brief=r["name"] if fresh else None, kind="build")
         return step("/feature <o pack do 1º da lista> --dont-ask --release", False,
-                    "constrói o pack do primeiro item da lista de prioridade e monta o release", brief="pack")
+                    "constrói o pack do primeiro item da lista de prioridade e monta o release", brief="pack",
+                    kind="build")
     if pl["dev"]:
-        return step("/feature --release --dont-ask", False, f"monta o release com os {len(pl['dev'])} em dev")
+        return step("/feature --release --dont-ask", False, f"monta o release com os {len(pl['dev'])} em dev",
+                    kind="build")
     return step(None, True, "o plano está vazio: me conte o que você quer, `/flow <ideias>`", kind="empty")
 
 

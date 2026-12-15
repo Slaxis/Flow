@@ -288,7 +288,20 @@ class FlowTest(unittest.TestCase):
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         kinds = set(re.findall(r'kind="(\w+)"', SCRIPT.read_text(encoding="utf-8")))
-        self.assertEqual(kinds, set(mod.EXPLAIN))
+        self.assertEqual(kinds, set(mod.PLACE), "every step has its place in the cycle")
+        self.assertEqual(set(mod.EXPLAIN), {"test", "retest", "plan", "publish", "empty"})
+
+    def test_with_plain_explaining_every_step_says_where_it_is_in_the_cycle(self):
+        self.direct()
+        self.set_cfg(explain="plain")
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        self.assertIn("passo 2 de 5", self.auto()["where"])
+        self.assertIn("**🔨 faz**", self.auto()["where"])
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        self.assertIn("**🧪 você testa**", self.auto()["where"])
+        with (self.dir / "docs" / "CHECKLIST.md").open("a", encoding="utf-8") as f:
+            f.write("| T1 | teste na mão | | doing | 2026-12-14 · 0.2.0 · tudo ok |\n")
+        self.assertIn("passo 5 de 5", self.auto()["where"])
 
     def test_semi_does_not_stop_a_release_already_started(self):
         self.direct()
@@ -552,6 +565,15 @@ class DocsTest(unittest.TestCase):
         for name in ("README.md", "TESTING.md", "CLAUDE.md", "docs/DESIGN.md"):
             text = (repo / name).read_text(encoding="utf-8")
             self.assertIsNone(re.search(r"\b\d+\.\d+\.\d+\b", text), f"{name} carries a version number")
+
+    def test_a_first_project_starts_guided_in_auto_with_plain_words(self):
+        skill = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")
+        guided = skill[skill.index("**The first project, guided (F18).**"):]
+        guided = guided[:guided.index("\n\n")]
+        for word in ("`mode: auto`", "`explain: plain`", "`git init`", "o que você quer construir?",
+                     "flow-cheat-sheet.html"):
+            self.assertIn(word, guided)
+        self.assertIn("**O que você acabou de fazer**", skill, "the first release ends telling the cycle it went round")
 
     def test_a_tester_meets_the_cheat_sheet_before_any_jargon(self):
         repo = SCRIPT.parents[3]

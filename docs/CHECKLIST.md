@@ -47,4 +47,4 @@
 | F29 | a escada antes de escrever | | todo | |
 | F17 | nível de explicação | | todo | |
 | F18 | primeiro projeto guiado | F17 | todo | |
-| T18 | a cola do Flow, com o glossário | | dev | `flow-cheat-sheet.html` no pacote, deitada (três colunas; imprime em paisagem): o ciclo, "Começando" (`/flow init` e os três modos), "Fluxo" (os comandos na ordem), um projeto novo e um existente, as palavras e o que é só seu (`test_the_cheat_sheet_starts_a_project_works_in_one_and_names_the_words`, `test_the_cheat_sheet_starts_then_flows_in_order_on_a_landscape_page`); o README e a instalação apontam para ela |
+| T18 | a cola do Flow, com o glossário | | dev | `flow-cheat-sheet.html` no pacote, deitada (três colunas, as caixas de cada fileira se tocam; imprime em paisagem): o ciclo, "Começando" (`/flow init` e os três modos), "Fluxo" (os comandos na ordem), um projeto novo e um existente, as palavras e o que é só seu (`test_the_cheat_sheet_starts_a_project_works_in_one_and_names_the_words`, `test_the_cheat_sheet_starts_then_flows_in_order_on_a_landscape_page`); o README e a instalação apontam para ela |

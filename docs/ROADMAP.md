@@ -5,25 +5,27 @@
 | Release | Packs | O que o autor vê |
 |---|---|---|
 | 0.3.3 Base | — | as skills, o contrato, o flow.py, os presets, o workspace, os instaladores |
+| Flow .4 Release | P1, P8, P15 | planned · [D] 2026-12-15 · "quero agora planejar o que entra no v0.4.0 que eu vou mandar pra uma galera"; "1 sim 2 zip 3 Flow .4 Release": quem nunca viu o Flow instala, entende e faz o primeiro projeto sem o autor do lado; a CI prova os três sistemas; a galera recebe um zip (o repo segue privado) |
 | 0.3.22 O canon em todos os repos | P9, P10, P11, P12, P13, P14 | planned · [D] 2026-12-14 · "um milestone de quando eu posso rodar um canon em todos os meus repos, já na teoria nova (e mandar pro testador o release)": o canon roda em todos os repos (GDScript incluído) e a linha de base de cada um fica na pesquisa; cada release mede o próprio canon (`C_t`) e a satisfação do teste (`S_t`); a teoria está escrita; o testador recebe um zip em que basta digitar `/flow` |
 
 ## Packs
 
 | Id | Pack | Features | Release |
 |---|---|---|---|
-| P1 | Pronto para os testadores | T5, T6 | |
+| P1 | Pronto para os testadores | T5, T6 | Flow .4 Release |
 | P2 | O que o uso pede | F2 | |
 | P4 | Quando houver um par | F6, F7, F8 | |
-| P5 | O laboratório | F3, F10, F21, T11, T12, F4, F28, T15, T16, T17 | |
+| P5 | O laboratório | F3, F10, F21, T11, T12, F4, T15 | |
 | P6 | Canon calibrado | F13 | |
 | P7 | Canon no ciclo | F14, F15, F16, F5, F29 | |
-| P8 | Para quem não é dev | F17, F18, T18 | |
+| P8 | Para quem não é dev | T18, T19, F17, F18 | Flow .4 Release |
 | P9 | O Flow automático | F22, F23 | O canon em todos os repos |
 | P10 | Pronto para testar | T2, T3, T4 | O canon em todos os repos |
 | P11 | O que o uso pediu | F1, F9, F19 | O canon em todos os repos |
 | P12 | A teoria e o canon por release | T7, T10, T13, T14, F11, F20 | O canon em todos os repos |
 | P13 | O canon em todos os repos | F12, T8 | O canon em todos os repos |
 | P14 | O Flow semi-automático | F24, F25, F26, F27 | O canon em todos os repos |
+| P15 | A teoria numa folha | F28, T16, T17 | Flow .4 Release |
 
 ## Backlog
 
@@ -74,6 +76,7 @@
 | T16 | [D] 2026-12-15 · "a história do flow é a fusão de duas coisas. tray de entrada → tray de saída → tray de revisão, a analogia da mesa de quem cuidava de processos internos. entra ticket, faz o ticket, revisa o ticket, sai o ticket. Essa é a base do flow"; "a condução das trays como um processo de controle no tempo maximizando satisfação entra sobre o processo das trays"; "um parágrafo / um diagrama / uma fórmula que mostre essas duas coisas muito rápido, pq isso é o core. O resto do canon theory é o desdobramento dessas duas lógicas": o núcleo no topo da teoria, cada seção dizendo de qual das duas lógicas desdobra, e uma folha de uma tela em HTML para mandar por mensagem | |
 | T17 | [D] 2026-12-15 · "por enquanto vamos manter o flow software development" (uma pessoa de fora da área leu a folha: "de repente ela cria o assistente dela usando o flow"); "vamos tentar juniorizar a explicação ainda que sendo pra software development. O que estamos tentando criar é complexo e facilitar a linguagem ajuda eu ter mais testadores": a folha em palavras do dia a dia, um exemplo de uma volta, as fórmulas só no fim e cada símbolo dito em palavras, e como começar | |
 | T18 | [D] 2026-12-15 · "o exemplo ficou legal, mas ele foi um exemplo de meio de ciclo. Faz isso aí num formato cheat sheet (tudo numa única página) e põe um exemplo 'iniciando um novo projeto' e um exemplo 'dentro de um projeto existente', que foi meio o que você fez com o exemplo do app e e-mail": a cola do Flow, uma página no pacote, com os comandos, os modos, os dois exemplos e o glossário. Funde o T9 ([D] 2026-12-13 · um glossário curto em português: release, pack, feature, branch, PR, teste na mão, canon). [D] 2026-12-15, depois da 0.3.23 · "COLA -> flow-cheat-sheet.html. No 'O que digitar' -> 'Começando', e aí põe /flow init e os 3 modos. Onde tá os três modos coloca 'Fluxo' e aí os comandos na ordem. Exemplo 1 e 2 tá bom demais. Podia ter usado mais espaço pros lados (visão deitada) ao invés de um cheat sheet em pé, fica melhor pro monitor". [D] 2026-12-15, depois da 0.3.24 · "melhorou, agora pode só expandir as caixas até todas se tocarem; o começando e o fluxo tão com um espaço enorme pro exemplo; faz 2 rows com 3 colunas mas todo mundo expandindo". [D] 2026-12-15, depois da 0.3.25 · "tem como fazer só os parágrafos se espalharem melhor pela caixa? como se cada linha fosse um div?". [D] 2026-12-15, depois da 0.3.26 · "só o começando e os 3 modos que parece que dividiu em 2 divs, daí ficou estranho. Era bom o flow init, auto, semi e manual estarem dentro do mesmo div" | |
+| T19 | [D] 2026-12-15 · era a sugestão S16, aceita no plano da 0.4.0 ("1 sim"): o README e o TESTING.md em linguagem simples, em português para quem testa, apontando para a cheat sheet; hoje o TESTING fala de presets e `--act` antes de dizer o que o Flow faz | |
 | T10 | [D] 2026-12-14 · `research/canon-theory.md`, o manifesto: "ir construindo essa teoria". Os postulados (C1–C8), as definições (canon `C_t`, satisfação `S_t`, massa `I_t + s_i`, energia em tokens `E_t`) e a otimalidade do autor: "com o mínimo de energia eu maximizo a satisfação". O `README.md` da pesquisa aponta para ele; o paper sai em inglês quando a teoria e os dados estiverem prontos | 0.3.22 |
 | T11 | [D] 2026-12-14 · "pesquisar outros cientistas no mundo que estão fazendo isso e ir mantendo referências": a busca de trabalhos relacionados (custo de agentes de código, satisfação, evolução de software), cada referência conferida com o link, nunca citada de memória | |
 | F9 | [D] 2026-12-12 · "cadê?" o aviso do F1 não chegou na tela de Arcade. A tabela do `--workspace` passa a contar os avisos de cada projeto (🔴, ⚪) e lista os 🔴 embaixo; o `/flow` cola as linhas `- ` como saem, sem resumir. Hoje a sessão de Arcade resumiu os 📬 e perdeu a linha ⚪ do game-a, e o 🔴 do `names` só aparece no cabeçalho dele (S4, do F1) | 0.3.22 |

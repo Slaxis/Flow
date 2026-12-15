@@ -67,7 +67,8 @@ preset at `/flow init` and changed freely afterwards (decision 0002).
 | `corporate` | inside a company's process | `pr` | 1 | `jira` | `planned` |
 
 The way of working is the folder's, not a switch of the user's. Within it, `mode` (`auto` or `manual`)
-says whether bare `/flow` runs the steps or shows them.
+says whether bare `/flow` runs the steps or shows them, and `explain` (`plain`, F17) whether every stop
+says in everyday words why it exists, for an author who is not a developer: the same gates, more words.
 
 ## 4. The states
 

@@ -115,7 +115,7 @@ PRESETS = {
 
 # The values each field of a preset may take; anything else is read by no part of Flow.
 ALLOWED = {"ship": ("pr", "direct"), "provider": ("github", "none"), "tracker": ("none", "github", "jira"),
-           "origin": ("harvested", "planned"), "mode": ("manual", "semi", "auto")}
+           "origin": ("harvested", "planned"), "mode": ("manual", "semi", "auto"), "explain": ("short", "plain")}
 
 
 def preset_drift(p: "Project") -> list[str]:
@@ -649,6 +649,19 @@ def approved(p: Project, now: dict) -> bool:
     return tested(p, now)
 
 
+# Why each stop of the automatic /flow exists, in everyday words, for a project with `explain: plain` (F17).
+EXPLAIN = {
+    "test": "Paro aqui porque só você sabe se ficou bom: os testes automáticos conferem o código, não se é o "
+            "que você queria.",
+    "retest": "Paro porque o seu teste pediu mudanças e o plano não tem mais nada: só um teste novo diz o que "
+              "ainda falta.",
+    "plan": "Paro para você ver o plano antes: mudar de ideia agora custa uma frase; depois de construído, custa "
+            "uma volta inteira.",
+    "publish": "Paro porque publicar (mandar ao GitHub, criar a versão) sai no seu nome: só você decide quando.",
+    "empty": "Paro porque o plano está vazio: o Flow não inventa o que construir, as ideias são suas.",
+}
+
+
 # The flags the author may type with /flow for the builds of its loop (F26); publishing stays out.
 PASS_FLAGS = ("--subagents", "--verify")
 
@@ -663,28 +676,33 @@ def auto_step(p: Project, now: dict, go: bool = False, flags: tuple = ()) -> dic
         st["run"] += "".join(f" {f}" for f in PASS_FLAGS if f in flags)
     st["ignored"] = [f for f in flags if f not in PASS_FLAGS]
     if p.mode == "semi" and st["brief"] and not go:
-        st.update(then=st["run"], run=None, stop=True,
+        st.update(then=st["run"], run=None, stop=True, kind="plan",
                   why="o plano antes de construir: `/flow sim` constrói, `/flow <o que mudar>` ajusta o plano")
+    if p.cfg.get("explain") == "plain" and st["stop"]:
+        st["explain"] = EXPLAIN[st["kind"]]
     return st
 
 
 def _auto_step(p: Project, now: dict) -> dict:
     pl = piles(now)
-    step = lambda run, stop, why, ids=None, brief=None: {"run": run, "stop": stop, "why": why, "ids": ids,
-                                                         "brief": brief}
+    step = lambda run, stop, why, ids=None, brief=None, kind=None: {"run": run, "stop": stop, "why": why,
+                                                                    "ids": ids, "brief": brief, "kind": kind}
     if pl["review"] or (pl["built"] and p.ship == "pr"):
-        return step("/pr", True, "o texto dos PRs está pronto; abrir, mergear e publicar é seu (`--act`)")
+        return step("/pr", True, "o texto dos PRs está pronto; abrir, mergear e publicar é seu (`--act`)",
+                    kind="publish")
     todo = [i for i in pl["todo"] if i not in p.hand]
     ready = [r for r in now["releases"] if r["features"] and r["dev"] == r["features"] > r["done"]]
     if ready:
         v = now["version"]
         if approved(p, now):
-            return step("/release --close", True, f"fecha {ready[0]['name']}; o PR e a tag são seus (`--act`)")
+            return step("/release --close", True, f"fecha {ready[0]['name']}; o PR e a tag são seus (`--act`)",
+                        kind="publish")
         if not tested(p, now):
-            return step(None, True, f"teste a build de `{p.integration or 'dev'}` e me mande as notas: `/flow <notas>`")
+            return step(None, True, f"teste a build de `{p.integration or 'dev'}` e me mande as notas: `/flow <notas>`",
+                        kind="test")
         if not todo:
             return step(None, True, f"o teste da v{v} não aprovou e não há nada a construir: teste de novo e "
-                                    "me mande as notas, `/flow <notas>`")
+                                    "me mande as notas, `/flow <notas>`", kind="retest")
         return step("/feature <o pack do 1º da lista> --dont-ask", False,
                     f"o teste da v{v} pediu mudanças: constrói o pack do primeiro da lista; "
                     f"{ready[0]['name']} espera o teste seguinte", brief="pack")
@@ -710,7 +728,7 @@ def _auto_step(p: Project, now: dict) -> dict:
                     "constrói o pack do primeiro item da lista de prioridade e monta o release", brief="pack")
     if pl["dev"]:
         return step("/feature --release --dont-ask", False, f"monta o release com os {len(pl['dev'])} em dev")
-    return step(None, True, "o plano está vazio: me conte o que você quer, `/flow <ideias>`")
+    return step(None, True, "o plano está vazio: me conte o que você quer, `/flow <ideias>`", kind="empty")
 
 
 def briefing(p: Project, now: dict, target: str) -> list[str]:

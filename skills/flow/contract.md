@@ -37,7 +37,8 @@ version file, ids, the hand-test item, `ship` (`pr` or `direct`), `branches` (`i
 needs), `tracker` (`none`, `github`, `jira`), `origin` (what a new release is: `harvested` or `planned`),
 `uses` (checkouts of other projects, section 10), `ledger`, `mode` (`auto`: bare `/flow` runs the steps
 itself; `semi`: the same, after the author's yes on the plan of each release; `manual`, or no field: it
-shows where you are and you run each skill; decision 0009).
+shows where you are and you run each skill; decision 0009), `explain` (`plain` for someone who is not a
+developer: section 9; `short`, or no field, for one who is).
 
 **The way of working is the project's, not the user's.** The same person is alone in one repo, in a team
 in another and inside a company's process in a third; the folder decides. A preset only fills the five
@@ -206,6 +207,12 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   `/test-notes` writes its satisfaction (`flow.py --notes`, `kind: notes`), the `S_t` of the research. It is never
   committed either: written after the commit it counts, it could never be in it, so `flow.py` keeps it
   in the `.gitignore` of the repo that holds it.
+
+- **`explain: plain`** (F17): the same skills, for someone who is not a developer. Every stop says, in one
+  line of everyday words, why it exists (`flow.py --auto` gives that line as `explain`; a skill run alone
+  writes its own); and the first time a report uses a word of the cheat sheet (feature, pack, release,
+  branch, PR, dev and main, canon), it says what it is in a few words. Nothing else changes: the gates,
+  the states and the commands are the same.
 
 ## 10. The workspace and the requests between projects
 

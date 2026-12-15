@@ -642,7 +642,7 @@ class DocsTest(unittest.TestCase):
             self.assertTrue("http" in entry or "a conferir (T11)" in entry or "a buscar (T11)" in entry, entry[:60])
 
     def test_the_cheat_sheet_starts_a_project_works_in_one_and_names_the_words(self):
-        text = (SCRIPT.parents[3] / "COLA.html").read_text(encoding="utf-8")
+        text = (SCRIPT.parents[3] / "flow-cheat-sheet.html").read_text(encoding="utf-8")
         self.assertIn("projeto novo", text)
         self.assertIn("já existe", text)
         self.assertGreaterEqual(text.count("/flow init"), 2, "both examples start with /flow init")
@@ -652,6 +652,19 @@ class DocsTest(unittest.TestCase):
             self.assertIn(f"<dt>{word}</dt>", text)
         self.assertNotIn("research/", text, "the package carries no research/")
 
+    def test_the_cheat_sheet_starts_then_flows_in_order_on_a_landscape_page(self):
+        text = (SCRIPT.parents[3] / "flow-cheat-sheet.html").read_text(encoding="utf-8")
+        start, flow = text.index("<h2>Começando"), text.index("<h2>Fluxo")
+        self.assertLess(start, flow)
+        starting = text[start:flow]
+        for command in ("/flow init", "/flow auto", "/flow semi", "/flow manual"):
+            self.assertIn(command, starting, "Começando holds init and the three modes")
+        flowing = text[flow:text.index("</section>", flow)]
+        order = [flowing.index(c) for c in ("/flow &lt;ideias&gt;", "/flow sim", "/flow &lt;o que achou&gt;", "/flow tá bom")]
+        self.assertEqual(order, sorted(order), "the commands of Fluxo come in the order they are typed")
+        self.assertIn("repeat(3, 1fr)", text, "three columns: the page lies down on a monitor")
+        self.assertIn("landscape", text, "and prints lying down")
+
     def test_the_package_carries_only_what_installs_and_uses_flow(self):
         # The zip for testers is `git archive`: what .gitattributes marks export-ignore stays out of it.
         repo = SCRIPT.parents[3]
@@ -660,11 +673,11 @@ class DocsTest(unittest.TestCase):
         attrs = subprocess.run(["git", "-C", str(repo), "check-attr", "export-ignore", "--", *files],
                                capture_output=True, text=True, check=True).stdout.splitlines()
         packed = {line.split(": ")[0] for line in attrs if not line.endswith(": set")}
-        allowed = re.compile(r"(skills/.+|install\.(ps1|sh)|CLAUDE\.md|README\.md|TESTING\.md|COLA\.html|docs/CHANGES\.md)$")
+        allowed = re.compile(r"(skills/.+|install\.(ps1|sh)|CLAUDE\.md|README\.md|TESTING\.md|flow-cheat-sheet\.html|docs/CHANGES\.md)$")
         self.assertEqual(sorted(f for f in packed if not allowed.match(f)), [])
         self.assertIn("skills/flow/scripts/flow.py", packed)
         self.assertIn("docs/CHANGES.md", packed)
-        self.assertIn("COLA.html", packed)
+        self.assertIn("flow-cheat-sheet.html", packed)
 
 
 LIB_ROADMAP = """# Roadmap

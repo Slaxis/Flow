@@ -62,7 +62,7 @@ skills/<skill>/SKILL.md       the skills
 skills/flow/contract.md       the rules every skill reads first
 skills/flow/scripts/flow.py   the plan, the piles, --next, --sync, the ledger
 TESTING.md                    for the people trying it before it opens
-COLA.html                     the cheat sheet, one page in Portuguese: the cycle, what to type, two examples
+flow-cheat-sheet.html         the cheat sheet, one landscape page in Portuguese: how to start, the flow, two examples
 CLAUDE.md                     what the agent does when asked to install or update Flow
 docs/CHANGES.md               what changed, one line per version
 ```

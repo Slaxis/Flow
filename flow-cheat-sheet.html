@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Flow · a cola</title>
+<title>Flow · cheat sheet</title>
 <style>
   :root {
     --bg: #fbfaf7; --fg: #1d1d1b; --muted: #6b6a66; --line: #d9d6cf; --card: #ffffff;
@@ -17,27 +17,33 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--fg);
-    font: 15px/1.5 -apple-system, "Segoe UI", Roboto, system-ui, sans-serif; }
-  main { max-width: 1040px; margin: 0 auto; padding: 22px 16px 36px; }
-  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 14px; }
-  h1 { font-size: 1.55rem; margin: 0; }
+    font: 14.5px/1.45 -apple-system, "Segoe UI", Roboto, system-ui, sans-serif; }
+  main { max-width: 1480px; margin: 0 auto; padding: 18px 20px 28px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 12px; }
+  h1 { font-size: 1.5rem; margin: 0; }
   header p { margin: 0; color: var(--muted); }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  /* deitada: três colunas no monitor, duas no notebook estreito, uma no celular */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: start; }
   .wide { grid-column: 1 / -1; }
-  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
-  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .stack { display: grid; gap: 12px; }
+  @media (max-width: 1100px) { .grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; }
   h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 8px; }
+  h2 small { text-transform: none; letter-spacing: 0; font-weight: 400; }
   code { font: .92em/1.3 ui-monospace, "Cascadia Mono", Consolas, monospace; background: var(--bg);
     border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; white-space: nowrap; }
   table { width: 100%; border-collapse: collapse; }
   td, th { text-align: left; padding: 5px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--muted); font-weight: 600; font-size: .85rem; }
   tr:last-child td { border-bottom: 0; }
-  .cycle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 600; }
-  .cycle span { background: var(--bg); border: 2px solid var(--tray); border-radius: 8px; padding: 4px 9px; }
+  td.n { color: var(--tray); font-weight: 700; width: 1.4em; }
+  td.n.you { color: var(--you); }
+  .note { color: var(--muted); font-size: .88rem; margin: 8px 0 0; }
+  .cycle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-weight: 600; }
+  .cycle span { background: var(--bg); border: 2px solid var(--tray); border-radius: 8px; padding: 4px 10px; }
   .cycle span.you { border-color: var(--you); }
   .cycle i { color: var(--muted); font-style: normal; }
-  .back { color: var(--ctrl); font-size: .9rem; margin: 8px 0 0; }
+  .cycle .back { color: var(--ctrl); font-weight: 400; font-size: .92rem; margin-left: 10px; }
   ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; }
   ol.steps li { counter-increment: s; position: relative; padding: 6px 0 6px 32px; border-bottom: 1px dashed var(--line); }
   ol.steps li:last-child { border-bottom: 0; }
@@ -52,12 +58,14 @@
   dt { font-weight: 700; }
   dd { margin: 0; }
   .lock { border-left: 4px solid var(--you); }
-  .foot { color: var(--muted); font-size: .85rem; margin-top: 14px; }
+  .foot { color: var(--muted); font-size: .85rem; margin-top: 12px; }
+  @page { size: A4 landscape; margin: 9mm; }
   @media print {
-    body { font-size: 11.5px; background: #fff; color: #000; }
+    body { font-size: 10px; background: #fff; color: #000; }
     main { padding: 0; max-width: none; }
-    section { break-inside: avoid; padding: 8px 10px; }
-    .grid { gap: 8px; }
+    .grid { grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .stack { gap: 7px; }
+    section { break-inside: avoid; padding: 6px 9px; }
   }
 </style>
 </head>
@@ -65,8 +73,8 @@
 <main>
 
 <header>
-  <h1>🌊 Flow · a cola</h1>
-  <p>Tudo numa página: o ciclo, o que digitar, dois exemplos e as palavras.</p>
+  <h1>🌊 Flow · cheat sheet</h1>
+  <p>Tudo numa página: como começar, o fluxo dos comandos, dois exemplos e as palavras.</p>
 </header>
 
 <div class="grid">
@@ -75,30 +83,48 @@
   <h2>O ciclo</h2>
   <div class="cycle">
     <span>📥 pedido</span><i>→</i><span>🔨 faz</span><i>→</i><span>👀 revisa</span><i>→</i><span class="you">🧪 você testa</span><i>→</i><span>📤 pronto</span>
+    <em class="back">↩️ o que você não gostou vira pedido e a mesa gira de novo; quando o teste vier só com "tá bom", a versão fecha.</em>
   </div>
-  <p class="back">↩️ O que você não gostou no teste vira pedido e a mesa gira de novo. Quando o teste vier só com "tá bom", a versão fecha.</p>
 </section>
 
 <section>
-  <h2>O que digitar</h2>
+  <h2>Começando <small>(uma vez por projeto)</small></h2>
   <table>
-    <tr><td><code>/flow init</code></td><td>uma vez por projeto: prepara o Flow nele</td></tr>
-    <tr><td><code>/flow &lt;ideias&gt;</code></td><td>o que você quer, do seu jeito; ele planeja e faz</td></tr>
-    <tr><td><code>/flow &lt;o que achou&gt;</code></td><td>depois de testar: o que funcionou e o que não</td></tr>
-    <tr><td><code>/flow sim</code></td><td>aprova o plano que ele mostrou (modo semi)</td></tr>
-    <tr><td><code>/flow</code></td><td>sozinho: faz o próximo passo, ou diz que é a sua vez</td></tr>
-    <tr><td><code>/checklist</code></td><td>onde está o plano e o que vem depois</td></tr>
-    <tr><td><code>/canon</code></td><td>uma revisão de como o projeto está organizado</td></tr>
+    <tr><td><code>/flow init</code></td><td>prepara o Flow no projeto: pergunta como você trabalha e qual modo quer, mostra os arquivos e cria depois do seu sim</td></tr>
   </table>
-</section>
-
-<section>
-  <h2>Os três modos <span style="text-transform:none; letter-spacing:0">(você troca quando quiser)</span></h2>
+  <p class="note">Os três modos. Você troca quando quiser, conforme o momento do projeto:</p>
   <table>
     <tr><td><code>/flow auto</code></td><td><b>Rápido.</b> Você manda ideias e testa; ele faz o resto. Bom para começar e prototipar.</td></tr>
     <tr><td><code>/flow semi</code></td><td><b>Com o seu sim.</b> Antes de cada leva, ele mostra o plano e espera o <code>/flow sim</code>.</td></tr>
     <tr><td><code>/flow manual</code></td><td><b>Passo a passo.</b> Você conduz cada etapa (<code>/roadmap</code>, <code>/feature</code>, <code>/release</code>...).</td></tr>
   </table>
+</section>
+
+<section>
+  <h2>Fluxo <small>(os comandos na ordem)</small></h2>
+  <table>
+    <tr><td class="n you">1</td><td><code>/flow &lt;ideias&gt;</code></td><td>o que você quer, do seu jeito; ele anota no plano</td></tr>
+    <tr><td class="n you">2</td><td><code>/flow sim</code></td><td>aprova o plano que ele mostrou (só no modo semi)</td></tr>
+    <tr><td class="n">3</td><td><i>ele faz</i></td><td>código, testes, versão nova; para e pede o seu teste</td></tr>
+    <tr><td class="n you">4</td><td><code>/flow &lt;o que achou&gt;</code></td><td>depois de testar: o que funcionou e o que não; volta ao 2</td></tr>
+    <tr><td class="n you">5</td><td><code>/flow tá bom</code></td><td>o teste aprovou: a versão fecha</td></tr>
+  </table>
+  <p class="note">A qualquer hora: <code>/flow</code> faz o próximo passo ou diz que é a sua vez · <code>/checklist</code> mostra onde está o plano · <code>/canon</code> revisa como o projeto está organizado.</p>
+</section>
+
+<section>
+  <h2>As palavras</h2>
+  <dl>
+    <dt>Feature</dt><dd>um pedido pequeno, uma ideia que funciona sozinha ("entrar com e-mail")</dd>
+    <dt>Pack</dt><dd>um grupo de features que fazem sentido juntas</dd>
+    <dt>Release</dt><dd>uma versão que você testa e fecha (0.1.0, 0.2.0...)</dd>
+    <dt>Teste na mão</dt><dd>você usando de verdade; só ele fecha uma versão</dd>
+    <dt>Branch</dt><dd>uma cópia de trabalho do código, para mexer sem estragar o resto</dd>
+    <dt>PR</dt><dd>o pedido para juntar uma branch ao código principal, para alguém revisar</dd>
+    <dt>dev e main</dt><dd>dev: o que você ainda está testando; main: o que já foi aprovado</dd>
+    <dt>Canon</dt><dd>tudo que define o projeto: código, docs e testes</dd>
+    <dt>Sₜ 😞→😄</dt><dd>a sua satisfação no teste: elogios contra pedidos, de 0 a 1</dd>
+  </dl>
 </section>
 
 <section>
@@ -128,21 +154,7 @@
   </ol>
 </section>
 
-<section>
-  <h2>As palavras</h2>
-  <dl>
-    <dt>Feature</dt><dd>um pedido pequeno, uma ideia que funciona sozinha ("entrar com e-mail")</dd>
-    <dt>Pack</dt><dd>um grupo de features que fazem sentido juntas</dd>
-    <dt>Release</dt><dd>uma versão que você testa e fecha (0.1.0, 0.2.0...)</dd>
-    <dt>Teste na mão</dt><dd>você usando de verdade; só ele fecha uma versão</dd>
-    <dt>Branch</dt><dd>uma cópia de trabalho do código, para mexer sem estragar o resto</dd>
-    <dt>PR</dt><dd>o pedido para juntar uma branch ao código principal, para alguém revisar</dd>
-    <dt>dev e main</dt><dd>dev: o que você ainda está testando; main: o que já foi aprovado</dd>
-    <dt>Canon</dt><dd>tudo que define o projeto: código, docs e testes</dd>
-    <dt>Sₜ 😞→😄</dt><dd>a sua satisfação no teste: elogios contra pedidos, de 0 a 1</dd>
-  </dl>
-</section>
-
+<div class="stack">
 <section class="lock">
   <h2>🔒 Só você</h2>
   <table>
@@ -161,6 +173,7 @@
     <tr><td>"/flow não aparece"</td><td><code>/reload-skills</code> ou abra uma sessão nova</td></tr>
   </table>
 </section>
+</div>
 
 </div>
 

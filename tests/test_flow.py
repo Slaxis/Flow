@@ -626,6 +626,42 @@ class DocsTest(unittest.TestCase):
             self.assertEqual(list((tmp / "home" / ".claude").glob("skills-backup-*")), [],
                              "a link was backed up as if it were a folder")
 
+    @unittest.skipIf(sys.platform == "win32", "install.sh makes symlinks, a macOS and Linux thing")
+    def test_install_sh_links_backs_up_a_real_folder_follows_a_new_folder_and_uninstalls(self):
+        # T6 on the CI: the installer of macOS and Linux, run in a home of its own.
+        repo = SCRIPT.parents[3]
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            for name in ("old", "new"):
+                shutil.copytree(repo / "skills", tmp / name / "skills")
+                shutil.copy(repo / "install.sh", tmp / name / "install.sh")
+            (tmp / "new" / "skills" / "flow" / "VERSION").write_text("9.9.9\n", encoding="utf-8")
+            skills = tmp / "home" / ".claude" / "skills"
+            (skills / "roadmap").mkdir(parents=True)
+            (skills / "roadmap" / "mine.md").write_text("a skill of the user's own\n")
+            env = {**os.environ, "HOME": str(tmp / "home")}
+            run = lambda name, *a: subprocess.run(["sh", str(tmp / name / "install.sh"), *a], env=env,
+                                                  capture_output=True, text=True)
+            for name in ("old", "new"):
+                out = run(name)
+                self.assertEqual(out.returncode, 0, out.stderr)
+            self.assertTrue((skills / "flow").is_symlink())
+            self.assertEqual((skills / "flow" / "VERSION").read_text(encoding="utf-8").strip(), "9.9.9")
+            backups = list((tmp / "home" / ".claude").glob("skills-backup-*"))
+            self.assertEqual(len(backups), 1, "only the real folder is backed up, once")
+            self.assertTrue((backups[0] / "roadmap" / "mine.md").is_file())
+            preset = subprocess.run([sys.executable, str(skills / "flow" / "scripts" / "flow.py"), "--preset", "indie"],
+                                    capture_output=True, text=True)
+            self.assertEqual(json.loads(preset.stdout)["preset"], "indie")
+            self.assertEqual(run("new", "--uninstall").returncode, 0)
+            self.assertEqual([p for p in skills.iterdir() if p.is_symlink()], [])
+
+    def test_the_ci_runs_the_suite_on_the_three_systems(self):
+        ci = (SCRIPT.parents[3] / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+        for system in ("windows-latest", "macos-latest", "ubuntu-latest"):
+            self.assertIn(system, ci)
+        self.assertIn("python -m unittest discover -s tests", ci)
+
     def test_the_research_states_its_question_before_any_finding(self):
         text = (SCRIPT.parents[3] / "research" / "README.md").read_text(encoding="utf-8")
         heads = [line[3:].strip() for line in text.splitlines() if line.startswith("## ")]

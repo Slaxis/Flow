@@ -663,6 +663,7 @@ class DocsTest(unittest.TestCase):
         order = [flowing.index(c) for c in ("/flow &lt;ideias&gt;", "/flow sim", "/flow &lt;o que achou&gt;", "/flow tá bom")]
         self.assertEqual(order, sorted(order), "the commands of Fluxo come in the order they are typed")
         self.assertIn("repeat(3, 1fr)", text, "three columns: the page lies down on a monitor")
+        self.assertIn("align-items: stretch", text, "the boxes of a row grow until they touch")
         self.assertIn("landscape", text, "and prints lying down")
 
     def test_the_package_carries_only_what_installs_and_uses_flow(self):

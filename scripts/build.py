@@ -14,16 +14,31 @@ A package leaves only when, in this order:
 
 The zip is `dist/flow-<version>.zip`, the version read from `skills/flow/VERSION`; older zips in `dist/`
 are removed.
+
+Beside it, the pack to send to people (T20): the pages of `SHARE` as they are in the last commit, and a
+picture of the cheat sheet taken by a browser with no window (Chrome or Edge; `FLOW_BROWSER` names
+another, `FLOW_BROWSER=none` skips the picture). No browser → no picture, and the build says so.
 """
 from __future__ import annotations
 
 import argparse
+import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 TERMS = Path(".claude") / "scan-terms.txt"
+
+# The pages that go with the zip, by their path in the repo and their name in dist/ (T20).
+SHARE = {"flow-cheat-sheet.html": "flow-cheat-sheet.html",
+         "research/canon-theory-folha.html": "flow-canon-theory.html"}
+PICTURE = ("flow-cheat-sheet.html", "flow-cheat-sheet.png", "1600,1150")
+BROWSERS = [r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "google-chrome", "chromium", "chromium-browser", "msedge"]
 
 
 class Stop(Exception):
@@ -120,6 +135,40 @@ def package(repo: Path) -> Path:
     return out
 
 
+def browser() -> str | None:
+    named = os.environ.get("FLOW_BROWSER")
+    if named:
+        return None if named == "none" else named
+    for b in BROWSERS:
+        if Path(b).is_file() or shutil.which(b):
+            return b
+    return None
+
+
+def share(repo: Path) -> list[str]:
+    """The pages of SHARE, from the last commit, into dist/; then the picture of the cheat sheet."""
+    dist = repo / "dist"
+    tracked = set(git(repo, "ls-files").split("\n"))
+    out = []
+    for src, name in SHARE.items():
+        if src in tracked:
+            (dist / name).write_bytes(subprocess.run(["git", "-C", str(repo), "show", f"HEAD:{src}"],
+                                                     capture_output=True, check=True).stdout)
+            out.append(name)
+    page, picture, size = PICTURE
+    if page in out:
+        b = browser()
+        if not b:
+            out.append(f"(no browser: no {picture})")
+        else:
+            png = dist / picture
+            png.unlink(missing_ok=True)
+            subprocess.run([b, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--window-size={size}",
+                            f"--screenshot={png}", (dist / page).as_uri()], capture_output=True, timeout=60)
+            out.append(picture if png.is_file() else f"(the browser made no {picture})")
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         try:
@@ -137,6 +186,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"provenance: {len(found)} terms, {scan(repo, found)} objects of every commit, no match")
         out = package(repo)
         print(f"package: {out.relative_to(repo).as_posix()} ({out.stat().st_size // 1024} KB)")
+        print(f"to send: {', '.join(share(repo)) or 'nothing more'}")
     except Stop as e:
         print(f"build stopped: {e}", file=sys.stderr)
         return 1

@@ -764,6 +764,11 @@ class DocsTest(unittest.TestCase):
         flowing = text[flow:text.index("</section>", flow)]
         order = [flowing.index(c) for c in ("/flow &lt;ideias&gt;", "/flow sim", "/flow &lt;o que achou&gt;", "/flow tá bom")]
         self.assertEqual(order, sorted(order), "the commands of Fluxo come in the order they are typed")
+        self.assertIn("ou só <code>/f</code>", flowing, "the shortcut is beside the step it shortens")
+        self.assertIn("início guiado", text, "a new project starts guided")
+        self.assertIn("<code>/flow explica</code>", text)
+        self.assertIn("`/flow explica`", (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8"),
+                      "the sheet names only commands /flow knows")
         self.assertIn("repeat(3, 1fr)", text, "three columns: the page lies down on a monitor")
         self.assertIn("align-items: stretch", text, "the boxes of a row grow until they touch")
         self.assertIn("section > table, section > ol.steps, section > dl { flex: 1; }", text,

@@ -42,6 +42,7 @@
   tr:last-child td { border-bottom: 0; }
   td.n { color: var(--tray); font-weight: 700; width: 1.4em; }
   td.n.you { color: var(--you); }
+  .alt { display: block; margin-top: 3px; color: var(--muted); font-size: .88rem; }
   .note { color: var(--muted); font-size: .88rem; margin: 8px 0 0; }
   .cycle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-weight: 600; }
   .cycle span { background: var(--bg); border: 2px solid var(--tray); border-radius: 8px; padding: 4px 10px; }
@@ -94,7 +95,7 @@
 <section>
   <h2>Começando <small>(o init uma vez; o modo você troca quando quiser)</small></h2>
   <table>
-    <tr><td><code>/flow init</code></td><td><b>Uma vez por projeto.</b> Pergunta como você trabalha e qual dos três modos abaixo quer, mostra os arquivos e cria depois do seu sim.</td></tr>
+    <tr><td><code>/flow init</code></td><td><b>Uma vez por projeto.</b> Pergunta como você trabalha e qual dos três modos abaixo quer, mostra os arquivos e cria depois do seu sim. Numa pasta vazia, ele guia o primeiro projeto.</td></tr>
     <tr><td><code>/flow auto</code></td><td><b>Rápido.</b> Você manda ideias e testa; ele faz o resto. Bom para começar e prototipar.</td></tr>
     <tr><td><code>/flow semi</code></td><td><b>Com o seu sim.</b> Antes de cada leva, ele mostra o plano e espera o <code>/flow sim</code>.</td></tr>
     <tr><td><code>/flow manual</code></td><td><b>Passo a passo.</b> Você conduz cada etapa (<code>/roadmap</code>, <code>/feature</code>, <code>/release</code>...).</td></tr>
@@ -102,15 +103,15 @@
 </section>
 
 <section>
-  <h2>Fluxo <small>(os comandos na ordem)</small></h2>
+  <h2>Fluxo <small>(os comandos na ordem · <code>/f</code> é o atalho de cada um)</small></h2>
   <table>
-    <tr><td class="n you">1</td><td><code>/flow &lt;ideias&gt;</code></td><td>o que você quer, do seu jeito; ele anota no plano</td></tr>
-    <tr><td class="n you">2</td><td><code>/flow sim</code></td><td>aprova o plano que ele mostrou (só no modo semi)</td></tr>
+    <tr><td class="n you">1</td><td><code>/flow &lt;ideias&gt;</code><span class="alt">ou <code>/f &lt;ideias&gt;</code></span></td><td>o que você quer, do seu jeito; ele anota no plano</td></tr>
+    <tr><td class="n you">2</td><td><code>/flow sim</code><span class="alt">ou só <code>/f</code></span></td><td>"segue": aprova o plano que ele mostrou (no modo semi) ou faz o próximo passo</td></tr>
     <tr><td class="n">3</td><td><i>ele faz</i></td><td>código, testes, versão nova; para e pede o seu teste</td></tr>
-    <tr><td class="n you">4</td><td><code>/flow &lt;o que achou&gt;</code></td><td>depois de testar: o que funcionou e o que não; volta ao 2</td></tr>
-    <tr><td class="n you">5</td><td><code>/flow tá bom</code></td><td>o teste aprovou: a versão fecha</td></tr>
+    <tr><td class="n you">4</td><td><code>/flow &lt;o que achou&gt;</code><span class="alt">ou <code>/f &lt;o que achou&gt;</code></span></td><td>depois de testar: o que funcionou e o que não; volta ao 2</td></tr>
+    <tr><td class="n you">5</td><td><code>/flow tá bom</code><span class="alt">ou <code>/f tá bom</code></span></td><td>o teste aprovou: a versão fecha</td></tr>
   </table>
-  <p class="note">Atalho: <code>/f</code> é o <code>/flow</code>; <code>/f</code> sozinho é o <code>/flow sim</code>, "segue".<br>A qualquer hora: <code>/flow</code> faz o próximo passo ou diz que é a sua vez · <code>/checklist</code> mostra onde está o plano · <code>/canon</code> revisa como o projeto está organizado.</p>
+  <p class="note">A qualquer hora: <code>/flow</code> faz o próximo passo ou diz que é a sua vez · <code>/checklist</code> mostra onde está o plano · <code>/canon</code> revisa como o projeto está organizado.</p>
 </section>
 
 <section>
@@ -131,14 +132,13 @@
 <section>
   <h2>Exemplo 1 · Começando um projeto novo</h2>
   <ol class="steps">
-    <li class="you"><span class="tag you">você</span>Cria uma pasta, roda <code>git init</code> e abre o Claude Code nela.</li>
-    <li class="you"><span class="tag you">você</span><code>/flow init</code>
-      <span class="says">Ele pergunta: "você trabalha sozinho? quer o modo automático?". Você responde "sozinho, automático".</span></li>
-    <li><span class="tag">flow</span>Mostra os arquivos que vai criar (o plano e as regras do projeto) e cria depois do seu sim.</li>
-    <li class="you"><span class="tag you">você</span><code>/flow quero um app de lista de compras: adicionar item, riscar o que comprei</code></li>
-    <li><span class="tag">flow</span>Transforma as ideias em itens do plano, monta a primeira versão, escreve o código e os testes, e para: <span class="says">"🔒 teste a versão 0.1.0 e me mande as notas".</span></li>
-    <li class="you"><span class="tag you">você</span>Testa e conta: <code>/flow adicionar funciona, mas riscar não salva</code></li>
-    <li><span class="tag">flow</span>"Riscar não salva" vira pedido, ele corrige e pede um novo teste. Quando vier só elogio, fecha a versão.</li>
+    <li class="you"><span class="tag you">você</span>Cria uma pasta vazia, abre o Claude Code nela e digita <code>/flow init</code></li>
+    <li><span class="tag">flow</span>Vê que a pasta está vazia e oferece o início guiado: automático, explicando cada parada. Você diz "sim", e ele prepara tudo (até o <code>git init</code>).
+      <span class="says">Uma pergunta só: "o que você quer construir?"</span></li>
+    <li class="you"><span class="tag you">você</span>"um app de lista de compras: adicionar item, riscar o que comprei"</li>
+    <li><span class="tag">flow</span>Anota, monta a primeira versão, escreve o código e os testes, mostrando onde está: <span class="says">"📍 passo 2 de 5: 📥 pedido → <b>🔨 faz</b> → ..."</span> e para: <span class="says">"🔒 teste a versão 0.1.0. Paro aqui porque só você sabe se ficou bom."</span></li>
+    <li class="you"><span class="tag you">você</span>Testa e conta: <code>/f adicionar funciona, mas riscar não salva</code></li>
+    <li><span class="tag">flow</span>"Riscar não salva" vira pedido, ele corrige e pede um novo teste. <code>/f tá bom</code> fecha a versão, e ele conta a volta que você acabou de dar.</li>
   </ol>
 </section>
 
@@ -148,10 +148,10 @@
     <li class="you"><span class="tag you">você</span>Abre o Claude Code na pasta do projeto e digita <code>/flow init</code></li>
     <li><span class="tag">flow</span>Lê o README, o código e os planos que já existem, e propõe os arquivos dele aproveitando o que tem. Você diz "sim".</li>
     <li class="you"><span class="tag you">você</span><code>/flow quero entrar no app com o meu e-mail</code></li>
-    <li><span class="tag">flow</span>Lê o código em volta do login, anota o pedido no plano e mostra o que vai fazer. No modo semi, espera o seu <code>/flow sim</code>.</li>
+    <li><span class="tag">flow</span>Lê o código em volta do login, anota o pedido no plano e mostra o que vai fazer. No modo semi, espera o seu <code>/f</code>.</li>
     <li><span class="tag">flow</span>Faz: o código, os testes, a versão nova. Para e pede o seu teste.</li>
-    <li class="you"><span class="tag you">você</span><code>/flow funciona, mas o botão some no celular</code></li>
-    <li><span class="tag">flow</span>Vira pedido, ele corrige, você testa de novo. <code>/flow tá bom</code> fecha a versão.</li>
+    <li class="you"><span class="tag you">você</span><code>/f funciona, mas o botão some no celular</code></li>
+    <li><span class="tag">flow</span>Vira pedido, ele corrige, você testa de novo. <code>/f tá bom</code> fecha a versão.</li>
   </ol>
 </section>
 
@@ -171,6 +171,7 @@
     <tr><td>"Não sei onde estou"</td><td><code>/flow --manual</code> mostra onde está o plano</td></tr>
     <tr><td>"Ele quer fazer demais"</td><td><code>/flow semi</code>: ele passa a pedir o seu sim antes</td></tr>
     <tr><td>"Quero voltar a conduzir"</td><td><code>/flow manual</code></td></tr>
+    <tr><td>"Não entendo por que ele parou"</td><td><code>/flow explica</code>: cada parada passa a dizer por que existe (<code>/flow curto</code> volta)</td></tr>
     <tr><td>"/flow não aparece"</td><td><code>/reload-skills</code> ou abra uma sessão nova</td></tr>
   </table>
 </section>

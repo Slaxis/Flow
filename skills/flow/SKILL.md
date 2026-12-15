@@ -118,6 +118,8 @@ automatic `/flow` does not.
   say how to fix each one and stop: the mode stays as it is, even with a yes. No 🔴 → show the ⚠️ and
   ask "ligo o automático?"; with a yes, write `"mode": "auto"` in `flow.json` and end with `/flow`.
 - `/flow semi`: the same checks and the same yes, then `"mode": "semi"`.
+- `/flow explica` (or "explica as paradas", in any words): writes `"explain": "plain"` in `flow.json`
+  (contract, section 9); `/flow curto` takes it out. Nothing to check.
 - `/flow manual`: writes `"mode": "manual"`; nothing to check. The author moves between the three as
   the project moves (decision 0009): `auto` to prototype fast, `semi` and `manual` to work the details.
 

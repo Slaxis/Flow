@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.3.22 | T17 | a folha do Flow em palavras do dia a dia: as bandejas, uma volta de verdade, três palavras e como começar; as fórmulas ficam no fim |
 | 0.3.21 | T16 | a teoria do canon abre com o núcleo: a mesa de trays e o controle, num parágrafo, um diagrama e duas fórmulas; a folha de uma tela para mandar a quem não leu |
 | 0.3.20 | F24, F25, F26, F27, F28 | os três níveis: `/flow semi` mostra o plano de cada release e espera o seu `/flow sim`; o automático só fecha um release quando o teste aprova; `/flow --subagents` vale para as construções; a carinha do `Sₜ` acompanha a nota |
 | 0.3.19 | T8 | a linha de base do canon de 9 projetos na pesquisa; nada muda nas skills. Monta o release "O canon em todos os repos" |

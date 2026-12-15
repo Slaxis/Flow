@@ -33,7 +33,7 @@
 | T11 | trabalhos relacionados | T10 | todo | |
 | T15 | a escada na teoria | T10 | todo | |
 | T16 | o núcleo da teoria | T10 | dev | a teoria abre com a mesa de trays e o controle num parágrafo, um diagrama e duas fórmulas; cada seção diz o que desdobra (`test_the_theory_opens_with_its_core_and_every_section_says_what_it_unfolds`); a folha de uma tela em `research/canon-theory-folha.html` |
-| T17 | a folha juniorizada | T16 | doing | |
+| T17 | a folha juniorizada | T16 | dev | a folha fala em bandejas, voltas e "tá bom", com uma volta de verdade e como começar; as fórmulas só no fim, cada símbolo dito em palavras (`test_the_sheet_speaks_plainly_before_any_formula_and_says_how_to_start`) |
 | F9 | avisos na visão do workspace | F1 | dev | o `--workspace` em Arcade mostra o 🔴 do `names`, do `game-b` e do `game-c` sem abrir o projeto (`test_the_workspace_counts_the_warnings_of_each_project` e mais 2) |
 | T7 | a pasta da pesquisa | | dev | `research/` com a pergunta, as hipóteses e o método antes de qualquer achado; o pacote leva só as skills, os instaladores e o que se lê para usar (`test_the_research_states_its_question_before_any_finding`, `test_the_package_carries_only_what_installs_and_uses_flow`) |
 | F10 | ledger entre projetos | | todo | |

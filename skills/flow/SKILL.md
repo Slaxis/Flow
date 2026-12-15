@@ -44,7 +44,7 @@ each round of fixes, and then builds it all.
    built first, and the next version waits for its own test.
 5. **Report:** one line per step run (the skill, what it did, the version), then the report of the last
    skill as it is, then the 🔒 line: what the author does now, in their words (`why`), and how to come
-   back: `/flow <notas>` after a test, `/flow <ideias>` on an empty plan, `/flow sim` on a plan in
+   back (`/f` is short for each, and `/f` alone is `/flow sim`): `/flow <notas>` after a test, `/flow <ideias>` on an empty plan, `/flow sim` on a plan in
    `semi`, `/flow --manual` to drive. With `explain: plain`, each step line starts with the step's
    `where` (📍, its place in the cycle), and the `explain` of the last one goes right under the 🔒 line,
    as it is. The first release a guided project closes (below) ends with **O que você acabou de fazer**:
@@ -98,6 +98,7 @@ With no argument, show this table:
 | `/test-notes <notes>` | notes → `todo` | triages the notes of your hand test; builds nothing | |
 | `/checklist [x]` | — | a release, pack, feature or batch, read-only | |
 | `/canon` | — | the engineering review of the repo | |
+| `/f` | — | short for `/flow`; alone it is `/flow sim`: go on | |
 
 Then the general flags, one line each: `--dont-ask` (no stop for a yes), `--release` (`/feature` only: composes
 the release from what is in `dev` and asks for its hand test), `--subagents` (parallel, more tokens), `--verify` (an independent verifier), `--act` (push, PRs, merge what you name, tag), `--tracker`

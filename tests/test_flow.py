@@ -659,6 +659,7 @@ class DocsTest(unittest.TestCase):
         starting = text[start:flow]
         for command in ("/flow init", "/flow auto", "/flow semi", "/flow manual"):
             self.assertIn(command, starting, "Começando holds init and the three modes")
+        self.assertEqual(starting.count("<table>"), 1, "init and the three modes are one block")
         flowing = text[flow:text.index("</section>", flow)]
         order = [flowing.index(c) for c in ("/flow &lt;ideias&gt;", "/flow sim", "/flow &lt;o que achou&gt;", "/flow tá bom")]
         self.assertEqual(order, sorted(order), "the commands of Fluxo come in the order they are typed")

@@ -5,7 +5,49 @@ espera de um sim. A pergunta, o método e os achados ficam em [`README.md`](READ
 inglês quando a teoria e os dados estiverem prontos. As fórmulas e os diagramas aparecem desenhados no
 GitHub.
 
+## O núcleo
+
+[D] 2026-12-15 · "A história do flow é a fusão de duas coisas." Uma mesa de trays, "a analogia da mesa de
+quem cuidava de processos internos: entra ticket, faz o ticket, revisa o ticket, sai o ticket",
+e, sobre ela, "a condução das trays como um processo de controle no tempo, maximizando satisfação". O
+resto desta teoria é o desdobramento dessas duas lógicas.
+
+> **O Flow é uma mesa de trays conduzida como um sistema de controle.** Cada pedido passa pelas trays:
+> entra, é feito, é revisado, sai. A cada volta, o canon $C_t$ recebe a instrução $I_t$, gasta a energia
+> $e_t$ e vira $C_{t+1}$; o teste do autor mede a satisfação $S_{t+1}$, que decide o que entra na próxima
+> volta. O ótimo é chegar à satisfação com a menor energia somada.
+
+```mermaid
+flowchart LR
+    subgraph mesa["1 · a mesa de trays (o processo)"]
+        E["📥 entrada<br/>todo"] --> F["🔨 faço<br/>doing → built"]
+        F --> R["👀 reviso<br/>review → dev"]
+        R --> S["📤 saída<br/>done"]
+    end
+    C0[("canon Cₜ")] --> F
+    F -->|"energia eₜ"| C1[("canon Cₜ₊₁")]
+    R -->|"teste na mão"| M(("satisfação Sₜ₊₁"))
+    M -.->|"2 · o controle: o que falta entra de volta"| E
+```
+
+$$
+\text{a volta:} \qquad C_t + I_t \xrightarrow{\;e_t\;} C_{t+1}, \qquad S_{t+1} = S(C_{t+1})
+$$
+
+$$
+\text{o ótimo:} \qquad \min \sum_t e_t \quad \text{até} \quad S_\tau \ge s^*
+$$
+
+| Tray | No Flow | Skill | O controle mede ali |
+|---|---|---|---|
+| 📥 entrada | `todo` | `/roadmap`, `/test-notes` | a instrução $I_t$ e o ruído dela |
+| 🔨 faço | `doing → built` | `/feature` | a energia $e_t$ e o canon $C_{t+1}$ |
+| 👀 reviso | `review → dev` | `/pr`, o teste na mão | a satisfação $S_{t+1}$ |
+| 📤 saída | `done` | `/release --close` | um ponto $t$ da série |
+
 ## Tese
+
+*Desdobra:* o controle, em uma frase.
 
 > [D] 2026-12-14 · **Desenvolver software com um agente é um processo de controle: a partir de instruções
 > ruidosas do operador, levar o canon a um estado que satisfaz, gastando o mínimo de energia.**
@@ -38,6 +80,8 @@ máxima", mas não é estático: "a contemplação de $C_t$ faz o operador sempr
 
 ## Postulados
 
+*Desdobra:* o controle: o que faz um canon ser bom.
+
 [D] 2026-12-13 · Os princípios do canon ([`principles.md`](../skills/canon/references/principles.md)) são os
 axiomas que a teoria assume, e que os dados podem derrubar.
 
@@ -53,6 +97,8 @@ axiomas que a teoria assume, e que os dados podem derrubar.
 | C8 | Evolução saudável: as mudanças se concentram onde o código aguenta | hotspots |
 
 ## Definições
+
+*Desdobra:* as duas: os símbolos da volta e do ótimo.
 
 O tempo $t$ conta releases: cada release fechado é um ponto, com um teste na mão.
 
@@ -193,6 +239,8 @@ $$
 
 ## Hipóteses
 
+*Desdobra:* o controle: o que precisa ser verdade para ele funcionar.
+
 Todas [P] 2026-12-14, à espera do sim do autor. O mapa de quem afeta quem:
 
 ```mermaid
@@ -231,6 +279,8 @@ flowchart LR
 
 ## Medidas
 
+*Desdobra:* as duas: cada medida é gravada quando um pedido muda de tray.
+
 | Variável | De onde sai | Item | Hoje |
 |---|---|---|---|
 | $C_t$, $M_t$ | `canon_stats.py`: fecho, grafo, testes, hotspots | F11 | ✅ `flow.py --canon`, linha `kind: canon` do ledger |
@@ -246,6 +296,8 @@ Os cruzamentos são do F4. A linha de base $C_0$ de cada repo (T8) está em [`da
 
 ## Ameaças à validade
 
+*Desdobra:* as duas: onde a mesa ou o controle podem enganar a medida.
+
 - **Um operador só,** que também é o testador e conhece a teoria.
 - **A máquina muda:** modelos e versões do Flow variam no tempo; por isso $s_i$ é variável, não constante.
 - **Poucos pontos:** um por release; dezenas por projeto, não milhares.
@@ -254,6 +306,8 @@ Os cruzamentos são do F4. A linha de base $C_0$ de cada repo (T8) está em [`da
 - **Subagentes invisíveis:** se a telemetria não separar os tokens de cada um, a H7 só se mede pelo total.
 
 ## Analogias
+
+*Desdobra:* o controle, emprestado da física e dos materiais.
 
 [D] 2026-12-14 · "Uma engenharia de materiais na qual o canon é um objeto físico. Óbvio, isso só pra apoiar
 a modelagem matemática." A matemática está acima; aqui fica a intuição.
@@ -267,6 +321,8 @@ a modelagem matemática." A matemática está acima; aqui fica a intuição.
 | Landauer | apagar informação custa energia mínima: a ponte rigorosa entre informação e energia |
 
 ## Trabalhos relacionados
+
+*Desdobra:* as duas: quem estuda o processo, quem estuda o custo e a satisfação.
 
 Cada referência entra com o link conferido; até lá, marcada "a conferir (T11)". Nenhuma é citada de memória
 no paper.

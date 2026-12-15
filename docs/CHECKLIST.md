@@ -32,7 +32,7 @@
 | T10 | o manifesto da teoria do canon | | dev | `research/canon-theory.md`: tese, postulados, definições, a equação `E ≈ k·M·Δ/q`, o Flow como controle, H1–H5 (`test_the_theory_defines_before_it_hypothesizes`, `test_every_reference_has_a_link_or_waits_for_t11`) |
 | T11 | trabalhos relacionados | T10 | todo | |
 | T15 | a escada na teoria | T10 | todo | |
-| T16 | o núcleo da teoria | T10 | doing | |
+| T16 | o núcleo da teoria | T10 | dev | a teoria abre com a mesa de trays e o controle num parágrafo, um diagrama e duas fórmulas; cada seção diz o que desdobra (`test_the_theory_opens_with_its_core_and_every_section_says_what_it_unfolds`); a folha de uma tela em `research/canon-theory-folha.html` |
 | F9 | avisos na visão do workspace | F1 | dev | o `--workspace` em Arcade mostra o 🔴 do `names`, do `game-b` e do `game-c` sem abrir o projeto (`test_the_workspace_counts_the_warnings_of_each_project` e mais 2) |
 | T7 | a pasta da pesquisa | | dev | `research/` com a pergunta, as hipóteses e o método antes de qualquer achado; o pacote leva só as skills, os instaladores e o que se lê para usar (`test_the_research_states_its_question_before_any_finding`, `test_the_package_carries_only_what_installs_and_uses_flow`) |
 | F10 | ledger entre projetos | | todo | |

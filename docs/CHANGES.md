@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.3.26 | T18 | dentro de cada caixa da cheat sheet as linhas se espalham pela altura, cada uma uma faixa, sem sobra embaixo |
 | 0.3.25 | T18 | as caixas da cheat sheet crescem até se tocarem: duas fileiras de três, sem buraco embaixo do Começando e do Fluxo |
 | 0.3.24 | T18 | a cola vira `flow-cheat-sheet.html`, deitada para o monitor (três colunas, imprime em paisagem): "Começando" com o `/flow init` e os três modos, "Fluxo" com os comandos na ordem em que se digita |
 | 0.3.23 | T18 | `COLA.html`: o Flow numa página, com um exemplo de projeto novo e um de projeto existente, e as palavras (feature, pack, release, branch, PR, canon) |

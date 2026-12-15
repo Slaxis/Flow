@@ -566,6 +566,22 @@ class DocsTest(unittest.TestCase):
             text = (repo / name).read_text(encoding="utf-8")
             self.assertIsNone(re.search(r"\b\d+\.\d+\.\d+\b", text), f"{name} carries a version number")
 
+    def test_the_readme_names_every_skill_every_word_of_flow_and_only_files_that_exist(self):
+        # T21: the README is the repo's page; a skill, an argument or a file it misses is the page gone stale.
+        repo = SCRIPT.parents[3]
+        readme = (repo / "README.md").read_text(encoding="utf-8")
+        table = readme[readme.index("## Skills"):readme.index("## Install")]
+        for skill in (repo / "skills").iterdir():
+            if (skill / "SKILL.md").exists():
+                self.assertIn(f"| `/{skill.name}` |", table, f"the Skills table misses /{skill.name}")
+        flow = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")
+        words = re.search(r"The arguments of `/flow` are English words\s+\(([^)]+)\)", flow).group(1)
+        for word in re.findall(r"`(\w+)`", words):
+            self.assertIn(f"/flow {word}", readme, f"the README never says /flow {word}")
+        layout = readme[readme.index("## Layout"):readme.index("## Status")]
+        for path in re.findall(r"^([\w./-]+[\w/])\s{2,}", layout, re.M):
+            self.assertTrue((repo / path).exists(), f"the README lists {path}, which does not exist")
+
     def test_a_first_project_starts_guided_in_auto_with_plain_words(self):
         skill = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")
         guided = skill[skill.index("**The first project, guided (F18).**"):]

@@ -690,7 +690,7 @@ def auto_step(p: Project, now: dict, go: bool = False, flags: tuple = ()) -> dic
     st["ignored"] = [f for f in flags if f not in PASS_FLAGS]
     if p.mode == "semi" and st["brief"] and not go:
         st.update(then=st["run"], run=None, stop=True, kind="plan",
-                  why="o plano antes de construir: `/flow sim` constrói, `/flow <o que mudar>` ajusta o plano")
+                  why="o plano antes de construir: `/flow yes` constrói, `/flow <o que mudar>` ajusta o plano")
     if p.cfg.get("explain") == "plain":
         st["where"] = where(st["kind"], st["run"])
         if st["stop"]:

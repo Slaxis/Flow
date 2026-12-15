@@ -97,7 +97,7 @@
   <table>
     <tr><td><code>/flow init</code></td><td><b>Uma vez por projeto.</b> Pergunta como você trabalha e qual dos três modos abaixo quer, mostra os arquivos e cria depois do seu sim. Numa pasta vazia, ele guia o primeiro projeto.</td></tr>
     <tr><td><code>/flow auto</code></td><td><b>Rápido.</b> Você manda ideias e testa; ele faz o resto. Bom para começar e prototipar.</td></tr>
-    <tr><td><code>/flow semi</code></td><td><b>Com o seu sim.</b> Antes de cada leva, ele mostra o plano e espera o <code>/flow sim</code>.</td></tr>
+    <tr><td><code>/flow semi</code></td><td><b>Com o seu sim.</b> Antes de cada leva, ele mostra o plano e espera o <code>/flow yes</code>.</td></tr>
     <tr><td><code>/flow manual</code></td><td><b>Passo a passo.</b> Você conduz cada etapa (<code>/roadmap</code>, <code>/feature</code>, <code>/release</code>...).</td></tr>
   </table>
 </section>
@@ -106,7 +106,7 @@
   <h2>Fluxo <small>(os comandos na ordem · <code>/f</code> é o atalho de cada um)</small></h2>
   <table>
     <tr><td class="n you">1</td><td><code>/flow &lt;ideias&gt;</code><span class="alt">ou <code>/f &lt;ideias&gt;</code></span></td><td>o que você quer, do seu jeito; ele anota no plano</td></tr>
-    <tr><td class="n you">2</td><td><code>/flow sim</code><span class="alt">ou só <code>/f</code></span></td><td>"segue": aprova o plano que ele mostrou (no modo semi) ou faz o próximo passo</td></tr>
+    <tr><td class="n you">2</td><td><code>/flow yes</code><span class="alt">ou só <code>/f</code></span></td><td>"segue": aprova o plano que ele mostrou (no modo semi) ou faz o próximo passo</td></tr>
     <tr><td class="n">3</td><td><i>ele faz</i></td><td>código, testes, versão nova; para e pede o seu teste</td></tr>
     <tr><td class="n you">4</td><td><code>/flow &lt;o que achou&gt;</code><span class="alt">ou <code>/f &lt;o que achou&gt;</code></span></td><td>depois de testar: o que funcionou e o que não; volta ao 2</td></tr>
     <tr><td class="n you">5</td><td><code>/flow tá bom</code><span class="alt">ou <code>/f tá bom</code></span></td><td>o teste aprovou: a versão fecha</td></tr>
@@ -171,7 +171,7 @@
     <tr><td>"Não sei onde estou"</td><td><code>/flow --manual</code> mostra onde está o plano</td></tr>
     <tr><td>"Ele quer fazer demais"</td><td><code>/flow semi</code>: ele passa a pedir o seu sim antes</td></tr>
     <tr><td>"Quero voltar a conduzir"</td><td><code>/flow manual</code></td></tr>
-    <tr><td>"Não entendo por que ele parou"</td><td><code>/flow explica</code>: cada parada passa a dizer por que existe (<code>/flow curto</code> volta)</td></tr>
+    <tr><td>"Não entendo por que ele parou"</td><td><code>/flow help</code>: cada parada passa a dizer por que existe (<code>/flow help off</code> volta)</td></tr>
     <tr><td>"/flow não aparece"</td><td><code>/reload-skills</code> ou abra uma sessão nova</td></tr>
   </table>
 </section>

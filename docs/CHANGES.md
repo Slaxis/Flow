@@ -5,7 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
-| 0.4.0 | T19, F17, F18, T5, F30 | Flow .4 Release: `/f` é o atalho do `/flow`, e `/f` sozinho é "segue" (`/flow sim`); o TESTING em palavras simples e a cheat sheet primeiro; `"explain": "plain"` faz cada parada dizer por que existe e cada passo dizer onde está no ciclo; numa pasta vazia o `/flow init` guia o primeiro projeto; a suíte roda no GitHub em Windows, macOS e Linux |
+| 0.4.0 | T19, F17, F18, T5, F30 | Flow .4 Release: `/f` é o atalho do `/flow`, e `/f` sozinho é "segue" (`/flow sim`), ao lado de cada passo da cheat sheet; `/flow explica` liga a explicação simples; o TESTING em palavras simples e a cheat sheet primeiro; `"explain": "plain"` faz cada parada dizer por que existe e cada passo dizer onde está no ciclo; numa pasta vazia o `/flow init` guia o primeiro projeto; a suíte roda no GitHub em Windows, macOS e Linux |
 | 0.3.27 | T18 | na cheat sheet, o Começando é um bloco só: `/flow init`, auto, semi e manual, quatro faixas iguais |
 | 0.3.26 | T18 | dentro de cada caixa da cheat sheet as linhas se espalham pela altura, cada uma uma faixa, sem sobra embaixo |
 | 0.3.25 | T18 | as caixas da cheat sheet crescem até se tocarem: duas fileiras de três, sem buraco embaixo do Começando e do Fluxo |

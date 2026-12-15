@@ -2,13 +2,13 @@
 
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
-| T1 | o teste na mão | | todo | 2026-12-13 · 0.3.9 · T2, T3, T4, T7, F1, F9 · "tudo ok" ; 2026-12-14 · 0.3.19 · o `/flow` automático (F22, F23) neste repo, primeiras iterações · "acho que o full auto flow pra mim tá incomodando. Eu tô sentindo falta de um passo intermediário"; "sinto falta de um briefing do release"; sem aprovação, o testador ainda vai mandar as dele ; 2026-12-14 · 0.3.19, continuação · os três níveis do automático · "rápida prototipagem [no full auto] é legal, pq vc só dá feedback de teste sem se preocupar muito" |
-| T2 | a versão nos docs |  | dev | README, TESTING, CLAUDE e DESIGN não carregam número de versão (`test_the_docs_a_reader_opens_carry_no_version_number`) |
-| T3 | "atualize o flow" | | dev | num clone velho, "atualize o flow" deixa as skills na versão nova e mostra as linhas do `docs/CHANGES.md` (`test_the_changes_name_the_current_version`, `test_installing_from_a_new_folder_moves_the_links_there`) |
-| T4 | o build num comando | T2 | dev | `python scripts/build.py` dá o zip, ou para na árvore suja, na suíte ou na varredura (`tests/test_build.py`) |
+| T1 | o teste na mão | | todo | 2026-12-13 · 0.3.9 · T2, T3, T4, T7, F1, F9 · "tudo ok" ; 2026-12-14 · 0.3.19 · o `/flow` automático (F22, F23) neste repo, primeiras iterações · "acho que o full auto flow pra mim tá incomodando. Eu tô sentindo falta de um passo intermediário"; "sinto falta de um briefing do release"; sem aprovação, o testador ainda vai mandar as dele ; 2026-12-14 · 0.3.19, continuação · os três níveis do automático · "rápida prototipagem [no full auto] é legal, pq vc só dá feedback de teste sem se preocupar muito" ; 2026-12-15 · 0.3.22 · o release "O canon em todos os repos", com a folha e o núcleo da teoria (T16, T17) · "tudo certo, documento tá perfeito, segue o baile" |
+| T2 | a versão nos docs |  | done | README, TESTING, CLAUDE e DESIGN não carregam número de versão (`test_the_docs_a_reader_opens_carry_no_version_number`) |
+| T3 | "atualize o flow" | | done | num clone velho, "atualize o flow" deixa as skills na versão nova e mostra as linhas do `docs/CHANGES.md` (`test_the_changes_name_the_current_version`, `test_installing_from_a_new_folder_moves_the_links_there`) |
+| T4 | o build num comando | T2 | done | `python scripts/build.py` dá o zip, ou para na árvore suja, na suíte ou na varredura (`tests/test_build.py`) |
 | T5 | CI no GitHub | | todo | um push mostra a suíte verde nos três sistemas |
 | T6 | install.sh provado | | todo | um testador num Mac instala e o `/flow` aparece |
-| F1 | aviso de preset destoante | | dev | um `indie` com `size` aparece no cabeçalho (⚪); um valor que o Flow não lê, em 🔴 (`test_a_field_that_differs_from_the_preset_is_shown_as_a_choice` e mais 3) |
+| F1 | aviso de preset destoante | | done | um `indie` com `size` aparece no cabeçalho (⚪); um valor que o Flow não lê, em 🔴 (`test_a_field_that_differs_from_the_preset_is_shown_as_a_choice` e mais 3) |
 | F2 | pedido ao Flow de fora | | todo | |
 | F3 | tokens e tempo no ledger | | todo | |
 | F4 | /retro | F3, F10, F11 | todo | |
@@ -16,30 +16,30 @@
 | F6 | revisão de PR de um par | | todo | |
 | F7 | limpeza de branches | | todo | |
 | F8 | outros providers | | todo | |
-| F19 | `--release` fecha o release | | dev | sem flag o lote espera em `dev` e o `--next` aponta `/feature --release`; `--release` monta o release e pede `/test-notes` (`test_with_nothing_left_to_build_the_next_step_is_to_compose_the_release` e mais 2) |
-| F20 | a satisfação de cada teste | | dev | `flow.py --notes`: `S = a/(a+d)` pelos destinos, o destino *aprovou*, os conflitos (S12); 5 testes |
+| F19 | `--release` fecha o release | | done | sem flag o lote espera em `dev` e o `--next` aponta `/feature --release`; `--release` monta o release e pede `/test-notes` (`test_with_nothing_left_to_build_the_next_step_is_to_compose_the_release` e mais 2) |
+| F20 | a satisfação de cada teste | | done | `flow.py --notes`: `S = a/(a+d)` pelos destinos, o destino *aprovou*, os conflitos (S12); 5 testes |
 | F21 | a qualidade da instrução | | todo | |
-| F22 | o Flow automático | | dev | `flow.py --auto` (um pack por chamada, `--release` no último, paradas 🔒), `mode` manual quando ausente; 9 testes; medido nos 8 projetos de Arcade |
-| F23 | preparar o repo para o automático | F22 | dev | `flow.py --prepare-auto` + `/flow auto`, `/flow manual`; 5 testes; medido em Arcade: só o names tem 🔴 |
-| F24 | o briefing do release | | dev | `flow.py --brief` (release ou packs) e `brief` no `--auto`; o `auto` mostra e segue (2 testes) |
-| F25 | o modo semi-automático | F24 | dev | `mode: semi` para no plano, `/flow sim` (`--go`) constrói; não para num release já começado; `/flow semi` (3 testes) |
-| F26 | as flags do `/flow` valem para o laço | | dev | `--flags subagents,verify` vão para todo `/feature` do laço; `--act` fica de fora (1 teste) |
-| F27 | o automático fecha só com aprovação | | dev | fecha só quando as últimas notas da versão aprovam e não pedem nada; senão constrói as mudanças (3 testes); aqui o `--auto` deixou de fechar a 0.3.19 |
+| F22 | o Flow automático | | done | `flow.py --auto` (um pack por chamada, `--release` no último, paradas 🔒), `mode` manual quando ausente; 9 testes; medido nos 8 projetos de Arcade |
+| F23 | preparar o repo para o automático | F22 | done | `flow.py --prepare-auto` + `/flow auto`, `/flow manual`; 5 testes; medido em Arcade: só o names tem 🔴 |
+| F24 | o briefing do release | | done | `flow.py --brief` (release ou packs) e `brief` no `--auto`; o `auto` mostra e segue (2 testes) |
+| F25 | o modo semi-automático | F24 | done | `mode: semi` para no plano, `/flow sim` (`--go`) constrói; não para num release já começado; `/flow semi` (3 testes) |
+| F26 | as flags do `/flow` valem para o laço | | done | `--flags subagents,verify` vão para todo `/feature` do laço; `--act` fica de fora (1 teste) |
+| F27 | o automático fecha só com aprovação | | done | fecha só quando as últimas notas da versão aprovam e não pedem nada; senão constrói as mudanças (3 testes); aqui o `--auto` deixou de fechar a 0.3.19 |
 | F28 | a carinha do `Sₜ` em cinco faixas | | dev | 😞 🙁 😐 🙂 😄 por quinto de `Sₜ` (1 teste) |
-| T13 | a máquina paralela na teoria | | dev | `E ≈ k·Σ_j M_j·Δ_j/q`, tempo e potência, o `--verify` como segundo observador, Amdahl, H7 e H8 (`test_every_hypothesis_names_its_measure`) |
-| T14 | a teoria em fórmulas e diagramas | | dev | 22 blocos de fórmula, 4 diagramas Mermaid, as falas mantidas (`test_the_theory_writes_its_equations_as_math_and_its_loops_as_diagrams`) |
+| T13 | a máquina paralela na teoria | | done | `E ≈ k·Σ_j M_j·Δ_j/q`, tempo e potência, o `--verify` como segundo observador, Amdahl, H7 e H8 (`test_every_hypothesis_names_its_measure`) |
+| T14 | a teoria em fórmulas e diagramas | | done | 22 blocos de fórmula, 4 diagramas Mermaid, as falas mantidas (`test_the_theory_writes_its_equations_as_math_and_its_loops_as_diagrams`) |
 | T12 | banco de provas das skills | F3 | todo | |
-| T10 | o manifesto da teoria do canon | | dev | `research/canon-theory.md`: tese, postulados, definições, a equação `E ≈ k·M·Δ/q`, o Flow como controle, H1–H5 (`test_the_theory_defines_before_it_hypothesizes`, `test_every_reference_has_a_link_or_waits_for_t11`) |
+| T10 | o manifesto da teoria do canon | | done | `research/canon-theory.md`: tese, postulados, definições, a equação `E ≈ k·M·Δ/q`, o Flow como controle, H1–H5 (`test_the_theory_defines_before_it_hypothesizes`, `test_every_reference_has_a_link_or_waits_for_t11`) |
 | T11 | trabalhos relacionados | T10 | todo | |
 | T15 | a escada na teoria | T10 | todo | |
 | T16 | o núcleo da teoria | T10 | dev | a teoria abre com a mesa de trays e o controle num parágrafo, um diagrama e duas fórmulas; cada seção diz o que desdobra (`test_the_theory_opens_with_its_core_and_every_section_says_what_it_unfolds`); a folha de uma tela em `research/canon-theory-folha.html` |
 | T17 | a folha juniorizada | T16 | dev | a folha fala em bandejas, voltas e "tá bom", com uma volta de verdade e como começar; as fórmulas só no fim, cada símbolo dito em palavras (`test_the_sheet_speaks_plainly_before_any_formula_and_says_how_to_start`) |
-| F9 | avisos na visão do workspace | F1 | dev | o `--workspace` em Arcade mostra o 🔴 do `names`, do `game-b` e do `game-c` sem abrir o projeto (`test_the_workspace_counts_the_warnings_of_each_project` e mais 2) |
-| T7 | a pasta da pesquisa | | dev | `research/` com a pergunta, as hipóteses e o método antes de qualquer achado; o pacote leva só as skills, os instaladores e o que se lê para usar (`test_the_research_states_its_question_before_any_finding`, `test_the_package_carries_only_what_installs_and_uses_flow`) |
+| F9 | avisos na visão do workspace | F1 | done | o `--workspace` em Arcade mostra o 🔴 do `names`, do `game-b` e do `game-c` sem abrir o projeto (`test_the_workspace_counts_the_warnings_of_each_project` e mais 2) |
+| T7 | a pasta da pesquisa | | done | `research/` com a pergunta, as hipóteses e o método antes de qualquer achado; o pacote leva só as skills, os instaladores e o que se lê para usar (`test_the_research_states_its_question_before_any_finding`, `test_the_package_carries_only_what_installs_and_uses_flow`) |
 | F10 | ledger entre projetos | | todo | |
-| F11 | canon a cada release | F19 | dev | `flow.py --canon <release>` grava `kind: canon` no ledger e compara com o anterior; o 🔴 vira nota C no `/test-notes` (`test_canon_compares_with_the_previous_canon_line_by_the_direction_of_each_principle` e mais 3) |
-| F12 | canon em GDScript | | dev | |
-| T8 | linha de base do canon | F12 | dev | `research/data/2026-12-14-canon-baseline.md`: 9 projetos, só lendo; `baseline.py` refaz |
+| F11 | canon a cada release | F19 | done | `flow.py --canon <release>` grava `kind: canon` no ledger e compara com o anterior; o 🔴 vira nota C no `/test-notes` (`test_canon_compares_with_the_previous_canon_line_by_the_direction_of_each_principle` e mais 3) |
+| F12 | canon em GDScript | | done | |
+| T8 | linha de base do canon | F12 | done | `research/data/2026-12-14-canon-baseline.md`: 9 projetos, só lendo; `baseline.py` refaz |
 | F13 | limiares por tipo | T8 | todo | |
 | F14 | perfil de canon do projeto | F13 | todo | |
 | F15 | achados viram itens | | todo | |

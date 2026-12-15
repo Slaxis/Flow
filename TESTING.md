@@ -31,6 +31,8 @@ Use um projeto seu, com git. Se tiver medo de estragar, faça uma cópia antes.
 3. **Teste de verdade** e escreva **`/flow` + o que achou**: "exportar funcionou, a busca continua lenta".
    Ele transforma isso em pedidos novos e segue. Quando estiver bom, `/flow tá bom` fecha a versão.
 
+Atalho: `/f` é o mesmo que `/flow`, e `/f` sozinho quer dizer "segue" (o `/flow sim`).
+
 🔒 Ele nunca publica nada em seu nome (GitHub, PR, tag) e nunca fecha uma versão sem o seu teste.
 
 Se travar: `/flow --manual` mostra onde você está. Se o `/flow` não aparecer, escreva `/reload-skills`

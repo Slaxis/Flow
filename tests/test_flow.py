@@ -575,6 +575,18 @@ class DocsTest(unittest.TestCase):
             self.assertIn(word, guided)
         self.assertIn("**O que você acabou de fazer**", skill, "the first release ends telling the cycle it went round")
 
+    def test_f_is_flow_and_bare_f_is_flow_sim(self):
+        root = SCRIPT.parents[3]
+        f = (root / "skills" / "f" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("name: f\n", f)
+        self.assertIn("disable-model-invocation: true", f, "only the author types /f: a yes is never guessed")
+        self.assertIn("`/f <text>` → `/flow <text>`", f)
+        self.assertIn("`/f` alone → `/flow sim`", f)
+        self.assertIn("../flow/SKILL.md", f)
+        self.assertLess(len(f.splitlines()), 20, "the smallest skill there is")
+        for doc in ("flow-cheat-sheet.html", "TESTING.md", "README.md"):
+            self.assertIn("/f", (root / doc).read_text(encoding="utf-8"), doc)
+
     def test_a_tester_meets_the_cheat_sheet_before_any_jargon(self):
         repo = SCRIPT.parents[3]
         testing = (repo / "TESTING.md").read_text(encoding="utf-8")

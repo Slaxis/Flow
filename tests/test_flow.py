@@ -597,6 +597,15 @@ class DocsTest(unittest.TestCase):
             self.assertTrue(line, sec[:30])
             self.assertRegex(line[1], r"controle|duas|trays", sec[:30])
 
+    def test_the_sheet_speaks_plainly_before_any_formula_and_says_how_to_start(self):
+        text = (SCRIPT.parents[3] / "research" / "canon-theory-folha.html").read_text(encoding="utf-8")
+        body = text.split("<main>", 1)[1]
+        before, formulas = body.split("<details>", 1)
+        self.assertNotIn('class="math"', before, "a formula before the plain words")
+        self.assertNotRegex(before, r"<i>[A-Za-z]</i>|<sub>", "a symbol before the plain words")
+        self.assertIn('class="math"', formulas)
+        self.assertIn("/flow init", before)
+
     def test_the_theory_writes_its_equations_as_math_and_its_loops_as_diagrams(self):
         text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
         self.assertGreaterEqual(text.count("\n$$\n"), 2 * 8)

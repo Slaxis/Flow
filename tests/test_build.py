@@ -1,4 +1,5 @@
 """scripts/build.py on a throwaway repo: it packs only a clean, green, scanned commit."""
+import os
 import subprocess
 import sys
 import tempfile
@@ -42,9 +43,9 @@ class BuildTest(unittest.TestCase):
         sh(self.repo, "git", "add", "-A")
         sh(self.repo, "git", "commit", "-qm", message)
 
-    def build(self):
+    def build(self, **env):
         return subprocess.run([sys.executable, str(BUILD), "--repo", str(self.repo)], capture_output=True,
-                              text=True, encoding="utf-8")
+                              text=True, encoding="utf-8", env={**os.environ, "FLOW_BROWSER": "none", **env})
 
     def assert_stopped(self, out, why):
         self.assertNotEqual(out.returncode, 0, out.stdout)
@@ -60,6 +61,17 @@ class BuildTest(unittest.TestCase):
         with zipfile.ZipFile(self.repo / "dist" / "flow-1.2.3.zip") as z:
             self.assertIn("flow-1.2.3/README.md", z.namelist())
             self.assertNotIn("flow-1.2.3/.claude/scan-terms.txt", z.namelist())
+
+    def test_the_build_leaves_the_pages_to_send_beside_the_zip(self):
+        (self.repo / "research").mkdir()
+        (self.repo / "research" / "canon-theory-folha.html").write_text("<p>a folha</p>\n")
+        self.commit("flow-cheat-sheet.html", "<p>a cola</p>\n")
+        out = self.build()
+        self.assertEqual(out.returncode, 0, out.stderr)
+        dist = self.repo / "dist"
+        self.assertEqual((dist / "flow-cheat-sheet.html").read_text(), "<p>a cola</p>\n")
+        self.assertEqual((dist / "flow-canon-theory.html").read_text(), "<p>a folha</p>\n")
+        self.assertIn("no browser: no flow-cheat-sheet.png", out.stdout)
 
     def test_the_build_stops_without_the_list_of_terms(self):
         (self.repo / ".claude" / "scan-terms.txt").unlink()

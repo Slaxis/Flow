@@ -582,8 +582,20 @@ class DocsTest(unittest.TestCase):
     def test_the_theory_defines_before_it_hypothesizes(self):
         text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
         heads = [line[3:].strip() for line in text.splitlines() if line.startswith("## ")]
-        self.assertEqual(heads, ["Tese", "Postulados", "Definições", "Hipóteses", "Medidas",
+        self.assertEqual(heads, ["O núcleo", "Tese", "Postulados", "Definições", "Hipóteses", "Medidas",
                                  "Ameaças à validade", "Analogias", "Trabalhos relacionados"])
+
+    def test_the_theory_opens_with_its_core_and_every_section_says_what_it_unfolds(self):
+        text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
+        sections = re.split(r"\n(?=## )", text)[1:]
+        core = sections[0]
+        self.assertTrue(core.startswith("## O núcleo"))
+        self.assertIn("```mermaid", core)
+        self.assertEqual(core.count("\n$$\n"), 4, "the core keeps to two formulas")
+        for sec in sections[1:]:
+            line = re.search(r"^\*Desdobra:\* (.+)$", sec, re.M)
+            self.assertTrue(line, sec[:30])
+            self.assertRegex(line[1], r"controle|duas|trays", sec[:30])
 
     def test_the_theory_writes_its_equations_as_math_and_its_loops_as_diagrams(self):
         text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")

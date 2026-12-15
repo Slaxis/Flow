@@ -3,6 +3,9 @@
 A set of agent skills for [Claude Code](https://code.claude.com) that carries one software process, from
 plan to release, for a developer working with a coding agent: alone, or with a team.
 
+**New here?** Open `flow-cheat-sheet.html` (one page, in Portuguese): how to start, the commands in order,
+a new project and an existing one. Testing it? `TESTING.md` says what to do and what to send back.
+
 ```
             /roadmap              /feature            /pr              /release --close
  ideas ──────────────► todo ─► doing ─────► built ─────────► review ─► dev ─────────────► done

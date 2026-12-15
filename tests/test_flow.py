@@ -664,6 +664,8 @@ class DocsTest(unittest.TestCase):
         self.assertEqual(order, sorted(order), "the commands of Fluxo come in the order they are typed")
         self.assertIn("repeat(3, 1fr)", text, "three columns: the page lies down on a monitor")
         self.assertIn("align-items: stretch", text, "the boxes of a row grow until they touch")
+        self.assertIn("section > table, section > ol.steps, section > dl { flex: 1; }", text,
+                      "and the lines of each box spread through it")
         self.assertIn("landscape", text, "and prints lying down")
 
     def test_the_package_carries_only_what_installs_and_uses_flow(self):

@@ -32,6 +32,8 @@ user's language, without asking them to read anything:
    - Then **`/flow` with a few loose ideas**: it plans, builds the first piece and stops for your test.
      After testing, `/flow` with what you felt. To drive each step instead: `/flow --manual`.
    - Nothing is pushed or opened in your name unless you add `--act`.
+   - `COLA.html` in this folder is the whole of it on one page (the cycle, what to type, a new project
+     and an existing one): offer to open it.
    - If this is a test, `TESTING.md` lists what the author wants to hear back.
 
 ## When the user asks to update Flow

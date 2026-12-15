@@ -45,7 +45,7 @@ a new project and an existing one. Testing it? `TESTING.md` says what to do and 
 | `/test-notes` | turns the notes of a hand test into the plan |
 | `/checklist` | a release, pack, feature or batch, read-only |
 | `/canon` | an engineering review of a repo's canon |
-| `/f` | short for `/flow`; alone, `/flow sim`: go on |
+| `/f` | short for `/flow`; alone, `/flow yes`: go on |
 
 ## Install
 

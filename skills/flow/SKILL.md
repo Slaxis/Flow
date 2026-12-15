@@ -22,8 +22,8 @@ each round of fixes, and then builds it all.
 
 1. **What the author sent.** Text after `/flow` that reads as notes of a test ("testei", "joguei", what
    worked, what broke) → run `/test-notes <version>: <text>` first. Ideas, wishes, a direction → run
-   `/roadmap` with the text first. In `semi`, text that approves the plan shown last ("sim", "ok",
-   "vai", "constrói") → `--go` below; text that changes it → `/roadmap` with it, then the plan again.
+   `/roadmap` with the text first. In `semi`, `/flow yes`, or text that approves the plan shown last in
+   any language ("sim", "ok", "vai", "go") → `--go` below; text that changes it → `/roadmap` with it, then the plan again.
    Nothing → go on.
 2. **The loop.** Run `flow.py --auto` (with `--go` after the author's yes, and `--flags <flags>` with the
    ones they typed, below). `run` set → invoke that skill as if the author had typed it (`--dont-ask`
@@ -35,7 +35,7 @@ each round of fixes, and then builds it all.
    building: `flow.py --brief "<brief>"` for a release, `--brief <pack ids>` for the pack you took from
    the priority list (`brief: pack`), pasted as it prints, then one line of what the author will be
    able to try. In `auto` go on; in `semi` it is the stop (`run` is null, `then` is what the yes runs):
-   end with `/flow sim` to build it and `/flow <o que mudar>` to change it.
+   end with `/flow yes` to build it and `/flow <o que mudar>` to change it.
 4. **Flags.** `--subagents` and `--verify` typed after `/flow` go to every `/feature` of the loop
    (`--flags subagents,verify`). Never add a flag the author did not type. `--act` and `--tracker` do
    not pass (`ignored`): say that publishing is `/release --close --act`, run by the author. One release
@@ -44,7 +44,7 @@ each round of fixes, and then builds it all.
    built first, and the next version waits for its own test.
 5. **Report:** one line per step run (the skill, what it did, the version), then the report of the last
    skill as it is, then the 🔒 line: what the author does now, in their words (`why`), and how to come
-   back (`/f` is short for each, and `/f` alone is `/flow sim`): `/flow <notas>` after a test, `/flow <ideias>` on an empty plan, `/flow sim` on a plan in
+   back (`/f` is short for each, and `/f` alone is `/flow yes`): `/flow <notas>` after a test, `/flow <ideias>` on an empty plan, `/flow yes` on a plan in
    `semi`, `/flow --manual` to drive. With `explain: plain`, each step line starts with the step's
    `where` (📍, its place in the cycle), and the `explain` of the last one goes right under the 🔒 line,
    as it is. The first release a guided project closes (below) ends with **O que você acabou de fazer**:
@@ -98,7 +98,7 @@ With no argument, show this table:
 | `/test-notes <notes>` | notes → `todo` | triages the notes of your hand test; builds nothing | |
 | `/checklist [x]` | — | a release, pack, feature or batch, read-only | |
 | `/canon` | — | the engineering review of the repo | |
-| `/f` | — | short for `/flow`; alone it is `/flow sim`: go on | |
+| `/f` | — | short for `/flow`; alone it is `/flow yes`: go on | |
 
 Then the general flags, one line each: `--dont-ask` (no stop for a yes), `--release` (`/feature` only: composes
 the release from what is in `dev` and asks for its hand test), `--subagents` (parallel, more tokens), `--verify` (an independent verifier), `--act` (push, PRs, merge what you name, tag), `--tracker`
@@ -118,8 +118,9 @@ automatic `/flow` does not.
   say how to fix each one and stop: the mode stays as it is, even with a yes. No 🔴 → show the ⚠️ and
   ask "ligo o automático?"; with a yes, write `"mode": "auto"` in `flow.json` and end with `/flow`.
 - `/flow semi`: the same checks and the same yes, then `"mode": "semi"`.
-- `/flow explica` (or "explica as paradas", in any words): writes `"explain": "plain"` in `flow.json`
-  (contract, section 9); `/flow curto` takes it out. Nothing to check.
+- `/flow help`: writes `"explain": "plain"` in `flow.json` (contract, section 9), so every stop says why
+  it exists; `/flow help off` takes it out. Nothing to check. The arguments of `/flow` are English words
+  (`init`, `auto`, `semi`, `manual`, `help`, `yes`); what the author writes after them, in any language.
 - `/flow manual`: writes `"mode": "manual"`; nothing to check. The author moves between the three as
   the project moves (decision 0009): `auto` to prototype fast, `semi` and `manual` to work the details.
 

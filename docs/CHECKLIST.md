@@ -9,6 +9,7 @@
 | T5 | CI no GitHub | | dev | `.github/workflows/tests.yml`: a suíte a cada push e PR, em Windows, macOS e Linux, Python 3.10 e 3.13 (`test_the_ci_runs_the_suite_on_the_three_systems`); falta o primeiro push mostrar verde |
 | T6 | install.sh provado | T5 | dev | a CI verde de 2026-12-16 (push `a445852`) roda o `install.sh` num macOS e num Ubuntu, com Python 3.10 e 3.13: `test_install_sh_links_backs_up_a_real_folder_follows_a_new_folder_and_uninstalls`; um testador num Mac ainda pode confirmar |
 | T24 | o canon no Python 3.10 | T5 | dev | o `canon_stats` importa o `tomllib` só ao ler um `layers.toml`, e sem ele lê o formato pequeno das camadas; a suíte inteira passa num Python 3.10.19 (`test_the_layers_file_reads_the_same_with_or_without_tomllib`, `test_the_canon_imports_nothing_newer_than_python_3_10_at_the_top`) |
+| T25 | as funções mais complexas partidas | | todo | |
 | F1 | aviso de preset destoante | | done | um `indie` com `size` aparece no cabeçalho (⚪); um valor que o Flow não lê, em 🔴 (`test_a_field_that_differs_from_the_preset_is_shown_as_a_choice` e mais 3) |
 | F2 | pedido ao Flow de fora | | todo | |
 | F3 | tokens e tempo no ledger | | todo | |
@@ -45,6 +46,10 @@
 | F32 | o canon num bloco só, na feature e no release | F11 | dev | o `flow.py` imprime o bloco do canon com uma forma só (as 10 medidas, antes e agora, 🟢 🔴 ⚪, desde o último release): o `--ledger` de cada lote o mede e imprime, o `--canon` do release também; o contrato o põe logo acima da linha 🔒, colado como sai, com uma linha por 🔴 depois (`test_the_canon_block_has_one_shape_first_changed_or_the_same`, `test_a_batch_prints_its_canon_block_against_the_last_release`, `test_the_canon_reaches_the_author_in_one_block_in_one_place`) |
 | F33 | o bloco do canon em k e %, por solidez e zona | F32 | dev | a tabela "Solidez e zonas das medidas" do `principles.md` (solidez ●●● a ●○○, zonas 🟢 🟡 🔴, as referências); o bloco segue a mesma ordem, compacto: solidez, medida, antes → agora com a zona, tendência (▲ pior, ▼ melhor, =); tokens em k, razões em % (`test_the_block_reads_the_measures_of_principles_from_the_most_solid_to_the_softest`, `test_the_canon_block_reads_its_numbers_as_people_write_them`) |
 | F37 | os pesos do bloco do canon agrupados | F33 | dev | a solidez sai só na primeira linha do seu grupo (●●●, ●●○, ●○○), as outras com a célula vazia, numa tabela só (`test_the_canon_block_names_each_weight_once_on_the_first_row_of_its_group`) |
+| F38 | o canon do release contra o release antes | F32 | todo | |
+| F39 | a tendência como o bloco mostra | F33 | todo | |
+| F40 | commits cruzados só com amostra | F33 | todo | |
+| F41 | a cobertura que vê os scripts e não a pesquisa | F33 | todo | |
 | F34 | a nota do canon Qₜ | F33 | todo | |
 | F35 | a satisfação dos últimos 3 testes | F20 | todo | |
 | T22 | Qₜ e S̄ₜ na teoria | F34, F35 | todo | |

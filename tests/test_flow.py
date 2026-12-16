@@ -458,8 +458,34 @@ class FlowTest(unittest.TestCase):
     def canon_shape(self, out):
         """The block with its numbers taken out: what must never change between two canons (F32)."""
         lines = out[out.index("#### 🔬 Canon"):].splitlines()
-        return [lines[0].split(" · ")[0], *("|".join(l.split("|")[:3]) if " → " in l and "Medida" not in l else re.sub(r"\d+", "#", l)
+        return [lines[0].split(" · ")[0], *("|".join(l.split("|")[:3]) if " → " in l and "Medida" not in l
+                                            else l.split(" **")[0] if l.startswith("nota do canon") else re.sub(r"\d+", "#", l)
                                             for l in lines[1:])]
+
+    def test_the_score_weighs_each_measure_by_its_solidity_and_counts_a_cycle_once(self):
+        # F34: Q is the mean of the healths z, weighed by the solidity; a change under 0.01 is the same score
+        sys.path.insert(0, str(SCRIPT.parent))
+        import flow
+        clean = {"module_cycles": 0, "modules_in_cycles": 0, "propagation_cost": 0.05, "funcs_complexity_over_10": 0,
+                 "dead_candidates": 0, "reached_by_tests_ratio": 1.0, "files_over_4k_tokens": 0,
+                 "closure_tokens_median": 5000, "closure_tokens_p90": 10000}
+        self.assertEqual(flow.canon_score(clean), 1.0)
+        one_cycle = {**clean, "module_cycles": 1, "modules_in_cycles": 2}
+        self.assertAlmostEqual(flow.canon_score(one_cycle), 1 - 5 / 20, msg="a cycle costs its 5 once, of the 20 with a value")
+        half = {**clean, "propagation_cost": 0.20}
+        self.assertAlmostEqual(flow.canon_score(half), 1 - 4 * 0.5 / 20)
+        self.assertIsNone(flow.canon_score({}))
+        self.assertIn("· =", flow.score_line(0.795, 0.80))
+        self.assertIn("▼ pior", flow.score_line(0.78, 0.80))
+        self.assertIn("▲ melhor", flow.score_line(0.82, 0.80))
+
+    def test_the_satisfaction_pools_the_notes_of_the_last_three_tests(self):
+        # F35: approvals and demands summed over the last three tests, so a test of one note weighs one note
+        for version, fates in (("0.1.0", "entrou=9"), ("0.1.1", "entrou=5"), ("0.1.2", "aprovou=1,entrou=2"),
+                               ("0.1.3", "aprovou=1"), ("0.1.4", "aprovou=1")):
+            out = self.run_flow("--notes", version, "--fates", fates)
+        self.assertIn("S̄ = 0.60 · os 3 últimos testes: 3 aprovação, 2 demanda", out)
+        self.assertIn("S̄ = 0.60", self.run_flow())
 
     def test_the_canon_block_names_each_weight_once_on_the_first_row_of_its_group(self):
         out = self.run_flow("--canon", "First")
@@ -475,7 +501,8 @@ class FlowTest(unittest.TestCase):
         changed = self.run_flow("--canon", "Third")
         self.assertEqual(self.canon_shape(first), self.canon_shape(same))
         self.assertEqual(self.canon_shape(same), self.canon_shape(changed))
-        self.assertEqual(len(self.canon_shape(same)), 6 + 10, "every measure, every time")
+        self.assertEqual(len(self.canon_shape(same)), 8 + 10, "every measure, every time")
+        self.assertIn("nota do canon", self.canon_shape(first), "the score, every time (F34)")
         self.assertIn("10 iguais", same)
 
     def test_the_canon_block_reads_its_numbers_as_people_write_them(self):

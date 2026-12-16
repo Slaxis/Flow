@@ -56,7 +56,7 @@ Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then `${CLAUDE_SKILL_DIR}/
 In the author's language, short, in this order:
 
 1. The header of `flow.py --since`.
-2. The `Sₜ` line `flow.py --notes` printed, then one line: how many notes, and how many of each fate.
+2. The two lines `flow.py --notes` printed (`Sₜ` of this test, `S̄` of the last three, F35), then one line: how many notes, and how many of each fate.
 3. **O que mudou:** one table, one row per item touched (the canon's notes with their C number), grouped by entrou, saiu, alterado, adaptado. A merge shows as saiu, naming the id that stayed.
 
    | | Id | O quê | Antes → agora | Nota |

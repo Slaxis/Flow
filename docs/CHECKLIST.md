@@ -59,7 +59,7 @@
 | F34 | a nota do canon Qₜ | F33 | dev | 0.5.0: a linha "nota do canon" no bloco, em %, com a tendência e a faixa morta de 1 ponto; módulos em ciclo fora da soma; no Flow, 73% (`test_the_score_weighs_each_measure_by_its_solidity_and_counts_a_cycle_once`, `test_the_canon_block_has_one_shape_first_changed_or_the_same`) |
 | F35 | a satisfação dos últimos 3 testes | F20 | dev | 0.5.0: `S̄` com a carinha, no cabeçalho e depois do `Sₜ` do `--notes`; no Flow, 0.60 (`test_the_satisfaction_pools_the_notes_of_the_last_three_tests`) |
 | T22 | Qₜ e S̄ₜ na teoria | F34, F35 | dev | a seção "O placar": `z`, `Q`, `S̄`, os quadrantes com a faixa morta, a reserva e o freio, `V = (1−S̄)+(1−Q)`, e a H9 (os pesos predizem a demanda); os três últimos releases do Flow calculados em `research/data/2026-12-16-placar-e-remedios.md`; escrita antes do F34 e do F35, que a seguem; espera a leitura do autor |
-| F36 | o quadrante e o controle da dívida | F34, F35 | todo | |
+| F36 | o quadrante e o controle da dívida | F34, F35 | dev | 0.5.0: `flow.py --quadrant` (nota, variação, S̄, ρ, quadrante; `--json` com `debt_streak`); a reserva no `/release --plan`, o freio no `--close`, a tabela no `/test-notes`; no Flow, 0.4.0 ✅ saudável, ρ 81% (`test_the_quadrant_places_each_release_and_reserves_then_brakes_on_debt`) |
 | T23 | o atestado: a trajetória de vários projetos | F36 | todo | |
 | F14 | perfil de canon do projeto | F13 | todo | |
 | F15 | achados viram itens | | todo | |

@@ -35,7 +35,10 @@ for that project.** No project yet → `/flow init`.
 version file, ids, the hand-test item, `ship` (`pr` or `direct`), `branches` (`integration`, `stable`,
 `feature`), `limits`, `size`, `provider` (`github` or `none`), `review` (approvals of someone else a PR
 needs), `tracker` (`none`, `github`, `jira`), `origin` (what a new release is: `harvested` or `planned`),
-`uses` (checkouts of other projects, section 10), `ledger`.
+`uses` (checkouts of other projects, section 10), `ledger`, `mode` (`auto`: bare `/flow` runs the steps
+itself; `semi`: the same, after the author's yes on the plan of each release; `manual`, or no field: it
+shows where you are and you run each skill; decision 0009), `explain` (`plain` for someone who is not a
+developer: section 9; `short`, or no field, for one who is).
 
 **The way of working is the project's, not the user's.** The same person is alone in one repo, in a team
 in another and inside a company's process in a third; the folder decides. A preset only fills the five
@@ -47,6 +50,10 @@ fields that differ, and `size`, and the project changes any of them afterwards:
 | `client` | alone, a client's scope | `pr` | 0 | `none` | `planned` | 1000 / 1500 |
 | `team` | a few people, peer review | `pr` | 1 | `none` | `harvested` | 1000 / 1500 |
 | `corporate` | a team inside a company's process | `pr` | 1 | `jira` | `planned` | 1000 / 1500 |
+
+`flow.json` keeps the name of its preset (`"preset": "indie"`). The header of `flow.py` shows each of
+those fields that differs from it, as the project's choice (⚪), so a leftover is seen and a choice is
+kept; a value no part of Flow reads (`origin: new`) is wrong (🔴).
 
 What belongs to one company or client (tracker ids, reviewers' names, the steps of its process) lives in
 that project's `flow.md`, never in a skill.
@@ -60,24 +67,39 @@ instead of counting by hand.
 | `flow.py` | the header: version, plan size, the piles, the open releases |
 | `flow.py --save S` / `--since S` | the numbers before; what changed since |
 | `flow.py --top 10` | the bar of the priority list |
-| `flow.py --next` | the one skill to run next |
+| `flow.py --next` | the one skill to run next (in `mode: auto`, what `/flow` will run) |
+| `flow.py --prepare-auto` | is the repo ready for `mode: auto`: each check as JSON, 🔴 blocks, ⚠️ weighs, ✅ ready (`/flow auto`) |
+| `flow.py --auto [--go] [--flags subagents,verify]` | the next step of the automatic `/flow`, as JSON: `run` (the command, or null), `stop` (a 🔒 after it), `why`, `brief` (the release or `pack` about to start), in `semi` `then` (what the author's yes, `--go`, runs), `ignored` (flags that do not pass) |
+| `flow.py --brief RELEASE\|P1,P2` | the plan of a release or of packs before they are built: packs, features, states, dependencies |
 | `flow.py --sync [--fix]` | the states against git and the provider; `--fix` writes them |
 | `flow.py --ledger REV --ids A,B --model M --tests P/F/S` | one line of the ledger |
+| `flow.py --canon RELEASE` | the canon of a release: one `kind: canon` line of the ledger, and what changed since the one before |
+| `flow.py --notes VERSION --fates ... --conflicts N` | the hand test of a version: one `kind: notes` line with the fates of its triage and the satisfaction `S = a/(a+d)` (aprovou against entrou, alterado, adaptado), and how it moved since the test before |
 | `flow.py --preset NAME` | a `flow.json` to start from |
 | `flow.py --workspace` | one row per project of the workspace |
 | `flow.py --inbox` / `--requests` | what the other projects ask of this one; what this one asked |
 | `flow.py --project NAME ...` | any call, on a project of the workspace by its name |
 
-## 3. Flags: bare is the most conservative run
+## 3. Flags: what never happens without the author, and what a flag opens
 
-Bare (no flag): one thing at a time, in the main session, no subagents; stop for a yes at every step;
-read-only on the tracker and the provider; commits stay local; nothing written in the user's name.
-What would be an action becomes a draft or a row the user applies.
+Two rules (decision 0009):
+
+- **Never without the author, in any mode:** nothing is published or written in their name (push, PR,
+  merge, tag, tracker) without `--act` or `--tracker`; a release closes only after their hand test (G4).
+  Every run also stops on red tests, a conflict, and a decision with no safe default. These are the 🔒 of
+  the cycle diagram of `/flow`.
+- **Stopping for a yes** happens in a skill run alone and in `/flow --manual`. The automatic `/flow`
+  (`mode: auto`) runs the skills with `--dont-ask`, one step after another, until a 🔒; `mode: semi`
+  also stops for a yes on the plan of each release and each round of fixes.
+
+Bare (no flag), a skill runs one thing at a time, in the main session, no subagents; stops for a yes at
+every step; is read-only on the tracker and the provider; commits stay local. What would be an action
+becomes a draft or a row the user applies.
 
 | Flag | Opens | Without it |
 |---|---|---|
 | `--dont-ask` | no stop for a yes; still stops on a conflict, red tests, a change over `size.max` (when the project sets one), or a decision with no safe default | stop and ask |
-| `--no-test` | no hand test asked for this batch: the report has no **Teste** steps and points to the next build, and the features wait in `dev` for the next `/test-notes`; the automated tests and the validation still run, and G4 still holds for the release | the report asks for the hand test of this version |
+| `--release` | `/feature` only: composes the release from what is in `dev` and asks for its hand test (`/test-notes <version>`); with no id it builds nothing; G4 still holds | the batch waits in `dev`; the report ends with `/feature` |
 | `--subagents` | parallel agents: one writer per checkout, readers in worktrees | serial, in the main session |
 | `--verify` | an independent verifier (gate G2) | the builder's own checks only |
 | `--act` | push; open PRs; merge a PR the user names in the request; tag | local commits; PR text, branch and URL printed for the user |
@@ -179,15 +201,37 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   every report to the author is in the author's language.
 - **The ledger:** each batch that reaches `built` (or `dev`, with `ship: direct`) and each release that
   closes writes one line with `flow.py --ledger`, from the commit where the work started. Counters and
-  ids only, never the text of a request. It is never shown to the agent as a target. It is never
+  ids only, never the text of a request. It is never shown to the agent as a target. A release that is
+  composed also writes its canon (`flow.py --canon`, `kind: canon`): the summary of `canon_stats`, the
+  state `C_t` of the research; its measures that got worse are the canon's notes in the triage of that release. A
+  batch measures it too, with no line of its own: `--ledger` keeps it in the batch's line. Each
+  `/test-notes` writes its satisfaction (`flow.py --notes`, `kind: notes`), the `S_t` of the research. It is never
   committed either: written after the commit it counts, it could never be in it, so `flow.py` keeps it
   in the `.gitignore` of the repo that holds it.
+
+- **The canon block** (F32): the canon reaches the author in one shape only, the block `flow.py` prints
+  (`--ledger` at the end of a batch, `--canon` when a release is composed): the ten measures from the
+  most solid to the softest (●●● to ●○○, the table "Solidez e zonas" of the canon's `principles.md`),
+  before → now with the zone of now (🟢 🟡 🔴), and the trend since the last release's canon (▲ pior,
+  ▼ melhor, = igual). It goes in
+  the report as it prints, right above the 🔒 line (or the next command), never cut, reordered or retold
+  between the explanations. What the agent has to say about it comes after the block: one line per
+  measure that got worse (▲ pior), its likely cause, and nothing else.
+
+- **`explain: plain`** (F17): the same skills, for someone who is not a developer. Every stop says, in one
+  line of everyday words, why it exists (`flow.py --auto` gives that line as `explain`; a skill run alone
+  writes its own); and the first time a report uses a word of the cheat sheet (feature, pack, release,
+  branch, PR, dev and main, canon), it says what it is in a few words. Nothing else changes: the gates,
+  the states and the commands are the same. Each step of the automatic `/flow` also says where it is in
+  the cycle (`where`: 📥 pedido → 🔨 faz → 👀 revisa → 🧪 você testa → 📤 pronto), so a first project
+  teaches the cycle by going round it (F18).
 
 ## 10. The workspace and the requests between projects
 
 A folder above several projects may hold `.claude/flow-workspace.json`: a title, the `projects` (a name
 for each, and the folder of its `.claude/`), and `home`, the project a session opened in that folder
-works on. `flow.py --workspace` shows them all at once.
+works on. `flow.py --workspace` shows them all at once, with each project's config warnings counted
+(⚠️) and the red ones listed under the table, so a wrong `root` or value is seen from above.
 
 - **A session writes only in its own project.** It reads the others, and never edits their files: not
   their code, not their plan. This holds for a library checked out inside the project (`uses`).

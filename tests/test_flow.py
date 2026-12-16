@@ -1,6 +1,8 @@
 """flow.py on a throwaway project: the plan, the piles, the releases, --next, --sync --fix, the ledger."""
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -111,7 +113,7 @@ class FlowTest(unittest.TestCase):
         self.set_states(F2="dev", F3="todo", F4="todo")
         out = self.run_flow("--next")
         self.assertIn("`/feature`", out)
-        self.assertIn("1 em dev esperando o teste na mão", out)
+        self.assertIn("1 em dev; `/feature --release` quando quiser testar", out)
         self.assertNotIn("/test-notes", out)
 
     def test_the_hand_test_comes_first_when_a_release_waits_only_for_it(self):
@@ -120,11 +122,248 @@ class FlowTest(unittest.TestCase):
         self.assertIn("/test-notes", out)
         self.assertIn("fecha Second", out)
 
-    def test_the_hand_test_comes_first_when_nothing_is_left_to_build(self):
+    def test_with_nothing_left_to_build_the_next_step_is_to_compose_the_release(self):
         road = self.dir / "docs" / "ROADMAP.md"
-        road.write_text(road.read_text().replace("| P2 | More | F2, F3, F4 | Second |", "| P2 | More | F2, F3, F4 | |"))
+        text = road.read_text().replace("| P2 | More | F2, F3, F4 | Second |", "| P2 | More | F2, F3, F4 | |")
+        road.write_text(text.replace("| Second | P2 | open |\n", ""))
         self.set_states(F2="dev", F3="done", F4="done", F5="done")
-        self.assertIn("/test-notes", self.run_flow("--next"))
+        out = self.run_flow("--next")
+        self.assertIn("`/feature --release`", out)
+        self.assertNotIn("/test-notes", out)
+
+    def auto(self):
+        return json.loads(self.run_flow("--auto"))
+
+    def direct(self):
+        cfg = json.loads((self.dir / ".claude" / "flow.json").read_text())
+        cfg.update(ship="direct", mode="auto", hand_proof=["T1"], ids="FT")
+        (self.dir / ".claude" / "flow.json").write_text(json.dumps(cfg))
+
+    def test_auto_builds_what_the_open_release_lacks_and_composes_it(self):
+        self.direct()
+        self.set_states(F2="dev", F3="todo", F4="todo")
+        st = self.auto()
+        self.assertEqual(st["run"], "/feature [F3, F4] --dont-ask --release")
+        self.assertFalse(st["stop"])
+
+    def test_auto_builds_one_pack_at_a_time_and_composes_on_the_last(self):
+        self.direct()
+        road = self.dir / "docs" / "ROADMAP.md"
+        text = road.read_text().replace("| Second | P2 | open |", "| Second | P2, P3 | open |")
+        text = text.replace("| P2 | More | F2, F3, F4 | Second |", "| P2 | More | F2, F3 | Second |\n| P3 | Last | F4 | Second |")
+        road.write_text(text)
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        st = self.auto()
+        self.assertEqual(st["run"], "/feature [F2, F3] --dont-ask")
+        self.set_states(F2="dev", F3="dev", F4="todo")
+        self.assertEqual(self.auto()["run"], "/feature [F4] --dont-ask --release")
+
+    def test_auto_with_no_open_release_builds_the_pack_of_the_first_priority(self):
+        self.direct()
+        road = self.dir / "docs" / "ROADMAP.md"
+        road.write_text(road.read_text().replace("| Second | P2 | open |\n", ""))
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        st = self.auto()
+        self.assertTrue(st["run"].startswith("/feature <o pack do 1º da lista>"))
+        self.assertIn("--release", st["run"])
+
+    def test_auto_stops_for_the_hand_test_of_a_ready_release(self):
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        st = self.auto()
+        self.assertIsNone(st["run"])
+        self.assertTrue(st["stop"])
+        self.assertIn("me mande as notas", st["why"])
+
+    def test_auto_closes_a_release_whose_version_has_its_hand_test(self):
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        with (self.dir / "docs" / "CHECKLIST.md").open("a", encoding="utf-8") as f:
+            f.write("| T1 | teste na mão | | doing | 2026-12-14 · 0.2.0 · tudo ok |\n")
+        st = self.auto()
+        self.assertEqual(st["run"], "/release --close")
+        self.assertTrue(st["stop"])
+
+    def test_a_hand_test_of_another_version_does_not_close_the_release(self):
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        with (self.dir / "docs" / "CHECKLIST.md").open("a", encoding="utf-8") as f:
+            f.write("| T1 | teste na mão | | doing | 2026-12-14 · 0.2.01 · tudo ok |\n")
+        self.assertIsNone(self.auto()["run"])
+
+    def test_auto_stops_before_publishing_a_pr(self):
+        self.set_states(F2="built", F3="todo")
+        st = self.auto()
+        self.assertEqual(st["run"], "/pr")
+        self.assertTrue(st["stop"])
+
+    def test_auto_stops_on_an_empty_plan(self):
+        self.direct()
+        self.set_states(F2="done", F3="done", F4="done", F5="done")
+        road = self.dir / "docs" / "ROADMAP.md"
+        road.write_text(road.read_text().replace("| Second | P2 | open |\n", ""))
+        st = self.auto()
+        self.assertIsNone(st["run"])
+        self.assertIn("plano está vazio", st["why"])
+
+    def set_cfg(self, **kv):
+        path = self.dir / ".claude" / "flow.json"
+        cfg = json.loads(path.read_text())
+        cfg.update(kv)
+        path.write_text(json.dumps(cfg))
+
+    def test_notes_that_ask_for_changes_do_not_close_the_release(self):
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev", F5="dev")
+        self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=1")
+        st = self.auto()
+        self.assertIsNone(st["run"])
+        self.assertIn("não aprovou", st["why"])
+
+    def test_notes_that_ask_for_changes_build_them_before_the_next_test(self):
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev", F5="todo")
+        self.run_flow("--notes", "0.2.0", "--fates", "entrou=1")
+        st = self.auto()
+        self.assertEqual(st["run"], "/feature <o pack do 1º da lista> --dont-ask")
+        self.assertEqual(st["brief"], "pack")
+
+    def test_notes_that_only_approve_close_the_release(self):
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        self.run_flow("--notes", "0.2.0", "--fates", "entrou=1")
+        self.run_flow("--notes", "0.2.0", "--fates", "aprovou=2,decisão=1")
+        self.assertEqual(self.auto()["run"], "/release --close")
+
+    def test_the_flags_typed_with_flow_go_to_every_build_and_publishing_stays_out(self):
+        self.direct()
+        self.set_states(F2="dev", F3="todo", F4="todo")
+        st = json.loads(self.run_flow("--auto", "--flags", "--subagents --act --verify"))
+        self.assertEqual(st["run"], "/feature [F3, F4] --dont-ask --release --subagents --verify")
+        self.assertEqual(st["ignored"], ["--act"])
+        one = json.loads(self.run_flow("--auto", "--flags", "subagents"))
+        self.assertTrue(one["run"].endswith("--release --subagents"))
+
+    def test_the_briefing_shows_the_packs_and_features_of_a_release(self):
+        out = self.run_flow("--brief", "Second")
+        self.assertIn("### 📋 O plano: Second", out)
+        self.assertIn("| P2 | F3 |", out)
+        self.assertIn("a construir em 1 pack", out)
+        bad = subprocess.run([sys.executable, str(SCRIPT), "--brief", "Nope"], cwd=self.dir,
+                             capture_output=True, text=True, encoding="utf-8")
+        self.assertNotEqual(bad.returncode, 0)
+
+    def test_auto_shows_the_plan_of_a_fresh_release_and_goes_on(self):
+        self.direct()
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        st = self.auto()
+        self.assertEqual((st["brief"], st["stop"]), ("Second", False))
+
+    def test_semi_stops_for_the_plan_before_a_release_starts_and_builds_on_a_yes(self):
+        self.direct()
+        self.set_cfg(mode="semi")
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        st = self.auto()
+        self.assertIsNone(st["run"])
+        self.assertTrue(st["stop"])
+        self.assertEqual(st["then"], "/feature [F2, F3, F4] --dont-ask --release")
+        go = json.loads(self.run_flow("--auto", "--go"))
+        self.assertEqual((go["run"], go["stop"]), ("/feature [F2, F3, F4] --dont-ask --release", False))
+
+    def test_with_plain_explaining_every_stop_says_why_it_exists_in_everyday_words(self):
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        self.assertNotIn("explain", self.auto(), "a developer's project keeps its stops short")
+        self.set_cfg(explain="plain")
+        self.assertIn("só você sabe se ficou bom", self.auto()["explain"])
+        self.set_cfg(mode="semi")
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        self.assertIn("plano antes", self.auto()["explain"])
+        go = json.loads(self.run_flow("--auto", "--go"))
+        self.assertNotIn("explain", go, "a step that goes on needs no reason to stop")
+
+    def test_every_stop_of_the_automatic_flow_has_its_plain_reason(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("flow_mod", SCRIPT)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        kinds = set(re.findall(r'kind="(\w+)"', SCRIPT.read_text(encoding="utf-8")))
+        self.assertEqual(kinds, set(mod.PLACE), "every step has its place in the cycle")
+        self.assertEqual(set(mod.EXPLAIN), {"test", "retest", "plan", "publish", "empty"})
+
+    def test_with_plain_explaining_every_step_says_where_it_is_in_the_cycle(self):
+        self.direct()
+        self.set_cfg(explain="plain")
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        self.assertIn("passo 2 de 5", self.auto()["where"])
+        self.assertIn("**🔨 faz**", self.auto()["where"])
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        self.assertIn("**🧪 você testa**", self.auto()["where"])
+        with (self.dir / "docs" / "CHECKLIST.md").open("a", encoding="utf-8") as f:
+            f.write("| T1 | teste na mão | | doing | 2026-12-14 · 0.2.0 · tudo ok |\n")
+        self.assertIn("passo 5 de 5", self.auto()["where"])
+
+    def test_semi_does_not_stop_a_release_already_started(self):
+        self.direct()
+        self.set_cfg(mode="semi")
+        self.set_states(F2="dev", F3="todo", F4="todo")
+        self.assertFalse(self.auto()["stop"])
+
+    def test_a_mode_flow_does_not_know_is_wrong(self):
+        self.set_cfg(preset="indie", mode="turbo")
+        self.assertIn("`mode: turbo` não é um valor do Flow", self.run_flow())
+
+    def test_a_project_without_mode_is_manual(self):
+        self.set_states(F2="built", F3="todo")
+        self.assertNotIn("vai rodar", self.run_flow("--next"))
+        self.direct()
+        self.assertIn("👉 `/flow` · vai rodar", self.run_flow("--next"))
+
+    def prepare(self):
+        return {(c["level"], c["check"]) for c in json.loads(self.run_flow("--prepare-auto"))}
+
+    def test_a_ready_repo_has_no_red(self):
+        self.direct()
+        self.set_states(F2="todo", F3="todo", T1="doing")
+        checks = self.prepare()
+        self.assertFalse([c for c in checks if c[0] == "🔴"], checks)
+        self.assertIn(("✅", "teste na mão"), checks)
+
+    def test_prepare_blocks_without_a_hand_test_item(self):
+        self.direct()
+        self.set_states(F2="todo", F3="todo")
+        self.assertIn(("🔴", "teste na mão"), self.prepare())
+
+    def test_prepare_blocks_when_sync_disagrees_with_the_checklist(self):
+        self.direct()
+        self.set_states(F2="todo", F3="todo", T1="doing")
+        sh(self.dir, "git", "checkout", "-qb", "feature/F3-third")
+        (self.dir / "f3.txt").write_text("x")
+        sh(self.dir, "git", "add", "-A")
+        sh(self.dir, "git", "commit", "-qm", "F3")
+        sh(self.dir, "git", "checkout", "-q", "dev")
+        sh(self.dir, "git", "merge", "-q", "--no-ff", "-m", "merge F3", "feature/F3-third")
+        self.assertIn(("🔴", "estados"), self.prepare())
+
+    def test_prepare_blocks_on_a_wrong_config_value(self):
+        # the same red warnings as the header: a `root` in a repo above, or a value Flow cannot read
+        self.direct()
+        cfg = json.loads((self.dir / ".claude" / "flow.json").read_text())
+        cfg.update(preset="indie", origin="new")
+        (self.dir / ".claude" / "flow.json").write_text(json.dumps(cfg))
+        self.set_states(F2="todo", T1="doing")
+        self.assertIn(("🔴", "configuração"), self.prepare())
+
+    def test_prepare_warns_on_ship_pr_and_a_long_release(self):
+        road = self.dir / "docs" / "ROADMAP.md"
+        packs = "".join(f"| P{n} | p{n} | F{n} | Second |\n" for n in range(3, 8))
+        text = road.read_text().replace("| Second | P2 | open |", "| Second | P2, P3, P4, P5, P6, P7 | open |")
+        text = text.replace("| P2 | More | F2, F3, F4 | Second |", "| P2 | More | F2, F3, F4 | Second |\n" + packs)
+        text = text.replace("| F5 | loose one | |", "| F5 | loose one | |\n" + "".join(f"| F{n} | x | |\n" for n in range(6, 8)))
+        road.write_text(text)
+        checks = self.prepare()
+        self.assertIn(("⚠️", "ship: pr"), checks)
+        self.assertIn(("⚠️", "release grande"), checks)
 
     def test_sync_moves_a_merged_branch_to_dev_and_fix_writes_it(self):
         sh(self.dir, "git", "checkout", "-qb", "feature/F3-third")
@@ -147,9 +386,153 @@ class FlowTest(unittest.TestCase):
         (self.dir / "a.txt").write_text("one\ntwo\n")
         sh(self.dir, "git", "add", "-A")
         sh(self.dir, "git", "commit", "-qm", "a")
-        line = json.loads(self.run_flow("--ledger", base, "--ids", "F2,F3", "--model", "m"))
+        line = json.loads(self.run_flow("--ledger", base, "--ids", "F2,F3", "--model", "m").splitlines()[0])
         self.assertEqual((line["commits"], line["insertions"], line["ids"]), (1, 2, ["F2", "F3"]))
         self.assertTrue((self.dir / ".claude" / "flow-ledger.jsonl").is_file())
+
+    def canon_lines(self):
+        path = self.dir / ".claude" / "flow-ledger.jsonl"
+        return [l for l in map(json.loads, path.read_text(encoding="utf-8").splitlines()) if l["kind"] == "canon"]
+
+    def notes_lines(self):
+        path = self.dir / ".claude" / "flow-ledger.jsonl"
+        return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if '"notes"' in l]
+
+    def test_notes_writes_the_satisfaction_from_the_fates(self):
+        out = self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=1", "--conflicts", "2")
+        line = self.notes_lines()[0]
+        self.assertEqual((line["version"], line["satisfaction"], line["conflicts"]), ("0.2.0", 0.5, 2))
+        self.assertIn("Sₜ = 0.50", out)
+        self.assertIn("primeiro teste", out)
+        status = subprocess.run(["git", "-C", str(self.dir), "status", "--porcelain"], capture_output=True,
+                                text=True).stdout
+        self.assertNotIn("flow-ledger", status)
+
+    def test_neutral_fates_stay_out_of_the_satisfaction(self):
+        self.run_flow("--notes", "0.2.0", "--fates",
+                      "aprovou=1,alterado=1,decisão=3,respondido=2,já estava=1,fundido=1,saiu=1,já existe=1")
+        line = self.notes_lines()[0]
+        self.assertEqual((line["approve"], line["demand"], line["satisfaction"], line["notes"]), (1, 1, 0.5, 11))
+
+    def test_notes_with_no_approval_or_demand_have_no_satisfaction(self):
+        out = self.run_flow("--notes", "0.2.0", "--fates", "respondido=2")
+        self.assertIsNone(self.notes_lines()[0]["satisfaction"])
+        self.assertIn("nenhuma nota conta", out)
+
+    def test_notes_compare_with_the_previous_hand_test(self):
+        self.run_flow("--notes", "0.1.0", "--fates", "aprovou=1")
+        out = self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=3")
+        self.assertIn("Sₜ = 0.25", out)
+        self.assertIn("antes 1.00 (v0.1.0) ▼", out)
+
+    def test_the_face_follows_the_satisfaction(self):
+        faces = {"entrou=1": "😞 Sₜ = 0.00", "aprovou=1,entrou=3": "🙁 Sₜ = 0.25",
+                 "aprovou=1,entrou=1": "😐 Sₜ = 0.50", "aprovou=3,entrou=1": "🙂 Sₜ = 0.75", "aprovou=1": "😄 Sₜ = 1.00"}
+        for fates, head in faces.items():
+            self.assertTrue(self.run_flow("--notes", "0.2.0", "--fates", fates).startswith(head), fates)
+        self.assertTrue(self.run_flow("--notes", "0.2.0", "--fates", "respondido=1").startswith("Sₜ: nenhuma"))
+
+    def test_an_unknown_fate_stops_and_writes_nothing(self):
+        out = subprocess.run([sys.executable, str(SCRIPT), "--notes", "0.2.0", "--fates", "gostei=1"],
+                             cwd=self.dir, capture_output=True, text=True, encoding="utf-8")
+        self.assertNotEqual(out.returncode, 0)
+        self.assertIn("nothing written", out.stderr)
+        self.assertFalse((self.dir / ".claude" / "flow-ledger.jsonl").exists())
+
+    def test_canon_writes_one_ledger_line_with_the_release_and_the_summary(self):
+        self.run_flow("--canon", "Second")
+        lines = self.canon_lines()
+        self.assertEqual(len(lines), 1)
+        self.assertEqual((lines[0]["kind"], lines[0]["release"]), ("canon", "Second"))
+        self.assertIn("closure_tokens_median", lines[0]["summary"])
+        status = subprocess.run(["git", "-C", str(self.dir), "status", "--porcelain"], capture_output=True,
+                                text=True).stdout
+        self.assertNotIn("flow-ledger", status)
+
+    def test_the_first_canon_of_a_project_has_nothing_to_compare(self):
+        out = self.run_flow("--canon", "Second")
+        self.assertIn("primeiro canon do projeto", out)
+        self.assertIn("0 pioraram · 0 melhoraram · 10 iguais", out)
+        self.assertIn("| ●●○ | complexidade > 10 | — → 0 🟢 | = |", out)
+
+    def canon_shape(self, out):
+        """The block with its numbers taken out: what must never change between two canons (F32)."""
+        lines = out[out.index("#### 🔬 Canon"):].splitlines()
+        return [lines[0].split(" · ")[0], *("|".join(l.split("|")[:3]) if l.startswith("| ●") else re.sub(r"\d+", "#", l)
+                                            for l in lines[1:])]
+
+    def test_the_canon_block_has_one_shape_first_changed_or_the_same(self):
+        first = self.run_flow("--canon", "First")
+        same = self.run_flow("--canon", "Second")
+        (self.dir / "tangle.py").write_text("def f(x):\n" + "".join(f"    if x == {i}:\n        return {i}\n" for i in range(12)))
+        changed = self.run_flow("--canon", "Third")
+        self.assertEqual(self.canon_shape(first), self.canon_shape(same))
+        self.assertEqual(self.canon_shape(same), self.canon_shape(changed))
+        self.assertEqual(len(self.canon_shape(same)), 6 + 10, "every measure, every time")
+        self.assertIn("10 iguais", same)
+
+    def test_the_canon_block_reads_its_numbers_as_people_write_them(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        import flow
+        self.assertEqual([flow._measure(*x) for x in ((17950.0, "k"), (26390, "k"), (0.1875, "%"), (0.5, "%"),
+                                                      (1.0, "%"), (22,), (None, "%"))],
+                         ["18.0k", "26.4k", "19%", "50%", "100%", "22", "—"])
+
+    def test_the_block_reads_the_measures_of_principles_from_the_most_solid_to_the_softest(self):
+        # F33: the zones and the solidity live in one table of the canon's principles; flow.py follows it.
+        sys.path.insert(0, str(SCRIPT.parent))
+        import flow
+        text = (SCRIPT.parents[2] / "canon" / "references" / "principles.md").read_text(encoding="utf-8")
+        table = text[text.index("## Solidez e zonas das medidas"):]
+        rows = [[c.strip() for c in l.split("|")[1:-1]] for l in table.splitlines() if re.match(r"\| \d+ \|", l)]
+        self.assertEqual([(r[1], r[2], r[3].strip("`"), r[4]) for r in rows],
+                         [(m[5], m[1], m[0], m[2]) for m in flow.CANON_MEASURES])
+        solidity = [m[5] for m in flow.CANON_MEASURES]
+        self.assertEqual(solidity, sorted(solidity, key=lambda s: -s.count("●")), "from the most solid down")
+        for m in flow.CANON_MEASURES:
+            self.assertLessEqual(len(m[1].split()), 3, f"{m[1]}: a name of three words at most")
+        zones = {k: (good, green, red) for k, _, _, good, _, _, green, red in flow.CANON_MEASURES}
+        for k, x, z in (("propagation_cost", 0.1875, "🟡"), ("propagation_cost", 0.05, "🟢"),
+                        ("propagation_cost", 0.31, "🔴"), ("module_cycles", 1, "🔴"), ("module_cycles", 0, "🟢"),
+                        ("reached_by_tests_ratio", 0.5, "🔴"), ("reached_by_tests_ratio", 0.7, "🟡"),
+                        ("reached_by_tests_ratio", 0.8, "🟢"), ("closure_tokens_median", 17950, "🟡")):
+            self.assertEqual(flow.zone(x, *zones[k]), z, (k, x))
+
+    def test_a_batch_prints_its_canon_block_against_the_last_release(self):
+        self.run_flow("--canon", "First")
+        base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.dir, capture_output=True, text=True).stdout.strip()
+        (self.dir / "tangle.py").write_text("def f(x):\n" + "".join(f"    if x == {i}:\n        return {i}\n" for i in range(12)))
+        sh(self.dir, "git", "add", "-A")
+        sh(self.dir, "git", "commit", "-qm", "tangle")
+        out = self.run_flow("--ledger", base, "--ids", "F2,F3")
+        self.assertIn("#### 🔬 Canon · F2, F3 · v", out)
+        self.assertIn("desde First", out)
+        self.assertIn("| ●●○ | complexidade > 10 | 0 → 1 🟡 | ▲ pior |", out)
+        self.assertEqual(self.canon_shape(out), self.canon_shape(self.run_flow("--canon", "Second")))
+        line = [json.loads(l) for l in (self.dir / ".claude" / "flow-ledger.jsonl").read_text(encoding="utf-8").splitlines()][1]
+        self.assertEqual((line["kind"], line["canon"]["funcs_complexity_over_10"]), ("feature", 1))
+        self.assertNotIn("block", line)
+        self.assertEqual(len(self.canon_lines()), 2, "a batch keeps its canon in its own line, never a kind: canon")
+
+    def test_canon_compares_with_the_previous_canon_line_by_the_direction_of_each_principle(self):
+        self.run_flow("--canon", "First")
+        branches = "".join(f"    if x == {i}:\n        return {i}\n" for i in range(12))
+        (self.dir / "tangle.py").write_text("def f(x):\n" + branches + "    return -1\n")
+        out = self.run_flow("--canon", "Second")
+        self.assertIn("| ●●○ | complexidade > 10 | 0 → 1 🟡 | ▲ pior |", out)
+        self.assertIn("desde First", out)
+        (self.dir / "tangle.py").unlink()
+        out = self.run_flow("--canon", "Third")
+        self.assertIn("| ●●○ | complexidade > 10 | 1 → 0 🟢 | ▼ melhor |", out)
+
+    def test_a_canon_line_leaves_the_batch_lines_as_they_were(self):
+        base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.dir, capture_output=True, text=True).stdout.strip()
+        self.run_flow("--ledger", base, "--ids", "F2")
+        self.run_flow("--canon", "Second")
+        self.run_flow("--ledger", base, "--ids", "F3")
+        lines = [json.loads(l) for l in (self.dir / ".claude" / "flow-ledger.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([l["kind"] for l in lines], ["feature", "canon", "feature"])
+        self.assertEqual([l.get("ids") for l in lines if l["kind"] == "feature"], [["F2"], ["F3"]])
 
     def test_the_ledger_refuses_a_base_that_is_not_a_commit(self):
         out = subprocess.run([sys.executable, str(SCRIPT), "--ledger", "nope", "--ids", "F2"], cwd=self.dir,
@@ -200,6 +583,32 @@ class FlowTest(unittest.TestCase):
         self.assertNotIn("acima do projeto", run().stdout)
         self.assertEqual(run("--ledger", sha).returncode, 0)
 
+    def with_cfg(self, **fields):
+        cfg = self.dir / ".claude" / "flow.json"
+        cfg.write_text(json.dumps({**json.loads(cfg.read_text()), **fields}))
+
+    def test_a_field_that_differs_from_the_preset_is_shown_as_a_choice(self):
+        self.with_cfg(preset="indie", ship="direct", provider="none", review=0, tracker="none",
+                      origin="harvested", size={"ok": 1000, "max": 1500})
+        out = self.run_flow()
+        self.assertIn("difere do preset `indie`: `size` (o preset diz nenhum)", out)
+        self.assertNotIn("🔴", out.split("difere")[0].splitlines()[-1])
+
+    def test_a_project_that_matches_its_preset_shows_nothing(self):
+        self.with_cfg(preset="indie", ship="direct", provider="none", review=0, tracker="none", origin="harvested")
+        self.assertNotIn("preset", self.run_flow())
+
+    def test_a_value_no_part_of_flow_reads_is_wrong(self):
+        self.with_cfg(preset="indie", origin="new")
+        out = self.run_flow()
+        self.assertIn("🔴 `origin: new` não é um valor do Flow", out)
+        drift = [line for line in out.splitlines() if "difere do preset" in line]
+        self.assertFalse(any("`origin`" in line for line in drift), drift)
+
+    def test_a_preset_that_does_not_exist_is_wrong(self):
+        self.with_cfg(preset="solo")
+        self.assertIn("🔴 preset `solo` não existe", self.run_flow())
+
     def test_save_and_since_show_what_moved(self):
         saved = self.dir / "s.json"
         self.run_flow("--save", str(saved))
@@ -207,6 +616,270 @@ class FlowTest(unittest.TestCase):
         (self.dir / "docs" / "ROADMAP.md").write_text(text)
         self.assertIn("entraram: F6", self.run_flow("--since", str(saved)))
 
+
+
+class DocsTest(unittest.TestCase):
+    def test_the_docs_a_reader_opens_carry_no_version_number(self):
+        # skills/flow/VERSION is the only place the version is written; a number copied into a doc goes stale.
+        repo = SCRIPT.parents[3]
+        for name in ("README.md", "TESTING.md", "CLAUDE.md", "docs/DESIGN.md"):
+            text = (repo / name).read_text(encoding="utf-8")
+            self.assertIsNone(re.search(r"\b\d+\.\d+\.\d+\b", text), f"{name} carries a version number")
+
+    def test_the_readme_names_every_skill_every_word_of_flow_and_only_files_that_exist(self):
+        # T21: the README is the repo's page; a skill, an argument or a file it misses is the page gone stale.
+        repo = SCRIPT.parents[3]
+        readme = (repo / "README.md").read_text(encoding="utf-8")
+        table = readme[readme.index("## Skills"):readme.index("## Install")]
+        for skill in (repo / "skills").iterdir():
+            if (skill / "SKILL.md").exists():
+                self.assertIn(f"| `/{skill.name}` |", table, f"the Skills table misses /{skill.name}")
+        flow = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")
+        words = re.search(r"The arguments of `/flow` are English words\s+\(([^)]+)\)", flow).group(1)
+        for word in re.findall(r"`(\w+)`", words):
+            self.assertIn(f"/flow {word}", readme, f"the README never says /flow {word}")
+        layout = readme[readme.index("## Layout"):readme.index("## Status")]
+        for path in re.findall(r"^([\w./-]+[\w/])\s{2,}", layout, re.M):
+            self.assertTrue((repo / path).exists(), f"the README lists {path}, which does not exist")
+
+    def test_the_canon_reaches_the_author_in_one_block_in_one_place(self):
+        # F32: the canon was told "creatively", in the middle of the explanations; now it is a block, pasted as is.
+        skills = SCRIPT.parents[2]
+        contract = (skills / "flow" / "contract.md").read_text(encoding="utf-8")
+        rule = contract[contract.index("- **The canon block** (F32)"):]
+        rule = rule[:rule.index("\n\n")]
+        for word in ("as it prints", "right above the 🔒 line", "never cut, reordered or retold", "one line per\n  measure that got worse"):
+            self.assertIn(word, rule)
+        feature = (skills / "feature" / "SKILL.md").read_text(encoding="utf-8")
+        template = feature[feature.index("# <project> <version"):feature.index("<next command")]
+        self.assertIn("<the canon block", template, "the report has a fixed place for the block")
+        self.assertIn("canon block of the batch", feature)
+        self.assertIn("contract, section 9", (skills / "release" / "SKILL.md").read_text(encoding="utf-8"))
+
+    def test_a_first_project_starts_guided_in_auto_with_plain_words(self):
+        skill = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")
+        guided = skill[skill.index("**The first project, guided (F18).**"):]
+        guided = guided[:guided.index("\n\n")]
+        for word in ("`mode: auto`", "`explain: plain`", "`git init`", "o que você quer construir?",
+                     "flow-cheat-sheet.html"):
+            self.assertIn(word, guided)
+        self.assertIn("**O que você acabou de fazer**", skill, "the first release ends telling the cycle it went round")
+
+    def test_f_is_flow_and_bare_f_is_flow_sim(self):
+        root = SCRIPT.parents[3]
+        f = (root / "skills" / "f" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("name: f\n", f)
+        self.assertIn("disable-model-invocation: true", f, "only the author types /f: a yes is never guessed")
+        self.assertIn("`/f <text>` → `/flow <text>`", f)
+        self.assertIn("`/f` alone → `/flow yes`", f)
+        self.assertIn("../flow/SKILL.md", f)
+        self.assertLess(len(f.splitlines()), 20, "the smallest skill there is")
+        for doc in ("flow-cheat-sheet.html", "TESTING.md", "README.md"):
+            self.assertIn("/f", (root / doc).read_text(encoding="utf-8"), doc)
+
+    def test_a_tester_meets_the_cheat_sheet_before_any_jargon(self):
+        repo = SCRIPT.parents[3]
+        testing = (repo / "TESTING.md").read_text(encoding="utf-8")
+        sheet = testing.index("flow-cheat-sheet.html")
+        for jargon in ("preset", "--act", "indie", "contract.md"):
+            at = testing.find(jargon)
+            self.assertTrue(at == -1 or at > sheet, f"TESTING.md says {jargon} before the cheat sheet")
+        self.assertLess(sheet, testing.index("## Instalar"), "the sheet comes before installing")
+        readme = (repo / "README.md").read_text(encoding="utf-8")
+        self.assertLess(readme.index("flow-cheat-sheet.html"), readme.index("## Skills"))
+
+    def test_the_hand_test_is_asked_by_release_and_no_skill_offers_no_test(self):
+        """Decision 0008: bare, a batch waits in dev; --release asks for the hand test."""
+        root = Path(__file__).resolve().parent.parent
+        readable = [*root.glob("skills/*/SKILL.md"), root / "skills/flow/contract.md", root / "README.md",
+                    root / "docs/DESIGN.md"]
+        for f in readable:
+            self.assertNotIn("--no-test", f.read_text(encoding="utf-8"), f.name)
+        feature = (root / "skills/feature/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("**`--release`:**", feature)
+        self.assertIn("/test-notes <version> with --release", feature)
+        self.assertIn("`--release`", (root / "skills/flow/contract.md").read_text(encoding="utf-8"))
+
+    def test_the_changes_name_the_current_version(self):
+        # "atualize o flow" reads what changed from docs/CHANGES.md: a version with no line there says nothing.
+        repo = SCRIPT.parents[3]
+        version = (repo / "skills" / "flow" / "VERSION").read_text(encoding="utf-8").strip()
+        rows = [line for line in (repo / "docs" / "CHANGES.md").read_text(encoding="utf-8").splitlines()
+                if re.match(r"\| \d+\.\d+\.\d+ \|", line)]
+        self.assertTrue(rows and rows[0].startswith(f"| {version} |"), f"docs/CHANGES.md has no line for {version} on top")
+
+    @unittest.skipUnless(sys.platform == "win32", "install.ps1 makes junctions, a Windows thing")
+    def test_installing_from_a_new_folder_moves_the_links_there(self):
+        # An update from a new zip is the installer run from the new folder: the links follow it.
+        repo = SCRIPT.parents[3]
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            for name in ("old", "new"):
+                shutil.copytree(repo / "skills", tmp / name / "skills")
+                shutil.copy(repo / "install.ps1", tmp / name / "install.ps1")
+            (tmp / "new" / "skills" / "flow" / "VERSION").write_text("9.9.9\n", encoding="utf-8")
+            env = {**os.environ, "USERPROFILE": str(tmp / "home")}
+            for name in ("old", "new"):
+                out = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                                      str(tmp / name / "install.ps1")], env=env, capture_output=True, text=True)
+                self.assertEqual(out.returncode, 0, out.stderr)
+            installed = tmp / "home" / ".claude" / "skills" / "flow" / "VERSION"
+            self.assertEqual(installed.read_text(encoding="utf-8").strip(), "9.9.9")
+            self.assertEqual(list((tmp / "home" / ".claude").glob("skills-backup-*")), [],
+                             "a link was backed up as if it were a folder")
+
+    @unittest.skipIf(sys.platform == "win32", "install.sh makes symlinks, a macOS and Linux thing")
+    def test_install_sh_links_backs_up_a_real_folder_follows_a_new_folder_and_uninstalls(self):
+        # T6 on the CI: the installer of macOS and Linux, run in a home of its own.
+        repo = SCRIPT.parents[3]
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            for name in ("old", "new"):
+                shutil.copytree(repo / "skills", tmp / name / "skills")
+                shutil.copy(repo / "install.sh", tmp / name / "install.sh")
+            (tmp / "new" / "skills" / "flow" / "VERSION").write_text("9.9.9\n", encoding="utf-8")
+            skills = tmp / "home" / ".claude" / "skills"
+            (skills / "roadmap").mkdir(parents=True)
+            (skills / "roadmap" / "mine.md").write_text("a skill of the user's own\n")
+            env = {**os.environ, "HOME": str(tmp / "home")}
+            run = lambda name, *a: subprocess.run(["sh", str(tmp / name / "install.sh"), *a], env=env,
+                                                  capture_output=True, text=True)
+            for name in ("old", "new"):
+                out = run(name)
+                self.assertEqual(out.returncode, 0, out.stderr)
+            self.assertTrue((skills / "flow").is_symlink())
+            self.assertEqual((skills / "flow" / "VERSION").read_text(encoding="utf-8").strip(), "9.9.9")
+            backups = list((tmp / "home" / ".claude").glob("skills-backup-*"))
+            self.assertEqual(len(backups), 1, "only the real folder is backed up, once")
+            self.assertTrue((backups[0] / "roadmap" / "mine.md").is_file())
+            preset = subprocess.run([sys.executable, str(skills / "flow" / "scripts" / "flow.py"), "--preset", "indie"],
+                                    capture_output=True, text=True)
+            self.assertEqual(json.loads(preset.stdout)["preset"], "indie")
+            self.assertEqual(run("new", "--uninstall").returncode, 0)
+            self.assertEqual([p for p in skills.iterdir() if p.is_symlink()], [])
+
+    def test_the_ci_runs_the_suite_on_the_three_systems(self):
+        ci = (SCRIPT.parents[3] / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+        for system in ("windows-latest", "macos-latest", "ubuntu-latest"):
+            self.assertIn(system, ci)
+        self.assertIn("python -m unittest discover -s tests", ci)
+
+    def test_the_research_states_its_question_before_any_finding(self):
+        text = (SCRIPT.parents[3] / "research" / "README.md").read_text(encoding="utf-8")
+        heads = [line[3:].strip() for line in text.splitlines() if line.startswith("## ")]
+        self.assertEqual(heads, ["Pergunta", "Hipóteses", "Método", "Achados"])
+        self.assertIn("(canon-theory.md#hipóteses)", text)
+
+    def test_the_theory_defines_before_it_hypothesizes(self):
+        text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
+        heads = [line[3:].strip() for line in text.splitlines() if line.startswith("## ")]
+        self.assertEqual(heads, ["O núcleo", "Tese", "Postulados", "Definições", "Hipóteses", "Medidas",
+                                 "Ameaças à validade", "Analogias", "Trabalhos relacionados"])
+
+    def test_the_theory_opens_with_its_core_and_every_section_says_what_it_unfolds(self):
+        text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
+        sections = re.split(r"\n(?=## )", text)[1:]
+        core = sections[0]
+        self.assertTrue(core.startswith("## O núcleo"))
+        self.assertIn("```mermaid", core)
+        self.assertEqual(core.count("\n$$\n"), 4, "the core keeps to two formulas")
+        for sec in sections[1:]:
+            line = re.search(r"^\*Desdobra:\* (.+)$", sec, re.M)
+            self.assertTrue(line, sec[:30])
+            self.assertRegex(line[1], r"controle|duas|trays", sec[:30])
+
+    def test_the_sheet_speaks_plainly_before_any_formula_and_says_how_to_start(self):
+        text = (SCRIPT.parents[3] / "research" / "canon-theory-folha.html").read_text(encoding="utf-8")
+        body = text.split("<main>", 1)[1]
+        before, formulas = body.split("<details>", 1)
+        self.assertNotIn('class="math"', before, "a formula before the plain words")
+        self.assertNotRegex(before, r"<i>[A-Za-z]</i>|<sub>", "a symbol before the plain words")
+        self.assertIn('class="math"', formulas)
+        self.assertIn("/flow init", before)
+
+    def test_the_theory_writes_its_equations_as_math_and_its_loops_as_diagrams(self):
+        text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
+        self.assertGreaterEqual(text.count("\n$$\n"), 2 * 8)
+        self.assertGreaterEqual(text.count("```mermaid"), 4)
+        self.assertNotIn("\n```\nE_t", text)
+
+    def test_the_baseline_holds_every_measure_of_the_canon_and_no_path_of_the_machine(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        import flow
+        data = SCRIPT.parents[3] / "research" / "data"
+        files = sorted(data.glob("*-canon-baseline.json"))
+        self.assertTrue(files)
+        text = files[-1].read_text(encoding="utf-8")
+        self.assertNotRegex(text, r"[A-Za-z]:[\\/]|/home/|/Users/")
+        for row in json.loads(text)["projects"]:
+            for k, *_ in flow.CANON_MEASURES:
+                self.assertIn(k, row["summary"], row["project"])
+            self.assertTrue(row["head"], row["project"])
+
+    def test_every_hypothesis_names_its_measure(self):
+        text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
+        block = text.split("## Hipóteses", 1)[1].split("\n## ", 1)[0]
+        hyps = re.split(r"\n(?=- \*\*H\d)", block)[1:]
+        self.assertEqual([re.match(r"- \*\*H(\d+)", h)[1] for h in hyps], [str(i) for i in range(1, 9)])
+        for h in hyps:
+            self.assertIn("*Mede:*", h, h[:20])
+
+    def test_every_reference_has_a_link_or_waits_for_t11(self):
+        text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
+        refs = text.split("## Trabalhos relacionados", 1)[1]
+        entries = re.split(r"\n(?=- )", refs.split("\n- ", 1)[1])
+        self.assertGreater(len(entries), 5)
+        for entry in entries:
+            self.assertTrue("http" in entry or "a conferir (T11)" in entry or "a buscar (T11)" in entry, entry[:60])
+
+    def test_the_cheat_sheet_starts_a_project_works_in_one_and_names_the_words(self):
+        text = (SCRIPT.parents[3] / "flow-cheat-sheet.html").read_text(encoding="utf-8")
+        self.assertIn("projeto novo", text)
+        self.assertIn("já existe", text)
+        self.assertGreaterEqual(text.count("/flow init"), 2, "both examples start with /flow init")
+        for mode in ("/flow auto", "/flow semi", "/flow manual"):
+            self.assertIn(mode, text)
+        for word in ("Feature", "Pack", "Release", "Teste na mão", "Branch", "PR", "Canon"):
+            self.assertIn(f"<dt>{word}</dt>", text)
+        self.assertNotIn("research/", text, "the package carries no research/")
+
+    def test_the_cheat_sheet_starts_then_flows_in_order_on_a_landscape_page(self):
+        text = (SCRIPT.parents[3] / "flow-cheat-sheet.html").read_text(encoding="utf-8")
+        start, flow = text.index("<h2>Começando"), text.index("<h2>Fluxo")
+        self.assertLess(start, flow)
+        starting = text[start:flow]
+        for command in ("/flow init", "/flow auto", "/flow semi", "/flow manual"):
+            self.assertIn(command, starting, "Começando holds init and the three modes")
+        self.assertEqual(starting.count("<table>"), 1, "init and the three modes are one block")
+        flowing = text[flow:text.index("</section>", flow)]
+        order = [flowing.index(c) for c in ("/flow &lt;ideias&gt;", "/flow yes", "/flow &lt;o que achou&gt;", "/flow tá bom")]
+        self.assertEqual(order, sorted(order), "the commands of Fluxo come in the order they are typed")
+        self.assertIn("ou só <code>/f</code>", flowing, "the shortcut is beside the step it shortens")
+        self.assertIn("início guiado", text, "a new project starts guided")
+        skill = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")
+        for command in set(re.findall(r"<code>/flow ([a-z]+(?: off)?)</code>", text)):
+            self.assertIn(f"`/flow {command}`", skill, "the sheet names only arguments /flow knows")
+        self.assertEqual(re.findall(r"/flow (?:sim|explica|curto)\b", text + skill), [],
+                         "the arguments of /flow are English words")
+        self.assertIn("repeat(3, 1fr)", text, "three columns: the page lies down on a monitor")
+        self.assertIn("align-items: stretch", text, "the boxes of a row grow until they touch")
+        self.assertIn("section > table, section > ol.steps, section > dl { flex: 1; }", text,
+                      "and the lines of each box spread through it")
+        self.assertIn("landscape", text, "and prints lying down")
+
+    def test_the_package_carries_only_what_installs_and_uses_flow(self):
+        # The zip for testers is `git archive`: what .gitattributes marks export-ignore stays out of it.
+        repo = SCRIPT.parents[3]
+        files = subprocess.run(["git", "-C", str(repo), "ls-files"], capture_output=True, text=True,
+                               check=True).stdout.split()
+        attrs = subprocess.run(["git", "-C", str(repo), "check-attr", "export-ignore", "--", *files],
+                               capture_output=True, text=True, check=True).stdout.splitlines()
+        packed = {line.split(": ")[0] for line in attrs if not line.endswith(": set")}
+        allowed = re.compile(r"(skills/.+|install\.(ps1|sh)|CLAUDE\.md|README\.md|TESTING\.md|flow-cheat-sheet\.html|docs/CHANGES\.md)$")
+        self.assertEqual(sorted(f for f in packed if not allowed.match(f)), [])
+        self.assertIn("skills/flow/scripts/flow.py", packed)
+        self.assertIn("docs/CHANGES.md", packed)
+        self.assertIn("flow-cheat-sheet.html", packed)
 
 
 LIB_ROADMAP = """# Roadmap
@@ -286,6 +959,31 @@ class WorkspaceTest(unittest.TestCase):
         self.assertIn("| lib | Lib |", out)
         self.assertIn("| game | Game |", out)
         self.assertIn("| ghost |", out)
+
+    def set_cfg(self, home, **fields):
+        cfg = home / ".claude" / "flow.json"
+        cfg.write_text(json.dumps({**json.loads(cfg.read_text()), **fields}))
+
+    def test_the_workspace_counts_the_warnings_of_each_project(self):
+        self.set_cfg(self.lib, preset="indie", origin="new")
+        self.set_cfg(self.game, preset="indie", size={"ok": 1000, "max": 1500})
+        out = self.run_flow(self.dir, "--workspace")
+        self.assertRegex(out, r"\| lib \| Lib \|.*\| 🔴1 \|")
+        self.assertRegex(out, r"\| game \| Game \|.*\| ⚪1 \|")
+
+    def test_the_workspace_lists_each_red_warning_under_the_table(self):
+        self.set_cfg(self.lib, preset="indie", origin="new")
+        self.set_cfg(self.game, preset="indie", size={"ok": 1000, "max": 1500})
+        out = self.run_flow(self.dir, "--workspace")
+        self.assertIn("- 🔴 lib: `origin: new` não é um valor do Flow", out)
+        self.assertNotIn("- ⚪ game", out)
+
+    def test_a_project_in_progress_counts_no_warning(self):
+        (self.lib / "docs" / "CHECKLIST.md").write_text(
+            "| Id | Feature | State |\n|---|---|---|\n| F1 | export the session | doing |\n")
+        self.assertIn("em andamento", self.run_flow(self.lib))
+        out = self.run_flow(self.dir, "--workspace")
+        self.assertNotIn("⚪", [line for line in out.splitlines() if line.startswith("| lib")][0])
 
     def test_an_open_request_reaches_the_inbox_and_a_closed_one_does_not(self):
         out = self.run_flow(self.lib, "--inbox")

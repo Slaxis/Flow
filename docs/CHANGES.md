@@ -1,0 +1,37 @@
+# O que mudou
+
+Uma linha por versão, a mais nova em cima: os ids e o que quem usa vê. "atualize o flow" mostra as linhas
+entre a versão que você tinha e a nova.
+
+| Versão | Ids | O que você vê |
+|---|---|---|
+| 0.4.0 | T19, F17, F18, T5, F30, F31, T20, T21, F32, F33 | Flow .4 Release: `/f` é o atalho do `/flow`, e `/f` sozinho é "segue" (`/flow yes`), ao lado de cada passo da cheat sheet; os argumentos do `/flow` em inglês (`/flow help` liga a explicação simples, `/flow yes` aprova o plano); o build deixa em `dist/` o pacote para mandar: o zip, a cheat sheet, a folha da teoria e uma imagem da cheat sheet; o TESTING em palavras simples e a cheat sheet primeiro; `"explain": "plain"` faz cada parada dizer por que existe e cada passo dizer onde está no ciclo; numa pasta vazia o `/flow init` guia o primeiro projeto; a suíte roda no GitHub em Windows, macOS e Linux; o canon chega sempre num bloco só, com a mesma forma, ao fim de cada lote e do release, logo acima da linha 🔒; o bloco vai da medida mais sólida à mais soft, com a zona de cada uma (🟢 🟡 🔴) e a tendência, em k e % |
+| 0.3.27 | T18 | na cheat sheet, o Começando é um bloco só: `/flow init`, auto, semi e manual, quatro faixas iguais |
+| 0.3.26 | T18 | dentro de cada caixa da cheat sheet as linhas se espalham pela altura, cada uma uma faixa, sem sobra embaixo |
+| 0.3.25 | T18 | as caixas da cheat sheet crescem até se tocarem: duas fileiras de três, sem buraco embaixo do Começando e do Fluxo |
+| 0.3.24 | T18 | a cola vira `flow-cheat-sheet.html`, deitada para o monitor (três colunas, imprime em paisagem): "Começando" com o `/flow init` e os três modos, "Fluxo" com os comandos na ordem em que se digita |
+| 0.3.23 | T18 | `COLA.html`: o Flow numa página, com um exemplo de projeto novo e um de projeto existente, e as palavras (feature, pack, release, branch, PR, canon) |
+| 0.3.22 | T17 | a folha do Flow em palavras do dia a dia: as bandejas, uma volta de verdade, três palavras e como começar; as fórmulas ficam no fim |
+| 0.3.21 | T16 | a teoria do canon abre com o núcleo: a mesa de trays e o controle, num parágrafo, um diagrama e duas fórmulas; a folha de uma tela para mandar a quem não leu |
+| 0.3.20 | F24, F25, F26, F27, F28 | os três níveis: `/flow semi` mostra o plano de cada release e espera o seu `/flow sim`; o automático só fecha um release quando o teste aprova; `/flow --subagents` vale para as construções; a carinha do `Sₜ` acompanha a nota |
+| 0.3.19 | T8 | a linha de base do canon de 9 projetos na pesquisa; nada muda nas skills. Monta o release "O canon em todos os repos" |
+| 0.3.18 | F23 | `/flow auto` verifica o repo (🔴 bloqueia, ⚠️ pesa, ✅ pronto) e só então liga o automático; `/flow manual` desliga |
+| 0.3.17 | F22 | o `/flow` automático: com `mode: auto` ele constrói, monta a versão e tria as suas notas sozinho, até uma parada 🔒 (testar, publicar, dar ideias); `/flow --manual` é o de antes; projeto sem `mode` continua manual |
+| 0.3.16 | F20 | cada `/test-notes` grava a satisfação `Sₜ` do teste e mostra quanto ela andou; a triagem ganha o destino *aprovou* |
+| 0.3.15 | T14 | a teoria do canon em fórmulas e diagramas; nada muda nas skills |
+| 0.3.14 | T13 | a teoria do canon ganha a máquina paralela (subagentes, verificador, tempo e potência); nada muda nas skills |
+| 0.3.13 | F11 | cada release montado mede o canon (`flow.py --canon`) e mostra o que melhorou 🟢 e piorou 🔴 desde o anterior; o que piorou entra no `/test-notes` como notas do canon (C1, C2...), ao lado das suas |
+| 0.3.12 | T10 | a teoria do canon escrita em `research/canon-theory.md` (fica no repo, fora do pacote); nada muda nas skills |
+| 0.3.11 | F19 | você testa releases, não lotes: sem flag o `/feature` junta o lote em `dev` e segue; `/feature [ids] --release` (ou só `/feature --release`) monta o release com o que está em `dev` e pede o `/test-notes`; o `--no-test` saiu, porque virou o padrão |
+| 0.3.10 | F12 | o `/canon` enxerga GDScript: grafo, fecho de contexto, ciclos, funções e alcance dos testes; cada linguagem é um arquivo de dados em `skills/canon/languages/`, e um projeto pode trazer a sua; o que muda junto no histórico vale para qualquer linguagem |
+| 0.3.9 | T7 | o zip leva só o que instala e usa o Flow: as skills, os instaladores, o README, o TESTING e esta lista |
+| 0.3.8 | T3 | "atualize o flow": num clone, `git pull` e o instalador; com um zip novo, a pasta nova e o instalador; e esta lista do que mudou |
+| 0.3.7 | F9 | no workspace, a coluna ⚠️ conta os avisos de cada projeto e os 🔴 aparecem embaixo da tabela |
+| 0.3.6 | F1 | o cabeçalho mostra o que o `flow.json` mudou do preset (⚪) e um valor que o Flow não lê (🔴) |
+| 0.3.5 | T4 | o pacote sai de `python scripts/build.py`, ou ele diz por que parou |
+| 0.3.4 | T2 | o README e o TESTING não carregam mais número de versão: ela está em `skills/flow/VERSION` |
+| 0.3.3 | | o ledger fica fora do git; um `root` que cai no repo de cima é apontado |
+| 0.3.2 | | um build esperando o teste na mão não trava mais o trabalho: o `/flow` sugere seguir construindo |
+| 0.3.1 | | `/feature --no-test`, um lote sem teste na mão |
+| 0.3.0 | | o tamanho de uma feature é campo do preset; `indie` não tem limite |
+| 0.2.0 | | os presets (`indie`, `client`, `team`, `corporate`), o workspace e os pedidos entre projetos |

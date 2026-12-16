@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flow · como ele pensa</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1d1d1b; --muted: #6b6a66; --line: #d9d6cf; --card: #ffffff;
+    --tray: #2f6f8f; --ctrl: #b5562c; --canon: #5b6b2f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161614; --fg: #ecebe6; --muted: #a3a19a; --line: #3a3934; --card: #1f1f1c;
+      --tray: #6fb0d2; --ctrl: #e58a5e; --canon: #a9bd6a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 17px/1.6 -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 28px 18px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 22px; }
+  h2 { font-size: 1.15rem; margin: 32px 0 8px; }
+  .big {
+    background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--ctrl);
+    border-radius: 10px; padding: 16px 18px; font-size: 1.1rem;
+  }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .two div { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: .97rem; }
+  .two .t { border-top: 4px solid var(--tray); }
+  .two .c { border-top: 4px solid var(--ctrl); }
+  .two strong { display: block; margin-bottom: 4px; }
+  @media (max-width: 480px) { .two { grid-template-columns: 1fr; } }
+  svg { width: 100%; height: auto; display: block; margin: 8px 0 0; }
+  svg text { font-family: inherit; fill: var(--fg); }
+  ol.walk { padding-left: 0; list-style: none; counter-reset: w; }
+  ol.walk li { counter-increment: w; position: relative; padding: 10px 12px 10px 46px; margin: 8px 0;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  ol.walk li::before { content: counter(w); position: absolute; left: 12px; top: 10px; width: 24px; height: 24px;
+    border-radius: 50%; background: var(--tray); color: var(--bg); font-weight: 700; font-size: .85rem;
+    display: flex; align-items: center; justify-content: center; }
+  ol.walk li.back::before { background: var(--ctrl); }
+  ol.walk .say { color: var(--muted); font-style: italic; }
+  dl { margin: 0; }
+  dt { font-weight: 700; margin-top: 12px; }
+  dd { margin: 2px 0 0; color: var(--fg); }
+  .math {
+    font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", Georgia, serif;
+    font-size: 1.2rem; text-align: center; background: var(--card); border: 1px solid var(--line);
+    border-radius: 10px; padding: 12px 10px 10px; margin: 8px 0 2px;
+  }
+  .read { color: var(--muted); font-size: .92rem; margin: 0 0 12px; text-align: center; }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-top: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  code { font-size: .9em; background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+  .start li { margin: 8px 0; }
+  .foot { color: var(--muted); font-size: .88rem; margin-top: 34px; border-top: 1px solid var(--line); padding-top: 14px; }
+  a { color: var(--tray); }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Flow: como ele pensa</h1>
+<p class="sub">Um jeito de fazer software com um agente de IA. Duas ideias, numa tela.</p>
+
+<div class="big">
+  <b>Imagine uma mesa com quatro bandejas.</b> Todo pedido entra na primeira, é feito, é revisado e sai
+  pronto. Você testa o que saiu. O que não ficou bom volta para a primeira bandeja. A cada volta,
+  o projeto fica mais perto do que você queria. O objetivo: chegar no <b>"tá bom"</b> gastando pouco.
+</div>
+
+<div class="two">
+  <div class="t"><strong>1 · As bandejas</strong>A ordem do trabalho. Nada é feito sem ter entrado, nada sai sem ter sido revisado. Isso dá controle, mesmo para quem não é dev.</div>
+  <div class="c"><strong>2 · As voltas</strong>Cada volta é medida pelo seu teste. Se você só elogia e não pede mais nada, o software está pronto para o que você queria agora.</div>
+</div>
+
+<h2>O desenho</h2>
+<svg viewBox="0 0 640 300" role="img" aria-label="Quatro bandejas em linha: pedido, faz, revisa, pronto. O projeto entra no faz e sai melhor. Do revisa sai o seu teste. O que faltou volta para o pedido.">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <g style="color: var(--tray)">
+    <rect x="10" y="20" width="620" height="96" rx="12" fill="none" stroke="currentColor" stroke-dasharray="4 4" opacity=".55"/>
+    <text x="22" y="40" style="font-size:12px; fill: var(--tray); font-weight:600">1 · AS BANDEJAS</text>
+  </g>
+  <g style="font-size:15px">
+    <g style="color: var(--tray)">
+      <rect x="28" y="52" width="122" height="50" rx="8" fill="var(--card)" stroke="currentColor" stroke-width="2"/>
+      <rect x="184" y="52" width="122" height="50" rx="8" fill="var(--card)" stroke="currentColor" stroke-width="2"/>
+      <rect x="340" y="52" width="122" height="50" rx="8" fill="var(--card)" stroke="currentColor" stroke-width="2"/>
+      <rect x="496" y="52" width="122" height="50" rx="8" fill="var(--card)" stroke="currentColor" stroke-width="2"/>
+      <path d="M150,77 L182,77" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+      <path d="M306,77 L338,77" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+      <path d="M462,77 L494,77" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+    </g>
+    <text x="89" y="82" text-anchor="middle">📥 pedido</text>
+    <text x="245" y="82" text-anchor="middle">🔨 faz</text>
+    <text x="401" y="82" text-anchor="middle">👀 revisa</text>
+    <text x="557" y="82" text-anchor="middle">📤 pronto</text>
+  </g>
+  <g style="color: var(--canon); font-size:13px">
+    <rect x="150" y="182" width="84" height="38" rx="8" fill="var(--card)" stroke="currentColor" stroke-width="2"/>
+    <text x="192" y="206" text-anchor="middle">projeto</text>
+    <rect x="262" y="182" width="104" height="38" rx="8" fill="var(--card)" stroke="currentColor" stroke-width="2"/>
+    <text x="314" y="206" text-anchor="middle">projeto melhor</text>
+    <path d="M200,180 L236,104" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+    <path d="M256,104 L300,180" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+    <text x="250" y="150" text-anchor="middle" style="fill: var(--canon)">⚡ esforço</text>
+  </g>
+  <g style="color: var(--ctrl); font-size:13px">
+    <circle cx="450" cy="200" r="34" fill="var(--card)" stroke="currentColor" stroke-width="2"/>
+    <text x="450" y="197" text-anchor="middle">você</text>
+    <text x="450" y="213" text-anchor="middle">testa</text>
+    <path d="M410,104 L438,166" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+    <path d="M450,236 C450,292 89,292 89,140 L89,106" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#a)"/>
+    <text x="40" y="284" style="fill: var(--ctrl); font-size:12px; font-weight:600">2 · AS VOLTAS: o que faltou entra de novo</text>
+  </g>
+</svg>
+
+<h2>Uma volta, de verdade</h2>
+<ol class="walk">
+  <li>📥 <b>Pedido.</b> Você escreve: <span class="say">"quero entrar no app com o meu e-mail"</span>. O Flow anota como um item do plano.</li>
+  <li>🔨 <b>Faz.</b> O agente escreve o código e os testes automáticos.</li>
+  <li>👀 <b>Revisa.</b> Os testes rodam; o Flow junta o que mudou e te pede para testar.</li>
+  <li>🧪 <b>Você testa</b> e conta o que achou: <span class="say">"funciona, mas o botão some no celular"</span>.</li>
+  <li class="back">↩️ <b>Volta.</b> "O botão some" vira um pedido novo, e a mesa gira de novo. Quando o seu teste vier só com <span class="say">"tá bom"</span>, sai pronto.</li>
+</ol>
+
+<h2>Três palavras</h2>
+<dl>
+  <dt>🗂️ Canon</dt>
+  <dd>Tudo que define o seu projeto: o código, os documentos, os testes. É o que o agente lê antes de mexer.</dd>
+  <dt>⚡ Esforço</dt>
+  <dd>Quanto o agente trabalhou numa volta (em tokens, que viram tempo e dinheiro).</dd>
+  <dt>😊 Satisfação</dt>
+  <dd>O quanto você gostou ao testar: elogios contra pedidos. Só elogio é 1, só pedido é 0.</dd>
+</dl>
+
+<h2>Por que um projeto arrumado importa</h2>
+<p>Para mudar um pedaço, o agente precisa ler o que está em volta. Num projeto bagunçado ele lê muito,
+gasta muito e erra mais. Num projeto arrumado ele lê pouco. <b>Cada volta fica mais barata que a anterior.</b>
+O Flow mede isso a cada versão (com o <code>/canon</code>) e te avisa quando piorou.</p>
+
+<h2>Como começar</h2>
+<ol class="start">
+  <li>Instale o Flow e abra o Claude Code dentro do seu projeto.</li>
+  <li>Digite <code>/flow init</code>: ele pergunta como você trabalha e prepara tudo.</li>
+  <li>Digite <code>/flow</code> com as suas ideias, do seu jeito.</li>
+  <li>Teste o que ele fez e mande <code>/flow</code> com o que achou. Repita.</li>
+</ol>
+<p>Nada é publicado no seu nome sem você pedir.</p>
+
+<details>
+  <summary>Para quem gosta de fórmula</summary>
+  <div class="math"><i>C<sub>t</sub></i> + <i>I<sub>t</sub></i> &nbsp;&xrarr;<sup><i>e<sub>t</sub></i></sup>&nbsp; <i>C<sub>t+1</sub></i></div>
+  <p class="read">o projeto de hoje (<i>C</i>), mais o seu pedido (<i>I</i>), com um esforço (<i>e</i>), vira o projeto de amanhã</p>
+  <div class="math">min &sum; <i>e<sub>t</sub></i> &nbsp; até &nbsp; <i>S</i> &ge; "tá bom"</div>
+  <p class="read">gastar o menor esforço somado até a satisfação (<i>S</i>) chegar onde você queria</p>
+  <div class="math"><i>e</i> &asymp; <i>k</i> &middot; <i>M</i> &middot; <i>&Delta;</i> / <i>q</i></div>
+  <p class="read">o esforço cresce com o quanto é preciso ler (<i>M</i>) e o tamanho da mudança (<i>&Delta;</i>), e cai quando o pedido é claro (<i>q</i>)</p>
+</details>
+
+<p class="foot">
+  A teoria completa, com a matemática e as hipóteses da pesquisa:
+  <a href="https://github.com/Slaxis/Flow/blob/dev/research/canon-theory.md">research/canon-theory.md</a> no repo do Flow.
+</p>
+
+</main>
+</body>
+</html>

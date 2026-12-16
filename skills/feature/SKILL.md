@@ -1,7 +1,7 @@
 ---
 name: feature
-description: Plan, then build, one feature or a batch of features of a Flow project by their ids, moving them from todo to built - the code, the tests, the docs and the plan together, on a feature branch, cut by the idea (and PR-sized where the project sets a size). It first presents the plan and waits for the author's answer (unless --dont-ask). With ship "direct" it also closes the batch as a version (bump, build, report to test from). Use when the user runs /feature <id> or /feature [A1, ..., An], asks to implement, build or change an item of the plan, says "faz isso" or "go" about one, or picks items of /checklist. Flags - --dont-ask, --no-test, --subagents, --verify, --act.
-argument-hint: "<id> | [A1, ..., An] [--dont-ask] [--no-test] [--subagents] [--verify] [--act]"
+description: Plan, then build, one feature or a batch of features of a Flow project by their ids, moving them from todo to built - the code, the tests, the docs and the plan together, on a feature branch, cut by the idea (and PR-sized where the project sets a size). It first presents the plan and waits for the author's answer (unless --dont-ask). With ship "direct" it also closes the batch as a version (bump, build); the batch waits in dev until --release composes the release and asks for its hand test. Use when the user runs /feature <id> or /feature [A1, ..., An], asks to implement, build or change an item of the plan, says "faz isso" or "go" about one, or picks items of /checklist. Flags - --dont-ask, --release, --subagents, --verify, --act.
+argument-hint: "<id> | [A1, ..., An] [--dont-ask] [--release] [--subagents] [--verify] [--act]"
 ---
 
 # /feature <id> | [A1, ..., An]
@@ -61,13 +61,22 @@ questions and the answers taken go in the report under **Decidido sem perguntar*
 change to a decision of the author with no recommended answer: ask, and go on with the features that do
 not depend on it.
 
-**`--no-test`:** the author will not try this batch by hand. The build is the same: the tests, the suite,
-the validation and the measurement all run. The report drops **Teste** and its "faça X; deve acontecer
-Y" steps, and says in one line that the batch waits for the next hand test. With `ship: direct` the
-features stay in `dev`, and the report ends with `/feature` (bare, it takes the next of the priority list)
-instead of `/test-notes`; the next `/test-notes` covers them with the rest. With `ship: pr` nothing
-changes but the report: the features stop at `built` and the next command is still `/pr`. Either way a
-release closes only after a hand test (G4).
+**Bare, the batch accumulates.** The author tests releases, not batches. With `ship: direct` the
+features stay in `dev`, and the report keeps its **Teste** steps (they are gathered when the release is
+composed) but ends with `/feature` (bare, it takes the next of the priority list), with one line saying how
+many features wait in `dev` for the next release. With `ship: pr` the features stop at `built` and the next
+command is `/pr`.
+
+**`--release`:** after the batch closes, compose the release from what is in `dev`, as `/release --plan`
+does for a harvested one: whole packs (a pack only partly in `dev` is split in the roadmap first, as a
+recommended answer under **Para decidir**), a name for what the author will see, its row in the Releases
+table with the version `dev` is at. Then measure its canon: `FLOW --canon "<release name>"` writes one
+`kind: canon` line in the ledger and prints what changed since the release before (▲ pior, ▼ melhor,
+by the principle of each measure, and the zone of each): that block is the one the report carries (contract, section 9). The report then carries the **Teste** steps of
+every feature in the release, not only this batch's, and ends with `/test-notes <version>`. `/feature --release` with no id
+builds nothing: it only composes the release. With `ship: pr`, features still in `built` or `review` stay
+out; say so and point to `/pr`. The release closes, as always, with `/release --close` after the notes
+(G4).
 
 ## Part 2: the build (gate G1)
 
@@ -124,6 +133,7 @@ docs. Launch only what the dependencies allow.
         project with no integration branch); move the version (contract, section 5) in every version
         file of `flow.md`; build with the project's build command and test the build.
 16. **The ledger:** `FLOW --ledger <base> --ids <ids> --model <model of this session> --tests <p/f/s>`.
+    Under its JSON line it prints the canon block of the batch (F32), against the last release's canon.
 17. **The report,** for someone about to try it, in the author's language, 40 lines at most, in the
     template of `flow.md`. With no template:
 
@@ -139,7 +149,9 @@ Uma linha: o que este lote traz.
 ## Para quem mexe
 - `<arquivo>`, `campo`: o que faz, o valor, um valor para tentar e o que ele causa
 
-<next command: /pr with ship pr; /test-notes <version> with ship direct; /feature with ship direct and --no-test>
+<the canon block, as `--ledger` (or `--canon`, with --release) printed it>
+
+<next command: /pr with ship pr; /feature with ship direct; /test-notes <version> with --release>
 ```
 
 After it: `FLOW --since <scratchpad>/flow.json`; **Desvios**; with `--dont-ask`, **Decidido sem

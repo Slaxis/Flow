@@ -1,0 +1,42 @@
+{
+ "name": "gdscript",
+ "about": "Godot's GDScript. A file depends on another when it uses a class_name or an autoload the other declares, or points at it by path (preload, load, extends).",
+ "extensions": [
+  ".gd"
+ ],
+ "test_file": "(^|/)test_[^/]*\\.gd$",
+ "test_case": "(?m)^\\s*func\\s+test_",
+ "comment": "#",
+ "strings": [
+  "\"\"\"[\\s\\S]*?\"\"\"",
+  "\"(?:[^\"\\\\\\n]|\\\\.)*\"",
+  "'(?:[^'\\\\\\n]|\\\\.)*'"
+ ],
+ "declare": [
+  "(?m)^class_name\\s+([A-Za-z_]\\w*)"
+ ],
+ "refer_path": [
+  "\\b(?:preload|load)\\(\\s*\"([^\"]+)\"",
+  "(?m)^(?:class_name\\s+\\w+\\s+)?extends\\s+\"([^\"]+)\""
+ ],
+ "path": {
+  "prefix": "res://",
+  "root_marker": "project.godot",
+  "relative": true
+ },
+ "autoload": {
+  "file": "project.godot",
+  "section": "autoload",
+  "pattern": "^\\s*([A-Za-z_]\\w*)\\s*=\\s*\"\\*?res://([^\"]+)\""
+ },
+ "entry_refs": {
+  "extensions": [
+   ".tscn",
+   ".tres",
+   ".godot"
+  ],
+  "pattern": "\"(res://[^\"]+\\.gd)\""
+ },
+ "function": "^(\\s*)(?:static\\s+)?func\\s+([A-Za-z_]\\w*)",
+ "branches": "\\b(?:if|elif|for|while|match|and|or)\\b|&&|\\|\\|"
+}

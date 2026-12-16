@@ -1,0 +1,236 @@
+{
+ "at": "2026-12-14",
+ "flow": "0.3.18",
+ "what": "C_0: the canon of each project before the research measures releases",
+ "projects": [
+  {
+   "project": "flow",
+   "title": "🌊 Flow",
+   "preset": "indie",
+   "version": "0.3.18",
+   "head": "93e0f5d",
+   "languages": [
+    "python"
+   ],
+   "summary": {
+    "closure_tokens_median": 16948.5,
+    "closure_tokens_p90": 24386,
+    "module_cycles": 0,
+    "modules_in_cycles": 0,
+    "propagation_cost": 0.1875,
+    "cross_package_commit_ratio": 1.0,
+    "funcs_complexity_over_10": 21,
+    "files_over_4k_tokens": 2,
+    "reached_by_tests_ratio": 0.25,
+    "dead_candidates": 0,
+    "source_files": 6,
+    "source_tokens": 26782,
+    "test_tokens": 12012
+   }
+  },
+  {
+   "project": "cards",
+   "title": "🃏 Cards",
+   "preset": "indie",
+   "version": "0.2.0",
+   "head": "7329876",
+   "languages": [
+    "gdscript"
+   ],
+   "summary": {
+    "closure_tokens_median": 2049,
+    "closure_tokens_p90": 4341,
+    "module_cycles": 0,
+    "modules_in_cycles": 0,
+    "propagation_cost": 0.1111,
+    "cross_package_commit_ratio": 0.0,
+    "funcs_complexity_over_10": 1,
+    "files_over_4k_tokens": 0,
+    "reached_by_tests_ratio": 0.0,
+    "dead_candidates": 2,
+    "source_files": 3,
+    "source_tokens": 6390,
+    "test_tokens": 0
+   }
+  },
+  {
+   "project": "engine",
+   "title": "🎲 Engine",
+   "preset": "indie",
+   "version": "0.21.0",
+   "head": "74c9d7f",
+   "languages": [
+    "gdscript",
+    "python"
+   ],
+   "summary": {
+    "closure_tokens_median": 32319.0,
+    "closure_tokens_p90": 39541,
+    "module_cycles": 4,
+    "modules_in_cycles": 17,
+    "propagation_cost": 0.098,
+    "cross_package_commit_ratio": 0.85,
+    "funcs_complexity_over_10": 27,
+    "files_over_4k_tokens": 4,
+    "reached_by_tests_ratio": 0.52,
+    "dead_candidates": 49,
+    "source_files": 110,
+    "source_tokens": 106265,
+    "test_tokens": 64747
+   }
+  },
+  {
+   "project": "hexes",
+   "title": "⬡ Hexes",
+   "preset": "indie",
+   "version": "0.1.0",
+   "head": "d2835f3",
+   "languages": [
+    "gdscript"
+   ],
+   "summary": {
+    "closure_tokens_median": 4347.0,
+    "closure_tokens_p90": 9283,
+    "module_cycles": 0,
+    "modules_in_cycles": 0,
+    "propagation_cost": 0.0641,
+    "cross_package_commit_ratio": 0.62,
+    "funcs_complexity_over_10": 13,
+    "files_over_4k_tokens": 2,
+    "reached_by_tests_ratio": 0.0,
+    "dead_candidates": 28,
+    "source_files": 42,
+    "source_tokens": 46914,
+    "test_tokens": 0
+   }
+  },
+  {
+   "project": "names",
+   "title": "🏷️ Names",
+   "preset": "indie",
+   "version": "0.1.0",
+   "head": "3422d29",
+   "languages": [
+    "gdscript"
+   ],
+   "summary": {
+    "closure_tokens_median": 1740.5,
+    "closure_tokens_p90": 1836,
+    "module_cycles": 0,
+    "modules_in_cycles": 0,
+    "propagation_cost": 0.25,
+    "cross_package_commit_ratio": null,
+    "funcs_complexity_over_10": 1,
+    "files_over_4k_tokens": 0,
+    "reached_by_tests_ratio": 0.5,
+    "dead_candidates": 1,
+    "source_files": 2,
+    "source_tokens": 1836,
+    "test_tokens": 1466
+   }
+  },
+  {
+   "project": "game-b",
+   "title": "🎷 Game B",
+   "preset": "indie",
+   "version": "0.48.15",
+   "head": "7c62afb",
+   "languages": [
+    "gdscript",
+    "python"
+   ],
+   "summary": {
+    "closure_tokens_median": 4263.5,
+    "closure_tokens_p90": 24478,
+    "module_cycles": 2,
+    "modules_in_cycles": 5,
+    "propagation_cost": 0.0826,
+    "cross_package_commit_ratio": 0.18,
+    "funcs_complexity_over_10": 86,
+    "files_over_4k_tokens": 12,
+    "reached_by_tests_ratio": 0.83,
+    "dead_candidates": 9,
+    "source_files": 58,
+    "source_tokens": 193602,
+    "test_tokens": 246528
+   }
+  },
+  {
+   "project": "game-a",
+   "title": "🔩 Game A",
+   "preset": "indie",
+   "version": "0.11.24",
+   "head": "0d20927",
+   "languages": [
+    "gdscript",
+    "python"
+   ],
+   "summary": {
+    "closure_tokens_median": 6122.0,
+    "closure_tokens_p90": 53337,
+    "module_cycles": 3,
+    "modules_in_cycles": 11,
+    "propagation_cost": 0.0264,
+    "cross_package_commit_ratio": 0.8,
+    "funcs_complexity_over_10": 173,
+    "files_over_4k_tokens": 17,
+    "reached_by_tests_ratio": 0.31,
+    "dead_candidates": 170,
+    "source_files": 262,
+    "source_tokens": 354288,
+    "test_tokens": 402323
+   }
+  },
+  {
+   "project": "game-c",
+   "title": "🤡 Game C",
+   "preset": "indie",
+   "version": "0.14.0",
+   "head": "96103aa",
+   "languages": [
+    "gdscript",
+    "python"
+   ],
+   "summary": {
+    "closure_tokens_median": 4991.5,
+    "closure_tokens_p90": 14783,
+    "module_cycles": 2,
+    "modules_in_cycles": 5,
+    "propagation_cost": 0.0937,
+    "cross_package_commit_ratio": 0.9,
+    "funcs_complexity_over_10": 11,
+    "files_over_4k_tokens": 1,
+    "reached_by_tests_ratio": 0.35,
+    "dead_candidates": 34,
+    "source_files": 62,
+    "source_tokens": 40782,
+    "test_tokens": 25254
+   }
+  },
+  {
+   "project": "waves",
+   "title": "🎷 Waves",
+   "preset": "indie",
+   "version": "0.3.0",
+   "head": "302a8d3",
+   "languages": [
+    "gdscript"
+   ],
+   "summary": {
+    "closure_tokens_median": 118843.0,
+    "closure_tokens_p90": 118930,
+    "module_cycles": 2,
+    "modules_in_cycles": 14,
+    "propagation_cost": 0.4078,
+    "cross_package_commit_ratio": 0.06,
+    "funcs_complexity_over_10": 103,
+    "files_over_4k_tokens": 11,
+    "reached_by_tests_ratio": 0.87,
+    "dead_candidates": 7,
+    "source_files": 34,
+    "source_tokens": 140331,
+    "test_tokens": 6872
+   }
+  }
+ ]
+}

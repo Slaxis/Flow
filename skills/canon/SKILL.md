@@ -32,6 +32,14 @@ python "<base>/scripts/canon_stats.py" "<alvo>" --out "<alvo>/.flow/canon/<AAAA-
 Leia o JSON e `references/principles.md`. Se `canon-history.jsonl` tiver linhas anteriores, compare o
 `summary` atual com o da última.
 
+**Linguagens.** O grafo, as funções e os casos de teste vêm de um arquivo de dados por linguagem, em
+`<base>/languages/` (hoje `gdscript.json` e `javascript.json`; Python usa o `ast`). O script detecta pelas
+extensões do repo quais se aplicam. `graph.languages_without_graph` lista as extensões de código sem arquivo:
+para elas só valem as medidas sem grafo (tamanho, hotspots, `cochange_code`). Um projeto pode trazer a sua
+linguagem, ou corrigir uma do Flow, em `<alvo>/.claude/canon/languages/<nome>.json` (vence pelo `name`):
+copie um dos arquivos do Flow e troque os padrões. Na falta de uma linguagem que o repo usa muito, ofereça
+escrever esse arquivo.
+
 ## Passo 1. Identificar o que é o repo
 
 Antes de julgar, classifique o repositório do ponto de vista de engenharia. Leia o README e o manifesto do
@@ -127,7 +135,9 @@ O passo 1 cabe numa sessão. Se C4 se aplica e não há `.flow/layers.toml`, pro
 
 ## 5. Limitações desta revisão
 <o que a análise não cobre: linguagens sem grafo, imports dinâmicos, cobertura não executada, tokens
-estimados, histórico curto, partes não lidas.>
+estimados, histórico curto, partes não lidas. Numa linguagem lida por dados, a dependência por nome é
+aproximada (um nome local igual ao de uma classe conta), e o que se liga fora do código não vira aresta:
+em Godot, cenas `.tscn`, `get_node` e sinais.>
 ```
 
 ## Passo 5. Encerrar

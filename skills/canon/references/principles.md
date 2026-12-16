@@ -37,13 +37,16 @@ O canon diz o necessário com o mínimo de tokens.
 
 ## C4. Hierarquia de dependências
 As dependências apontam numa só direção, e as camadas, se existirem, estão declaradas.
-- **Aplica-se:** quando há grafo (Python ou JS/TS) com pelo menos 2 pacotes que dependem um do outro.
+- **Aplica-se:** quando há grafo (`graph.languages_analyzed`: Python, ou uma linguagem com arquivo em
+  `languages/`) com pelo menos 2 pacotes que dependem um do outro.
   Com módulos independentes entre si, não se aplica ainda.
 - **Indícios:** `module_cycles`, `package_cycles` (ideal 0: princípio das dependências acíclicas, Martin;
   hierarquia "usa" de Parnas, 1979); `layer_violations` contra `.flow/layers.toml` (reflexion models,
   Murphy et al., 1995); `sdp_violations` (pacote estável dependendo de instável; I = Ce/(Ca+Ce), Martin);
   `propagation_cost` (MacCormack et al., 2006: até ~0,10 modular, acima de ~0,30 as mudanças se espalham);
-  domínio importando I/O ou framework (conferir com Grep).
+  domínio importando I/O ou framework (conferir com Grep); `cross_package_commit_ratio` (fração dos
+  commits de código com mais de um arquivo que cruzam pacotes: o acoplamento que o histórico mostra, em
+  qualquer linguagem, mesmo sem grafo).
 - Sem `layers.toml`, use `layers.inferred_package_levels` (levelização de Lakos) para propor um.
 
 ## C5. Contexto limitado
@@ -57,8 +60,8 @@ Para mudar uma parte, o agente precisa ler pouco além dela.
 Cada módulo, classe e função tem uma razão para mudar.
 - **Aplica-se:** quando há código.
 - **Indícios:** `functions.worst` (complexidade ciclomática > 10, McCabe 1976); `largest_classes`;
-  módulos `utils/helpers/common` que viram depósito; `change_coupling_cross_package` (arquivos que sempre mudam
-  juntos mas moram em pacotes distintos: fronteira no lugar errado). Julgamento a partir da leitura.
+  módulos `utils/helpers/common` que viram depósito; `history.cochange_code` (arquivos de código que sempre
+  mudam juntos; com `same_package: false`, fronteira no lugar errado). Julgamento a partir da leitura.
 
 ## C7. Rede de testes eficiente
 Os testes descrevem comportamento e alcançam o que muda.
@@ -75,6 +78,31 @@ As mudanças se concentram onde o código aguenta.
   **Use os hotspots para priorizar todos os achados**: um defeito num arquivo que nunca muda custa pouco.
 
 ---
+
+## Solidez e zonas das medidas
+
+As medidas que o Flow acompanha a cada lote e a cada release (o bloco do canon, F33), da mais sólida para
+a mais soft. A **solidez** tem duas partes: o princípio (a literatura sustenta que importa) e o limiar (o
+número que separa as cores vem de um estudo, ou é nosso). A cor pesa o que pesa a sua solidez:
+●●● princípio e limiar da literatura; ●●○ princípio da literatura, faixas nossas; ●○○ medida ou limiar
+nossos. A **zona** diz onde a medida está agora (🟢 / 🟡 / 🔴); a **tendência**, para onde foi desde o
+release anterior (▲ pior, ▼ melhor, = igual). `flow.py` lê as mesmas medidas, nesta ordem.
+
+| # | Solidez | Medida | Campo | Princípio | 🟢 | 🟡 | 🔴 | O princípio | O limiar |
+|:-:|:-:|---|---|:-:|---|---|---|---|---|
+| 1 | ●●● | ciclos | `module_cycles` | C4 | 0 | — | ≥ 1 | Parnas 1979; Lakos 1996; Martin, dependências acíclicas | o próprio princípio: zero |
+| 2 | ●●● | módulos em ciclo | `modules_in_cycles` | C4 | 0 | — | ≥ 1 | idem | idem |
+| 3 | ●●● | propagação | `propagation_cost` | C4 | ≤ 10% | 10–30% | > 30% | MacCormack, Rusnak e Baldwin 2006, replicado depois | as faixas, dos dados do estudo |
+| 4 | ●●○ | complexidade > 10 | `funcs_complexity_over_10` | C6 | 0 | 1–5 | > 5 | McCabe 1976, a métrica mais citada da área | o 10 de McCabe e do NIST; a contagem de funções, nossa |
+| 5 | ●●○ | commits cruzados | `cross_package_commit_ratio` | C4 | ≤ 20% | 20–50% | > 50% | acoplamento lógico: Gall et al. 1998; Zimmermann et al. 2005 | nossas |
+| 6 | ●●○ | código morto | `dead_candidates` | C3 | 0 | 1–5 | > 5 | Romano et al. 2016: o código morto atrapalha a leitura | nossas; a detecção é heurística |
+| 7 | ●○○ | cobertura de testes | `reached_by_tests_ratio` | C7 | ≥ 80% | 60–80% | < 60% | a cobertura prediz mal a eficácia (Inozemtseva e Holmes 2014) | nosso; conta arquivos alcançados, não linhas |
+| 8 | ●○○ | arquivos grandes | `files_over_4k_tokens` | C5 | 0 | 1–2 | ≥ 3 | "god class": Lanza e Marinescu 2006 | os 4k tokens, nossos |
+| 9 | ●○○ | fecho (mediana) | `closure_tokens_median` | C5 | ≤ 10k | 10k–25k | > 25k | medida do Flow (a teoria do canon) | nosso |
+| 10 | ●○○ | fecho (p90) | `closure_tokens_p90` | C5 | ≤ 25k | 25k–50k | > 50k | idem | nosso |
+
+A solidez é a leitura do autor da literatura, a verificar referência por referência; um limiar nosso que
+os dados contradigam muda aqui, com a data e o porquê.
 
 ## Severidade de um achado
 | Severidade | Critério |

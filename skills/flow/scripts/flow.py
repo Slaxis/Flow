@@ -14,6 +14,8 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
                                         batch also prints its canon block, against the last release's
     python flow.py --canon RELEASE      measure the canon when a release is composed: one `kind: canon` line in
                                         the ledger, and what changed since the canon of the release before
+    python flow.py --quadrant           the last 3 releases in the quadrant: the score, S̄, ρ, and the reserve
+                                        or the brake when they fell in the debt
     python flow.py --json               everything, as JSON
     python flow.py --preset NAME        a flow.json to start from: indie, client, team or corporate
     python flow.py --workspace          one row per project of the workspace
@@ -1140,8 +1142,14 @@ def face(s: float) -> str:
 SAT_WINDOW = 3
 
 
-def satisfaction(p: Project) -> dict | None:
-    last = [l for l in ledger_lines(p) if l.get("kind") == "notes"][-SAT_WINDOW:]
+def _vkey(v) -> tuple:
+    return tuple(int(x) if x.isdigit() else 0 for x in str(v).split("."))
+
+
+def satisfaction(p: Project, upto: str | None = None) -> dict | None:
+    """S̄ of the last tests; with `upto`, of the last tests of that version and the ones before it."""
+    last = [l for l in ledger_lines(p) if l.get("kind") == "notes"
+            and (upto is None or _vkey(l.get("version")) <= _vkey(upto))][-SAT_WINDOW:]
     a, d = sum(l.get("approve", 0) for l in last), sum(l.get("demand", 0) for l in last)
     if not a + d:
         return None
@@ -1154,6 +1162,69 @@ def satisfaction_line(sat: dict | None) -> str | None:
     n = sat["tests"]
     return (f"{face(sat['S'])} S̄ = {sat['S']:.2f} · {'o último teste' if n == 1 else f'os {n} últimos testes'}: "
             f"{sat['approve']} aprovação, {sat['demand']} demanda")
+
+
+# The quadrant of a release (F36): the satisfaction of its tests (high from SAT_HIGH) against where the score
+# of the canon went since the release before (a change under CANON_EPS stayed). The goal is the corner (1, 1);
+# ρ = 1 − D is how close the release got (the theory, "O estado do projeto").
+SAT_HIGH = 0.5
+QUADRANTS = {("high", "up"): "✅ saudável", ("high", "same"): "saudável, vigiando", ("high", "down"): "⚠️ a dívida",
+             ("low", "up"): "arrumando a coisa errada", ("low", "same"): "o problema está na instrução",
+             ("low", "down"): "🔴 tudo mal"}
+DEBT = "⚠️ a dívida"
+
+
+def quadrants(p: Project, last: int = 3) -> list[dict]:
+    """The last releases of the ledger in the quadrant, oldest first, each with its score, its change, S̄
+    and ρ. A release measured twice counts by its last canon."""
+    by = {}
+    for l in ledger_lines(p):
+        if l.get("kind") == "canon":
+            by.pop(l.get("release"), None)
+            by[l.get("release")] = l
+    rows, before = [], None
+    for name, l in by.items():
+        q, sat = canon_score(l.get("summary")), satisfaction(p, upto=l.get("version"))
+        row = {"release": name, "version": l.get("version"), "Q": q, "dQ": None, "S": sat and sat["S"],
+               "rho": None, "quadrant": None}
+        if q is not None and before is not None:
+            row["dQ"] = q - before
+        if q is not None and row["S"] is not None:
+            row["rho"] = 1 - (((1 - row["S"]) ** 2 + (1 - q) ** 2) / 2) ** 0.5
+            if row["dQ"] is not None:
+                move = "same" if abs(row["dQ"]) < CANON_EPS else "up" if row["dQ"] > 0 else "down"
+                row["quadrant"] = QUADRANTS[("high" if row["S"] >= SAT_HIGH else "low", move)]
+        rows.append(row)
+        before = q if q is not None else before
+    return rows[-last:]
+
+
+def debt_streak(rows: list[dict]) -> int:
+    """How many releases in a row, up to the last, fell in the debt: one reserves a pack of the canon in the
+    next plan; two need the author's yes to close."""
+    n = 0
+    for r in reversed(rows):
+        if r["quadrant"] != DEBT:
+            break
+        n += 1
+    return n
+
+
+def quadrant_table(rows: list[dict]) -> list[str]:
+    pct = lambda x: "—" if x is None else f"{x:.0%}"
+    out = ["| Release | Nota | Variação | S̄ | Proximidade do alvo | Quadrante |", "|---|:-:|:-:|:-:|:-:|---|"]
+    for r in rows:
+        dq = "—" if r["dQ"] is None else f"{r['dQ'] * 100:+.1f} pt"
+        s = "—" if r["S"] is None else f"{face(r['S'])} {r['S']:.2f}"
+        out.append(f"| v{r['version']} {r['release']} | {pct(r['Q'])} | {dq} | {s} | {pct(r['rho'])} | {r['quadrant'] or '—'} |")
+    n = debt_streak(rows)
+    if n == 1:
+        out += ["", "⚠️ **Reserva:** o último release caiu na dívida; o próximo plano reserva um pack para o remédio "
+                    "da medida que mais puxa a nota."]
+    elif n >= 2:
+        out += ["", f"🛑 **Freio:** {n} releases seguidos na dívida; o próximo só fecha com o sim do autor, e o plano "
+                    "reserva um pack para o remédio."]
+    return out
 
 
 def notes_line(line: dict, prev: dict | None) -> str:
@@ -1233,6 +1304,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--ledger", metavar="REV")
     ap.add_argument("--canon", metavar="RELEASE")
+    ap.add_argument("--quadrant", action="store_true")
     ap.add_argument("--notes", metavar="VERSION")
     ap.add_argument("--fates", default="")
     ap.add_argument("--conflicts", type=int, default=0)
@@ -1286,6 +1358,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.canon:
         line, prev = canon(p, now, args.canon)
         print("\n".join(canon_delta(line, prev)))
+        return 0
+    if args.quadrant:
+        rows = quadrants(p)
+        if args.json:
+            print(json.dumps({"releases": rows, "debt_streak": debt_streak(rows)}, ensure_ascii=False, indent=1))
+        else:
+            print("\n".join(quadrant_table(rows)) if rows else "nenhum canon de release no ledger ainda")
         return 0
     if args.ledger:
         if git(p.root, "rev-parse", "--verify", "--quiet", f"{args.ledger}^{{commit}}") is None:

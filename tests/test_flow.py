@@ -487,6 +487,29 @@ class FlowTest(unittest.TestCase):
         self.assertIn("S̄ = 0.60 · os 3 últimos testes: 3 aprovação, 2 demanda", out)
         self.assertIn("S̄ = 0.60", self.run_flow())
 
+    def test_the_quadrant_places_each_release_and_reserves_then_brakes_on_debt(self):
+        # F36: S̄ × where the score went; one release in the debt reserves a pack, two in a row need a yes
+        sys.path.insert(0, str(SCRIPT.parent))
+        import flow
+        row = lambda q, s: {"Q": q, "S": s, "dQ": None, "quadrant": None}
+        rows = [{"release": "A", "quadrant": "✅ saudável"}, {"release": "B", "quadrant": flow.DEBT}]
+        self.assertEqual(flow.debt_streak(rows), 1)
+        self.assertEqual(flow.debt_streak(rows + [{"release": "C", "quadrant": flow.DEBT}]), 2)
+        self.assertEqual(flow.debt_streak(rows + [{"release": "C", "quadrant": "✅ saudável"}]), 0)
+        clean = {"module_cycles": 0, "propagation_cost": 0.05, "funcs_complexity_over_10": 0}
+        ledger = self.dir / ".claude" / "flow-ledger.jsonl"
+        lines = [{"kind": "canon", "release": "Um", "version": "0.1.0", "summary": clean},
+                 {"kind": "notes", "version": "0.1.0", "approve": 1, "demand": 0},
+                 {"kind": "canon", "release": "Dois", "version": "0.2.0",
+                  "summary": {**clean, "funcs_complexity_over_10": 6}},
+                 {"kind": "notes", "version": "0.2.0", "approve": 2, "demand": 0}]
+        ledger.parent.mkdir(exist_ok=True)
+        ledger.write_text("".join(json.dumps(l) + "\n" for l in lines), encoding="utf-8")
+        out = self.run_flow("--quadrant")
+        self.assertIn("| v0.2.0 Dois | 75% | -25.0 pt | 😄 1.00 | 82% | ⚠️ a dívida |", out)
+        self.assertIn("**Reserva:**", out)
+        self.assertNotIn("**Freio:**", out)
+
     def test_the_canon_block_names_each_weight_once_on_the_first_row_of_its_group(self):
         out = self.run_flow("--canon", "First")
         rows = [l for l in out.splitlines() if " → " in l and "Medida" not in l]

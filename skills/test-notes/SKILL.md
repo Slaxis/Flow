@@ -64,7 +64,7 @@ In the author's language, short, in this order:
 
 4. **Sem mudança no plano:** one line each for já estava, já existe, respondido, aprovou and decisão. Every note number appears in 3 or in 4.
 5. **Para decidir:** the conflicts and the questions, numbered, the recommended answer first and in bold, 12 at most.
-6. **O release:** when the notes approve the version in `dev`, one line saying the release can close (`/release --close`); when they do not, what holds it.
+6. **O release:** `flow.py --quadrant`, pasted as it prints (the last releases in the quadrant, F36). When the notes approve the version in `dev`, one line saying the release can close (`/release --close`); when they do not, what holds it.
 7. **A lista priorizada:** the next 10, as `/roadmap` defines it. It closes the report, and every later reply of the same triage that moves the plan.
 
 Then stop. Do not plan or start the first item of the list: the author picks.

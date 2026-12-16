@@ -43,6 +43,9 @@
 | F13 | limiares por tipo | T8 | todo | |
 | F32 | o canon num bloco só, na feature e no release | F11 | dev | o `flow.py` imprime o bloco do canon com uma forma só (as 10 medidas, antes e agora, 🟢 🔴 ⚪, desde o último release): o `--ledger` de cada lote o mede e imprime, o `--canon` do release também; o contrato o põe logo acima da linha 🔒, colado como sai, com uma linha por 🔴 depois (`test_the_canon_block_has_one_shape_first_changed_or_the_same`, `test_a_batch_prints_its_canon_block_against_the_last_release`, `test_the_canon_reaches_the_author_in_one_block_in_one_place`) |
 | F33 | o bloco do canon em k e %, por solidez e zona | F32 | dev | a tabela "Solidez e zonas das medidas" do `principles.md` (solidez ●●● a ●○○, zonas 🟢 🟡 🔴, as referências); o bloco segue a mesma ordem, compacto: solidez, medida, antes → agora com a zona, tendência (▲ pior, ▼ melhor, =); tokens em k, razões em % (`test_the_block_reads_the_measures_of_principles_from_the_most_solid_to_the_softest`, `test_the_canon_block_reads_its_numbers_as_people_write_them`) |
+| F34 | a nota do canon Qₜ | F33 | todo | |
+| F35 | a satisfação dos últimos 3 testes | F20 | todo | |
+| T22 | Qₜ e S̄ₜ na teoria | F34, F35 | todo | |
 | F14 | perfil de canon do projeto | F13 | todo | |
 | F15 | achados viram itens | | todo | |
 | F16 | o plano mede o canon | F14 | todo | |

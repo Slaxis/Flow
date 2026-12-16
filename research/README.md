@@ -16,7 +16,7 @@ especifica e para o agente que implementa.
 ## Hipóteses
 
 Moram em [`canon-theory.md`](canon-theory.md#hipóteses), junto com a tese, as definições e as medidas que
-as testam (H1 a H5). Aqui não se repetem, para não divergirem.
+as testam (H1 a H14). Aqui não se repetem, para não divergirem.
 
 ## Método
 
@@ -37,6 +37,25 @@ as testam (H1 a H5). Aqui não se repetem, para não divergirem.
 ## Achados
 
 Uma entrada por achado, a mais nova em cima.
+
+### 2026-12-16 · Duas das três medidas vermelhas do Flow eram erro da régua
+- Hipótese: nenhuma; é uma ameaça ao instrumento, e a origem da regra "confirmar o diagnóstico antes de
+  tratar" dos remédios.
+- Dados: `data/2026-12-16-placar-e-remedios.md`, os três últimos releases do Flow medidos de novo com a
+  régua de hoje. Na 0.4.0 o bloco mostrava três vermelhas: complexidade (22 funções), commits cruzados
+  (100%) e cobertura de testes (50%). A segunda era 1 commit em 134; a terceira não via o `build.py`, que
+  o teste roda pelo caminho, e contava `research/` como produto. Só a primeira era do código. Um estudo
+  de 2026 achou a mesma proporção num detector de arquitetura: 63,1% de falsos
+  (`data/2026-12-16-fontes-remedios-e-escada.md`).
+- O que muda no Flow: a régua foi consertada (F40, F41), o que fecha o achado de 2026-12-14 abaixo; e o
+  remédio abre o código antes de propor qualquer coisa (F42).
+
+### 2026-12-16 · Na linha de base, seis de nove projetos pedem o mesmo remédio
+- Hipótese: nenhuma; orienta a ordem de construção dos remédios.
+- Dados: `data/2026-12-16-placar-e-remedios.md`, a linha de base `C_0` de 9 projetos (T8) passada pela
+  conta do puxão. Seis pedem modularizar (cinco deles por ciclos), dois pedem simplificar, um pede apagar.
+- O que muda no Flow: o primeiro remédio a construir é modularizar (F42). E um ciclo conta duas vezes na
+  nota ("ciclos" e "módulos em ciclo"): a teoria propõe contar as duas medidas como uma.
 
 ### 2026-12-14 · O alcance dos testes do canon não vê testes que rodam o código por processo
 - Hipótese: nenhuma; é uma ameaça ao instrumento (C7, H2).

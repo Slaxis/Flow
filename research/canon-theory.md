@@ -1,9 +1,19 @@
 # Teoria do canon
 
-O manifesto da pesquisa: a teoria escrita antes de medir. `[D]` é do autor; `[P]` é proposta do Claude, à
-espera de um sim. A pergunta, o método e os achados ficam em [`README.md`](README.md); o paper sai em
-inglês quando a teoria e os dados estiverem prontos. As fórmulas e os diagramas aparecem desenhados no
-GitHub.
+A teoria do Flow na versão 0.5, escrita antes de construir e antes de medir. Ela diz o que o Flow é, o
+que ele mede, e por que cada peça existe: a mesa, o controle, o placar, a escada e os remédios.
+
+Como ler:
+
+- **Canon** é o conjunto de arquivos versionados que define um sistema: o requisito, os testes e o código.
+  **Operador** é quem pede e testa (o autor do projeto). **Agente** é a IA que escreve. **Volta** é um
+  ciclo completo, do pedido ao teste.
+- `[D]` marca o que o autor decidiu, com a data e as palavras dele. `[P]` marca uma proposta do Claude, à
+  espera de um sim, um corte ou outra versão.
+- Códigos como F29 ou T12 são itens do plano do Flow (`docs/ROADMAP.md`).
+- A pergunta da pesquisa, o método e os achados ficam em [`README.md`](README.md); os dados, em
+  [`data/`](data/). O paper sai em inglês quando a teoria e os dados estiverem prontos. As fórmulas e os
+  diagramas aparecem desenhados no GitHub.
 
 ## O núcleo
 
@@ -45,6 +55,15 @@ $$
 | 👀 reviso | `review → dev` | `/pr`, o teste na mão | a satisfação $S_{t+1}$ |
 | 📤 saída | `done` | `/release --close` | um ponto $t$ da série |
 
+[D] 2026-12-16 · "A principal evolução da .4 pra .5 é a incorporação do ponytail e os remédios." A mesa e
+o controle continuam os mesmos. O que a 0.5 traz são três instrumentos sobre eles:
+
+| Instrumento | O que faz | Quando age | Seção |
+|---|---|---|---|
+| o placar | junta o canon e a satisfação em dois números e diz em que quadrante o release caiu | a cada release | [O placar](#o-placar) |
+| a escada | faz o agente perguntar, antes de escrever, se o código precisa existir | a cada feature | [A escada](#a-escada) |
+| os remédios | quando uma medida do canon está ruim, propõem o conserto dela | quando o placar chama | [Os remédios](#os-remédios) |
+
 ## Tese
 
 *Desdobra:* o controle, em uma frase.
@@ -78,6 +97,12 @@ $$
 Um canon melhor é o que barateia esse caminho. O processo converge, "cessam as features e a satisfação está
 máxima", mas não é estático: "a contemplação de $C_t$ faz o operador sempre ver mais".
 
+**O passo guloso não basta.** [P] 2026-12-16 · Quem só maximiza $\eta_t$ olha uma volta à frente. O
+operador testa o que vê funcionar e aprova; o que a volta deixou no canon (código a mais, uma dependência
+torta) ele não vê no teste, e isso encarece todas as voltas seguintes. A soma $\sum_t E_t$ só é mínima se
+alguém olhar também para o estado em que o canon fica. Na 0.5 esse alguém é o placar, e quem age sobre o
+que ele vê são a escada (antes) e os remédios (depois).
+
 ## Postulados
 
 *Desdobra:* o controle: o que faz um canon ser bom.
@@ -89,12 +114,35 @@ axiomas que a teoria assume, e que os dados podem derrubar.
 |---|---|---|
 | C1 | Fonte única de verdade: o que define o sistema está versionado, num lugar só | — |
 | C2 | Rastreabilidade: requisito, teste e código se apontam | — |
-| C3 | Material operativo separado do arquivo morto | candidatos a código morto |
-| C4 | Hierarquia de dependências: elas apontam numa direção só | ciclos, custo de propagação, commits entre pacotes |
-| C5 | Contexto limitado: para mudar uma parte, lê-se pouco além dela | fecho (mediana, p90), arquivos acima de 4k tokens |
-| C6 | Responsabilidade única | funções com complexidade acima de 10 |
-| C7 | Rede de testes eficiente: os testes alcançam o que muda | alcance dos testes |
+| C3 | Material operativo separado do arquivo morto | código morto |
+| C4 | Hierarquia de dependências: elas apontam numa direção só | ciclos, propagação, commits cruzados |
+| C5 | Contexto limitado: para mudar uma parte, lê-se pouco além dela | fecho (mediana, p90), arquivos grandes |
+| C6 | Responsabilidade única | complexidade > 10 |
+| C7 | Rede de testes eficiente: os testes alcançam o que muda | cobertura de testes |
 | C8 | Evolução saudável: as mudanças se concentram onde o código aguenta | hotspots |
+
+**Nem todo postulado pesa igual.** [D] 2026-12-16 · "Da lista dos postulados, pelas referências, a gente
+poderia ordenar de mais sólida (comprovado pela literatura, publicado, referenciado por muita gente) e
+mais soft (talvez as nossas custom) [...] porque aí isso vai dar mais peso pra cor também." Cada medida
+tem uma **solidez**: ●●● o princípio e o limiar vêm da literatura; ●●○ o princípio vem da literatura, as
+faixas são nossas; ●○○ a medida ou o limiar são nossos. E tem uma **zona**, pelo valor de agora: 🟢, 🟡
+ou 🔴.
+
+| | Medida | Princípio | 🟢 | 🟡 | 🔴 | O que mede |
+|:-:|---|:-:|---|---|---|---|
+| ●●● | ciclos | C4 | 0 | — | ≥ 1 | grupos de módulos que dependem uns dos outros em círculo |
+| | módulos em ciclo | C4 | 0 | — | ≥ 1 | quantos módulos estão presos nesses círculos |
+| | propagação | C4 | ≤ 10% | 10–30% | > 30% | que parte do repo uma mudança num módulo pode alcançar |
+| ●●○ | complexidade > 10 | C6 | 0 | 1–5 | > 5 | funções com mais de 10 caminhos |
+| | commits cruzados | C4 | ≤ 20% | 20–50% | > 50% | commits que mexem em mais de um pacote ao mesmo tempo |
+| | código morto | C3 | 0 | 1–5 | > 5 | código que ninguém chama |
+| ●○○ | cobertura de testes | C7 | ≥ 80% | 60–80% | < 60% | módulos que algum teste alcança |
+| | arquivos grandes | C5 | 0 | 1–2 | ≥ 3 | arquivos acima de 4 mil tokens |
+| | fecho (mediana) | C5 | ≤ 10k | 10k–25k | > 25k | o quanto se lê para mudar um arquivo típico |
+| | fecho (p90) | C5 | ≤ 25k | 25k–50k | > 50k | o mesmo, para os arquivos mais caros |
+
+As referências de cada linha e a origem de cada limiar estão no `principles.md`. Um limiar nosso que os
+dados contradigam muda lá, com a data e o porquê, nunca para melhorar a foto.
 
 ## Definições
 
@@ -115,8 +163,13 @@ O tempo $t$ conta releases: cada release fechado é um ponto, com um teste na m�
 | $E_t$ | energia | os tokens gastos para levar $C_t$ a $C_{t+1}$ | [D] |
 | $T_t$ | tempo | o tempo de relógio desse passo | [D] |
 | $S_t$ | satisfação | a resposta do operador ao teste na mão, tirada da triagem | [D] |
+| $\bar S_t$ | satisfação agregada | a satisfação somada dos últimos três testes | [D] 12-16 |
+| $z_i$ | saúde de uma medida | onde a medida $i$ está entre o limiar vermelho (0) e o verde (1) | [P] 12-16 |
+| $w_i$ | peso | a solidez da medida: 3, 2 ou 1 | [D] 12-16 |
+| $Q_t$ | nota do canon | a média dos $z_i$ pesada pelos $w_i$ | [D] 12-16 |
+| $p_i$ | puxão | o quanto a medida $i$ derruba a nota: $w_i\,(1 - z_i)$ | [P] 12-16 |
 
-Todas de 2026-12-14, salvo a data na linha. "faltou uma parada importante na canon theory. o uso de
+As linhas sem data são de 2026-12-14. "faltou uma parada importante na canon theory. o uso de
 --subagents" trouxe os agentes, o tempo e a potência.
 
 **A instrução é sinal mais ruído.** O ruído tem duas fontes: a redundância $r_t$ ("dois prompts seguidos com
@@ -152,12 +205,19 @@ $$
 E_t \approx k \, \frac{M_t \, \Delta_t}{q_t}
 $$
 
-| Alavanca | Quem puxa | Efeito |
-|---|---|---|
-| $M \downarrow$ | o canon | menos fecho para ler |
-| $\Delta \downarrow$ | a feature pequena | menos para mudar |
-| $q \uparrow$ | o operador e a triagem | menos ruído |
-| $k$ | a máquina $s_i$ | estimado por período |
+A equação tem quatro alavancas, e na 0.5 cada uma tem o seu instrumento:
+
+| Alavanca | Quem puxa | O instrumento do Flow | Efeito |
+|---|---|---|---|
+| $q \uparrow$ | o operador e a triagem | `/test-notes`, `/roadmap` | menos ruído |
+| $\Delta \downarrow$ | a feature pequena e a escada | `/feature`; [a escada](#a-escada) | menos para mudar agora, e menos massa depois |
+| $M \downarrow$ | o canon | [os remédios](#os-remédios), chamados pelo [placar](#o-placar) | menos fecho para ler |
+| $k$ | a máquina $s_i$ | o banco de provas (T12) | estimado por período |
+
+**A massa pesa duas vezes.** [P] 2026-12-16 · O que o agente lê a mais custa tokens, e também aumenta o
+erro: os modelos ficam menos confiáveis à medida que a entrada cresce (Chroma 2025; Liu et al. 2023; o
+SWE-bench mostra a queda com o tamanho do contexto). Um erro vira demanda no teste seguinte. Então $M$
+age sobre $E$ direto, pela equação, e de novo por $d_{t+1}$.
 
 **A massa é paga por agente.** [D] Cada agente lê o próprio contexto do zero:
 
@@ -230,34 +290,351 @@ flowchart LR
 | referência | a intenção acumulada; ela se move, porque depende da saída: o sistema é acoplado |
 | custo | $\sum_t E_t$ até $S_t \ge s^*$ (controle ótimo) |
 
-**Convergência.** A candidata a função de Lyapunov é a demanda: ela deve cair até o ponto fixo, o canon que já
-não provoca pedidos. "Rodar em círculos" é $V$ não cair.
+**Dois laços, um dentro do outro.** [P] 2026-12-16 · O laço acima é o da satisfação: gira a cada volta, e
+o sensor é o operador. A 0.5 fecha um segundo laço, mais lento, em volta dele: o da saúde do canon. Gira
+a cada release; o sensor é o `canon_stats`, o estimador é o placar, o atuador são os remédios. A escada
+age antes dos dois: evita a perturbação na origem, em vez de corrigi-la depois.
+
+```mermaid
+flowchart LR
+    subgraph l1["laço 1 · a satisfação (cada volta)"]
+        I["📥 pedido"] --> K["🔨 agente + skills"]
+        K --> C[("canon")]
+        C --> T["🧪 teste na mão"]
+        T -->|"o que faltou"| I
+    end
+    ES["a escada<br/>antes de escrever"] -.-> K
+    subgraph l2["laço 2 · a saúde do canon (cada release)"]
+        MD["medidas do canon"] --> PL["o placar<br/>Q, S̄, quadrante"]
+        PL --> RE["o remédio<br/>propõe itens"]
+    end
+    C -.-> MD
+    T -.-> PL
+    RE -->|"entram como pedidos"| I
+```
+
+| Laço | Sensor | O que estima | Atuador | Ritmo |
+|---|---|---|---|---|
+| 1 · a satisfação | o operador, no teste na mão | a demanda $d_t$ | as features | cada volta |
+| 2 · a saúde do canon | o `canon_stats` | a nota $Q_t$ e o quadrante | os remédios | cada release |
+| antes dos dois | — | — | a escada | cada feature |
+
+**Convergência.** A candidata a função de Lyapunov do primeiro laço é a demanda: ela deve cair até o
+ponto fixo, o canon que já não provoca pedidos. "Rodar em círculos" é $V$ não cair. Com os dois laços, a
+candidata soma as duas distâncias, a da satisfação e a do canon (a seção do placar define $\bar S$ e $Q$):
 
 $$
-V_t = d_t \;\;(\text{ou } 1 - S_t), \qquad V_{t+1} < V_t, \qquad \lim_{t \to \infty} S_t = 1
+V_t = (1 - \bar S_t) + (1 - Q_t), \qquad V_{t+1} < V_t, \qquad \lim_{t \to \infty} \bar S_t = 1
 $$
+
+É uma afirmação que se mede, não uma que se promete: se $V$ não cai de release a release, o controle não
+está funcionando.
+
+## O placar
+
+*Desdobra:* o controle: o estimador do segundo laço, que olha o canon e a satisfação juntos.
+
+[D] 2026-12-16 · "Dá pra fazer uma integral ponderada e ter uma nota do canon e uma média móvel da
+satisfação pra dar um número agregado e de tendência da evolução do canon."
+
+**A saúde de cada medida.** [P] Cada medida vira um número entre 0 e 1: vale 1 do limiar verde $g_i$ para
+melhor, 0 do limiar vermelho $r_i$ para pior, e anda em linha reta entre os dois. A escala é contínua para
+a nota não pular quando uma medida cruza uma fronteira. A mesma conta serve às medidas em que menos é
+melhor e às em que mais é melhor, porque nelas o sinal de $r_i - g_i$ se inverte:
+
+$$
+z_i = \min\!\left(1,\; \max\!\left(0,\; \frac{r_i - x_i}{r_i - g_i}\right)\right)
+$$
+
+Onde os dois limiares coincidem (ciclos: zero ou não), $z_i$ é 1 no verde e 0 fora dele. Uma medida sem
+amostra ("—") fica fora da conta.
+
+**A nota do canon** é a média das saúdes, pesada pela solidez (●●● 3, ●●○ 2, ●○○ 1):
+
+$$
+Q_t = \frac{\sum_i w_i \, z_i}{\sum_i w_i} \in [0, 1]
+$$
+
+**A satisfação agregada.** [D] A média das razões engana: um teste com uma nota só ("tudo ok") vale 1,00 e
+pesaria o mesmo que um teste com sete notas. Por isso soma-se antes de dividir, nos últimos três testes:
+
+$$
+\bar S_t = \frac{\sum_{u=t-2}^{t} a_u}{\sum_{u=t-2}^{t} (a_u + d_u)}
+$$
+
+**Os quadrantes.** [D] 2026-12-16 · "Quadrantes legal. Que tal os 3 últimos releases posicionados nos
+quadrantes?" Separados, $Q$ e $\bar S$ dizem pouco. Juntos, por release, dizem onde o projeto está. Um
+eixo é a satisfação agregada, alta a partir de $\sigma = 0{,}5$ [P]. O outro é para onde a nota foi,
+$\Delta Q_t = Q_t - Q_{t-1}$, com uma faixa morta $\varepsilon = 0{,}01$ [P]: uma variação menor que isso
+é ruído, e conta como parado.
+
+| | $\bar S$ baixo | $\bar S$ alto |
+|---|---|---|
+| **$Q$ sobe** ($\Delta Q > \varepsilon$) | **arrumando a coisa errada:** o canon melhora, mas o operador pede outra coisa; o problema está na instrução ($q_t$) | ✅ **saudável:** agrada, e cada volta fica mais barata |
+| **$Q$ parado** | o problema está na instrução | saudável, vigiando |
+| **$Q$ cai** ($\Delta Q < -\varepsilon$) | **tudo mal:** não agrada, e o canon piora | ⚠️ **a dívida:** o agente agrada e o canon apodrece |
+
+O quadrante da dívida é o sinal mais útil do placar. É exatamente o que o operador não vê no teste na
+mão: a feature funciona, ele aprova, e enquanto isso o canon piora. Nenhum dos dois números mostra isso
+sozinho.
+
+**A lei de controle.** [D] 2026-12-16 · "Como a gente assegura que o Flow converge pro quadrante que
+queremos?" Com um atuador, que empurra de volta quando o ponto sai do quadrante:
+
+1. **A reserva.** Um release que cai na dívida faz o plano do release seguinte reservar um pack para o
+   remédio da medida de maior puxão. É um imposto: um pouco de cada ciclo vai para a manutenção.
+2. **O freio.** Dois releases seguidos na dívida só fecham com o sim explícito do autor, como o teste na
+   mão.
+3. **A prevenção.** A escada age antes: segura o código desnecessário na hora de escrever.
+
+Com $\bar S$ baixo, o remédio não é do canon: é da instrução (a triagem, um pedido mais claro).
+
+**O cuidado com a nota.** [D] O `principles.md` já diz "métrica não é meta". Um número só convida a
+otimizar o número. Por isso a nota nunca entra no pedido que o agente recebe, e sempre aparece junto das
+medidas de onde vem, para que se veja a origem.
+
+**O Flow no próprio placar.** Os três últimos releases, medidos de novo com a régua de hoje
+([`data/2026-12-16-placar-e-remedios.md`](data/2026-12-16-placar-e-remedios.md)):
+
+| Release | $Q$ | $\Delta Q$ | $\bar S$ | Onde cai |
+|---|:-:|:-:|:-:|---|
+| 0.3.3 Base | 0,765 | — | — | a linha de base |
+| 0.3.22 O canon em todos os repos | 0,814 | +0,049 | 0,22 | arrumando a coisa errada |
+| 0.4.0 Flow .4 Release | 0,808 | −0,006 | 0,60 | saudável, vigiando (o teste da 0.4.0 ainda não veio) |
+
+```
+              S̄ baixo             S̄ alto
+ Q sobe   │ ● 0.3.22           │ ✅ saudável
+──────────┼─────────╲──────────┼────────────────
+ Q parado │          ╲─────────► ● 0.4.0          (faixa morta: |ΔQ| < 0,01)
+──────────┼────────────────────┼────────────────
+ Q cai    │ tudo mal           │ ⚠️ a dívida
+```
+
+A leitura: na 0.3.22 o canon melhorou (os testes passaram a alcançar o código), mas o operador pedia
+outra coisa, um passo intermediário entre o manual e o automático. Na 0.4.0 a satisfação subiu e o canon
+ficou parado, levemente para baixo. O que puxa a nota do Flow é a complexidade: 22 funções com mais de 10
+caminhos, puxão 2,0.
+
+**O atestado.** [D] 2026-12-16 · "Será que o movimento nos quadrantes deveria ser a propaganda / atestado
+de qualidade do Flow?" Sim, com três condições: a trajetória de vários projetos e testadores, nunca o
+Flow medindo só a si mesmo; os limiares congelados antes de medir; e os números crus ao lado (T23).
+
+## A escada
+
+*Desdobra:* o controle: a ação que vem antes do erro, sobre a alavanca do deslocamento.
+
+[D] 2026-12-14 · "Estamos refinando o $s_i$ = feature com ideias do ponytail?" O Ponytail é uma skill
+pública (licença MIT) que põe no agente o hábito de um programador experiente e preguiçoso: antes de
+escrever, descer uma escada de perguntas e parar no primeiro degrau que resolve.
+
+| | O degrau | Se sim |
+|:-:|---|---|
+| 1 | Isto precisa existir? | se não precisa, não se escreve |
+| 2 | Já existe neste código? | reusa, não reescreve |
+| 3 | A biblioteca padrão da linguagem faz? | usa |
+| 4 | A plataforma faz (o navegador, o motor do jogo, o sistema)? | usa |
+| 5 | Uma dependência já instalada faz? | usa |
+| 6 | Cabe numa linha? | uma linha |
+| 7 | Só então | o mínimo que funciona |
+
+Três regras cercam a escada:
+
+- **Preguiçoso na solução, nunca na leitura.** A escada vem depois de ler o código que a mudança toca. No
+  Flow, é o passo de implementar do `/feature`, depois do plano.
+- **O que nunca se corta.** A regra do Ponytail: "write only what the task needs, and never cut
+  validation, error handling, security, or accessibility". [D] No Flow, além disso, a escada só vale
+  sobre o que a máquina preenche: o que o autor pediu nunca é cortado.
+- **A ideia é copiada, não instalada.** [D] O Ponytail fica ligado em toda sessão por um hook, e isso
+  mexeria na máquina $s_i$ sem aparecer no ledger. No Flow a escada é um trecho do `/feature`, versionado
+  com ele.
+
+**Por que funciona: o código a mais vira massa.** [P] O que um lote escreve tem uma parte necessária e uma
+parte a mais (o que não precisava existir, o que já existia, o que a plataforma faria):
+
+$$
+\Delta_t = \Delta_t^{\text{nec}} + \Delta_t^{\text{mais}}
+$$
+
+A parte a mais custa agora, pela equação. E custa depois: uma fração $\mu$ do que se escreve entra no
+fecho de quem passar por ali. O que a escada poupa é a soma dos dois:
+
+$$
+G_t = \underbrace{\frac{k}{q_t}\, M_t\, \Delta_t^{\text{mais}}}_{\text{agora}} \;+\; \underbrace{\sum_{\tau > t} \frac{k}{q_\tau}\; \mu\, \Delta_t^{\text{mais}}\; \Delta_\tau}_{\text{depois, em cada lote que passa por ali}}
+$$
+
+O segundo termo é o que faz da escada mais que uma economia de tokens: um $\Delta$ menor hoje barateia
+todos os lotes seguintes.
+
+**A escada tem um preço.** [P] Ela é um trecho de instrução, de tamanho $|L|$, lido em toda chamada. Em
+$n$ chamadas custa $c_L = k_L\,|L|\,n$, e só fica se poupar mais que isso:
+
+$$
+\sum_{t=1}^{n} G_t \;>\; k_L\,|L|\,n
+$$
+
+**Cada degrau tem que ganhar da frase mais curta.** [D] 2026-12-14 · "O $s_i$ quem anda somos nós." Uma
+crítica pública mostrou que uma frase curta ("Follow YAGNI principles, and one-liner solutions.") escrevia
+menos código que a skill inteira, na medição de um tiro só da própria skill. Na medição seguinte, em
+sessões reais, a frase curta poupou quase o mesmo custo, mas perdeu em segurança (95% contra 100%). As
+duas coisas valem para o Flow: cada degrau corre no banco de provas (T12) contra a frase mais curta que
+diz o mesmo, e a medição conta também o que não pode ser cortado.
+
+O que as fontes dizem, com o que foi lido em cada uma
+([`data/2026-12-16-fontes-remedios-e-escada.md`](data/2026-12-16-fontes-remedios-e-escada.md)):
+
+| Fonte | O número |
+|---|---|
+| Ponytail, medição própria em sessões reais (12 tarefas, 4 repetições) | −54% de linhas, −20% de custo, −27% de tempo, 100% seguro |
+| a frase curta, na mesma medição | −33% de linhas, −21% de custo, 95% seguro |
+| Scott Logic, refazendo a medição de um tiro só | sem nada 108 linhas; a skill 8,25; a frase curta 6,9 |
+| GitClear, 211 milhões de linhas de 2020 a 2024 | de 2021 a 2024, as linhas copiadas subiram de 8,3% para 12,3%, e as movidas caíram de 25% para menos de 10% |
+
+O último número é o pano de fundo: com assistentes, o padrão é acrescentar e copiar, não reusar. O degrau
+2 da escada ataca isso na hora de escrever; os remédios, depois.
+
+## Os remédios
+
+*Desdobra:* o controle: o atuador do segundo laço, sobre a alavanca da massa.
+
+[D] 2026-12-16 · "Temos as skills que guiam os processos. Mas vamos dizer que propagação está alto, ou
+seja, tem que modularizar. [...] Além do Flow ter as skills pra girar a roda, o Flow tem que ter skills
+dedicadas (e agnósticas a linguagem) que são rodadas nos postulados mais pesados se eles estiverem com
+indicadores baixos. [...] Como a gente pensa a ferramenta que surge em cada vermelho ou amarelo, do
+postulado de maior peso pro menor?"
+
+A escada evita que a massa entre. O remédio tira a massa que já está lá.
+
+**Para cada medida, o remédio.** [P] Da mais sólida para a mais soft:
+
+| | Medida | O que a zona ruim diz | O remédio |
+|:-:|---|---|---|
+| ●●● | ciclos, módulos em ciclo | duas partes não sabem qual vem antes | **modularizar:** quebrar o ciclo |
+| | propagação | uma mudança vaza para o repo todo | **modularizar** |
+| ●●○ | complexidade > 10 | uma função decide demais | **simplificar** |
+| | commits cruzados | o que muda junto mora separado | **modularizar** pelo que muda junto |
+| | código morto | código que ninguém chama | **apagar** |
+| ●○○ | cobertura de testes | partes que nenhum teste alcança | **testar o que existe** |
+| | arquivos grandes, fecho | lê-se demais para mexer | **modularizar**, ou partir o arquivo |
+
+São quatro remédios para dez medidas:
+
+| Remédio | O que faz | De onde vem | Solidez do remédio |
+|---|---|---|:-:|
+| **testar o que existe** | escreve testes que travam o que o código faz hoje, antes de qualquer mudança | os testes de caracterização (Feathers) | ●●○ |
+| **apagar** | remove o que ninguém chama, com os testes verdes | — | ●●○ |
+| **simplificar** | extrai funções; troca cadeias de `if` por tabelas de dados | o catálogo de refatorações (Fowler); "dados, não desvios" | ●●○ |
+| **modularizar** | acha as fronteiras do domínio, desenha as costuras, move aos poucos | o critério de Parnas; o desenho guiado pelo domínio (Evans); a figueira estranguladora (Fowler) | ●●○ |
+
+A solidez do remédio é a força da prova de que ele funciona. Nenhum chega a ●●●: a revisão da literatura
+sobre o desenho guiado pelo domínio achou 36 estudos, benefícios relatados, e pede mais avaliação
+empírica.
+
+**Modularizar é o misto.** [D] "Modularizar é rodar a skill modelo de domínio, ou rodar a skill encontrar
+melhores design patterns, ou melhor ainda um misto das duas coisas." A ordem dentro do remédio:
+
+1. **O domínio primeiro.** Quais são as partes do problema e onde passam as fronteiras. O grafo de
+   dependências e os commits cruzados mostram onde as fronteiras de hoje estão erradas; o vocabulário
+   (contexto delimitado, linguagem comum) vem do desenho guiado pelo domínio. As fronteiras são decisão
+   do autor: o remédio propõe, o autor decide.
+2. **As costuras depois.** Como cada fronteira vira código: uma fachada, uma interface entre as partes, a
+   dependência invertida para quebrar um ciclo. É aqui que entram os padrões de projeto.
+3. **Mover aos poucos.** Um item pequeno por vez, o velho e o novo convivendo, os testes verdes a cada
+   passo.
+
+Padrões sem domínio só arrumam o lugar errado.
+
+**Agnóstico à linguagem.** [D] O remédio não parte do código: parte do grafo e do histórico que o
+`canon_stats` já tira igual de qualquer linguagem que ele lê, e só abre os arquivos que o grafo apontar.
+
+**Qual remédio, e quando.** [P] A conta é a mesma da nota. O puxão de uma medida é o quanto ela derruba
+$Q$; trata-se a de maior puxão entre as que estão no vermelho, ou no amarelo e piorando:
+
+$$
+p_i = w_i \,(1 - z_i), \qquad i^* = \arg\max_i \; p_i
+$$
+
+Um remédio por release, no pack que a reserva do placar abre. Um amarelo estável não se trata.
+
+```mermaid
+flowchart TD
+    A["o canon do release"] --> B{"alguma medida 🔴,<br/>ou 🟡 piorando?"}
+    B -->|"não"| Z["nada a tratar"]
+    B -->|"sim"| C["a de maior puxão:<br/>peso × distância do verde"]
+    C --> D{"o diagnóstico se confirma<br/>no código?"}
+    D -->|"não: é erro da régua"| R["conserta-se a régua,<br/>não o código"]
+    D -->|"sim"| E{"a região tem<br/>rede de testes?"}
+    E -->|"não"| T["remédio: testar o que existe"]
+    E -->|"sim"| F["o remédio da medida<br/>propõe itens pequenos"]
+    T --> G["o autor aprova · /feature constrói,<br/>um item por vez"]
+    F --> G
+    G --> H{"no canon seguinte,<br/>a medida mexeu?"}
+    H -->|"sim"| OK["o remédio contou"]
+    H -->|"não"| NO["não contou:<br/>volta ao diagnóstico"]
+```
+
+**As cinco regras do remédio.** [P] Cada uma responde a um achado
+([`data/2026-12-16-fontes-remedios-e-escada.md`](data/2026-12-16-fontes-remedios-e-escada.md)):
+
+| A regra | O achado que a sustenta |
+|---|---|
+| **1. Confirmar o diagnóstico antes de tratar.** O remédio abre o código e diz se a medida aponta um problema de verdade. | Num estudo de 2026 com agentes consertando arquitetura, 63,1% dos defeitos apontados pelo detector eram falsos. No próprio Flow, duas das três medidas vermelhas da 0.4.0 eram erro da régua (F40, F41). |
+| **2. A rede vem antes da cirurgia.** Com a cobertura no vermelho, o primeiro remédio é testar o que existe, qualquer que seja o puxão das outras. | De 1.455 refatorações geradas por modelos, 93,8% tinham risco alto de quebrar um contrato, e 7,3% quebraram de fato quem as chamava. |
+| **3. O remédio propõe, não constrói.** Ele devolve itens pequenos para o plano; quem constrói é o `/feature`, um por vez. | Em refatorações grandes de vários arquivos, agentes resolvem 22% das tarefas e uma pessoa 87%; as falhas são perder o fio e inundar o contexto. O plano é a memória. |
+| **4. Conservador.** Passos pequenos, os testes verdes a cada um; nada de "já que estou aqui". | No mesmo estudo de 2026, o agente mais agressivo criou 140 defeitos novos: quanto mais agressivo o conserto, pior o saldo. |
+| **5. Só conta se a medida mexer.** O canon seguinte mostra a medida que chamou o remédio; se ela não mexeu, o remédio não contou. | Nas refatorações que os agentes fazem por conta própria, as mais frequentes são de detalhe (renomear uma variável, trocar um tipo), e o ganho nas medidas de estrutura é pequeno: a estrutura só melhora quando é o alvo. |
+
+**O remédio é um investimento.** [P] Um pack de remédio gasta a energia $E_r$ e não muda nada que o
+operador veja: $\Delta S \approx 0$. Ele se paga depois, porque tira massa da região tratada, de $M$ para
+$M - \Delta M$, e cada lote seguinte que passar por ali gasta menos. Pela equação, um lote médio custa
+$\bar E = k\,M\,\bar\Delta / \bar q$, e passa a poupar $\bar E \cdot \Delta M / M$. O remédio se paga em
+$N^*$ lotes:
+
+$$
+N^* = \frac{E_r}{\bar E} \cdot \frac{M}{\Delta M}
+$$
+
+Um remédio que custa três lotes médios e corta 30% do fecho se paga em dez lotes. É a metáfora da dívida
+com a conta feita: o principal é $E_r$, o juro por lote é $\bar E \cdot \Delta M / M$. E diz quando não
+tratar: num protótipo com menos de $N^*$ lotes pela frente, não pagar a dívida é a escolha prudente.
+
+**O que já existe, e o que o Flow faz de próprio.** [P] Há mais de quinze skills públicas de desenho
+guiado pelo domínio para agentes. As duas que foram abertas ensinam o vocabulário, e partem do zero ou da
+conversa; nenhuma parte de uma medida, nem fecha com ela. O próprio do Flow é o começo e o fim: o grafo e
+o histórico dizem onde tratar, e a medida diz se o tratamento contou. O miolo vem da literatura.
+
+**O primeiro remédio de cada projeto.** Na linha de base de nove projetos, seis pedem modularizar (cinco
+por ciclos), dois pedem simplificar e um, apagar
+([`data/2026-12-16-placar-e-remedios.md`](data/2026-12-16-placar-e-remedios.md)). Faz sentido construir
+modularizar primeiro. No Flow de hoje, o remédio da vez é simplificar (T25).
 
 ## Hipóteses
 
 *Desdobra:* o controle: o que precisa ser verdade para ele funcionar.
 
-Todas [P] 2026-12-14, à espera do sim do autor. O mapa de quem afeta quem:
+H1 a H8 são [P] de 2026-12-14; H9 a H14, [P] de 2026-12-16. Todas à espera do sim do autor. O mapa de
+quem afeta quem:
 
 ```mermaid
 flowchart LR
     M["massa Mₜ"] -->|"H1 ↑"| ES["Eₜ / ΔS"]
-    R["alcance dos testes"] -->|"H2 ↓"| d["demanda dₜ"]
+    R["cobertura de testes"] -->|"H2 ↓"| d["demanda dₜ"]
     Ho["hotspot"] -->|"H3 ↑"| D["deslocamento Δₜ"]
     t["releases"] -->|"H4"| S["Sₜ → 1"]
     t -->|"H5 ↑"| q["qualidade qₜ"]
     s["tamanho de sᵢ"] -->|"H6 ótimo"| eta["eficiência η"]
     Mo["modularidade"] -->|"H7 ↓"| Ov["(n−1)·M_c"]
     V["--verify"] -->|"H8 ↓"| d1["dₜ₊₁"]
+    W["peso × zona ruim"] -->|"H9 ↑"| d1
+    L["a escada"] -->|"H10 ↓"| D
+    L -->|"H11 se paga"| eta
+    Re["o remédio"] -->|"H12, H13 ↓"| M
+    Co["reserva e freio"] -->|"H14 ↓"| Vt["Vₜ"]
 ```
 
 - **H1** A energia por satisfação cresce com a massa: $\partial (E_t / \Delta S_t) / \partial M_t > 0$.
   *Mede:* $E_t$ (F3), $M_t$ (F11), $S_t$ (F20).
-- **H2** Menos alcance dos testes, mais demanda sobre o que acabou de ser feito. *Mede:*
+- **H2** Menos cobertura de testes, mais demanda sobre o que acabou de ser feito. *Mede:*
   `reached_by_tests_ratio` (canon) contra $d_t$ (F20).
 - **H3** Num hotspot (muda muito e é grande), $\Delta$ é maior para uma ideia do mesmo tamanho. *Mede:*
   `history.hotspots` (canon) contra as linhas do ledger por id.
@@ -272,10 +649,28 @@ flowchart LR
   (F3) e o banco de provas (T12).
 - **H7** O custo extra do paralelo, $(n-1)\,M_c$, cai com a modularidade: num canon modular, `--subagents`
   gasta perto do serial por $\Delta S$; num emaranhado, passa dele. *Mede:* agentes, tokens por agente e
-  flags (F3), contra o fecho e o custo de propagação (F11).
+  flags (F3), contra o fecho e a propagação (F11).
 - **H8** O segundo observador se paga: a energia do verificador é menor que a que a queda de $d_{t+1}$
   poupa, ou seja, $\eta$ sobe somando os dois releases. *Mede:* as flags e os tokens do verificador (F3) contra
   $d_{t+1}$ (F20).
+- **H9** Os pesos da solidez predizem a demanda: uma medida ●●● em zona ruim antecipa $d_{t+1}$ melhor que
+  uma ●○○. Se for o contrário, o dado corrige a solidez, e a ordem da tabela deixa de ser opinião. *Mede:*
+  o $z_i$ de cada medida por release (F34) contra $d_{t+1}$ (F20), em vários projetos.
+- **H10** A escada baixa o deslocamento sem baixar a satisfação: com ela, uma ideia do mesmo tamanho custa
+  menos linhas, $M_{t+1}$ cresce menos, e $S$ não cai. *Mede:* as linhas do ledger por id e o canon de cada
+  lote (F32), antes e depois do F29; $S_t$ (F20).
+- **H11** A escada se paga, degrau por degrau: o que ela poupa passa do que custa lê-la em toda chamada, e
+  cada degrau ganha da frase mais curta que diz o mesmo. *Mede:* o banco de provas (T12), com o braço da
+  frase curta; os tokens por lote (F3).
+- **H12** O remédio se paga dentro do horizonte: a energia dos lotes seguintes na região tratada cai o
+  bastante para devolver $E_r$ em $N^*$ lotes. *Mede:* a energia do pack do remédio e dos lotes seguintes
+  (F3); o fecho da região antes e depois (canon).
+- **H13** O remédio escolhido pelo puxão acerta o alvo sem custar satisfação: no canon seguinte a medida
+  que o chamou melhora, $Q$ sobe, e $\bar S$ não cai. *Mede:* o canon do release (F11, F34), $\bar S$
+  (F35), por remédio aplicado (F42, F43).
+- **H14** Com a reserva e o freio, a dívida não se repete: $V_t$ cai de release a release, e a fração de
+  releases no quadrante da dívida é menor depois do controle do que antes. *Mede:* o quadrante de cada
+  release (F36), em vários projetos (T23).
 
 ## Medidas
 
@@ -284,6 +679,7 @@ flowchart LR
 | Variável | De onde sai | Item | Hoje |
 |---|---|---|---|
 | $C_t$, $M_t$ | `canon_stats.py`: fecho, grafo, testes, hotspots | F11 | ✅ `flow.py --canon`, linha `kind: canon` do ledger |
+| as dez medidas, com zona e tendência | o bloco do canon, ao fim de cada lote e de cada release | F32, F33 | ✅ `flow.py --ledger` e `--canon` |
 | $\Delta_t$ | o ledger: commits, arquivos, linhas por lote | — | ✅ em cada projeto |
 | $s_i$ | a versão do Flow e o modelo, em cada linha do ledger | — | ✅ a versão; ⏳ o modelo de cada papel |
 | $E_t$ | a telemetria do agente: tokens | F3 | ⏳ |
@@ -291,8 +687,14 @@ flowchart LR
 | agentes, flags | quantos agentes, tokens e modelo de cada um, as flags | F3 | ⏳ |
 | $S_t$, $a_t$, $d_t$ | os destinos da triagem do `/test-notes` (*aprovou* contra *entrou*, *alterado*, *adaptado*) | F20 | ✅ `flow.py --notes`, linha `kind: notes` do ledger |
 | $q_t$ | redundância entre instruções seguidas e conflitos nomeados | F21 | ⏳ a redundância; ✅ os conflitos, na linha `kind: notes` |
+| $z_i$, $Q_t$, $p_i$ | a conta sobre as medidas do bloco | F34 | ⏳ no Flow; feita à mão em `data/2026-12-16-placar-e-remedios.md` |
+| $\bar S_t$ | as linhas `kind: notes` dos últimos três testes | F35 | ⏳ |
+| o quadrante, a reserva, o freio | $\bar S_t$ contra $\Delta Q_t$, por release | F36 | ⏳ |
+| a escada | as linhas por id e o canon de cada lote, antes e depois | F29 | ⏳ |
+| o remédio: $E_r$, $\Delta M$, $N^*$ | o lote do pack do remédio e o canon da região, antes e depois | F42, F43 | ⏳ |
 
-Os cruzamentos são do F4. A linha de base $C_0$ de cada repo (T8) está em [`data/2026-12-14-canon-baseline.md`](data/2026-12-14-canon-baseline.md), refeita por `baseline.py`.
+Os cruzamentos são do F4. A linha de base $C_0$ de cada repo (T8) está em
+[`data/2026-12-14-canon-baseline.md`](data/2026-12-14-canon-baseline.md), refeita por `baseline.py`.
 
 ## Ameaças à validade
 
@@ -304,10 +706,24 @@ Os cruzamentos são do F4. A linha de base $C_0$ de cada repo (T8) está em [`da
 - **A triagem é julgamento,** e o mesmo agente que constrói também classifica.
 - **Tokens estimados:** o canon usa caracteres / 4.
 - **Subagentes invisíveis:** se a telemetria não separar os tokens de cada um, a H7 só se mede pelo total.
+- **A régua erra.** Duas das três medidas vermelhas do Flow na 0.4.0 eram erro de medição, e a literatura
+  acha o mesmo em detectores de arquitetura. Um placar sobre uma régua errada manda tratar o que está são.
+  Por isso a regra 1 dos remédios.
+- **A nota vira meta.** Um número agregado convida a otimizar o número (Goodhart). A nota fica fora do
+  pedido do agente, e os limiares são congelados e datados antes de medir.
+- **Os pesos e os limiares são nossos.** A solidez é a leitura do autor da literatura; $\sigma$,
+  $\varepsilon$ e as faixas ●●○ e ●○○ são escolhas. A H9 existe para que os dados as corrijam.
+- **Medidas que contam o mesmo fato.** "Ciclos" e "módulos em ciclo" pesam 3 cada e medem a mesma coisa:
+  um ciclo derruba a nota duas vezes. [P] Contar as duas como uma só.
+- **O remédio não aparece no teste na mão.** O operador não vê $\Delta S$ num pack de remédio; a prova de
+  que ele contou é só a medida, que é a mesma régua que o chamou.
+- **Fontes de segunda mão.** Os números da escada vêm da medição do próprio autor da skill e de uma
+  crítica num blog; nenhum é um estudo revisado. Parte da literatura clássica está conferida só pelos
+  dados da publicação, sem a leitura do texto.
 
 ## Analogias
 
-*Desdobra:* o controle, emprestado da física e dos materiais.
+*Desdobra:* o controle, emprestado da física, dos materiais e da medicina.
 
 [D] 2026-12-14 · "Uma engenharia de materiais na qual o canon é um objeto físico. Óbvio, isso só pra apoiar
 a modelagem matemática." A matemática está acima; aqui fica a intuição.
@@ -320,12 +736,24 @@ a modelagem matemática." A matemática está acima; aqui fica a intuição.
 | defeitos e impurezas | bugs são defeitos; ruído na instrução é impureza |
 | Landauer | apagar informação custa energia mínima: a ponte rigorosa entre informação e energia |
 
+| Medicina e finanças | Canon |
+|---|---|
+| o exame | as medidas do canon; um exame também dá falso positivo, e por isso se confirma antes de tratar |
+| o diagnóstico | a medida de maior puxão, confirmada no código |
+| o tratamento | o remédio, em doses pequenas, uma por release |
+| o retorno | o canon seguinte: a medida mexeu? |
+| a prevenção | a escada: mais barata que qualquer tratamento |
+| a dívida | o principal é o custo do remédio; o juro é o que cada lote paga a mais enquanto ele não vem |
+
 ## Trabalhos relacionados
 
 *Desdobra:* as duas: quem estuda o processo, quem estuda o custo e a satisfação.
 
 Cada referência entra com o link conferido; até lá, marcada "a conferir (T11)". Nenhuma é citada de memória
-no paper.
+no paper. "Lida" quer dizer que a página foi aberta em 2026-12-16; "só os dados da publicação" quer dizer
+que o título, os autores e o veículo foram conferidos no registro do DOI, e o texto ainda não foi lido. O
+que cada fonte lida diz está em
+[`data/2026-12-16-fontes-remedios-e-escada.md`](data/2026-12-16-fontes-remedios-e-escada.md).
 
 - Lehman, M. M. (1980). Programs, life cycles, and laws of software evolution. *Proceedings of the IEEE*.
   As leis da evolução de software. · a conferir (T11)
@@ -336,9 +764,98 @@ no paper.
   a conferir (T11)
 - ISO/IEC 25010. Modelos de qualidade de sistemas e software; satisfação como qualidade em uso. ·
   a conferir (T11)
-- MacCormack, A.; Rusnak, J.; Baldwin, C. (2006). Exploring the structure of complex software designs.
-  *Management Science*. Custo de propagação (C4). · a conferir (T11)
+- MacCormack, A.; Rusnak, J.; Baldwin, C. (2006). Exploring the structure of complex software designs: an
+  empirical study of open source and proprietary code. *Management Science* 52(7). A propagação (C4). ·
+  <https://doi.org/10.1287/mnsc.1060.0552> · só os dados da publicação
+- Parnas, D. L. (1972). On the criteria to be used in decomposing systems into modules. *Communications
+  of the ACM* 15(12). Onde cortar um módulo (modularizar). · <https://doi.org/10.1145/361598.361623> · só
+  os dados da publicação
+- Stevens, W. P.; Myers, G. J.; Constantine, L. L. (1974). Structured design. *IBM Systems Journal*
+  13(2). Acoplamento e coesão. · <https://doi.org/10.1147/sj.132.0115> · só os dados da publicação
+- McCabe, T. J. (1976). A complexity measure. *IEEE Transactions on Software Engineering* SE-2(4). A
+  complexidade (C6). · <https://doi.org/10.1109/TSE.1976.233837> · só os dados da publicação
+- Gall, H.; Hajek, K.; Jazayeri, M. (1998). Detection of logical coupling based on product release
+  history. *ICSM*. Os commits cruzados (C4). · <https://doi.org/10.1109/ICSM.1998.738508> · só os dados
+  da publicação
+- Zimmermann, T.; Zeller, A.; Weissgerber, P.; Diehl, S. (2005). Mining version histories to guide
+  software changes. *IEEE Transactions on Software Engineering* 31(6). O que muda junto. ·
+  <https://doi.org/10.1109/TSE.2005.72> · só os dados da publicação
+- Melton, H.; Tempero, E. (2007). An empirical study of cycles among classes in Java. *Empirical Software
+  Engineering* 12(4). Os ciclos. · <https://doi.org/10.1007/s10664-006-9033-1> · só os dados da
+  publicação
+- Romano, S.; Vendome, C.; Scanniello, G.; Poshyvanyk, D. (2020). A multi-study investigation into dead
+  code. *IEEE Transactions on Software Engineering* 46(1). O código morto (C3). ·
+  <https://doi.org/10.1109/TSE.2018.2842781> · só os dados da publicação
+- Inozemtseva, L.; Holmes, R. (2014). Coverage is not strongly correlated with test suite effectiveness.
+  *ICSE*. A cobertura (C7). · <https://doi.org/10.1145/2568225.2568271> · só os dados da publicação
+- Mo, R.; Cai, Y.; Kazman, R.; Xiao, L. (2015). Hotspot patterns: the formal definition and automatic
+  detection of architecture smells. *WICSA*. Defeitos de arquitetura. ·
+  <https://doi.org/10.1109/WICSA.2015.12> · só os dados da publicação
+- Garcia, J.; Popescu, D.; Edwards, G.; Medvidovic, N. (2009). Identifying architectural bad smells.
+  *CSMR*. · <https://doi.org/10.1109/CSMR.2009.59> · só os dados da publicação
+- Fontana, F. A. et al. (2017). Arcan: a tool for architectural smells detection. *ICSA Workshops*. Uma
+  ferramenta que detecta ciclos e dependências instáveis. · <https://doi.org/10.1109/ICSAW.2017.16> · só
+  os dados da publicação
+- Kim, M.; Zimmermann, T.; Nagappan, N. (2014). An empirical study of refactoring challenges and benefits
+  at Microsoft. *IEEE Transactions on Software Engineering* 40(7). O que a refatoração rende (H12). ·
+  <https://doi.org/10.1109/TSE.2014.2318734> · só os dados da publicação
+- Bavota, G. et al. (2015). An experimental investigation on the innate relationship between quality and
+  refactoring. *Journal of Systems and Software* 107. · <https://doi.org/10.1016/j.jss.2015.05.024> · só
+  os dados da publicação
 - Tornhill, A. (2015). *Your Code as a Crime Scene*. Hotspots (C8, H3). · a conferir (T11)
+- Evans, E. (2004). *Domain-Driven Design: Tackling Complexity in the Heart of Software*. O passo "o
+  domínio" de modularizar. O resumo dos padrões: <https://www.domainlanguage.com/ddd/reference/> · lida a
+  página de entrada
+- Özkan, O.; Babur, Ö.; van den Brand, M. (2023). Domain-Driven Design in software development: a
+  systematic literature review on implementation, challenges, and effectiveness. A prova do desenho
+  guiado pelo domínio. · <https://arxiv.org/abs/2310.01905> · lido o resumo
+- Conway, M. E. (1968). How do committees invent? *Datamation*. A estrutura do sistema copia a de quem o
+  faz. · <https://www.melconway.com/Home/Committees_Paper.html> · lida
+- Feathers, M. (2004). *Working Effectively with Legacy Code*. Os testes de caracterização (testar o que
+  existe). O termo: <https://en.wikipedia.org/wiki/Characterization_test> · lida a página; o livro, a
+  conferir (T11)
+- Fowler, M. (1999). *Refactoring: Improving the Design of Existing Code*. O catálogo de simplificar. ·
+  a conferir (T11)
+- Fowler, M. (2024). Strangler Fig. Mover aos poucos. ·
+  <https://martinfowler.com/bliki/StranglerFigApplication.html> · lida
+- Cunningham, W. (1992). The WyCash portfolio management system. *OOPSLA '92*. A metáfora da dívida. ·
+  <https://doi.org/10.1145/157709.157715> · só os dados da publicação
+- Fowler, M. (2009). Technical Debt Quadrant. Dívida prudente e imprudente. ·
+  <https://martinfowler.com/bliki/TechnicalDebtQuadrant.html> · lida
+- Letouzey, J.-L. (2012). The SQALE method for evaluating technical debt. *MTD*. Um custo de conserto por
+  regra. · <https://doi.org/10.1109/MTD.2012.6225997> · só os dados da publicação
+- Fowler, M. (2015). Yagni. O primeiro degrau da escada. · <https://martinfowler.com/bliki/Yagni.html> ·
+  lida
+- Fowler, M. (2015). Beck Design Rules. O design simples. ·
+  <https://martinfowler.com/bliki/BeckDesignRules.html> · lida
+- Ponytail (2026), versão 4.10.2, licença MIT. A escada. ·
+  <https://cdn.jsdelivr.net/npm/@dietrichgebert/ponytail@4.10.2/README.md> · lida
+- Eberhardt, C. (2026). Ponytail? YAGNI! Scott Logic. A frase curta contra a skill. ·
+  <https://blog.scottlogic.com/2026/06/16/ponytail-yagni-and-the-problem-with-prompt-benchmarks.html> ·
+  lida
+- JetBrains (2026). O teste do Ponytail com o Claude. ·
+  <https://blog.jetbrains.com/ai/2026/07/ponytail-skill-claude-tested/> · a página recusou a leitura;
+  a conferir (T11)
+- GitClear (2025). AI Copilot Code Quality: 2025 look back at 12 months of data. Copiar sobe, mover cai. ·
+  <https://www.gitclear.com/ai_assistant_code_quality_2025_research> · lida
+- Dinu, I. G.; Mihăescu, M. C.; Rebedea, T. (2026). SmellBench: evaluating LLM agents on architectural
+  code smell repair. Agentes consertando arquitetura (as regras 1 e 4). ·
+  <https://arxiv.org/abs/2605.07001> · lidos o resumo e a primeira metade
+- Gautam, D. et al. (2025). RefactorBench: evaluating stateful reasoning in language agents through code.
+  *ICLR*. Refatorações grandes (a regra 3). · <https://arxiv.org/abs/2503.07832> · lida
+- Horikawa, K. et al. (2025). Agentic refactoring: an empirical study of AI coding agents. *ACM TOSEM*.
+  O que os agentes refatoram sozinhos (a regra 5). · <https://arxiv.org/abs/2511.04824> · lido o resumo
+- Waseem, M.; Ahmad, A.; Abrahamsson, P. (2026). When LLM-generated refactorings ripple. O risco de
+  quebrar quem chama (a regra 2). · <https://arxiv.org/abs/2610.24790> · lido o resumo
+- Cordeiro, J.; Noei, S.; Zou, Y. (2024). An empirical study on the code refactoring capability of large
+  language models. Onde o modelo ganha da pessoa, e onde perde. · <https://arxiv.org/abs/2411.02320> ·
+  lido o resumo
+- Jimenez, C. E. et al. (2024). SWE-bench: can language models resolve real-world GitHub issues? *ICLR*.
+  O desempenho cai com o contexto. · <https://arxiv.org/abs/2310.06770> · lida em parte
+- Liu, N. F. et al. (2023). Lost in the middle: how language models use long contexts. *TACL*. ·
+  <https://arxiv.org/abs/2307.03172> · lido o resumo
+- Chroma (2025). Context rot: how increasing input tokens impacts LLM performance. ·
+  <https://www.trychroma.com/research/context-rot> · lida
 - Shannon, C. E. (1948). A mathematical theory of communication. Sinal e ruído ($I_t$, $i_t$). ·
   a conferir (T11)
 - Kalman, R. E. (1960). A new approach to linear filtering and prediction problems. O observador. ·
@@ -352,7 +869,7 @@ no paper.
 - Kirkpatrick, S.; Gelatt, C. D.; Vecchi, M. P. (1983). Optimization by simulated annealing. *Science*.
   O recozimento. · a conferir (T11)
 - Rissanen, J. (1978). Modeling by shortest data description. *Automatica*. O comprimento mínimo de
-  descrição (H6). · a conferir (T11)
+  descrição (H6, H11). · a conferir (T11)
 - Cilibrasi, R.; Vitányi, P. (2005). Clustering by compression. A distância de compressão ($q_t$, F21). ·
   a conferir (T11)
-- Trabalhos atuais sobre custo e eficiência de agentes de código: a buscar (T11).
+- Goodhart, C. (1975). A medida que vira meta deixa de medir. O cuidado com a nota. · a conferir (T11)

@@ -208,5 +208,34 @@ class CanonTest(unittest.TestCase):
         self.assertEqual(fns["last"]["lines"], 2)
 
 
+
+class Python310Test(unittest.TestCase):
+    """Flow promises Python 3.10, which has no tomllib (T24): the layers file is read without it too."""
+
+    def test_the_layers_file_reads_the_same_with_or_without_tomllib(self):
+        text = ('# the layers\norder = ["domain", "app",\n         "io"]  # inner first\n\n[layers]\n'
+                'domain = ["src/domain/**"]\napp = ["src/app/**", "src/cli.py"]\nio = [\n  "src/io/**",\n]\n')
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "layers.toml"
+            path.write_text(text, encoding="utf-8")
+            with_it = canon_stats.load_layers(str(path))
+            saved = sys.modules.get("tomllib")
+            sys.modules["tomllib"] = None  # import tomllib now raises ImportError, as on 3.10
+            try:
+                without = canon_stats.load_layers(str(path))
+            finally:
+                if saved is None:
+                    sys.modules.pop("tomllib", None)
+                else:
+                    sys.modules["tomllib"] = saved
+        self.assertEqual(without, (["domain", "app", "io"],
+                                   {"domain": ["src/domain/**"], "app": ["src/app/**", "src/cli.py"], "io": ["src/io/**"]}))
+        if sys.version_info >= (3, 11):
+            self.assertEqual(without, with_it)
+
+    def test_the_canon_imports_nothing_newer_than_python_3_10_at_the_top(self):
+        text = (ROOT / "skills" / "canon" / "scripts" / "canon_stats.py").read_text(encoding="utf-8")
+        self.assertNotRegex(text, r"(?m)^import tomllib")
+
 if __name__ == "__main__":
     unittest.main()

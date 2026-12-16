@@ -58,7 +58,7 @@ Uma entrada por achado, a mais nova em cima.
   nota ("ciclos" e "módulos em ciclo"): a teoria propõe contar as duas medidas como uma.
 
 ### 2026-12-14 · O alcance dos testes do canon não vê testes que rodam o código por processo
-- Hipótese: nenhuma; é uma ameaça ao instrumento (C7, H2).
+- Hipótese: nenhuma; é uma ameaça ao instrumento (C2 na numeração de hoje, H2).
 - Dados: `data/2026-12-14-canon-baseline.md`, a linha de base `C_0` de 9 projetos (T8). O Flow tem 83
   testes, todos passando, e alcance 0,25: os testes chamam `flow.py` e `build.py` por `subprocess`, e o
   grafo de imports não liga um teste ao script que ele roda.

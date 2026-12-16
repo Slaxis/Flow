@@ -251,8 +251,8 @@ fica vermelha, ou amarela e piorando, existe um remédio para ela. São quatro:<
   <li><b>Doses pequenas.</b> Um remédio por versão, um passo de cada vez, com os testes passando.</li>
   <li><b>Tem retorno.</b> Na versão seguinte, a medida tem que ter melhorado. Se não melhorou, o remédio não contou.</li>
 </ol>
-<p>Trata-se primeiro a medida que mais pesa: as mais comprovadas pela pesquisa valem três, as do próprio
-Flow valem um. E nem toda dívida se paga: num protótipo que você vai jogar fora, não tratar é a escolha certa.</p>
+<p>Trata-se primeiro a medida que mais pesa: o peso vem do princípio por trás dela (de 1 a 5, pelo
+quanto a pesquisa o comprova) e do quanto o número captura esse princípio. E nem toda dívida se paga: num protótipo que você vai jogar fora, não tratar é a escolha certa.</p>
 
 <h2>Como começar</h2>
 <ol class="start">
@@ -272,9 +272,11 @@ Flow valem um. E nem toda dívida se paga: num protótipo que você vai jogar fo
   <div class="math"><i>e</i> &asymp; <i>k</i> &middot; <i>M</i> &middot; <i>&Delta;</i> / <i>q</i></div>
   <p class="read">o esforço cresce com o quanto é preciso ler (<i>M</i>) e o tamanho da mudança (<i>&Delta;</i>), e cai quando o pedido é claro (<i>q</i>)</p>
   <div class="math"><i>Q</i> = &sum; <i>w</i> &middot; <i>z</i> &nbsp;/&nbsp; &sum; <i>w</i></div>
-  <p class="read">a nota do projeto (<i>Q</i>): a saúde de cada medida (<i>z</i>, de 0 no vermelho a 1 no verde), pesada pelo quanto ela é comprovada (<i>w</i> = 3, 2 ou 1)</p>
+  <p class="read">a nota do projeto (<i>Q</i>): a saúde de cada medida (<i>z</i>, de 0 no vermelho a 1 no verde), pesada pelo peso dela (<i>w</i>: o peso do princípio, de 1 a 5, vezes o quanto o número o captura, de 1 a 3)</p>
   <div class="math"><i>p</i> = <i>w</i> &middot; (1 &minus; <i>z</i>)</div>
   <p class="read">o puxão de uma medida (<i>p</i>): o quanto ela derruba a nota; trata-se primeiro a de maior puxão</p>
+  <div class="math"><i>D</i> = &radic;( ((1 &minus; <i>S</i>)&sup2; + (1 &minus; <i>Q</i>)&sup2;) / 2 )</div>
+  <p class="read">a distância do alvo (<i>D</i>): o projeto é um ponto (satisfação <i>S</i>, nota <i>Q</i>), e o alvo é o canto onde as duas valem 1; <i>D</i> vai de 1 (na origem) a 0 (no alvo) e tem que cair a cada versão</p>
   <div class="math"><i>N</i> = (<i>E<sub>r</sub></i> / <i>E</i>) &middot; (<i>M</i> / <i>&Delta;M</i>)</div>
   <p class="read">em quantas voltas (<i>N</i>) um remédio se paga: o que ele custa (<i>E<sub>r</sub></i>), contra o que cada volta passa a poupar por ler menos (<i>&Delta;M</i>)</p>
   <p class="read">a escada mexe no <i>&Delta;</i>, os remédios mexem no <i>M</i>, a triagem das suas notas mexe no <i>q</i></p>

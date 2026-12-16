@@ -30,7 +30,8 @@ Composes the next release, as a proposal the author accepts or cuts.
 - A release takes packs whole. To ship part of a pack, split it in the roadmap first.
 - **The reserve (F36).** `FLOW --quadrant`: when the last release fell in the debt (⚠️, the author pleased
   while the canon's score fell), the plan reserves one pack for the remedy of the measure that pulls the
-  score most (the canon's `principles.md`), before the author's packs. Say so in one line with the table.
+  score most, before the author's packs: `FLOW --remedy` names it and its command (`/canon <remédio>`), whose
+  items fill the pack (F43). One remedy per release. Say so in one line with the table.
 - Write, after a yes: the row in the Releases table (`| Release | Packs | O que o autor vê |`), with its
   origin, and the release of each pack; the checklist sections of its packs, one line per feature with
   its proof (how we will know it works). With `--tracker`, the release's items on the tracker; without

@@ -64,7 +64,7 @@ stopped and where you are in the cycle; `/flow help off` takes it out.
 | `/release` | plans and closes a release, after the hand test |
 | `/test-notes` | turns the notes of a hand test into the plan |
 | `/checklist` | a release, pack, feature or batch, read-only |
-| `/canon` | an engineering review of a repo's canon |
+| `/canon` | an engineering review of a repo's canon; `/canon <remedy>` (modularizar, simplificar, testar, apagar) proposes the items that bring a measure back |
 
 ## Install
 
@@ -85,6 +85,7 @@ to `~/.claude/skills-backup-<date>` first.
 skills/<skill>/SKILL.md       the skills
 skills/flow/contract.md       the rules every skill reads first
 skills/flow/scripts/flow.py   the plan, the piles, --next, --auto, --sync, the ledger, the canon
+skills/canon/remedies/        the recipes of the four remedies the canon's scoreboard calls
 flow-cheat-sheet.html         the cheat sheet, one landscape page in Portuguese: how to start, the flow, two examples
 TESTING.md                    for the people trying it before it opens
 CLAUDE.md                     what the agent does when asked to install or update Flow

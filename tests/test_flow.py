@@ -510,6 +510,30 @@ class FlowTest(unittest.TestCase):
         self.assertIn("**Reserva:**", out)
         self.assertNotIn("**Freio:**", out)
 
+    def test_the_remedy_is_the_heaviest_pull_among_the_bad_and_tests_come_first(self):
+        # F42, F43: 🔴, or 🟡 and worse, by solidity × distance from green; a 🔴 reach of the tests goes first
+        clean = {"module_cycles": 0, "propagation_cost": 0.05, "funcs_complexity_over_10": 0,
+                 "reached_by_tests_ratio": 0.9, "files_over_4k_tokens": 0}
+        ledger = self.dir / ".claude" / "flow-ledger.jsonl"
+        ledger.parent.mkdir(exist_ok=True)
+        def canon(*summaries):
+            ledger.write_text("".join(json.dumps({"kind": "canon", "release": f"R{i}", "version": f"0.{i}.0",
+                                                  "summary": {**clean, **s}}) + "\n"
+                                      for i, s in enumerate(summaries)), encoding="utf-8")
+            return self.run_flow("--remedy")
+        self.assertIn("nenhum remédio depois de R1", canon({}, {}))
+        out = canon({}, {"funcs_complexity_over_10": 9, "propagation_cost": 0.40})
+        self.assertIn("**modularizar** · propagação 40% 🔴 · puxão 4.00 · `/canon modularizar`", out)
+        self.assertIn("**simplificar**", canon({}, {"funcs_complexity_over_10": 9, "files_over_4k_tokens": 1}))
+        self.assertIn("nenhum remédio", canon({"files_over_4k_tokens": 1}, {"files_over_4k_tokens": 1}),
+                      "a 🟡 that did not get worse calls no remedy")
+        out = canon({}, {"module_cycles": 2, "reached_by_tests_ratio": 0.4})
+        self.assertIn("**testar o que existe**", out)
+        self.assertIn("a rede antes da cirurgia", out)
+        for name in ("modularizar", "simplificar", "testar", "apagar"):
+            recipe = SCRIPT.parents[2] / "canon" / "remedies" / f"{name}.md"
+            self.assertIn("## 1. Confirmar o diagnóstico", recipe.read_text(encoding="utf-8"), name)
+
     def test_the_canon_block_names_each_weight_once_on_the_first_row_of_its_group(self):
         out = self.run_flow("--canon", "First")
         rows = [l for l in out.splitlines() if " → " in l and "Medida" not in l]

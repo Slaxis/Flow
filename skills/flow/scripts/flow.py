@@ -14,6 +14,8 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
                                         batch also prints its canon block, against the last release's
     python flow.py --canon RELEASE      measure the canon when a release is composed: one `kind: canon` line in
                                         the ledger, and what changed since the canon of the release before
+    python flow.py --remedy             after a release's canon, the remedy that runs: the measure 🔴, or 🟡 and
+                                        worse, that pulls the score most; tests first when their reach is 🔴
     python flow.py --quadrant           the last 3 releases in the quadrant: the score, S̄, ρ, and the reserve
                                         or the brake when they fell in the debt
     python flow.py --json               everything, as JSON
@@ -1227,6 +1229,54 @@ def quadrant_table(rows: list[dict]) -> list[str]:
     return out
 
 
+# The remedy of each measure (F42, the theory's "Os remédios"): four remedies for the ten measures, each a
+# recipe in canon/remedies/ that /canon <measure> reads. Only proposes items; /feature builds them.
+REMEDIES = {"module_cycles": "modularizar", "modules_in_cycles": "modularizar", "propagation_cost": "modularizar",
+            "cross_package_commit_ratio": "modularizar", "funcs_complexity_over_10": "simplificar",
+            "reached_by_tests_ratio": "testar o que existe", "files_over_4k_tokens": "modularizar",
+            "dead_candidates": "apagar", "closure_tokens_median": "modularizar", "closure_tokens_p90": "modularizar"}
+SAFETY_NET = "reached_by_tests_ratio"
+
+
+def remedy(p: Project) -> dict | None:
+    """Which remedy runs after a release's canon (F43): among the measures 🔴, or 🟡 and worse than the
+    release before, the one that pulls the score most (solidity × distance from green). With the tests' reach
+    🔴, testing what exists comes first, whatever the pull of the others (the safety net before surgery)."""
+    canons = [l for l in ledger_lines(p) if l.get("kind") == "canon"]
+    if not canons:
+        return None
+    now = canons[-1]
+    before = next((l for l in reversed(canons) if l.get("release") != now.get("release")), None)
+    picks = []
+    for k, name, _, good, unit, solid, green, red in CANON_MEASURES:
+        x, a = now.get("summary", {}).get(k), (before or {}).get("summary", {}).get(k)
+        z = health(x, good, green, red)
+        if z is None:
+            continue
+        worse = a is not None and _measure(a, unit) != _measure(x, unit) and (x > a) == (good == "down")
+        zn = zone(x, good, green, red)
+        if zn == "🔴" or (zn == "🟡" and worse):
+            picks.append({"measure": name, "field": k, "value": _measure(x, unit), "zone": zn,
+                          "pull": solid.count("●") * (1 - z), "remedy": REMEDIES[k], "release": now.get("release")})
+    if not picks:
+        return {"remedy": None, "release": now.get("release")}
+    net = next((m for m in picks if m["field"] == SAFETY_NET and m["zone"] == "🔴"), None)
+    best = max(picks, key=lambda m: m["pull"])
+    return {**(net or best), "safety_net": net is not None and net is not best, "others": len(picks) - 1}
+
+
+def remedy_line(r: dict | None) -> str:
+    if r is None:
+        return "nenhum canon de release no ledger ainda"
+    if r["remedy"] is None:
+        return f"💊 nenhum remédio depois de {r['release']}: nenhuma medida 🔴, nem 🟡 piorando"
+    out = (f"💊 **{r['remedy']}** · {r['measure']} {r['value']} {r['zone']} · puxão {r['pull']:.2f} · "
+           f"`/canon {r['remedy'].split()[0]}`")
+    if r["safety_net"]:
+        out += " · a rede antes da cirurgia: a cobertura está 🔴, testar vem antes de qualquer outro remédio"
+    return out
+
+
 def notes_line(line: dict, prev: dict | None) -> str:
     s = line["satisfaction"]
     head = (f"{face(s)} Sₜ = {s:.2f} · {line['approve']} aprovação, {line['demand']} demanda" if s is not None
@@ -1305,6 +1355,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--ledger", metavar="REV")
     ap.add_argument("--canon", metavar="RELEASE")
     ap.add_argument("--quadrant", action="store_true")
+    ap.add_argument("--remedy", action="store_true")
     ap.add_argument("--notes", metavar="VERSION")
     ap.add_argument("--fates", default="")
     ap.add_argument("--conflicts", type=int, default=0)
@@ -1358,6 +1409,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.canon:
         line, prev = canon(p, now, args.canon)
         print("\n".join(canon_delta(line, prev)))
+        return 0
+    if args.remedy:
+        r = remedy(p)
+        print(json.dumps(r, ensure_ascii=False, indent=1) if args.json else remedy_line(r))
         return 0
     if args.quadrant:
         rows = quadrants(p)

@@ -458,8 +458,15 @@ class FlowTest(unittest.TestCase):
     def canon_shape(self, out):
         """The block with its numbers taken out: what must never change between two canons (F32)."""
         lines = out[out.index("#### 🔬 Canon"):].splitlines()
-        return [lines[0].split(" · ")[0], *("|".join(l.split("|")[:3]) if l.startswith("| ●") else re.sub(r"\d+", "#", l)
+        return [lines[0].split(" · ")[0], *("|".join(l.split("|")[:3]) if " → " in l and "Medida" not in l else re.sub(r"\d+", "#", l)
                                             for l in lines[1:])]
+
+    def test_the_canon_block_names_each_weight_once_on_the_first_row_of_its_group(self):
+        out = self.run_flow("--canon", "First")
+        rows = [l for l in out.splitlines() if " → " in l and "Medida" not in l]
+        firsts = [l.split("|")[1].strip() for l in rows]
+        self.assertEqual([f for f in firsts if f], ["●●●", "●●○", "●○○"])
+        self.assertEqual(firsts, ["●●●", "", "", "●●○", "", "", "●○○", "", "", ""])
 
     def test_the_canon_block_has_one_shape_first_changed_or_the_same(self):
         first = self.run_flow("--canon", "First")

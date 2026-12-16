@@ -22,7 +22,6 @@ import re
 import statistics
 import subprocess
 import sys
-import tomllib
 import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 
@@ -476,9 +475,39 @@ def package_of(rel):
 
 # ----------------------------------------------------------------------------- camadas
 
+def read_toml(path):
+    """tomllib from Python 3.11; on 3.10, the little TOML a layers file uses: `key = [...]` (an array may
+    span lines), `key = "text"`, `[section]` and comments."""
+    try:
+        import tomllib
+    except ImportError:
+        tomllib = None
+    if tomllib:
+        with open(path, "rb") as f:
+            return tomllib.load(f)
+    import ast
+    data, table, key, buf = {}, None, None, ""
+    with open(path, encoding="utf-8") as f:
+        for raw in f:
+            line = re.sub(r"\s+#[^\"']*$|^\s*#.*$", "", raw).strip()
+            if key:
+                buf += " " + line
+            elif re.fullmatch(r"\[[\w.-]+\]", line):
+                table = data.setdefault(line[1:-1], {})
+                continue
+            elif "=" in line:
+                key, _, buf = (s.strip() for s in line.partition("="))
+                key = key.strip('"')
+            else:
+                continue
+            if buf.count("[") == buf.count("]"):
+                (data if table is None else table)[key] = ast.literal_eval(buf.replace("true", "True").replace("false", "False"))
+                key, buf = None, ""
+    return data
+
+
 def load_layers(path):
-    with open(path, "rb") as f:
-        data = tomllib.load(f)
+    data = read_toml(path)
     order = data.get("order") or []
     globs = data.get("layers") or {}
     missing = [o for o in order if o not in globs]

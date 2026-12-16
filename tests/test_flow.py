@@ -534,6 +534,17 @@ class FlowTest(unittest.TestCase):
             recipe = SCRIPT.parents[2] / "canon" / "remedies" / f"{name}.md"
             self.assertIn("## 1. Confirmar o diagnóstico", recipe.read_text(encoding="utf-8"), name)
 
+    def test_feature_climbs_the_ladder_before_writing_and_never_cuts_what_was_asked(self):
+        # F29: the seven rungs of the ladder in /feature's implement step, the first that holds wins
+        text = (SCRIPT.parents[2] / "feature" / "SKILL.md").read_text(encoding="utf-8")
+        step = text[text.index("7. **Implement**"):text.index("8. **Make it reachable.**")]
+        rungs = ["does it need to exist?", "already in this code?", "standard library", "the platform",
+                 "installed dependency?", "one line?", "the least that works"]
+        self.assertEqual([r for r in rungs if r in step], rungs)
+        self.assertEqual(sorted(rungs, key=step.index), rungs, "in order")
+        self.assertIn("What the author asked is never\n     cut, nor validation, error handling, security or accessibility", step)
+        self.assertIn("**A escada**", text)
+
     def test_the_canon_block_names_each_weight_once_on_the_first_row_of_its_group(self):
         out = self.run_flow("--canon", "First")
         rows = [l for l in out.splitlines() if " → " in l and "Medida" not in l]

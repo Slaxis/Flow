@@ -914,22 +914,22 @@ def ledger(p: Project, now: dict, base: str, ids: list[str], model: str, tests: 
     return line
 
 
-# The canon block's measures, from the heaviest to the lightest (the weight of the principle times the
-# solidity of the measure), as the table "Solidez e zonas" of canon/references/principles.md (F33, T28):
+# The canon block's measures, from the most solid to the softest (the solidity 1 to 5 is their only weight),
+# as the table "Solidez e zonas" of canon/references/principles.md (F33, T29):
 # (summary field, name, principle, better "down" or "up", unit,
 # solidity, the green bound, the red bound). Going down, a value up to green is 🟢 and above red is 🔴;
 # going up, from green is 🟢 and below red is 🔴; between them, 🟡.
 CANON_MEASURES = [
-    ("module_cycles", "ciclos", "C1", "down", "n", "●●●", 0, 0),
-    ("modules_in_cycles", "módulos em ciclo", "C1", "down", "n", "●●●", 0, 0),
-    ("propagation_cost", "propagação", "C1", "down", "%", "●●●", 0.10, 0.30),
-    ("cross_package_commit_ratio", "commits cruzados", "C1", "down", "%", "●●○", 0.20, 0.50),
-    ("funcs_complexity_over_10", "complexidade > 10", "C4", "down", "n", "●●○", 0, 5),
-    ("dead_candidates", "código morto", "C8", "down", "n", "●●○", 0, 5),
-    ("reached_by_tests_ratio", "cobertura de testes", "C2", "up", "%", "●○○", 0.80, 0.60),
-    ("files_over_4k_tokens", "arquivos grandes", "C5", "down", "n", "●○○", 0, 2),
-    ("closure_tokens_median", "fecho (mediana)", "C5", "down", "k", "●○○", 10000, 25000),
-    ("closure_tokens_p90", "fecho (p90)", "C5", "down", "k", "●○○", 25000, 50000),
+    ("module_cycles", "ciclos", "C1", "down", "n", "●●●●●", 0, 0),
+    ("modules_in_cycles", "módulos em ciclo", "C1", "down", "n", "●●●●●", 0, 0),
+    ("propagation_cost", "propagação", "C1", "down", "%", "●●●●○", 0.10, 0.30),
+    ("cross_package_commit_ratio", "commits cruzados", "C1", "down", "%", "●●●○○", 0.20, 0.50),
+    ("funcs_complexity_over_10", "complexidade > 10", "C4", "down", "n", "●●●○○", 0, 5),
+    ("reached_by_tests_ratio", "cobertura de testes", "C2", "up", "%", "●●○○○", 0.80, 0.60),
+    ("files_over_4k_tokens", "arquivos grandes", "C5", "down", "n", "●●○○○", 0, 2),
+    ("dead_candidates", "código morto", "C8", "down", "n", "●●○○○", 0, 5),
+    ("closure_tokens_median", "fecho (mediana)", "C5", "down", "k", "●○○○○", 10000, 25000),
+    ("closure_tokens_p90", "fecho (p90)", "C5", "down", "k", "●○○○○", 25000, 50000),
 ]
 
 
@@ -1002,7 +1002,7 @@ def zone(x, good: str, green, red) -> str:
 
 def canon_block(what: str, version: str, summary: dict, prev: dict | None) -> list[str]:
     """The canon block (F32, F33): one shape, whatever happened, at the feature and at the release. The
-    measures from the heaviest to the lightest, before → now with the zone of now, and the trend since
+    measures from the most solid to the softest, before → now with the zone of now, and the trend since
     the release before, judged by the principle: ▲ pior, ▼ melhor, = igual. It is pasted as it prints,
     right above the 🔒 line of the report; the rows that got worse are the canon's notes for /test-notes.
     The solidity prints on the first row of its group only (F37), so each weight reads as one merged cell."""

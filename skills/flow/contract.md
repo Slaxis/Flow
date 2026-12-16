@@ -211,8 +211,8 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
 
 - **The canon block** (F32): the canon reaches the author in one shape only, the block `flow.py` prints
   (`--ledger` at the end of a batch, `--canon` when a release is composed): the ten measures from the
-  heaviest to the lightest (the weight of the principle times the solidity ●●● to ●○○, the table
-  "Solidez e zonas" of the canon's `principles.md`), before → now with the zone of now (🟢 🟡 🔴), and the trend since the last release's canon (▲ pior,
+  most solid to the softest (●●●●● to ●○○○○, the table "Solidez e zonas" of the canon's
+  `principles.md`), before → now with the zone of now (🟢 🟡 🔴), and the trend since the last release's canon (▲ pior,
   ▼ melhor, = igual). It goes in
   the report as it prints, right above the 🔒 line (or the next command), never cut, reordered or retold
   between the explanations. What the agent has to say about it comes after the block: one line per

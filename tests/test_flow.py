@@ -465,8 +465,8 @@ class FlowTest(unittest.TestCase):
         out = self.run_flow("--canon", "First")
         rows = [l for l in out.splitlines() if " → " in l and "Medida" not in l]
         firsts = [l.split("|")[1].strip() for l in rows]
-        self.assertEqual([f for f in firsts if f], ["●●●", "●●○", "●○○"])
-        self.assertEqual(firsts, ["●●●", "", "", "●●○", "", "", "●○○", "", "", ""])
+        self.assertEqual([f for f in firsts if f], ["●●●●●", "●●●●○", "●●●○○", "●●○○○", "●○○○○"])
+        self.assertEqual(firsts, ["●●●●●", "", "●●●●○", "●●●○○", "", "●●○○○", "", "", "●○○○○", ""])
 
     def test_the_canon_block_has_one_shape_first_changed_or_the_same(self):
         first = self.run_flow("--canon", "First")
@@ -496,15 +496,13 @@ class FlowTest(unittest.TestCase):
                          [(m[5], m[1], m[0], m[2]) for m in flow.CANON_MEASURES])
         solidity = [m[5] for m in flow.CANON_MEASURES]
         self.assertEqual(solidity, sorted(solidity, key=lambda s: -s.count("●")), "from the most solid down")
-        # T28: the principles go from the heaviest down, and a measure weighs its principle times its solidity
-        heads = re.findall(r"^## (C\d)\. .+ · peso (\d)$", text, re.M)
+        # T29: the solidity, 1 to 5, is the only weight; the principles keep their order, with no number
+        heads = re.findall(r"^## (C\d)\. (.+)$", text, re.M)
         self.assertEqual([h[0] for h in heads], [f"C{i}" for i in range(1, 9)])
-        self.assertEqual([int(h[1]) for h in heads], sorted((int(h[1]) for h in heads), reverse=True))
-        weight = {c: int(p) for c, p in heads}
-        dots = {"●●●": 3, "●●○": 2, "●○○": 1}
-        table_w = [int(re.search(r"= (\d+)$", r[5])[1]) for r in rows]
-        self.assertEqual(table_w, [weight[m[2]] * dots[m[5]] for m in flow.CANON_MEASURES])
-        self.assertEqual(table_w, sorted(table_w, reverse=True), "from the heaviest measure down")
+        self.assertFalse([h for h in heads if "peso" in h[1]], "a principle carries no weight of its own")
+        table_w = [int(r[5]) for r in rows]
+        self.assertEqual(table_w, [m[5].count("●") for m in flow.CANON_MEASURES])
+        self.assertTrue(all(len(m[5]) == 5 for m in flow.CANON_MEASURES), "five dots: the solidity from 1 to 5")
         for m in flow.CANON_MEASURES:
             self.assertLessEqual(len(m[1].split()), 3, f"{m[1]}: a name of three words at most")
         zones = {k: (good, green, red) for k, _, _, good, _, _, green, red in flow.CANON_MEASURES}

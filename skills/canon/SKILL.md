@@ -1,8 +1,8 @@
 ---
 name: canon
-description: Revisão de engenharia do canon de um repositório (requisito, testes e código versionados). Identifica o que o repo é, decide quais princípios do canon se aplicam, mede (tokens, dependências, camadas, fecho de contexto, testes, duplicação, histórico git) e reporta os achados ao dono com recomendações priorizadas. Use quando o usuário digitar /canon.
+description: Revisão de engenharia do canon de um repositório (requisito, testes e código versionados). Identifica o que o repo é, decide quais princípios do canon se aplicam, mede (tokens, dependências, camadas, fecho de contexto, testes, duplicação, histórico git) e reporta os achados ao dono com recomendações priorizadas. Com o nome de um remédio (modularizar, simplificar, testar, apagar), aplica a receita dele e propõe os itens que trazem a medida de volta. Use quando o usuário digitar /canon.
 disable-model-invocation: true
-argument-hint: "[caminho do repo]"
+argument-hint: "[caminho do repo] | modularizar | simplificar | testar | apagar"
 allowed-tools: Bash(python *), Bash(git *), Read, Grep, Glob, Write
 ---
 
@@ -19,6 +19,28 @@ script ou para um `arquivo:linha` que você leu. Quando algo não pôde ser veri
 > que define o sistema: requisito, testes e código. Um canon é bom na medida em que barateia as mudanças
 > futuras, para quem especifica e para o agente que implementa. A revisão identifica o que o repositório é,
 > quais princípios se aplicam a ele e o que a análise desses princípios encontrou.
+
+## `/canon <remédio>`: o remédio de uma medida
+
+Quando `$ARGUMENTS` é o nome de um remédio (`modularizar`, `simplificar`, `testar`, `apagar`), não faça a
+revisão: aplique o remédio no diretório atual. `flow.py --remedy` diz qual remédio cabe depois do canon de
+um release, e o autor pode chamar outro. A receita está em `remedies/<nome>.md`, no diretório base desta
+skill. Meça como no passo 0 e siga a receita, com estas cinco regras (a teoria do canon, "Os remédios"):
+
+1. **Confirmar o diagnóstico antes de tratar.** Abra o código que a medida aponta. Quando ele não confirma
+   o problema, pare e diga isso: é um achado sobre a régua.
+2. **A rede vem antes da cirurgia.** O código que vai mudar e não é alcançado por teste recebe primeiro os
+   itens de `testar.md`.
+3. **O remédio propõe, não constrói.** Você não altera o repo: a saída são itens pequenos, na ordem de
+   construir, que o autor leva ao `/roadmap` e o `/feature` constrói, um por vez.
+4. **Conservador.** Cada item move uma coisa só e deixa os testes verdes. Nada de "já que estou aqui".
+5. **Só conta se a medida mexer.** Cada item diz a medida, o número de agora e o alvo; o canon do release
+   seguinte confirma ou não.
+
+O relatório, curto: o diagnóstico confirmado (ou não), a rede, os itens numa tabela
+`| # | Item | Medida: agora → alvo | Depende de |`, e uma linha do custo: quantos itens, e se o remédio se
+paga (um projeto de vida curta, um protótipo, pode recusá-lo). Termine com o comando que leva os itens ao
+plano: `/roadmap <os itens>`.
 
 ## Passo 0. Medir
 

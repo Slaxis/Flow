@@ -41,6 +41,7 @@
 | F12 | canon em GDScript | | done | |
 | T8 | linha de base do canon | F12 | done | `research/data/2026-12-14-canon-baseline.md`: 9 projetos, só lendo; `baseline.py` refaz |
 | F13 | limiares por tipo | T8 | todo | |
+| F32 | o canon num bloco só, na feature e no release | F11 | todo | |
 | F14 | perfil de canon do projeto | F13 | todo | |
 | F15 | achados viram itens | | todo | |
 | F16 | o plano mede o canon | F14 | todo | |

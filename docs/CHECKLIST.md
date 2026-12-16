@@ -10,8 +10,8 @@
 | T6 | install.sh provado | T5 | dev | a CI verde de 2026-12-16 (push `a445852`) roda o `install.sh` num macOS e num Ubuntu, com Python 3.10 e 3.13: `test_install_sh_links_backs_up_a_real_folder_follows_a_new_folder_and_uninstalls`; um testador num Mac ainda pode confirmar |
 | T24 | o canon no Python 3.10 | T5 | dev | o `canon_stats` importa o `tomllib` só ao ler um `layers.toml`, e sem ele lê o formato pequeno das camadas; a suíte inteira passa num Python 3.10.19 (`test_the_layers_file_reads_the_same_with_or_without_tomllib`, `test_the_canon_imports_nothing_newer_than_python_3_10_at_the_top`) |
 | T25 | as funções mais complexas partidas | | todo | |
-| T26 | a tabela medida → remédio | T8 | todo | |
-| T27 | a teoria da .5 para um leitor do zero, a folha e a cheat sheet | T26, T15, T22 | todo | |
+| T26 | a tabela medida → remédio | T8 | dev | a pergunta antes da leitura e as fontes lidas, com o que cada uma diz e como foi conferida, em `research/data/2026-12-16-fontes-remedios-e-escada.md`; a tabela e as cinco regras na seção "Os remédios" da teoria (`test_the_theory_of_0_5_holds_its_three_instruments_to_the_measures_of_the_block`); espera a leitura do autor |
+| T27 | a teoria da .5 para um leitor do zero, a folha e a cheat sheet | T26, T15, T22 | dev | `research/canon-theory.md` reescrito inteiro (o placar, a escada, os remédios, H1 a H14), a folha e a cheat sheet com as três ferramentas em palavras simples, o que não está construído marcado 0.5 (`test_the_theory_defines_before_it_hypothesizes`, `test_the_sheets_of_0_5_name_the_scoreboard_the_ladder_and_the_remedies_in_plain_words`); espera a leitura do autor |
 | F42 | os remédios do canon, começando por modularizar | T26 | todo | |
 | F43 | quando um remédio roda | F42, F34, F36 | todo | |
 | F1 | aviso de preset destoante | | done | um `indie` com `size` aparece no cabeçalho (⚪); um valor que o Flow não lê, em 🔴 (`test_a_field_that_differs_from_the_preset_is_shown_as_a_choice` e mais 3) |
@@ -37,7 +37,7 @@
 | T12 | banco de provas das skills | F3 | todo | |
 | T10 | o manifesto da teoria do canon | | done | `research/canon-theory.md`: tese, postulados, definições, a equação `E ≈ k·M·Δ/q`, o Flow como controle, H1–H5 (`test_the_theory_defines_before_it_hypothesizes`, `test_every_reference_has_a_link_or_waits_for_t11`) |
 | T11 | trabalhos relacionados | T10 | todo | |
-| T15 | a escada na teoria | T10 | todo | |
+| T15 | a escada na teoria | T10 | dev | a seção "A escada": o ganho agora e depois (o código a mais vira massa), o preço da escada por chamada, cada degrau contra a frase mais curta, e as hipóteses H10 e H11; o Ponytail e a crítica da Scott Logic lidos, a JetBrains recusou a leitura; espera a leitura do autor |
 | T16 | o núcleo da teoria | T10 | dev | a teoria abre com a mesa de trays e o controle num parágrafo, um diagrama e duas fórmulas; cada seção diz o que desdobra (`test_the_theory_opens_with_its_core_and_every_section_says_what_it_unfolds`); a folha de uma tela em `research/canon-theory-folha.html` |
 | T17 | a folha juniorizada | T16 | dev | a folha fala em bandejas, voltas e "tá bom", com uma volta de verdade e como começar; as fórmulas só no fim, cada símbolo dito em palavras (`test_the_sheet_speaks_plainly_before_any_formula_and_says_how_to_start`) |
 | F9 | avisos na visão do workspace | F1 | done | o `--workspace` em Arcade mostra o 🔴 do `names`, do `game-b` e do `game-c` sem abrir o projeto (`test_the_workspace_counts_the_warnings_of_each_project` e mais 2) |
@@ -56,7 +56,7 @@
 | F41 | a cobertura que vê os scripts e não a pesquisa | F33 | dev | um script que o teste roda pelo caminho é alcançado; `research/` não é produto; no Flow, 50% → 100% (`test_a_script_a_test_runs_by_its_path_is_reached_and_research_is_no_product`) |
 | F34 | a nota do canon Qₜ | F33 | todo | |
 | F35 | a satisfação dos últimos 3 testes | F20 | todo | |
-| T22 | Qₜ e S̄ₜ na teoria | F34, F35 | todo | |
+| T22 | Qₜ e S̄ₜ na teoria | F34, F35 | dev | a seção "O placar": `z`, `Q`, `S̄`, os quadrantes com a faixa morta, a reserva e o freio, `V = (1−S̄)+(1−Q)`, e a H9 (os pesos predizem a demanda); os três últimos releases do Flow calculados em `research/data/2026-12-16-placar-e-remedios.md`; escrita antes do F34 e do F35, que a seguem; espera a leitura do autor |
 | F36 | o quadrante e o controle da dívida | F34, F35 | todo | |
 | T23 | o atestado: a trajetória de vários projetos | F36 | todo | |
 | F14 | perfil de canon do projeto | F13 | todo | |

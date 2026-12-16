@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.6.1 | F29 | a escada no `/feature`: antes de escrever cada pedaço, sete perguntas (precisa existir? já existe aqui? a biblioteca padrão faz? a plataforma? uma dependência instalada? uma linha? só então o mínimo), sem nunca cortar o que você pediu, validação, erros, segurança ou acessibilidade; o relatório diz o degrau que segurou cada pedaço |
 | 0.6.0 | F42, F43 | os remédios do canon: `/canon modularizar`, `/canon simplificar`, `/canon testar` e `/canon apagar` confirmam o diagnóstico no código, põem a rede antes, e propõem itens pequenos com a medida de agora e o alvo, para o `/roadmap`; `flow.py --remedy` diz qual remédio cabe depois do canon de um release (a medida 🔴, ou 🟡 piorando, que mais puxa a nota; testar primeiro quando a cobertura está 🔴), e é ele que enche o pack que a dívida reserva |
 | 0.5.1 | F36 | `flow.py --quadrant` põe os últimos releases no quadrante (a satisfação × para onde a nota foi) com a proximidade do alvo, e o `/test-notes` mostra a tabela; um release na dívida faz o próximo `/release --plan` reservar um pack para o remédio, e dois seguidos só fecham com o seu sim |
 | 0.5.0 | F34, F35 | o bloco do canon abre com a nota do canon, de 0% a 100%: a saúde das medidas pesada pela solidez, e se ela subiu, caiu ou ficou (menos de 1 ponto é `=`); o cabeçalho do `/flow` e o `/test-notes` mostram a satisfação dos últimos 3 testes, `S̄`, as aprovações e demandas somadas |

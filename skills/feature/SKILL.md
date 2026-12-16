@@ -90,7 +90,13 @@ out; say so and point to `/pr`. The release closes, as always, with `/release --
    - what the author wrote is law; the machine fills only what is blank;
    - seeded and deterministic: the same input and seed give the same output;
    - data, not branches: numbers, vocabulary and content live in data files; no code branches on the id
-     of a piece of content.
+     of a piece of content;
+   - **the ladder** (F29), for each piece the machine fills, after reading the code it touches: stop at
+     the first rung that holds. 1 does it need to exist? 2 is it already in this code? 3 does the
+     language's standard library do it? 4 does the platform (the browser, the engine, the system)? 5 an
+     installed dependency? 6 one line? 7 only then, the least that works. What the author asked is never
+     cut, nor validation, error handling, security or accessibility. A piece that stopped on rungs 1 to 6
+     is one line of **A escada** in the report: the piece and the rung.
 8. **Make it reachable.** A rule nothing triggers is never tested: real content or a real path uses it.
 9. **Test it** (names that read like the rule), run the suite and the validation of `flow.md`. Red
    outside the feature's scope → stop that feature and report.
@@ -154,7 +160,7 @@ Uma linha: o que este lote traz.
 <next command: /pr with ship pr; /feature with ship direct; /test-notes <version> with --release>
 ```
 
-After it: `FLOW --since <scratchpad>/flow.json`; **Desvios**; with `--dont-ask`, **Decidido sem
+After it: `FLOW --since <scratchpad>/flow.json`; **Desvios**; **A escada**, when a rung held; with `--dont-ask`, **Decidido sem
 perguntar**; with `--verify`, what the verifier left; **Sugestões** `S1, S2`, each with the feature it
 came from; the questions still open, recommended answer first. Nothing in the report is a guess: each
 value to try and each test was run before it was written. What only a human can judge is marked "só na

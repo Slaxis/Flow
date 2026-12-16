@@ -46,10 +46,10 @@
 | F32 | o canon num bloco só, na feature e no release | F11 | dev | o `flow.py` imprime o bloco do canon com uma forma só (as 10 medidas, antes e agora, 🟢 🔴 ⚪, desde o último release): o `--ledger` de cada lote o mede e imprime, o `--canon` do release também; o contrato o põe logo acima da linha 🔒, colado como sai, com uma linha por 🔴 depois (`test_the_canon_block_has_one_shape_first_changed_or_the_same`, `test_a_batch_prints_its_canon_block_against_the_last_release`, `test_the_canon_reaches_the_author_in_one_block_in_one_place`) |
 | F33 | o bloco do canon em k e %, por solidez e zona | F32 | dev | a tabela "Solidez e zonas das medidas" do `principles.md` (solidez ●●● a ●○○, zonas 🟢 🟡 🔴, as referências); o bloco segue a mesma ordem, compacto: solidez, medida, antes → agora com a zona, tendência (▲ pior, ▼ melhor, =); tokens em k, razões em % (`test_the_block_reads_the_measures_of_principles_from_the_most_solid_to_the_softest`, `test_the_canon_block_reads_its_numbers_as_people_write_them`) |
 | F37 | os pesos do bloco do canon agrupados | F33 | dev | a solidez sai só na primeira linha do seu grupo (●●●, ●●○, ●○○), as outras com a célula vazia, numa tabela só (`test_the_canon_block_names_each_weight_once_on_the_first_row_of_its_group`) |
-| F38 | o canon do release contra o release antes | F32 | todo | |
-| F39 | a tendência como o bloco mostra | F33 | todo | |
-| F40 | commits cruzados só com amostra | F33 | todo | |
-| F41 | a cobertura que vê os scripts e não a pesquisa | F33 | todo | |
+| F38 | o canon do release contra o release antes | F32 | dev | um release medido de novo se compara com o release antes dele, nunca consigo (`test_a_release_measured_again_compares_with_the_release_before_it`) |
+| F39 | a tendência como o bloco mostra | F33 | dev | dois números iguais no bloco (18.4k → 18.4k) são `=` (`test_two_numbers_the_block_shows_the_same_are_the_same`) |
+| F40 | commits cruzados só com amostra | F33 | dev | menos de 10 commits com 2+ arquivos de código → "—"; no Flow era 1 em 134 (`test_the_cross_package_ratio_needs_ten_commits_to_say_anything`) |
+| F41 | a cobertura que vê os scripts e não a pesquisa | F33 | dev | um script que o teste roda pelo caminho é alcançado; `research/` não é produto; no Flow, 50% → 100% (`test_a_script_a_test_runs_by_its_path_is_reached_and_research_is_no_product`) |
 | F34 | a nota do canon Qₜ | F33 | todo | |
 | F35 | a satisfação dos últimos 3 testes | F20 | todo | |
 | T22 | Qₜ e S̄ₜ na teoria | F34, F35 | todo | |

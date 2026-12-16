@@ -46,6 +46,8 @@
 | F34 | a nota do canon Qₜ | F33 | todo | |
 | F35 | a satisfação dos últimos 3 testes | F20 | todo | |
 | T22 | Qₜ e S̄ₜ na teoria | F34, F35 | todo | |
+| F36 | o quadrante e o controle da dívida | F34, F35 | todo | |
+| T23 | o atestado: a trajetória de vários projetos | F36 | todo | |
 | F14 | perfil de canon do projeto | F13 | todo | |
 | F15 | achados viram itens | | todo | |
 | F16 | o plano mede o canon | F14 | todo | |

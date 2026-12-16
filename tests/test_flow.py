@@ -470,6 +470,12 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(len(self.canon_shape(same)), 6 + 10, "every measure, every time")
         self.assertIn("⚪ 10 iguais", same)
 
+    def test_the_canon_block_reads_its_numbers_as_people_write_them(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        import flow
+        self.assertEqual([flow._measure(x) for x in (17997.5, 17755.0, 0.1875, 1.0, 22, None)],
+                         ["17998", "17755", "0.188", "1", "22", "—"])
+
     def test_a_batch_prints_its_canon_block_against_the_last_release(self):
         self.run_flow("--canon", "First")
         base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.dir, capture_output=True, text=True).stdout.strip()

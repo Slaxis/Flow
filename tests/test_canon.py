@@ -186,7 +186,28 @@ class CanonTest(unittest.TestCase):
         pairs = [(c["a"], c["b"], c["co_changes"]) for c in data["history"]["cochange_code"]]
         self.assertEqual(pairs[0], ("a/x.gd", "b/y.gd", 4))
         self.assertEqual(data["summary"]["cochange_pairs"], len(pairs))
-        self.assertEqual(data["summary"]["cross_package_commit_ratio"], 1.0)
+        self.assertIsNone(data["summary"]["cross_package_commit_ratio"], "4 commits are no sample (F40)")
+
+    def test_the_cross_package_ratio_needs_ten_commits_to_say_anything(self):
+        git(self.root, "init", "-q")
+        git(self.root, "config", "user.email", "t@t")
+        git(self.root, "config", "user.name", "t")
+        for i in range(canon_stats.MIN_MULTI_COMMITS):
+            if i == canon_stats.MIN_MULTI_COMMITS - 1:
+                self.assertIsNone(self.run_canon(use_git=True)["summary"]["cross_package_commit_ratio"])
+            self.write({"a/x.gd": f"var v = {i}\n", "b/y.gd": f"var v = {i}\n"})
+            git(self.root, "add", "-A")
+            git(self.root, "commit", "-qm", f"c{i}")
+        self.assertEqual(self.run_canon(use_git=True)["summary"]["cross_package_commit_ratio"], 1.0)
+
+    def test_a_script_a_test_runs_by_its_path_is_reached_and_research_is_no_product(self):
+        self.write({"scripts/build.py": "import os\n", "core.py": "X = 1\n",
+                    "research/baseline.py": "import os\n",
+                    "tests/test_build.py": 'from pathlib import Path\nBUILD = Path(__file__).parents[1] / "scripts" / "build.py"\n',
+                    "tests/test_core.py": "import core\n"})
+        data = self.run_canon()
+        self.assertEqual(data["tests"]["source_modules_in_graph"], 2, "research/ is not the product (F41)")
+        self.assertEqual(data["summary"]["reached_by_tests_ratio"], 1.0)
 
     def test_functions_count_lines_and_branches_by_indentation(self):
         self.write({"a/m.gd": (

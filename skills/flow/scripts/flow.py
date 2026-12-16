@@ -953,15 +953,17 @@ def measure_canon(p: Project) -> dict:
     return canon_stats.analyze(str(p.root), str(layers), 10, True)
 
 
-def last_canon(p: Project) -> dict | None:
-    return next((l for l in reversed(ledger_lines(p)) if l.get("kind") == "canon"), None)
+def last_canon(p: Project, but: str | None = None) -> dict | None:
+    """The last canon of the ledger; with `but`, of a release other than that one (F38): a release measured
+    again compares with the release before it, never with itself."""
+    return next((l for l in reversed(ledger_lines(p)) if l.get("kind") == "canon" and l.get("release") != but), None)
 
 
 def canon(p: Project, now: dict, release: str) -> tuple[dict, dict | None]:
     """The canon of a release (F11): canon_stats over the project's repo, one `kind: canon` line in the
     ledger, and the canon line before it, to compare."""
     data = measure_canon(p)
-    prev = last_canon(p)
+    prev = last_canon(p, but=release)
     line = {
         "at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
         "project": p.title, "kind": "canon", "release": release, "version": now["version"],
@@ -1009,7 +1011,7 @@ def canon_block(what: str, version: str, summary: dict, prev: dict | None) -> li
         a, b = (prev or {}).get("summary", {}).get(k), summary.get(k)
         z = zone(b, good, green, red)
         zones[z] = zones.get(z, 0) + 1
-        if a is None or b is None or a == b:
+        if a is None or b is None or _measure(a, unit) == _measure(b, unit):  # as the block shows them (F39)
             how, cell = "igual", "="
         else:
             up = b > a

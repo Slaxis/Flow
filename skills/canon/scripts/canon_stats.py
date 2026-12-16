@@ -34,6 +34,10 @@ EXCLUDED_DIRS = {
     "htmlcov", ".idea", ".vscode", "target", ".gradle", "vendor", ".flow", "site-packages",
     ".eggs", ".cache", ".parcel-cache", ".turbo", "out",
 }
+# Pastas de pesquisa e experimento: código que não é o produto, fora da cobertura e das medidas de código (F41).
+RESEARCH_DIRS = {"research", "experiments", "notebooks", "scratch"}
+# Menos commits com 2+ arquivos de código que isto, e a razão de commits cruzados não diz nada (F40).
+MIN_MULTI_COMMITS = 10
 GENERATED_NAMES = {
     "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "uv.lock", "Pipfile.lock",
     "Cargo.lock", "composer.lock", "Gemfile.lock", "go.sum",
@@ -119,6 +123,8 @@ def classify(rel, langs=None):
     if name in GENERATED_NAMES or name.endswith((".min.js", ".min.css", ".map")):
         return "generated"
     if ext in PY_EXT | OTHER_CODE_EXT or lang_of(rel, langs):
+        if any(p in RESEARCH_DIRS for p in rel.lower().split("/")[:-1]):
+            return "research"
         # specs em JS/TS sob spec/ são testes; documentos sob spec/ são requisito
         return "test" if is_test_path(rel, langs) else "source"
     if ext in DOC_EXT or name.upper().startswith(("README", "CHANGELOG", "CONTRIBUTING", "LICENSE")):
@@ -651,7 +657,7 @@ def git_history(root, files, top, code=None):
         "churn": churn,
         "change_coupling_cross_package": coupling[:top],
         "code_commits_multi_file": multi,
-        "cross_package_commit_ratio": round(cross / multi, 2) if multi else None,
+        "cross_package_commit_ratio": round(cross / multi, 2) if multi >= MIN_MULTI_COMMITS else None,
         "cochange_pairs": len(cochange),
         "cochange_code": cochange[:top],
     }
@@ -816,6 +822,11 @@ def analyze(root, layers_path=None, top=10, use_git=True):
     reached = set()
     for t in test_graph:
         reached |= reach(t, {**sedges, t: test_edges_all[t]})
+    # um script que o teste roda pelo caminho ("scripts" / "build.py") também é alcançado (F41)
+    for f in src_set:
+        named = re.compile(r"[\"'/]" + re.escape(f.rsplit("/", 1)[-1]) + r"[\"']")
+        if any(named.search(texts.get(t, "")) for t in test_graph):
+            reached |= {f} | reach(f, sedges)
     direct &= src_set
     reached &= src_set
     untested = sorted(src_set - reached, key=lambda f: -info[f]["tokens"])

@@ -94,9 +94,9 @@ release anterior (▲ pior, ▼ melhor, = igual). `flow.py` lê as mesmas medida
 | 2 | ●●● | módulos em ciclo | `modules_in_cycles` | C4 | 0 | — | ≥ 1 | idem | idem |
 | 3 | ●●● | propagação | `propagation_cost` | C4 | ≤ 10% | 10–30% | > 30% | MacCormack, Rusnak e Baldwin 2006, replicado depois | as faixas, dos dados do estudo |
 | 4 | ●●○ | complexidade > 10 | `funcs_complexity_over_10` | C6 | 0 | 1–5 | > 5 | McCabe 1976, a métrica mais citada da área | o 10 de McCabe e do NIST; a contagem de funções, nossa |
-| 5 | ●●○ | commits cruzados | `cross_package_commit_ratio` | C4 | ≤ 20% | 20–50% | > 50% | acoplamento lógico: Gall et al. 1998; Zimmermann et al. 2005 | nossas |
+| 5 | ●●○ | commits cruzados | `cross_package_commit_ratio` | C4 | ≤ 20% | 20–50% | > 50% | acoplamento lógico: Gall et al. 1998; Zimmermann et al. 2005 | nossas; com menos de 10 commits que mexem em 2+ arquivos de código, "—" |
 | 6 | ●●○ | código morto | `dead_candidates` | C3 | 0 | 1–5 | > 5 | Romano et al. 2016: o código morto atrapalha a leitura | nossas; a detecção é heurística |
-| 7 | ●○○ | cobertura de testes | `reached_by_tests_ratio` | C7 | ≥ 80% | 60–80% | < 60% | a cobertura prediz mal a eficácia (Inozemtseva e Holmes 2014) | nosso; conta arquivos alcançados, não linhas |
+| 7 | ●○○ | cobertura de testes | `reached_by_tests_ratio` | C7 | ≥ 80% | 60–80% | < 60% | a cobertura prediz mal a eficácia (Inozemtseva e Holmes 2014) | nosso; conta arquivos alcançados, não linhas: pelos imports, ou pelo caminho que o teste roda; `research/`, `experiments/`, `notebooks/` e `scratch/` não são produto |
 | 8 | ●○○ | arquivos grandes | `files_over_4k_tokens` | C5 | 0 | 1–2 | ≥ 3 | "god class": Lanza e Marinescu 2006 | os 4k tokens, nossos |
 | 9 | ●○○ | fecho (mediana) | `closure_tokens_median` | C5 | ≤ 10k | 10k–25k | > 25k | medida do Flow (a teoria do canon) | nosso |
 | 10 | ●○○ | fecho (p90) | `closure_tokens_p90` | C5 | ≤ 25k | 25k–50k | > 50k | idem | nosso |

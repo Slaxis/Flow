@@ -521,6 +521,21 @@ class FlowTest(unittest.TestCase):
         self.assertNotIn("block", line)
         self.assertEqual(len(self.canon_lines()), 2, "a batch keeps its canon in its own line, never a kind: canon")
 
+    def test_a_release_measured_again_compares_with_the_release_before_it(self):
+        self.run_flow("--canon", "First")
+        (self.dir / "tangle.py").write_text("def f(x):\n" + "".join(f"    if x == {i}:\n        return {i}\n" for i in range(12)))
+        self.run_flow("--canon", "Second")
+        again = self.run_flow("--canon", "Second")
+        self.assertIn("desde First", again, "never since itself (F38)")
+        self.assertIn("| ●●○ | complexidade > 10 | 0 → 1 🟡 | ▲ pior |", again)
+
+    def test_two_numbers_the_block_shows_the_same_are_the_same(self):
+        import flow
+        prev = {"release": "A", "version": "0.1.0", "summary": {"closure_tokens_median": 18400, "closure_tokens_p90": 26900}}
+        block = "\n".join(flow.canon_block("B", "0.2.0", {"closure_tokens_median": 18420, "closure_tokens_p90": 26960}, prev))
+        self.assertIn("| fecho (mediana) | 18.4k → 18.4k 🟡 | = |", block, "F39")
+        self.assertIn("| fecho (p90) | 26.9k → 27.0k 🟡 | ▲ pior |", block)
+
     def test_canon_compares_with_the_previous_canon_line_by_the_direction_of_each_principle(self):
         self.run_flow("--canon", "First")
         branches = "".join(f"    if x == {i}:\n        return {i}\n" for i in range(12))

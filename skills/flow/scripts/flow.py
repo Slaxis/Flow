@@ -914,18 +914,21 @@ def ledger(p: Project, now: dict, base: str, ids: list[str], model: str, tests: 
     return line
 
 
-# (summary field of canon_stats, what the author reads, principle, better when it goes "down" or "up")
+# The canon block's measures, from the most solid to the softest, as the table "Solidez e zonas" of
+# canon/references/principles.md (F33): (summary field, name, principle, better "down" or "up", unit,
+# solidity, the green bound, the red bound). Going down, a value up to green is 🟢 and above red is 🔴;
+# going up, from green is 🟢 and below red is 🔴; between them, 🟡.
 CANON_MEASURES = [
-    ("closure_tokens_median", "fecho de contexto, mediana (tokens)", "C5", "down"),
-    ("closure_tokens_p90", "fecho de contexto, p90 (tokens)", "C5", "down"),
-    ("module_cycles", "ciclos de módulos", "C4", "down"),
-    ("modules_in_cycles", "módulos em ciclo", "C4", "down"),
-    ("propagation_cost", "custo de propagação", "C4", "down"),
-    ("cross_package_commit_ratio", "commits que cruzam pacotes", "C4", "down"),
-    ("funcs_complexity_over_10", "funções com complexidade > 10", "C6", "down"),
-    ("files_over_4k_tokens", "arquivos > 4k tokens", "C5", "down"),
-    ("reached_by_tests_ratio", "alcance dos testes", "C7", "up"),
-    ("dead_candidates", "candidatos a código morto", "C3", "down"),
+    ("module_cycles", "ciclos", "C4", "down", "n", "●●●", 0, 0),
+    ("modules_in_cycles", "módulos em ciclo", "C4", "down", "n", "●●●", 0, 0),
+    ("propagation_cost", "propagação", "C4", "down", "%", "●●●", 0.10, 0.30),
+    ("funcs_complexity_over_10", "complexidade > 10", "C6", "down", "n", "●●○", 0, 5),
+    ("cross_package_commit_ratio", "commits cruzados", "C4", "down", "%", "●●○", 0.20, 0.50),
+    ("dead_candidates", "código morto", "C3", "down", "n", "●●○", 0, 5),
+    ("reached_by_tests_ratio", "cobertura de testes", "C7", "up", "%", "●○○", 0.80, 0.60),
+    ("files_over_4k_tokens", "arquivos grandes", "C5", "down", "n", "●○○", 0, 2),
+    ("closure_tokens_median", "fecho (mediana)", "C5", "down", "k", "●○○", 10000, 25000),
+    ("closure_tokens_p90", "fecho (p90)", "C5", "down", "k", "●○○", 25000, 50000),
 ]
 
 
@@ -975,33 +978,48 @@ def canon(p: Project, now: dict, release: str) -> tuple[dict, dict | None]:
     return line, prev
 
 
-def _measure(x) -> str:
+def _measure(x, unit: str = "n") -> str:
+    """A measure as people write it: tokens in k, ratios in %, counts whole."""
     if x is None:
         return "—"
-    if isinstance(x, float):
-        return str(round(x)) if x.is_integer() or abs(x) >= 10 else f"{x:.3g}"
-    return str(x)
+    if unit == "k":
+        return f"{int(x / 100 + 0.5) / 10:.1f}k"
+    if unit == "%":
+        return f"{round(x * 100)}%"
+    return str(round(x)) if isinstance(x, float) else str(x)
+
+
+def zone(x, good: str, green, red) -> str:
+    if x is None:
+        return ""
+    if good == "down":
+        return "🟢" if x <= green else "🔴" if x > red else "🟡"
+    return "🟢" if x >= green else "🔴" if x < red else "🟡"
 
 
 def canon_block(what: str, version: str, summary: dict, prev: dict | None) -> list[str]:
-    """The canon block (F32): one shape, whatever happened, at the feature and at the release. Every
-    measure in the same order, before and now, judged by its principle: 🟢 better, 🔴 worse, ⚪ the same.
-    It is pasted as it prints, right above the 🔒 line of the report; the 🔴 rows are the canon's notes
-    for /test-notes."""
+    """The canon block (F32, F33): one shape, whatever happened, at the feature and at the release. The
+    measures from the most solid to the softest, before → now with the zone of now, and the trend since
+    the release before, judged by the principle: ▲ pior, ▼ melhor, = igual. It is pasted as it prints,
+    right above the 🔒 line of the report; the rows that got worse are the canon's notes for /test-notes."""
     since = f"desde {prev.get('release')} (v{prev.get('version')})" if prev else "primeiro canon do projeto: a linha de base"
-    rows, count = [], {"🟢": 0, "🔴": 0, "⚪": 0}
-    for k, label, pr, good in CANON_MEASURES:
+    rows, trend, zones = [], {"pior": 0, "melhor": 0, "igual": 0}, {"🟢": 0, "🟡": 0, "🔴": 0}
+    for k, name, _, good, unit, solid, green, red in CANON_MEASURES:
         a, b = (prev or {}).get("summary", {}).get(k), summary.get(k)
+        z = zone(b, good, green, red)
+        zones[z] = zones.get(z, 0) + 1
         if a is None or b is None or a == b:
-            mark, arrow = "⚪", ""
+            how, cell = "igual", "="
         else:
             up = b > a
-            mark, arrow = ("🟢" if up == (good == "up") else "🔴"), ("↑ " if up else "↓ ")
-        count[mark] += 1
-        rows.append(f"| {label} | {pr} | {_measure(a)} | {_measure(b)} | {arrow}{mark} |")
+            how = "melhor" if up == (good == "up") else "pior"
+            cell = f"{'▲' if up else '▼'} {how}"
+        trend[how] += 1
+        rows.append(f"| {solid} | {name} | {_measure(a, unit)} → {_measure(b, unit)} {z} | {cell} |")
     return [f"#### 🔬 Canon · {what} · v{version} · {since}", "",
-            f"🟢 {count['🟢']} melhoraram · 🔴 {count['🔴']} pioraram · ⚪ {count['⚪']} iguais", "",
-            "| Medida | Princípio | Antes | Agora | |", "|---|:-:|--:|--:|:-:|", *rows]
+            f"{trend['pior']} pioraram · {trend['melhor']} melhoraram · {trend['igual']} iguais · "
+            f"zonas 🟢 {zones['🟢']} 🟡 {zones['🟡']} 🔴 {zones['🔴']}", "",
+            "| | Medida | Antes → agora | |", "|:-:|---|--:|:-:|", *rows]
 
 
 def canon_delta(line: dict, prev: dict | None) -> list[str]:
@@ -1017,7 +1035,7 @@ def feature_canon(p: Project, line: dict) -> list[str]:
         summary = measure_canon(p)["summary"]
     except Exception as e:  # the canon never stops the batch: it is a measure, not a gate
         return [f"#### 🔬 Canon · {what} · v{line['version']} · não medido: {e}"]
-    line["canon"] = {k: summary.get(k) for k, *_ in CANON_MEASURES}
+    line["canon"] = {m[0]: summary.get(m[0]) for m in CANON_MEASURES}
     return canon_block(what, line["version"], summary, last_canon(p))
 
 

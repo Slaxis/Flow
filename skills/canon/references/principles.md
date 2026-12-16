@@ -79,6 +79,31 @@ As mudanças se concentram onde o código aguenta.
 
 ---
 
+## Solidez e zonas das medidas
+
+As medidas que o Flow acompanha a cada lote e a cada release (o bloco do canon, F33), da mais sólida para
+a mais soft. A **solidez** tem duas partes: o princípio (a literatura sustenta que importa) e o limiar (o
+número que separa as cores vem de um estudo, ou é nosso). A cor pesa o que pesa a sua solidez:
+●●● princípio e limiar da literatura; ●●○ princípio da literatura, faixas nossas; ●○○ medida ou limiar
+nossos. A **zona** diz onde a medida está agora (🟢 / 🟡 / 🔴); a **tendência**, para onde foi desde o
+release anterior (▲ pior, ▼ melhor, = igual). `flow.py` lê as mesmas medidas, nesta ordem.
+
+| # | Solidez | Medida | Campo | Princípio | 🟢 | 🟡 | 🔴 | O princípio | O limiar |
+|:-:|:-:|---|---|:-:|---|---|---|---|---|
+| 1 | ●●● | ciclos | `module_cycles` | C4 | 0 | — | ≥ 1 | Parnas 1979; Lakos 1996; Martin, dependências acíclicas | o próprio princípio: zero |
+| 2 | ●●● | módulos em ciclo | `modules_in_cycles` | C4 | 0 | — | ≥ 1 | idem | idem |
+| 3 | ●●● | propagação | `propagation_cost` | C4 | ≤ 10% | 10–30% | > 30% | MacCormack, Rusnak e Baldwin 2006, replicado depois | as faixas, dos dados do estudo |
+| 4 | ●●○ | complexidade > 10 | `funcs_complexity_over_10` | C6 | 0 | 1–5 | > 5 | McCabe 1976, a métrica mais citada da área | o 10 de McCabe e do NIST; a contagem de funções, nossa |
+| 5 | ●●○ | commits cruzados | `cross_package_commit_ratio` | C4 | ≤ 20% | 20–50% | > 50% | acoplamento lógico: Gall et al. 1998; Zimmermann et al. 2005 | nossas |
+| 6 | ●●○ | código morto | `dead_candidates` | C3 | 0 | 1–5 | > 5 | Romano et al. 2016: o código morto atrapalha a leitura | nossas; a detecção é heurística |
+| 7 | ●○○ | cobertura de testes | `reached_by_tests_ratio` | C7 | ≥ 80% | 60–80% | < 60% | a cobertura prediz mal a eficácia (Inozemtseva e Holmes 2014) | nosso; conta arquivos alcançados, não linhas |
+| 8 | ●○○ | arquivos grandes | `files_over_4k_tokens` | C5 | 0 | 1–2 | ≥ 3 | "god class": Lanza e Marinescu 2006 | os 4k tokens, nossos |
+| 9 | ●○○ | fecho (mediana) | `closure_tokens_median` | C5 | ≤ 10k | 10k–25k | > 25k | medida do Flow (a teoria do canon) | nosso |
+| 10 | ●○○ | fecho (p90) | `closure_tokens_p90` | C5 | ≤ 25k | 25k–50k | > 50k | idem | nosso |
+
+A solidez é a leitura do autor da literatura, a verificar referência por referência; um limiar nosso que
+os dados contradigam muda aqui, com a data e o porquê.
+
 ## Severidade de um achado
 | Severidade | Critério |
 |---|---|

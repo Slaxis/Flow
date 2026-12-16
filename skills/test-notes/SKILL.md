@@ -17,10 +17,10 @@ Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then `${CLAUDE_SKILL_DIR}/
 
 1. **Save the header,** as `/roadmap` does. The notes are headed by the version tested; with none, take the project's version and say so.
 2. **Read the canon of the release,** when the ledger has a `kind: canon` line for the version tested:
-   each 🔴 row of `FLOW --canon`'s table (a measure that got worse since the release before) is a note from
+   each row of `FLOW --canon`'s block marked `▲ pior` (a measure that got worse since the release before) is a note from
    the canon, numbered C1, C2..., in the words of its measure and principle, triaged like the author's
    below. They are the canon's, not the author's: they never count in the satisfaction of the test. A
-   🟢 row is no note; it goes in the report as one line of what got better.
+   `▼ melhor` row is no note; it goes in the report as one line of what got better.
 3. **Split and number the notes,** N1, N2 and so on, one subject per number, in the author's words. A paragraph with a bug, a question and an idea is three notes. If the paste is the same as an earlier one already triaged, say so and ask for the new notes instead of triaging it again.
 4. **Analyze each note before deciding.** Read what it touches:
    - the open items of the roadmap and the checklist, and the items already done;

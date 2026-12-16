@@ -5,6 +5,7 @@
 | Release | Packs | O que o autor vê |
 |---|---|---|
 | 0.3.3 Base | — | as skills, o contrato, o flow.py, os presets, o workspace, os instaladores |
+| Flow .5 Release | P18, P20, P21 | planned · [D] 2026-12-16 · "a principal evolução da .4 pra .5 é a incorporação do ponytail e os remédios": o placar (a nota do canon e a satisfação, no quadrante), a escada antes de escrever e os remédios do canon; a teoria inteira da .5 escrita e validada pelo autor antes de construir ("esses documentos eu vou usar pra validar a pesquisa. Depois disso a gente constrói") |
 | Flow .4 Release | P1, P8, P15, P16, P17 | planned · [D] 2026-12-15 · "quero agora planejar o que entra no v0.4.0 que eu vou mandar pra uma galera"; "1 sim 2 zip 3 Flow .4 Release": quem nunca viu o Flow instala, entende e faz o primeiro projeto sem o autor do lado; a CI prova os três sistemas; a galera recebe um zip (o repo segue privado) |
 | 0.3.22 O canon em todos os repos | P9, P10, P11, P12, P13, P14 | planned · [D] 2026-12-14 · "um milestone de quando eu posso rodar um canon em todos os meus repos, já na teoria nova (e mandar pro testador o release)": o canon roda em todos os repos (GDScript incluído) e a linha de base de cada um fica na pesquisa; cada release mede o próprio canon (`C_t`) e a satisfação do teste (`S_t`); a teoria está escrita; o testador recebe um zip em que basta digitar `/flow` |
 
@@ -15,9 +16,9 @@
 | P1 | Pronto para os testadores | T5, T6, T24 | Flow .4 Release |
 | P2 | O que o uso pede | F2 | |
 | P4 | Quando houver um par | F6, F7, F8 | |
-| P5 | O laboratório | F3, F10, F21, T11, T12, F4, T15 | |
+| P5 | O laboratório | F3, F10, F21, T11, T12, F4 | |
 | P6 | Canon calibrado | F13 | |
-| P7 | Canon no ciclo | F14, F15, F16, F5, F29 | |
+| P7 | Canon no ciclo | F14, F15, F16, F5 | |
 | P8 | Para quem não é dev | T18, T19, F17, F18 | Flow .4 Release |
 | P9 | O Flow automático | F22, F23 | O canon em todos os repos |
 | P10 | Pronto para testar | T2, T3, T4 | O canon em todos os repos |
@@ -28,9 +29,11 @@
 | P15 | A teoria numa folha | F28, T16, T17 | Flow .4 Release |
 | P16 | O atalho | F30, F31, T20, T21 | Flow .4 Release |
 | P17 | O canon à vista | F32, F33, F37, F38, F39, F40, F41 | Flow .4 Release |
-| P18 | O placar | F34, F35, T22, F36, T23 | |
+| P18 | O placar | F34, F35, T22, F36 | Flow .5 Release |
 | P19 | O Flow mais simples | T25 | |
-| P20 | Os remédios do canon | T26, F42, F43 | |
+| P20 | Os remédios do canon | T26, F42, F43 | Flow .5 Release |
+| P21 | A escada e a teoria da .5 | T15, T27, F29 | Flow .5 Release |
+| P22 | O atestado | T23 | |
 
 ## Backlog
 
@@ -100,6 +103,7 @@
 | T24 | [D] 2026-12-16 · a CI da 0.4.0 no Python 3.10: "ModuleNotFoundError: No module named 'tomllib'" no `canon_stats`, que o `--canon` e agora o `--ledger` carregam; o `tomllib` só existe a partir do 3.11, e o Flow promete 3.10. Bug do F11 (done), achado pela CI (T5) | |
 | T25 | [D] 2026-12-16 · S5: "pq a gente tem 22 -> 22 complexidade ... no flow?": 22 de 106 funções com mais de 10 caminhos; as piores, `canon_stats.analyze` (83), `flow.plan` (73), `flow.main` (47), crescem um `if` por feature. Partir as três · [D] 2026-12-16 · "S5 depois": fora da 0.4.0 | |
 | T26 | [D] 2026-12-16 · "temos as skills que guiam os processos. Mas vamos dizer que propagação está alto, ou seja, tem que modularizar. Modularizar é rodar a skill modelo de domínio, ou rodar a skill encontrar melhores design patterns, ou melhor ainda um misto das duas coisas. Ou seja, além do Flow ter as skills pra girar a roda, o Flow tem que ter skills dedicadas (e agnósticas a linguagem) que são rodadas nos postulados mais pesados se eles estiverem com indicadores baixos. Um dos testadores comentou comigo que tinha uma skill pra domain driven design. Como a gente pensa a ferramenta que surge em cada vermelho ou amarelo, do postulado de maior peso pro menor?": a tabela medida → remédio no `principles.md`, da medida mais sólida à mais soft: o que cada zona ruim pede, a literatura de cada remédio (Parnas 1972, Evans 2003 para o domínio; Fowler 1999 para refatorar; Feathers 2004 para os testes de caracterização), e qual medida tem que mexer para o remédio contar. A pergunta e as hipóteses escritas antes, em `research/` | |
+| T27 | [D] 2026-12-16 · "primeiro vamos expandir essa proposta com pesquisa. Daí escreve o canon-theory.md da .5. A principal evolução da .4 pra .5 é a incorporação do ponytail e os remédios. Então esse canon-theory.md deve refletir a teoria completa da .5, não um upgrade da .4, pra um leitor do zero ler. Daí atualiza o canon-theory.html e o cheat sheet pra .5. Esses documentos eu vou usar pra validar a pesquisa. Depois disso a gente constrói": a pesquisa dos remédios e da escada com as fontes lidas, a teoria da .5 reescrita inteira, a folha e a cheat sheet da .5 | |
 | F42 | [D] 2026-12-16 · "temos as skills que guiam os processos. Mas vamos dizer que propagação está alto, ou seja, tem que modularizar. Modularizar é rodar a skill modelo de domínio, ou rodar a skill encontrar melhores design patterns, ou melhor ainda um misto das duas coisas. Ou seja, além do Flow ter as skills pra girar a roda, o Flow tem que ter skills dedicadas (e agnósticas a linguagem) que são rodadas nos postulados mais pesados se eles estiverem com indicadores baixos. Um dos testadores comentou comigo que tinha uma skill pra domain driven design. Como a gente pensa a ferramenta que surge em cada vermelho ou amarelo, do postulado de maior peso pro menor?": os remédios, agnósticos à linguagem, lendo o grafo do `canon_stats`: começar por modularizar (o domínio primeiro, as costuras e os padrões depois), que cobre propagação, ciclos, commits cruzados, arquivos grandes e fecho. Um remédio só propõe itens (pelo `/roadmap`, com a medida e o número de antes); quem constrói é o `/feature` | |
 | F43 | [D] 2026-12-16 · "temos as skills que guiam os processos. Mas vamos dizer que propagação está alto, ou seja, tem que modularizar. Modularizar é rodar a skill modelo de domínio, ou rodar a skill encontrar melhores design patterns, ou melhor ainda um misto das duas coisas. Ou seja, além do Flow ter as skills pra girar a roda, o Flow tem que ter skills dedicadas (e agnósticas a linguagem) que são rodadas nos postulados mais pesados se eles estiverem com indicadores baixos. Um dos testadores comentou comigo que tinha uma skill pra domain driven design. Como a gente pensa a ferramenta que surge em cada vermelho ou amarelo, do postulado de maior peso pro menor?": quando um remédio roda: depois do canon do release, a medida que mais pesa na nota (peso × distância do verde, a mesma conta do Qₜ) e está 🔴, ou 🟡 piorando; um remédio por release, no pack que o controle do F36 reserva | |
 | T23 | [D] 2026-12-16 · "quadrantes legal. Que tal os 3 últimos releases posicionados nos quadrantes? Será que o movimento nos quadrantes deveria ser a propaganda / atestado de qualidade do Flow? Como a gente assegura que o Flow converge pro quadrante que queremos (além das outras otimizações já existentes)": o atestado do Flow é a trajetória no quadrante de vários projetos e testadores, com os limiares congelados antes de medir (o `principles.md` datado), os números crus ao lado; nunca o Flow medindo só a si mesmo · [D] 2026-12-16 · `/f`: espera dados de pelo menos 2 projetos além do Flow | |

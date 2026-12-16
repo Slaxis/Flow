@@ -11,6 +11,7 @@
 | T24 | o canon no Python 3.10 | T5 | dev | o `canon_stats` importa o `tomllib` só ao ler um `layers.toml`, e sem ele lê o formato pequeno das camadas; a suíte inteira passa num Python 3.10.19 (`test_the_layers_file_reads_the_same_with_or_without_tomllib`, `test_the_canon_imports_nothing_newer_than_python_3_10_at_the_top`) |
 | T25 | as funções mais complexas partidas | | todo | |
 | T26 | a tabela medida → remédio | T8 | todo | |
+| T27 | a teoria da .5 para um leitor do zero, a folha e a cheat sheet | T26, T15, T22 | todo | |
 | F42 | os remédios do canon, começando por modularizar | T26 | todo | |
 | F43 | quando um remédio roda | F42, F34, F36 | todo | |
 | F1 | aviso de preset destoante | | done | um `indie` com `size` aparece no cabeçalho (⚪); um valor que o Flow não lê, em 🔴 (`test_a_field_that_differs_from_the_preset_is_shown_as_a_choice` e mais 3) |

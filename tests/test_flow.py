@@ -386,13 +386,13 @@ class FlowTest(unittest.TestCase):
         (self.dir / "a.txt").write_text("one\ntwo\n")
         sh(self.dir, "git", "add", "-A")
         sh(self.dir, "git", "commit", "-qm", "a")
-        line = json.loads(self.run_flow("--ledger", base, "--ids", "F2,F3", "--model", "m"))
+        line = json.loads(self.run_flow("--ledger", base, "--ids", "F2,F3", "--model", "m").splitlines()[0])
         self.assertEqual((line["commits"], line["insertions"], line["ids"]), (1, 2, ["F2", "F3"]))
         self.assertTrue((self.dir / ".claude" / "flow-ledger.jsonl").is_file())
 
     def canon_lines(self):
         path = self.dir / ".claude" / "flow-ledger.jsonl"
-        return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if '"canon"' in l]
+        return [l for l in map(json.loads, path.read_text(encoding="utf-8").splitlines()) if l["kind"] == "canon"]
 
     def notes_lines(self):
         path = self.dir / ".claude" / "flow-ledger.jsonl"
@@ -451,8 +451,40 @@ class FlowTest(unittest.TestCase):
 
     def test_the_first_canon_of_a_project_has_nothing_to_compare(self):
         out = self.run_flow("--canon", "Second")
-        self.assertIn("Primeiro canon do projeto", out)
-        self.assertNotIn("🔴", out)
+        self.assertIn("primeiro canon do projeto", out)
+        self.assertIn("🟢 0 melhoraram · 🔴 0 pioraram · ⚪ 10 iguais", out)
+        self.assertIn("| funções com complexidade > 10 | C6 | — | 0 | ⚪ |", out)
+
+    def canon_shape(self, out):
+        """The block with its numbers taken out: what must never change between two canons (F32)."""
+        lines = out[out.index("#### 🔬 Canon"):].splitlines()
+        return [lines[0].split(" · ")[0], *(re.sub(r"(?:[↑↓] )?[🟢🔴⚪]|[\d.—]+", "#", l) for l in lines[1:])]
+
+    def test_the_canon_block_has_one_shape_first_changed_or_the_same(self):
+        first = self.run_flow("--canon", "First")
+        same = self.run_flow("--canon", "Second")
+        (self.dir / "tangle.py").write_text("def f(x):\n" + "".join(f"    if x == {i}:\n        return {i}\n" for i in range(12)))
+        changed = self.run_flow("--canon", "Third")
+        self.assertEqual(self.canon_shape(first), self.canon_shape(same))
+        self.assertEqual(self.canon_shape(same), self.canon_shape(changed))
+        self.assertEqual(len(self.canon_shape(same)), 6 + 10, "every measure, every time")
+        self.assertIn("⚪ 10 iguais", same)
+
+    def test_a_batch_prints_its_canon_block_against_the_last_release(self):
+        self.run_flow("--canon", "First")
+        base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.dir, capture_output=True, text=True).stdout.strip()
+        (self.dir / "tangle.py").write_text("def f(x):\n" + "".join(f"    if x == {i}:\n        return {i}\n" for i in range(12)))
+        sh(self.dir, "git", "add", "-A")
+        sh(self.dir, "git", "commit", "-qm", "tangle")
+        out = self.run_flow("--ledger", base, "--ids", "F2,F3")
+        self.assertIn("#### 🔬 Canon · F2, F3 · v", out)
+        self.assertIn("desde First", out)
+        self.assertIn("| funções com complexidade > 10 | C6 | 0 | 1 | ↑ 🔴 |", out)
+        self.assertEqual(self.canon_shape(out), self.canon_shape(self.run_flow("--canon", "Second")))
+        line = [json.loads(l) for l in (self.dir / ".claude" / "flow-ledger.jsonl").read_text(encoding="utf-8").splitlines()][1]
+        self.assertEqual((line["kind"], line["canon"]["funcs_complexity_over_10"]), ("feature", 1))
+        self.assertNotIn("block", line)
+        self.assertEqual(len(self.canon_lines()), 2, "a batch keeps its canon in its own line, never a kind: canon")
 
     def test_canon_compares_with_the_previous_canon_line_by_the_direction_of_each_principle(self):
         self.run_flow("--canon", "First")
@@ -581,6 +613,20 @@ class DocsTest(unittest.TestCase):
         layout = readme[readme.index("## Layout"):readme.index("## Status")]
         for path in re.findall(r"^([\w./-]+[\w/])\s{2,}", layout, re.M):
             self.assertTrue((repo / path).exists(), f"the README lists {path}, which does not exist")
+
+    def test_the_canon_reaches_the_author_in_one_block_in_one_place(self):
+        # F32: the canon was told "creatively", in the middle of the explanations; now it is a block, pasted as is.
+        skills = SCRIPT.parents[2]
+        contract = (skills / "flow" / "contract.md").read_text(encoding="utf-8")
+        rule = contract[contract.index("- **The canon block** (F32)"):]
+        rule = rule[:rule.index("\n\n")]
+        for word in ("as it prints", "right above the 🔒 line", "never cut, reordered or retold", "one line per 🔴"):
+            self.assertIn(word, rule)
+        feature = (skills / "feature" / "SKILL.md").read_text(encoding="utf-8")
+        template = feature[feature.index("# <project> <version"):feature.index("<next command")]
+        self.assertIn("<the canon block", template, "the report has a fixed place for the block")
+        self.assertIn("canon block of the batch", feature)
+        self.assertIn("contract, section 9", (skills / "release" / "SKILL.md").read_text(encoding="utf-8"))
 
     def test_a_first_project_starts_guided_in_auto_with_plain_words(self):
         skill = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")

@@ -10,7 +10,8 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --brief RELEASE|P1,P2   the plan of a release or of packs before they are built
     python flow.py --sync [--fix]       compare the states with git and the provider; --fix writes them
     python flow.py --ledger REV --ids A1,A2 [--model M] [--tests P/F/S] [--kind feature|release]
-                                        append one line for a closed batch, counted from REV to HEAD
+                                        append one line for a closed batch, counted from REV to HEAD; a
+                                        batch also prints its canon block, against the last release's
     python flow.py --canon RELEASE      measure the canon when a release is composed: one `kind: canon` line in
                                         the ledger, and what changed since the canon of the release before
     python flow.py --json               everything, as JSON
@@ -903,10 +904,12 @@ def ledger(p: Project, now: dict, base: str, ids: list[str], model: str, tests: 
         "files": num("files? changed"), "insertions": num("insertions?"), "deletions": num("deletions?"),
         "tests": tests,
     }
+    if kind == "feature":
+        line["block"] = feature_canon(p, line)
     path = p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl")
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(line, ensure_ascii=False) + "\n")
+        f.write(json.dumps({k: v for k, v in line.items() if k != "block"}, ensure_ascii=False, default=int) + "\n")
     keep_out_of_git(path)
     return line
 
@@ -939,14 +942,23 @@ def ledger_lines(p: Project) -> list[dict]:
     return out
 
 
-def canon(p: Project, now: dict, release: str) -> tuple[dict, dict | None]:
-    """The canon of a release (F11): canon_stats over the project's repo, one `kind: canon` line in the
-    ledger, and the canon line before it, to compare."""
+def measure_canon(p: Project) -> dict:
+    """canon_stats over the project's repo: a script, ~1 s and no model tokens."""
     sys.path.insert(0, str(HERE.parent.parent / "canon" / "scripts"))
     import canon_stats
     layers = p.root / ".flow" / "layers.toml"
-    data = canon_stats.analyze(str(p.root), str(layers), 10, True)
-    prev = next((l for l in reversed(ledger_lines(p)) if l.get("kind") == "canon"), None)
+    return canon_stats.analyze(str(p.root), str(layers), 10, True)
+
+
+def last_canon(p: Project) -> dict | None:
+    return next((l for l in reversed(ledger_lines(p)) if l.get("kind") == "canon"), None)
+
+
+def canon(p: Project, now: dict, release: str) -> tuple[dict, dict | None]:
+    """The canon of a release (F11): canon_stats over the project's repo, one `kind: canon` line in the
+    ledger, and the canon line before it, to compare."""
+    data = measure_canon(p)
+    prev = last_canon(p)
     line = {
         "at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
         "project": p.title, "kind": "canon", "release": release, "version": now["version"],
@@ -963,29 +975,50 @@ def canon(p: Project, now: dict, release: str) -> tuple[dict, dict | None]:
     return line, prev
 
 
-def canon_delta(line: dict, prev: dict | None) -> list[str]:
-    """What changed in the canon since the release before, each measure judged by its principle:
-    🟢 better, 🔴 worse. The 🔴 rows are the canon's notes for /test-notes."""
-    head = f"#### 🔬 Canon · {line['release']} · v{line['version']}"
-    if prev is None:
-        rows = [f"| {label} | {pr} | {line['summary'].get(k)} |" for k, label, pr, _ in CANON_MEASURES]
-        return [head, "", "Primeiro canon do projeto: nada a comparar; esta é a linha de base.", "",
-                "| Medida | Princípio | Agora |", "|---|:-:|--:|", *rows]
-    rows, worse, better = [], 0, 0
+def _measure(x) -> str:
+    if x is None:
+        return "—"
+    if isinstance(x, float):
+        return str(int(x)) if x.is_integer() else f"{x:.3g}"
+    return str(x)
+
+
+def canon_block(what: str, version: str, summary: dict, prev: dict | None) -> list[str]:
+    """The canon block (F32): one shape, whatever happened, at the feature and at the release. Every
+    measure in the same order, before and now, judged by its principle: 🟢 better, 🔴 worse, ⚪ the same.
+    It is pasted as it prints, right above the 🔒 line of the report; the 🔴 rows are the canon's notes
+    for /test-notes."""
+    since = f"desde {prev.get('release')} (v{prev.get('version')})" if prev else "primeiro canon do projeto: a linha de base"
+    rows, count = [], {"🟢": 0, "🔴": 0, "⚪": 0}
     for k, label, pr, good in CANON_MEASURES:
-        a, b = prev.get("summary", {}).get(k), line["summary"].get(k)
-        if a == b or a is None or b is None:
-            continue
-        up = b > a
-        ok = up == (good == "up")
-        worse += not ok
-        better += ok
-        rows.append(f"| {label} | {pr} | {a} | {b} | {'↑' if up else '↓'} {'🟢' if ok else '🔴'} |")
-    since = f"desde {prev.get('release')} (v{prev.get('version')})"
-    if not rows:
-        return [head, "", f"Nada mudou nas medidas do canon {since}."]
-    return [head, "", f"{since}: 🟢 {better} melhoraram · 🔴 {worse} pioraram", "",
+        a, b = (prev or {}).get("summary", {}).get(k), summary.get(k)
+        if a is None or b is None or a == b:
+            mark, arrow = "⚪", ""
+        else:
+            up = b > a
+            mark, arrow = ("🟢" if up == (good == "up") else "🔴"), ("↑ " if up else "↓ ")
+        count[mark] += 1
+        rows.append(f"| {label} | {pr} | {_measure(a)} | {_measure(b)} | {arrow}{mark} |")
+    return [f"#### 🔬 Canon · {what} · v{version} · {since}", "",
+            f"🟢 {count['🟢']} melhoraram · 🔴 {count['🔴']} pioraram · ⚪ {count['⚪']} iguais", "",
             "| Medida | Princípio | Antes | Agora | |", "|---|:-:|--:|--:|:-:|", *rows]
+
+
+def canon_delta(line: dict, prev: dict | None) -> list[str]:
+    """The block of a release's canon line, against the release before."""
+    return canon_block(line["release"], line["version"], line["summary"], prev)
+
+
+def feature_canon(p: Project, line: dict) -> list[str]:
+    """The canon at the end of a batch (F32): measured now, against the last release's canon, and kept in
+    the batch's ledger line. A repo canon_stats cannot read says so in the block's place."""
+    what = ", ".join(line["ids"]) or line["kind"]
+    try:
+        summary = measure_canon(p)["summary"]
+    except Exception as e:  # the canon never stops the batch: it is a measure, not a gate
+        return [f"#### 🔬 Canon · {what} · v{line['version']} · não medido: {e}"]
+    line["canon"] = {k: summary.get(k) for k, *_ in CANON_MEASURES}
+    return canon_block(what, line["version"], summary, last_canon(p))
 
 
 # The fates of the triage of /test-notes, and what each is for the satisfaction S_t = a / (a + d) (F20).
@@ -1173,7 +1206,10 @@ def main(argv: list[str] | None = None) -> int:
             sys.exit(f"flow: --ledger {args.ledger} is not a commit of {p.root}; nothing written"
                      + (f"\nflow: {why}" if why else ""))
         line = ledger(p, now, args.ledger, [i for i in args.ids.split(",") if i], args.model, args.tests, args.kind)
-        print(json.dumps(line, ensure_ascii=False))
+        block = line.pop("block", [])
+        print(json.dumps(line, ensure_ascii=False, default=int))
+        if block:
+            print("\n" + "\n".join(block))
         return 0
     if args.sync:
         seen, notes = observe(p, now)

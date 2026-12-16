@@ -72,7 +72,7 @@ does for a harvested one: whole packs (a pack only partly in `dev` is split in t
 recommended answer under **Para decidir**), a name for what the author will see, its row in the Releases
 table with the version `dev` is at. Then measure its canon: `FLOW --canon "<release name>"` writes one
 `kind: canon` line in the ledger and prints what changed since the release before (🟢 better, 🔴 worse,
-by the principle of each measure); paste it in the report. The report then carries the **Teste** steps of
+by the principle of each measure): that block is the one the report carries (contract, section 9). The report then carries the **Teste** steps of
 every feature in the release, not only this batch's, and ends with `/test-notes <version>`. `/feature --release` with no id
 builds nothing: it only composes the release. With `ship: pr`, features still in `built` or `review` stay
 out; say so and point to `/pr`. The release closes, as always, with `/release --close` after the notes
@@ -133,6 +133,7 @@ docs. Launch only what the dependencies allow.
         project with no integration branch); move the version (contract, section 5) in every version
         file of `flow.md`; build with the project's build command and test the build.
 16. **The ledger:** `FLOW --ledger <base> --ids <ids> --model <model of this session> --tests <p/f/s>`.
+    Under its JSON line it prints the canon block of the batch (F32), against the last release's canon.
 17. **The report,** for someone about to try it, in the author's language, 40 lines at most, in the
     template of `flow.md`. With no template:
 
@@ -147,6 +148,8 @@ Uma linha: o que este lote traz.
 
 ## Para quem mexe
 - `<arquivo>`, `campo`: o que faz, o valor, um valor para tentar e o que ele causa
+
+<the canon block, as `--ledger` (or `--canon`, with --release) printed it>
 
 <next command: /pr with ship pr; /feature with ship direct; /test-notes <version> with --release>
 ```

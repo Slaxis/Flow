@@ -110,36 +110,61 @@ que ele vê são a escada (antes) e os remédios (depois).
 [D] 2026-12-13 · Os princípios do canon ([`principles.md`](../skills/canon/references/principles.md)) são os
 axiomas que a teoria assume, e que os dados podem derrubar.
 
-| | Princípio | Medido no canon por |
-|---|---|---|
-| C1 | Fonte única de verdade: o que define o sistema está versionado, num lugar só | — |
-| C2 | Rastreabilidade: requisito, teste e código se apontam | — |
-| C3 | Material operativo separado do arquivo morto | código morto |
-| C4 | Hierarquia de dependências: elas apontam numa direção só | ciclos, propagação, commits cruzados |
-| C5 | Contexto limitado: para mudar uma parte, lê-se pouco além dela | fecho (mediana, p90), arquivos grandes |
-| C6 | Responsabilidade única | complexidade > 10 |
-| C7 | Rede de testes eficiente: os testes alcançam o que muda | cobertura de testes |
-| C8 | Evolução saudável: as mudanças se concentram onde o código aguenta | hotspots |
+**A ordem é o peso.** [D] 2026-12-16 · "Reordena os princípios pelo peso. C1 mais pesado, CN menos pesado. Se
+tiver empate, cria um critério novo pra desempatar. Se quiser, aumenta o peso pra 1-5." O **peso** $P$ de um
+princípio, de 1 a 5, é o quanto a literatura sustenta que violá-lo encarece a mudança [P]:
 
-**Nem todo postulado pesa igual.** [D] 2026-12-16 · "Da lista dos postulados, pelas referências, a gente
-poderia ordenar de mais sólida (comprovado pela literatura, publicado, referenciado por muita gente) e
-mais soft (talvez as nossas custom) [...] porque aí isso vai dar mais peso pra cor também." Cada medida
-tem uma **solidez**: ●●● o princípio e o limiar vêm da literatura; ●●○ o princípio vem da literatura, as
-faixas são nossas; ●○○ a medida ou o limiar são nossos. E tem uma **zona**, pelo valor de agora: 🟢, 🟡
-ou 🔴.
+| $P$ | Critério |
+|:-:|---|
+| 5 | fundamento clássico e estudos empíricos que medem o efeito, de mais de um grupo |
+| 4 | estudos empíricos diretos, de um grupo ou recentes |
+| 3 | prática consagrada da área, com prova empírica indireta ou nenhuma conferida |
+| 2 | prática defendida por alguns, sem prova empírica |
+| 1 | do Flow, sem literatura |
 
-| | Medida | Princípio | 🟢 | 🟡 | 🔴 | O que mede |
-|:-:|---|:-:|---|---|---|---|
-| ●●● | ciclos | C4 | 0 | — | ≥ 1 | grupos de módulos que dependem uns dos outros em círculo |
-| | módulos em ciclo | C4 | 0 | — | ≥ 1 | quantos módulos estão presos nesses círculos |
-| | propagação | C4 | ≤ 10% | 10–30% | > 30% | que parte do repo uma mudança num módulo pode alcançar |
-| ●●○ | complexidade > 10 | C6 | 0 | 1–5 | > 5 | funções com mais de 10 caminhos |
-| | commits cruzados | C4 | ≤ 20% | 20–50% | > 50% | commits que mexem em mais de um pacote ao mesmo tempo |
-| | código morto | C3 | 0 | 1–5 | > 5 | código que ninguém chama |
-| ●○○ | cobertura de testes | C7 | ≥ 80% | 60–80% | < 60% | módulos que algum teste alcança |
-| | arquivos grandes | C5 | 0 | 1–2 | ≥ 3 | arquivos acima de 4 mil tokens |
-| | fecho (mediana) | C5 | ≤ 10k | 10k–25k | > 25k | o quanto se lê para mudar um arquivo típico |
-| | fecho (p90) | C5 | ≤ 25k | 25k–50k | > 50k | o mesmo, para os arquivos mais caros |
+**O desempate é a precedência** [P]: entre dois princípios de mesmo peso, vem antes o que é condição para
+tratar o outro com segurança, ou para medi-lo. Testar vem antes de mexer; saber onde o código muda vem antes
+de escolher o que mexer; a causa vem antes do efeito; o histórico vem antes de tudo que se mede nele.
+
+| | Princípio | $P$ | Por que esse peso | Por que nessa posição | Medido no canon por |
+|---|---|:-:|---|---|---|
+| C1 | Hierarquia de dependências: elas apontam numa direção só | 5 | Parnas 1972, Stevens et al. 1974; a propagação medida (MacCormack et al. 2006), os ciclos em código real (Melton e Tempero 2007) | o único 5 | ciclos, propagação, commits cruzados |
+| C2 | Rede de testes eficiente: os testes alcançam o que muda | 4 | sem rede, toda correção é arriscada: 93,8% das refatorações geradas por modelos tinham risco alto de quebrar quem as chama | é condição para mexer em qualquer outro | cobertura de testes |
+| C3 | Evolução saudável: as mudanças se concentram onde o código aguenta | 4 | hotspots e acoplamento de mudança em repositórios reais (Tornhill 2015; Mo et al. 2015; Gall et al. 1998) | diz onde olhar primeiro: um defeito num arquivo que nunca muda custa pouco | hotspots |
+| C4 | Responsabilidade única: cada parte tem uma razão para mudar | 4 | McCabe 1976; a coesão de Stevens et al. 1974 | é causa do C5: unidades grandes e emboladas aumentam o que se lê | complexidade > 10 |
+| C5 | Contexto limitado: para mudar uma parte, lê-se pouco além dela | 4 | Parnas 1972 e, para agentes, o desempenho cai com a entrada (Chroma 2025; Liu et al. 2023) | é efeito do C1 e do C4 | fecho (mediana, p90), arquivos grandes |
+| C6 | Canon versionado: tudo o que define o sistema está no controle de versão | 3 | prática universal; a prova é a própria prática | o histórico é condição para medir o C3 e para reverter | — |
+| C7 | Requisito explícito e consistente, inclusive as instruções do agente | 3 | prática consagrada; nenhum estudo conferido ainda (T11) | sem saber o que se quer, não se sabe o que sobra (C8) | — |
+| C8 | Minimalidade: o necessário, com o mínimo de tokens | 3 | YAGNI e o design simples; o código morto atrapalha a leitura (Romano et al.) | o último 3 | código morto |
+
+A numeração mudou em 2026-12-16; a tabela de antes e agora está no `principles.md`.
+
+**O peso de cada medida.** Uma medida pesa o seu princípio vezes a sua **solidez** $F$, o quanto o número
+captura o princípio: ●●● 3, o limiar vem da literatura; ●●○ 2, as faixas são nossas; ●○○ 1, a medida ou o
+limiar são nossos. [D] 2026-12-16 · "Da lista dos postulados, pelas referências, a gente poderia ordenar
+de mais sólida (comprovado pela literatura, publicado, referenciado por muita gente) e mais soft (talvez as
+nossas custom) [...] porque aí isso vai dar mais peso pra cor também." E cada medida tem uma **zona**, pelo
+valor de agora: 🟢, 🟡 ou 🔴.
+
+$$
+w_i = P_{	ext{princípio}(i)} 	imes F_i
+$$
+
+| $F$ | Medida | Princípio | $w$ | 🟢 | 🟡 | 🔴 | O que mede |
+|:-:|---|:-:|:-:|---|---|---|---|
+| ●●● | ciclos | C1 | 15 | 0 | — | ≥ 1 | grupos de módulos que dependem uns dos outros em círculo |
+| | módulos em ciclo | C1 | 15 | 0 | — | ≥ 1 | quantos módulos estão presos nesses círculos |
+| | propagação | C1 | 15 | ≤ 10% | 10–30% | > 30% | que parte do repo uma mudança num módulo pode alcançar |
+| ●●○ | commits cruzados | C1 | 10 | ≤ 20% | 20–50% | > 50% | commits que mexem em mais de um pacote ao mesmo tempo |
+| | complexidade > 10 | C4 | 8 | 0 | 1–5 | > 5 | funções com mais de 10 caminhos |
+| | código morto | C8 | 6 | 0 | 1–5 | > 5 | código que ninguém chama |
+| ●○○ | cobertura de testes | C2 | 4 | ≥ 80% | 60–80% | < 60% | módulos que algum teste alcança |
+| | arquivos grandes | C5 | 4 | 0 | 1–2 | ≥ 3 | arquivos acima de 4 mil tokens |
+| | fecho (mediana) | C5 | 4 | ≤ 10k | 10k–25k | > 25k | o quanto se lê para mudar um arquivo típico |
+| | fecho (p90) | C5 | 4 | ≤ 25k | 25k–50k | > 50k | o mesmo, para os arquivos mais caros |
+
+A tabela vai do maior peso ao menor, e no empate pela precedência do princípio; o bloco do canon segue a
+mesma ordem.
 
 As referências de cada linha e a origem de cada limiar estão no `principles.md`. Um limiar nosso que os
 dados contradigam muda lá, com a data e o porquê, nunca para melhorar a foto.
@@ -165,9 +190,11 @@ O tempo $t$ conta releases: cada release fechado é um ponto, com um teste na m�
 | $S_t$ | satisfação | a resposta do operador ao teste na mão, tirada da triagem | [D] |
 | $\bar S_t$ | satisfação agregada | a satisfação somada dos últimos três testes | [D] 12-16 |
 | $z_i$ | saúde de uma medida | onde a medida $i$ está entre o limiar vermelho (0) e o verde (1) | [P] 12-16 |
-| $w_i$ | peso | a solidez da medida: 3, 2 ou 1 | [D] 12-16 |
+| $P$, $F_i$, $w_i$ | pesos | o peso do princípio (1 a 5), a solidez da medida (1 a 3), e o peso da medida, $w_i = P \times F_i$ | [D] / [P] 12-16 |
 | $Q_t$ | nota do canon | a média dos $z_i$ pesada pelos $w_i$ | [D] 12-16 |
 | $p_i$ | puxão | o quanto a medida $i$ derruba a nota: $w_i\,(1 - z_i)$ | [P] 12-16 |
+| $x_t$ | estado do projeto | o ponto $(\bar S_t, Q_t)$ no quadrado $[0,1]^2$; o alvo é o canto $(1, 1)$ | [P] 12-16 |
+| $D_t$ | distância do alvo | o módulo do erro, $\lVert (1,1) - x_t \rVert$, normalizado entre 0 e 1 | [P] 12-16 |
 
 As linhas sem data são de 2026-12-14. "faltou uma parada importante na canon theory. o uso de
 --subagents" trouxe os agentes, o tempo e a potência.
@@ -321,10 +348,10 @@ flowchart LR
 
 **Convergência.** A candidata a função de Lyapunov do primeiro laço é a demanda: ela deve cair até o
 ponto fixo, o canon que já não provoca pedidos. "Rodar em círculos" é $V$ não cair. Com os dois laços, a
-candidata soma as duas distâncias, a da satisfação e a do canon (a seção do placar define $\bar S$ e $Q$):
+candidata é a distância do estado do projeto ao alvo (a seção do placar define o estado e a distância):
 
 $$
-V_t = (1 - \bar S_t) + (1 - Q_t), \qquad V_{t+1} < V_t, \qquad \lim_{t \to \infty} \bar S_t = 1
+V_t = D_t, \qquad V_{t+1} < V_t, \qquad \lim_{t \to \infty} D_t = 0
 $$
 
 É uma afirmação que se mede, não uma que se promete: se $V$ não cai de release a release, o controle não
@@ -349,7 +376,8 @@ $$
 Onde os dois limiares coincidem (ciclos: zero ou não), $z_i$ é 1 no verde e 0 fora dele. Uma medida sem
 amostra ("—") fica fora da conta.
 
-**A nota do canon** é a média das saúdes, pesada pela solidez (●●● 3, ●●○ 2, ●○○ 1):
+**A nota do canon** é a média das saúdes, pesada pelo peso de cada medida ($w_i = P \times F_i$, da seção
+Postulados):
 
 $$
 Q_t = \frac{\sum_i w_i \, z_i}{\sum_i w_i} \in [0, 1]
@@ -389,6 +417,46 @@ queremos?" Com um atuador, que empurra de volta quando o ponto sai do quadrante:
 
 Com $\bar S$ baixo, o remédio não é do canon: é da instrução (a triagem, um pedido mais claro).
 
+**O estado do projeto.** [P] 2026-12-16 · "Como a gente chama o vetor $(Q_t, S_t)$ que se posiciona no
+quadrante? O que o módulo dele significa?" O par é o **estado do projeto**, o vetor de estado do controle:
+um ponto no quadrado unitário, com a satisfação num eixo e a nota do canon no outro. O alvo é o canto
+$(1, 1)$: o operador satisfeito com um canon são.
+
+$$
+x_t = (\bar S_t,\; Q_t) \in [0,1]^2, \qquad x^* = (1, 1)
+$$
+
+O módulo de $x_t$, medido da origem, diz pouco: $(1, 0)$ e $(0, 1)$ têm o mesmo módulo, e um é o operador
+satisfeito com um canon podre, o outro um canon limpo que ninguém quer. O módulo que significa alguma coisa
+é o do **erro**, medido do alvo: a **distância do alvo**, dividida por $\sqrt 2$ para ficar entre 0 (no
+alvo) e 1 (na origem). É ela a função de Lyapunov do controle: tem que cair de release a release.
+
+$$
+D_t = \frac{\lVert x^* - x_t \rVert}{\sqrt 2} = \sqrt{\frac{(1 - \bar S_t)^2 + (1 - Q_t)^2}{2}} \in [0, 1]
+$$
+
+A distância euclidiana pesa mais o desequilíbrio que a soma das duas faltas: com a mesma falta somada, um
+projeto que tem toda ela num eixo só está mais longe que um que a divide. É o que se quer, porque o
+desequilíbrio é a dívida (só o operador satisfeito) ou a coisa errada (só o canon são).
+
+Entre dois releases, o estado dá um **passo** $\Delta x_t = x_t - x_{t-1}$. O módulo do passo é o quanto o
+release mexeu no projeto. Ele se divide em duas partes: o **avanço**, na direção do alvo, e a **troca**, de
+lado, que ganha num eixo e perde no outro:
+
+$$
+a_t = \frac{\Delta \bar S_t + \Delta Q_t}{\sqrt 2}, \qquad \tau_t = \frac{\Delta \bar S_t - \Delta Q_t}{\sqrt 2}, \qquad \lVert \Delta x_t \rVert^2 = a_t^2 + \tau_t^2
+$$
+
+Uma troca positiva com a nota caindo é satisfação comprada com canon: a dívida, vista no passo.
+
+| Release | $x_t = (\bar S, Q)$ | $D_t$ | O passo | $\lVert \Delta x \rVert$ | Avanço | Troca |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| 0.3.22 | (0,22; 0,829) | 0,563 | — | — | — | — |
+| 0.4.0 | (0,60; 0,824) | 0,309 | (+0,378; −0,005) | 0,378 | +0,263 | +0,271 |
+
+A 0.4.0 chegou quase duas vezes mais perto do alvo (0,563 → 0,309), e todo o passo foi satisfação: a nota
+ficou parada, dentro da faixa morta. A troca é positiva, mas sem a nota cair: ainda não é dívida.
+
 **O cuidado com a nota.** [D] O `principles.md` já diz "métrica não é meta". Um número só convida a
 otimizar o número. Por isso a nota nunca entra no pedido que o agente recebe, e sempre aparece junto das
 medidas de onde vem, para que se veja a origem.
@@ -398,9 +466,9 @@ medidas de onde vem, para que se veja a origem.
 
 | Release | $Q$ | $\Delta Q$ | $\bar S$ | Onde cai |
 |---|:-:|:-:|:-:|---|
-| 0.3.3 Base | 0,765 | — | — | a linha de base |
-| 0.3.22 O canon em todos os repos | 0,814 | +0,049 | 0,22 | arrumando a coisa errada |
-| 0.4.0 Flow .4 Release | 0,808 | −0,006 | 0,60 | saudável, vigiando (o teste da 0.4.0 ainda não veio) |
+| 0.3.3 Base | 0,787 | — | — | a linha de base |
+| 0.3.22 O canon em todos os repos | 0,829 | +0,042 | 0,22 | arrumando a coisa errada |
+| 0.4.0 Flow .4 Release | 0,824 | −0,005 | 0,60 | saudável, vigiando (o teste da 0.4.0 ainda não veio) |
 
 ```
               S̄ baixo             S̄ alto
@@ -414,7 +482,7 @@ medidas de onde vem, para que se veja a origem.
 A leitura: na 0.3.22 o canon melhorou (os testes passaram a alcançar o código), mas o operador pedia
 outra coisa, um passo intermediário entre o manual e o automático. Na 0.4.0 a satisfação subiu e o canon
 ficou parado, levemente para baixo. O que puxa a nota do Flow é a complexidade: 22 funções com mais de 10
-caminhos, puxão 2,0.
+caminhos, puxão 8 (o próximo, arquivos grandes, puxa 4).
 
 **O atestado.** [D] 2026-12-16 · "Será que o movimento nos quadrantes deveria ser a propaganda / atestado
 de qualidade do Flow?" Sim, com três condições: a trajetória de vários projetos e testadores, nunca o
@@ -505,7 +573,7 @@ postulado de maior peso pro menor?"
 
 A escada evita que a massa entre. O remédio tira a massa que já está lá.
 
-**Para cada medida, o remédio.** [P] Da mais sólida para a mais soft:
+**Para cada medida, o remédio.** [P] Da que mais pesa para a que menos pesa:
 
 | | Medida | O que a zona ruim diz | O remédio |
 |:-:|---|---|---|
@@ -765,7 +833,7 @@ que cada fonte lida diz está em
 - ISO/IEC 25010. Modelos de qualidade de sistemas e software; satisfação como qualidade em uso. ·
   a conferir (T11)
 - MacCormack, A.; Rusnak, J.; Baldwin, C. (2006). Exploring the structure of complex software designs: an
-  empirical study of open source and proprietary code. *Management Science* 52(7). A propagação (C4). ·
+  empirical study of open source and proprietary code. *Management Science* 52(7). A propagação (C1). ·
   <https://doi.org/10.1287/mnsc.1060.0552> · só os dados da publicação
 - Parnas, D. L. (1972). On the criteria to be used in decomposing systems into modules. *Communications
   of the ACM* 15(12). Onde cortar um módulo (modularizar). · <https://doi.org/10.1145/361598.361623> · só
@@ -773,9 +841,9 @@ que cada fonte lida diz está em
 - Stevens, W. P.; Myers, G. J.; Constantine, L. L. (1974). Structured design. *IBM Systems Journal*
   13(2). Acoplamento e coesão. · <https://doi.org/10.1147/sj.132.0115> · só os dados da publicação
 - McCabe, T. J. (1976). A complexity measure. *IEEE Transactions on Software Engineering* SE-2(4). A
-  complexidade (C6). · <https://doi.org/10.1109/TSE.1976.233837> · só os dados da publicação
+  complexidade (C4). · <https://doi.org/10.1109/TSE.1976.233837> · só os dados da publicação
 - Gall, H.; Hajek, K.; Jazayeri, M. (1998). Detection of logical coupling based on product release
-  history. *ICSM*. Os commits cruzados (C4). · <https://doi.org/10.1109/ICSM.1998.738508> · só os dados
+  history. *ICSM*. Os commits cruzados (C1). · <https://doi.org/10.1109/ICSM.1998.738508> · só os dados
   da publicação
 - Zimmermann, T.; Zeller, A.; Weissgerber, P.; Diehl, S. (2005). Mining version histories to guide
   software changes. *IEEE Transactions on Software Engineering* 31(6). O que muda junto. ·
@@ -784,10 +852,10 @@ que cada fonte lida diz está em
   Engineering* 12(4). Os ciclos. · <https://doi.org/10.1007/s10664-006-9033-1> · só os dados da
   publicação
 - Romano, S.; Vendome, C.; Scanniello, G.; Poshyvanyk, D. (2020). A multi-study investigation into dead
-  code. *IEEE Transactions on Software Engineering* 46(1). O código morto (C3). ·
+  code. *IEEE Transactions on Software Engineering* 46(1). O código morto (C8). ·
   <https://doi.org/10.1109/TSE.2018.2842781> · só os dados da publicação
 - Inozemtseva, L.; Holmes, R. (2014). Coverage is not strongly correlated with test suite effectiveness.
-  *ICSE*. A cobertura (C7). · <https://doi.org/10.1145/2568225.2568271> · só os dados da publicação
+  *ICSE*. A cobertura (C2). · <https://doi.org/10.1145/2568225.2568271> · só os dados da publicação
 - Mo, R.; Cai, Y.; Kazman, R.; Xiao, L. (2015). Hotspot patterns: the formal definition and automatic
   detection of architecture smells. *WICSA*. Defeitos de arquitetura. ·
   <https://doi.org/10.1109/WICSA.2015.12> · só os dados da publicação
@@ -802,7 +870,7 @@ que cada fonte lida diz está em
 - Bavota, G. et al. (2015). An experimental investigation on the innate relationship between quality and
   refactoring. *Journal of Systems and Software* 107. · <https://doi.org/10.1016/j.jss.2015.05.024> · só
   os dados da publicação
-- Tornhill, A. (2015). *Your Code as a Crime Scene*. Hotspots (C8, H3). · a conferir (T11)
+- Tornhill, A. (2015). *Your Code as a Crime Scene*. Hotspots (C3, H3). · a conferir (T11)
 - Evans, E. (2004). *Domain-Driven Design: Tackling Complexity in the Heart of Software*. O passo "o
   domínio" de modularizar. O resumo dos padrões: <https://www.domainlanguage.com/ddd/reference/> · lida a
   página de entrada

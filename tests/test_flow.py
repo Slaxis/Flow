@@ -453,7 +453,7 @@ class FlowTest(unittest.TestCase):
         out = self.run_flow("--canon", "Second")
         self.assertIn("primeiro canon do projeto", out)
         self.assertIn("0 pioraram · 0 melhoraram · 10 iguais", out)
-        self.assertIn("| ●●○ | complexidade > 10 | — → 0 🟢 | = |", out)
+        self.assertIn("|  | complexidade > 10 | — → 0 🟢 | = |", out)
 
     def canon_shape(self, out):
         """The block with its numbers taken out: what must never change between two canons (F32)."""
@@ -496,6 +496,15 @@ class FlowTest(unittest.TestCase):
                          [(m[5], m[1], m[0], m[2]) for m in flow.CANON_MEASURES])
         solidity = [m[5] for m in flow.CANON_MEASURES]
         self.assertEqual(solidity, sorted(solidity, key=lambda s: -s.count("●")), "from the most solid down")
+        # T28: the principles go from the heaviest down, and a measure weighs its principle times its solidity
+        heads = re.findall(r"^## (C\d)\. .+ · peso (\d)$", text, re.M)
+        self.assertEqual([h[0] for h in heads], [f"C{i}" for i in range(1, 9)])
+        self.assertEqual([int(h[1]) for h in heads], sorted((int(h[1]) for h in heads), reverse=True))
+        weight = {c: int(p) for c, p in heads}
+        dots = {"●●●": 3, "●●○": 2, "●○○": 1}
+        table_w = [int(re.search(r"= (\d+)$", r[5])[1]) for r in rows]
+        self.assertEqual(table_w, [weight[m[2]] * dots[m[5]] for m in flow.CANON_MEASURES])
+        self.assertEqual(table_w, sorted(table_w, reverse=True), "from the heaviest measure down")
         for m in flow.CANON_MEASURES:
             self.assertLessEqual(len(m[1].split()), 3, f"{m[1]}: a name of three words at most")
         zones = {k: (good, green, red) for k, _, _, good, _, _, green, red in flow.CANON_MEASURES}
@@ -514,7 +523,7 @@ class FlowTest(unittest.TestCase):
         out = self.run_flow("--ledger", base, "--ids", "F2,F3")
         self.assertIn("#### 🔬 Canon · F2, F3 · v", out)
         self.assertIn("desde First", out)
-        self.assertIn("| ●●○ | complexidade > 10 | 0 → 1 🟡 | ▲ pior |", out)
+        self.assertIn("|  | complexidade > 10 | 0 → 1 🟡 | ▲ pior |", out)
         self.assertEqual(self.canon_shape(out), self.canon_shape(self.run_flow("--canon", "Second")))
         line = [json.loads(l) for l in (self.dir / ".claude" / "flow-ledger.jsonl").read_text(encoding="utf-8").splitlines()][1]
         self.assertEqual((line["kind"], line["canon"]["funcs_complexity_over_10"]), ("feature", 1))
@@ -527,7 +536,7 @@ class FlowTest(unittest.TestCase):
         self.run_flow("--canon", "Second")
         again = self.run_flow("--canon", "Second")
         self.assertIn("desde First", again, "never since itself (F38)")
-        self.assertIn("| ●●○ | complexidade > 10 | 0 → 1 🟡 | ▲ pior |", again)
+        self.assertIn("|  | complexidade > 10 | 0 → 1 🟡 | ▲ pior |", again)
 
     def test_two_numbers_the_block_shows_the_same_are_the_same(self):
         import flow
@@ -541,11 +550,11 @@ class FlowTest(unittest.TestCase):
         branches = "".join(f"    if x == {i}:\n        return {i}\n" for i in range(12))
         (self.dir / "tangle.py").write_text("def f(x):\n" + branches + "    return -1\n")
         out = self.run_flow("--canon", "Second")
-        self.assertIn("| ●●○ | complexidade > 10 | 0 → 1 🟡 | ▲ pior |", out)
+        self.assertIn("|  | complexidade > 10 | 0 → 1 🟡 | ▲ pior |", out)
         self.assertIn("desde First", out)
         (self.dir / "tangle.py").unlink()
         out = self.run_flow("--canon", "Third")
-        self.assertIn("| ●●○ | complexidade > 10 | 1 → 0 🟢 | ▼ melhor |", out)
+        self.assertIn("|  | complexidade > 10 | 1 → 0 🟢 | ▼ melhor |", out)
 
     def test_a_canon_line_leaves_the_batch_lines_as_they_were(self):
         base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.dir, capture_output=True, text=True).stdout.strip()

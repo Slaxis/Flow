@@ -59,7 +59,7 @@ um repo de pesquisa pela separação entre material operativo e arquivo, um scri
 
 ## Passo 2. Decidir quais princípios se aplicam
 
-Para cada princípio C1–C8 de `principles.md`, decida **aplica-se / aplica-se parcialmente / não se aplica**,
+Para cada princípio C1–C8 de `principles.md` (do mais pesado ao mais leve), decida **aplica-se / aplica-se parcialmente / não se aplica**,
 com o motivo em uma linha, usando a condição de aplicação do princípio e o tipo do repo. Só princípios
 aplicáveis geram achados.
 
@@ -109,14 +109,14 @@ usuário (padrão pt-BR). Formato:
 
 | Princípio | Aplica-se? | Por quê |
 |---|---|---|
-| C1 Canon versionado | sim | … |
+| C1 Hierarquia de dependências | sim | … |
 | … | | |
 
 ## 3. Achados
 
 **Pontos fortes:** <1–3 itens curtos, com evidência>
 
-### 3.1 [Alta · C2] <título que nomeia a causa>
+### 3.1 [Alta · C1] <título que nomeia a causa>
 - **Evidência:** <números e `arquivo:linha`>
 - **Impacto:** <o que encarece ou torna inseguro, para quem, em que tipo de mudança>
 - **Recomendação:** <ação concreta>
@@ -130,7 +130,7 @@ usuário (padrão pt-BR). Formato:
 | 1 | … | <stat antes → depois, ou conferência objetiva> | P/M/G | … |
 
 <Ordem: primeiro a rede de segurança (versionamento, testes onde vai mexer), depois estrutura, depois limpeza.
-O passo 1 cabe numa sessão. Se C4 se aplica e não há `.flow/layers.toml`, proponha o conteúdo a partir de
+O passo 1 cabe numa sessão. Se C1 se aplica e não há `.flow/layers.toml`, proponha o conteúdo a partir de
 `layers.inferred_package_levels`.>
 
 ## 5. Limitações desta revisão

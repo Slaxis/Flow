@@ -538,6 +538,9 @@ def header(p: Project, now: dict, before: dict | None = None) -> list[str]:
     for r in now["releases"]:
         out.append(f"🚀 **{r['name']}** · {r['done']}/{r['features']} feitas"
                    + (f", {r['dev']} em dev" if p.integration else "") + f" · {_bar(r['done'], r['features'], 8)}")
+    sat = satisfaction_line(satisfaction(p))
+    if sat:
+        out.append(sat)
     return out
 
 
@@ -1000,6 +1003,44 @@ def zone(x, good: str, green, red) -> str:
     return "🟢" if x >= green else "🔴" if x < red else "🟡"
 
 
+# The canon's score Q (F34): each measure's health z between 0 (at red) and 1 (at green), averaged by the
+# solidity. "módulos em ciclo" is the same fact as "ciclos" and stays out of the sum, so a cycle counts once.
+# A change smaller than CANON_EPS is noise: the score stayed (the dead band of the theory, "O placar").
+CANON_EPS = 0.01
+SAME_FACT = {"modules_in_cycles"}
+
+
+def health(x, good: str, green, red) -> float | None:
+    if x is None:
+        return None
+    if green == red:
+        return 1.0 if (x <= green if good == "down" else x >= green) else 0.0
+    z = (red - x) / (red - green)
+    return max(0.0, min(1.0, z))
+
+
+def canon_score(summary: dict | None) -> float | None:
+    num = den = 0.0
+    for k, _, _, good, _, solid, green, red in CANON_MEASURES:
+        z = health((summary or {}).get(k), good, green, red)
+        if z is None or k in SAME_FACT:
+            continue
+        w = solid.count("●")
+        num, den = num + w * z, den + w
+    return num / den if den else None
+
+
+def score_line(q: float | None, before: float | None) -> str:
+    """The score in one line, with its trend since the release before; never a goal of the agent."""
+    if q is None:
+        return "nota do canon: —"
+    out = f"nota do canon **{q:.0%}**"
+    if before is None:
+        return out
+    trend = "=" if abs(q - before) < CANON_EPS else "▲ melhor" if q > before else "▼ pior"
+    return out + f" · antes {before:.0%} · {trend}"
+
+
 def canon_block(what: str, version: str, summary: dict, prev: dict | None) -> list[str]:
     """The canon block (F32, F33): one shape, whatever happened, at the feature and at the release. The
     measures from the most solid to the softest, before → now with the zone of now, and the trend since
@@ -1024,6 +1065,7 @@ def canon_block(what: str, version: str, summary: dict, prev: dict | None) -> li
     return [f"#### 🔬 Canon · {what} · v{version} · {since}", "",
             f"{trend['pior']} pioraram · {trend['melhor']} melhoraram · {trend['igual']} iguais · "
             f"zonas 🟢 {zones['🟢']} 🟡 {zones['🟡']} 🔴 {zones['🔴']}", "",
+            score_line(canon_score(summary), canon_score(prev.get("summary")) if prev else None), "",
             "| | Medida | Antes → agora | |", "|:-:|---|--:|:-:|", *rows]
 
 
@@ -1091,6 +1133,27 @@ FACES = ("😞", "🙁", "😐", "🙂", "😄")
 
 def face(s: float) -> str:
     return FACES[min(int(s * len(FACES)), len(FACES) - 1)]
+
+
+# The satisfaction of the last tests, pooled (F35): approvals and demands summed over the last SAT_WINDOW
+# notes lines, so a test of one note weighs one note, never a whole test.
+SAT_WINDOW = 3
+
+
+def satisfaction(p: Project) -> dict | None:
+    last = [l for l in ledger_lines(p) if l.get("kind") == "notes"][-SAT_WINDOW:]
+    a, d = sum(l.get("approve", 0) for l in last), sum(l.get("demand", 0) for l in last)
+    if not a + d:
+        return None
+    return {"S": a / (a + d), "approve": a, "demand": d, "tests": len(last)}
+
+
+def satisfaction_line(sat: dict | None) -> str | None:
+    if sat is None:
+        return None
+    n = sat["tests"]
+    return (f"{face(sat['S'])} S̄ = {sat['S']:.2f} · {'o último teste' if n == 1 else f'os {n} últimos testes'}: "
+            f"{sat['approve']} aprovação, {sat['demand']} demanda")
 
 
 def notes_line(line: dict, prev: dict | None) -> str:
@@ -1218,6 +1281,7 @@ def main(argv: list[str] | None = None) -> int:
             sys.exit(f"flow: --fates {e}; nothing written")
         line, prev = hand_test(p, now, args.notes, fates, args.conflicts)
         print(notes_line(line, prev))
+        print(satisfaction_line(satisfaction(p)))
         return 0
     if args.canon:
         line, prev = canon(p, now, args.canon)

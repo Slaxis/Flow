@@ -57,6 +57,29 @@
   summary { cursor: pointer; font-weight: 600; }
   code { font-size: .9em; background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
   .start li { margin: 8px 0; }
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+  .three div { background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--canon);
+    border-radius: 10px; padding: 12px 14px; font-size: .95rem; }
+  .three strong { display: block; margin-bottom: 4px; }
+  @media (max-width: 560px) { .three { grid-template-columns: 1fr; } }
+  ol.ladder { padding-left: 0; list-style: none; counter-reset: l; margin: 10px 0; }
+  ol.ladder li { counter-increment: l; position: relative; padding: 7px 12px 7px 46px; margin: 0;
+    background: var(--card); border: 1px solid var(--line); border-bottom: 0; }
+  ol.ladder li:first-child { border-radius: 10px 10px 0 0; }
+  ol.ladder li:last-child { border-bottom: 1px solid var(--line); border-radius: 0 0 10px 10px; }
+  ol.ladder li::before { content: counter(l); position: absolute; left: 12px; top: 8px; width: 24px; height: 24px;
+    border-radius: 50%; background: var(--canon); color: var(--bg); font-weight: 700; font-size: .85rem;
+    display: flex; align-items: center; justify-content: center; }
+  ol.ladder .then { color: var(--muted); }
+  table.rem { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line);
+    border-radius: 10px; overflow: hidden; margin: 10px 0; font-size: .95rem; }
+  table.rem td { padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.rem tr:last-child td { border-bottom: 0; }
+  table.rem td:first-child { white-space: nowrap; font-weight: 700; }
+  .rules li { margin: 6px 0; }
+  .warn { border-left: 4px solid var(--ctrl); background: var(--card); border-radius: 10px;
+    border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    padding: 10px 14px; margin: 10px 0; }
   .foot { color: var(--muted); font-size: .88rem; margin-top: 34px; border-top: 1px solid var(--line); padding-top: 14px; }
   a { color: var(--tray); }
 </style>
@@ -65,7 +88,7 @@
 <main>
 
 <h1>Flow: como ele pensa</h1>
-<p class="sub">Um jeito de fazer software com um agente de IA. Duas ideias, numa tela.</p>
+<p class="sub">Um jeito de fazer software com um agente de IA. Duas ideias e três ferramentas, numa tela.</p>
 
 <div class="big">
   <b>Imagine uma mesa com quatro bandejas.</b> Todo pedido entra na primeira, é feito, é revisado e sai
@@ -132,7 +155,7 @@
   <li class="back">↩️ <b>Volta.</b> "O botão some" vira um pedido novo, e a mesa gira de novo. Quando o seu teste vier só com <span class="say">"tá bom"</span>, sai pronto.</li>
 </ol>
 
-<h2>Três palavras</h2>
+<h2>Quatro palavras</h2>
 <dl>
   <dt>🗂️ Canon</dt>
   <dd>Tudo que define o seu projeto: o código, os documentos, os testes. É o que o agente lê antes de mexer.</dd>
@@ -140,12 +163,96 @@
   <dd>Quanto o agente trabalhou numa volta (em tokens, que viram tempo e dinheiro).</dd>
   <dt>😊 Satisfação</dt>
   <dd>O quanto você gostou ao testar: elogios contra pedidos. Só elogio é 1, só pedido é 0.</dd>
+  <dt>🩺 Nota do projeto</dt>
+  <dd>O quanto o projeto está arrumado por dentro, de 0 a 1. Sai de dez medidas do canon, e as mais comprovadas pesam mais.</dd>
 </dl>
 
 <h2>Por que um projeto arrumado importa</h2>
 <p>Para mudar um pedaço, o agente precisa ler o que está em volta. Num projeto bagunçado ele lê muito,
 gasta muito e erra mais. Num projeto arrumado ele lê pouco. <b>Cada volta fica mais barata que a anterior.</b>
 O Flow mede isso a cada versão (com o <code>/canon</code>) e te avisa quando piorou.</p>
+
+<div class="warn"><b>O perigo que o teste não mostra.</b> Você testa, funciona, você aprova. Só que, por
+dentro, o projeto pode ter ficado mais bagunçado, e isso você não vê na tela. É uma dívida: cada volta
+seguinte custa um pouco mais. As três ferramentas abaixo existem para isso.</div>
+
+<div class="three">
+  <div><strong>📊 O placar</strong>Mostra, a cada versão, se o projeto e a sua satisfação estão indo para o lado certo.</div>
+  <div><strong>🪜 A escada</strong>Antes de escrever código, o agente pergunta se ele precisa mesmo existir.</div>
+  <div><strong>💊 Os remédios</strong>Quando uma medida do projeto fica ruim, o Flow propõe o conserto dela.</div>
+</div>
+
+<h2>📊 O placar: duas notas, quatro lugares</h2>
+<p>A cada versão o Flow olha duas notas: <b>a sua satisfação</b> e <b>para onde foi a nota do projeto</b>
+(subiu, ficou parada ou caiu). Juntas, elas dizem em qual destes quatro lugares a versão caiu:</p>
+<svg viewBox="0 0 640 330" role="img" aria-label="Quatro quadrantes. Satisfeito e projeto melhorando: saudável. Satisfeito e projeto piorando: dívida. Insatisfeito e projeto melhorando: arrumando a coisa errada. Insatisfeito e projeto piorando: tudo mal.">
+  <g style="font-size:13px">
+    <text x="188" y="20" text-anchor="middle" style="fill: var(--muted)">você pede muita coisa</text>
+    <text x="474" y="20" text-anchor="middle" style="fill: var(--muted)">você está satisfeito</text>
+    <text x="16" y="100" text-anchor="middle" transform="rotate(-90 16 100)" style="fill: var(--muted)">projeto melhora</text>
+    <text x="16" y="244" text-anchor="middle" transform="rotate(-90 16 244)" style="fill: var(--muted)">projeto piora</text>
+  </g>
+  <g style="font-size:15px">
+    <rect x="34" y="30" width="298" height="136" rx="10" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+    <text x="183" y="88" text-anchor="middle" style="font-weight:700">🔀 a coisa errada</text>
+    <text x="183" y="112" text-anchor="middle" style="font-size:13px; fill: var(--muted)">arruma bem, mas não é o que</text>
+    <text x="183" y="130" text-anchor="middle" style="font-size:13px; fill: var(--muted)">você queria: o pedido está confuso</text>
+
+    <rect x="340" y="30" width="290" height="136" rx="10" fill="var(--card)" stroke="var(--canon)" stroke-width="3"/>
+    <text x="485" y="88" text-anchor="middle" style="font-weight:700; fill: var(--canon)">✅ saudável</text>
+    <text x="485" y="112" text-anchor="middle" style="font-size:13px; fill: var(--muted)">você gosta, e cada volta</text>
+    <text x="485" y="130" text-anchor="middle" style="font-size:13px; fill: var(--muted)">fica mais barata</text>
+
+    <rect x="34" y="174" width="298" height="136" rx="10" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+    <text x="183" y="232" text-anchor="middle" style="font-weight:700">⛔ tudo mal</text>
+    <text x="183" y="256" text-anchor="middle" style="font-size:13px; fill: var(--muted)">não agrada, e o projeto</text>
+    <text x="183" y="274" text-anchor="middle" style="font-size:13px; fill: var(--muted)">ainda piora</text>
+
+    <rect x="340" y="174" width="290" height="136" rx="10" fill="var(--card)" stroke="var(--ctrl)" stroke-width="3"/>
+    <text x="485" y="232" text-anchor="middle" style="font-weight:700; fill: var(--ctrl)">⚠️ a dívida</text>
+    <text x="485" y="256" text-anchor="middle" style="font-size:13px; fill: var(--muted)">você gosta, mas o projeto</text>
+    <text x="485" y="274" text-anchor="middle" style="font-size:13px; fill: var(--muted)">piora por baixo</text>
+  </g>
+</svg>
+<p>O lugar que importa vigiar é <b>a dívida</b>, porque é o único que parece bom. Quando uma versão cai lá,
+o Flow reserva um espaço na versão seguinte para arrumar. Se cair lá duas vezes seguidas, a versão só fecha
+com o seu sim. E se você está insatisfeito, o conserto não é no código: é no pedido.</p>
+
+<h2>🪜 A escada: perguntar antes de escrever</h2>
+<p>Um agente adora escrever código, e código a mais é o que bagunça um projeto. Então, antes de escrever,
+ele desce esta escada e para no primeiro degrau que resolve:</p>
+<ol class="ladder">
+  <li>Isto precisa existir? <span class="then">Se não, não escreve.</span></li>
+  <li>Já existe neste projeto? <span class="then">Reusa.</span></li>
+  <li>A própria linguagem já faz? <span class="then">Usa.</span></li>
+  <li>A plataforma já faz (o navegador, o motor do jogo)? <span class="then">Usa.</span></li>
+  <li>Uma biblioteca já instalada faz? <span class="then">Usa.</span></li>
+  <li>Cabe numa linha? <span class="then">Uma linha.</span></li>
+  <li>Só então: <span class="then">o mínimo que funciona.</span></li>
+</ol>
+<p><b>O que a escada nunca corta:</b> o que você pediu, a validação dos dados, a segurança e o tratamento
+de erros. Ela é preguiçosa na solução, nunca na leitura: o agente lê o código primeiro.
+<b>Menos código escrito hoje é menos código para ler em todas as voltas seguintes.</b></p>
+
+<h2>💊 Os remédios: quando uma medida fica vermelha</h2>
+<p>O Flow acompanha dez medidas do projeto, cada uma com uma cor: 🟢 boa, 🟡 atenção, 🔴 ruim. Quando uma
+fica vermelha, ou amarela e piorando, existe um remédio para ela. São quatro:</p>
+<table class="rem">
+  <tr><td>🧪 Testar o que existe</td><td>Escreve testes que travam o que o projeto faz hoje, para poder mexer sem medo. <i>Para: partes que nenhum teste alcança.</i></td></tr>
+  <tr><td>🧹 Apagar</td><td>Remove o código que ninguém mais usa. <i>Para: código morto.</i></td></tr>
+  <tr><td>✂️ Simplificar</td><td>Parte as funções que decidem coisas demais em pedaços pequenos. <i>Para: funções complicadas.</i></td></tr>
+  <tr><td>🧩 Modularizar</td><td>Acha as partes naturais do problema, separa uma da outra e move o código aos poucos. <i>Para: partes emboladas, mudanças que vazam para o projeto todo, arquivos enormes.</i></td></tr>
+</table>
+<p>Funciona como uma ida ao médico:</p>
+<ol class="rules">
+  <li><b>O exame se confirma antes de tratar.</b> Uma medida também erra. O remédio abre o código e vê se o problema existe mesmo.</li>
+  <li><b>A rede vem antes da cirurgia.</b> Sem testes, o primeiro remédio é sempre testar o que existe.</li>
+  <li><b>O remédio propõe, você aprova.</b> Ele vira pedidos pequenos na primeira bandeja, como qualquer outro.</li>
+  <li><b>Doses pequenas.</b> Um remédio por versão, um passo de cada vez, com os testes passando.</li>
+  <li><b>Tem retorno.</b> Na versão seguinte, a medida tem que ter melhorado. Se não melhorou, o remédio não contou.</li>
+</ol>
+<p>Trata-se primeiro a medida que mais pesa: as mais comprovadas pela pesquisa valem três, as do próprio
+Flow valem um. E nem toda dívida se paga: num protótipo que você vai jogar fora, não tratar é a escolha certa.</p>
 
 <h2>Como começar</h2>
 <ol class="start">
@@ -164,10 +271,17 @@ O Flow mede isso a cada versão (com o <code>/canon</code>) e te avisa quando pi
   <p class="read">gastar o menor esforço somado até a satisfação (<i>S</i>) chegar onde você queria</p>
   <div class="math"><i>e</i> &asymp; <i>k</i> &middot; <i>M</i> &middot; <i>&Delta;</i> / <i>q</i></div>
   <p class="read">o esforço cresce com o quanto é preciso ler (<i>M</i>) e o tamanho da mudança (<i>&Delta;</i>), e cai quando o pedido é claro (<i>q</i>)</p>
+  <div class="math"><i>Q</i> = &sum; <i>w</i> &middot; <i>z</i> &nbsp;/&nbsp; &sum; <i>w</i></div>
+  <p class="read">a nota do projeto (<i>Q</i>): a saúde de cada medida (<i>z</i>, de 0 no vermelho a 1 no verde), pesada pelo quanto ela é comprovada (<i>w</i> = 3, 2 ou 1)</p>
+  <div class="math"><i>p</i> = <i>w</i> &middot; (1 &minus; <i>z</i>)</div>
+  <p class="read">o puxão de uma medida (<i>p</i>): o quanto ela derruba a nota; trata-se primeiro a de maior puxão</p>
+  <div class="math"><i>N</i> = (<i>E<sub>r</sub></i> / <i>E</i>) &middot; (<i>M</i> / <i>&Delta;M</i>)</div>
+  <p class="read">em quantas voltas (<i>N</i>) um remédio se paga: o que ele custa (<i>E<sub>r</sub></i>), contra o que cada volta passa a poupar por ler menos (<i>&Delta;M</i>)</p>
+  <p class="read">a escada mexe no <i>&Delta;</i>, os remédios mexem no <i>M</i>, a triagem das suas notas mexe no <i>q</i></p>
 </details>
 
 <p class="foot">
-  A teoria completa, com a matemática e as hipóteses da pesquisa:
+  A teoria completa da versão 0.5, com a matemática, as hipóteses e as fontes lidas:
   <a href="https://github.com/Slaxis/Flow/blob/dev/research/canon-theory.md">research/canon-theory.md</a> no repo do Flow.
 </p>
 

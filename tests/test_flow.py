@@ -795,8 +795,34 @@ class DocsTest(unittest.TestCase):
     def test_the_theory_defines_before_it_hypothesizes(self):
         text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
         heads = [line[3:].strip() for line in text.splitlines() if line.startswith("## ")]
-        self.assertEqual(heads, ["O núcleo", "Tese", "Postulados", "Definições", "Hipóteses", "Medidas",
-                                 "Ameaças à validade", "Analogias", "Trabalhos relacionados"])
+        self.assertEqual(heads, ["O núcleo", "Tese", "Postulados", "Definições", "O placar", "A escada",
+                                 "Os remédios", "Hipóteses", "Medidas", "Ameaças à validade", "Analogias",
+                                 "Trabalhos relacionados"])
+
+    def test_the_theory_of_0_5_holds_its_three_instruments_to_the_measures_of_the_block(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        import flow
+        text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
+        section = lambda name: text.split(f"\n## {name}\n", 1)[1].split("\n## ", 1)[0]
+        core = section("O núcleo")
+        for anchor in ("(#o-placar)", "(#a-escada)", "(#os-remédios)"):
+            self.assertIn(anchor, core, "the core points to each instrument of 0.5")
+        names = [m[1] for m in flow.CANON_MEASURES]
+        solid = re.findall(r"^\| (?:●+○*)? ?\| ([^|]+?) \| C\d \|", section("Postulados"), re.M)
+        self.assertEqual(solid, names, "the measures of the theory are the block's, from the most solid to the softest")
+        ladder = re.findall(r"^\| (\d) \| ", section("A escada"), re.M)
+        self.assertEqual(ladder, list("1234567"), "the ladder has its seven rungs, in order")
+        remedies = section("Os remédios")
+        table = remedies.split("| | Medida | O que a zona ruim diz | O remédio |", 1)[1].split("\n\n", 1)[0]
+        for name in names:
+            self.assertIn(name.replace("fecho (mediana)", "fecho").replace("fecho (p90)", "fecho"), table,
+                          f"{name} has no remedy")
+        cures = set(re.findall(r"\*\*(testar o que existe|apagar|simplificar|modularizar)", table))
+        self.assertEqual(cures, {"testar o que existe", "apagar", "simplificar", "modularizar"})
+        for rule in range(1, 6):
+            self.assertIn(f"| **{rule}. ", remedies, "the five rules of a remedy, each beside its finding")
+        for data in re.findall(r"\]\((data/[^)#]+)\)", text):
+            self.assertTrue((SCRIPT.parents[3] / "research" / data).exists(), f"{data} is named and missing")
 
     def test_the_theory_opens_with_its_core_and_every_section_says_what_it_unfolds(self):
         text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
@@ -842,7 +868,8 @@ class DocsTest(unittest.TestCase):
         text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
         block = text.split("## Hipóteses", 1)[1].split("\n## ", 1)[0]
         hyps = re.split(r"\n(?=- \*\*H\d)", block)[1:]
-        self.assertEqual([re.match(r"- \*\*H(\d+)", h)[1] for h in hyps], [str(i) for i in range(1, 9)])
+        self.assertEqual([re.match(r"- \*\*H(\d+)", h)[1] for h in hyps], [str(i) for i in range(1, len(hyps) + 1)])
+        self.assertGreaterEqual(len(hyps), 14, "H1 to H8 of the control, H9 to H14 of the scoreboard, the ladder and the remedies")
         for h in hyps:
             self.assertIn("*Mede:*", h, h[:20])
 
@@ -888,6 +915,20 @@ class DocsTest(unittest.TestCase):
         self.assertIn("section > table, section > ol.steps, section > dl { flex: 1; }", text,
                       "and the lines of each box spread through it")
         self.assertIn("landscape", text, "and prints lying down")
+
+    def test_the_sheets_of_0_5_name_the_scoreboard_the_ladder_and_the_remedies_in_plain_words(self):
+        sheet = (SCRIPT.parents[3] / "flow-cheat-sheet.html").read_text(encoding="utf-8")
+        leaf = (SCRIPT.parents[3] / "research" / "canon-theory-folha.html").read_text(encoding="utf-8")
+        plain = leaf.split("<details>", 1)[0]
+        for page in (sheet, plain):
+            for word in ("O placar", "A escada", "Os remédios", "dívida", "Isto precisa existir?"):
+                self.assertIn(word, page)
+            for cure in ("estar o que existe", "pagar", "implificar", "odularizar"):
+                self.assertIn(cure, page, "the four remedies, by name")
+        self.assertEqual(len(re.findall(r'<tr><td class="n">\d</td>', sheet.split("A escada", 1)[1].split("</section>", 1)[0])), 7,
+                         "the seven rungs of the ladder")
+        self.assertEqual(plain.split('<ol class="ladder">', 1)[1].split("</ol>", 1)[0].count("<li>"), 7)
+        self.assertIn('<span class="tag new">0.5</span>', sheet, "what is not built yet says so")
 
     def test_the_package_carries_only_what_installs_and_uses_flow(self):
         # The zip for testers is `git archive`: what .gitattributes marks export-ignore stays out of it.

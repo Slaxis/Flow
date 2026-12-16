@@ -59,6 +59,8 @@
   .tag { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
     border-radius: 4px; padding: 0 5px; margin-right: 4px; color: var(--bg); background: var(--tray); vertical-align: 1px; }
   .tag.you { background: var(--you); }
+  .tag.new { background: var(--canon); }
+  td.k { white-space: nowrap; font-weight: 700; }
   dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
   dt { font-weight: 700; }
   dd { margin: 0; }
@@ -79,7 +81,7 @@
 
 <header>
   <h1>🌊 Flow · cheat sheet</h1>
-  <p>Tudo numa página: como começar, o fluxo dos comandos, dois exemplos e as palavras.</p>
+  <p>Tudo numa página: como começar, o fluxo dos comandos, dois exemplos, as palavras e a saúde do projeto.</p>
 </header>
 
 <div class="grid">
@@ -177,9 +179,46 @@
 </section>
 </div>
 
+<section>
+  <h2><span class="tag new">0.5</span>📊 O placar <small>(ao fim de cada versão: como ler o quadro do canon)</small></h2>
+  <table>
+    <tr><td class="k">●●● ●●○ ●○○</td><td>o peso de cada medida: quanto mais comprovada pela pesquisa, mais pesa</td></tr>
+    <tr><td class="k">🟢 🟡 🔴</td><td>como a medida está agora: boa, atenção, ruim</td></tr>
+    <tr><td class="k">▲ pior · ▼ melhor · =</td><td>para onde ela foi desde a última versão</td></tr>
+    <tr><td class="k">Nota Q</td><td>o projeto por dentro, de 0 a 1, juntando as dez medidas</td></tr>
+    <tr><td class="k">✅ saudável</td><td>você está satisfeito e o projeto não piora</td></tr>
+    <tr><td class="k">⚠️ dívida</td><td>você está satisfeito, mas o projeto piora por baixo: o Flow reserva espaço na versão seguinte para arrumar; duas seguidas só fecham com o seu sim</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2><span class="tag new">0.5</span>🪜 A escada <small>(o agente pergunta antes de escrever; para no primeiro "sim")</small></h2>
+  <table>
+    <tr><td class="n">1</td><td>Isto precisa existir?</td><td>se não, não escreve</td></tr>
+    <tr><td class="n">2</td><td>Já existe neste projeto?</td><td>reusa</td></tr>
+    <tr><td class="n">3</td><td>A própria linguagem já faz?</td><td>usa</td></tr>
+    <tr><td class="n">4</td><td>A plataforma já faz?</td><td>usa</td></tr>
+    <tr><td class="n">5</td><td>Uma biblioteca já instalada faz?</td><td>usa</td></tr>
+    <tr><td class="n">6</td><td>Cabe numa linha?</td><td>uma linha</td></tr>
+    <tr><td class="n">7</td><td>Só então</td><td>o mínimo que funciona</td></tr>
+  </table>
+  <p class="note">Nunca corta: o que você pediu, a validação dos dados, a segurança, o tratamento de erros.</p>
+</section>
+
+<section>
+  <h2><span class="tag new">0.5</span>💊 Os remédios <small>(quando uma medida fica 🔴, ou 🟡 e piorando)</small></h2>
+  <table>
+    <tr><td>partes sem nenhum teste</td><td class="k">🧪 testar o que existe</td><td>sempre o primeiro</td></tr>
+    <tr><td>código que ninguém usa</td><td class="k">🧹 apagar</td><td></td></tr>
+    <tr><td>funções complicadas demais</td><td class="k">✂️ simplificar</td><td>em pedaços pequenos</td></tr>
+    <tr><td>partes emboladas, mudança que vaza, arquivos enormes</td><td class="k">🧩 modularizar</td><td>as partes do problema primeiro, o código depois</td></tr>
+  </table>
+  <p class="note">O Flow confirma o problema no código, propõe pedidos pequenos e espera o seu <code>/f</code>. Um remédio por versão; na seguinte, a medida tem que ter melhorado. <code>/canon &lt;medida&gt;</code> mostra o remédio de uma medida.</p>
+</section>
+
 </div>
 
-<p class="foot">Para quem testa: o <code>TESTING.md</code>, nesta mesma pasta, diz o que o autor quer ouvir de volta.</p>
+<p class="foot"><span class="tag new">0.5</span>marca o que chega na versão 0.5, ainda em construção. · Para quem testa: o <code>TESTING.md</code>, nesta mesma pasta, diz o que o autor quer ouvir de volta.</p>
 
 </main>
 </body>

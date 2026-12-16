@@ -1001,9 +1001,10 @@ def canon_block(what: str, version: str, summary: dict, prev: dict | None) -> li
     """The canon block (F32, F33): one shape, whatever happened, at the feature and at the release. The
     measures from the most solid to the softest, before → now with the zone of now, and the trend since
     the release before, judged by the principle: ▲ pior, ▼ melhor, = igual. It is pasted as it prints,
-    right above the 🔒 line of the report; the rows that got worse are the canon's notes for /test-notes."""
+    right above the 🔒 line of the report; the rows that got worse are the canon's notes for /test-notes.
+    The solidity prints on the first row of its group only (F37), so each weight reads as one merged cell."""
     since = f"desde {prev.get('release')} (v{prev.get('version')})" if prev else "primeiro canon do projeto: a linha de base"
-    rows, trend, zones = [], {"pior": 0, "melhor": 0, "igual": 0}, {"🟢": 0, "🟡": 0, "🔴": 0}
+    rows, trend, zones, last = [], {"pior": 0, "melhor": 0, "igual": 0}, {"🟢": 0, "🟡": 0, "🔴": 0}, None
     for k, name, _, good, unit, solid, green, red in CANON_MEASURES:
         a, b = (prev or {}).get("summary", {}).get(k), summary.get(k)
         z = zone(b, good, green, red)
@@ -1015,7 +1016,8 @@ def canon_block(what: str, version: str, summary: dict, prev: dict | None) -> li
             how = "melhor" if up == (good == "up") else "pior"
             cell = f"{'▲' if up else '▼'} {how}"
         trend[how] += 1
-        rows.append(f"| {solid} | {name} | {_measure(a, unit)} → {_measure(b, unit)} {z} | {cell} |")
+        rows.append(f"| {solid if solid != last else ''} | {name} | {_measure(a, unit)} → {_measure(b, unit)} {z} | {cell} |")
+        last = solid
     return [f"#### 🔬 Canon · {what} · v{version} · {since}", "",
             f"{trend['pior']} pioraram · {trend['melhor']} melhoraram · {trend['igual']} iguais · "
             f"zonas 🟢 {zones['🟢']} 🟡 {zones['🟡']} 🔴 {zones['🔴']}", "",

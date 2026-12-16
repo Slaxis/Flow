@@ -42,6 +42,7 @@
 | T8 | linha de base do canon | F12 | done | `research/data/2026-12-14-canon-baseline.md`: 9 projetos, só lendo; `baseline.py` refaz |
 | F13 | limiares por tipo | T8 | todo | |
 | F32 | o canon num bloco só, na feature e no release | F11 | dev | o `flow.py` imprime o bloco do canon com uma forma só (as 10 medidas, antes e agora, 🟢 🔴 ⚪, desde o último release): o `--ledger` de cada lote o mede e imprime, o `--canon` do release também; o contrato o põe logo acima da linha 🔒, colado como sai, com uma linha por 🔴 depois (`test_the_canon_block_has_one_shape_first_changed_or_the_same`, `test_a_batch_prints_its_canon_block_against_the_last_release`, `test_the_canon_reaches_the_author_in_one_block_in_one_place`) |
+| F33 | o bloco do canon em k e % | F32 | todo | |
 | F14 | perfil de canon do projeto | F13 | todo | |
 | F15 | achados viram itens | | todo | |
 | F16 | o plano mede o canon | F14 | todo | |

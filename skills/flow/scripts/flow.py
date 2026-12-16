@@ -979,7 +979,7 @@ def _measure(x) -> str:
     if x is None:
         return "—"
     if isinstance(x, float):
-        return str(int(x)) if x.is_integer() else f"{x:.3g}"
+        return str(round(x)) if x.is_integer() or abs(x) >= 10 else f"{x:.3g}"
     return str(x)
 
 

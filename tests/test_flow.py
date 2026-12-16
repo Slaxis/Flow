@@ -452,13 +452,14 @@ class FlowTest(unittest.TestCase):
     def test_the_first_canon_of_a_project_has_nothing_to_compare(self):
         out = self.run_flow("--canon", "Second")
         self.assertIn("primeiro canon do projeto", out)
-        self.assertIn("🟢 0 melhoraram · 🔴 0 pioraram · ⚪ 10 iguais", out)
-        self.assertIn("| funções com complexidade > 10 | C6 | — | 0 | ⚪ |", out)
+        self.assertIn("0 pioraram · 0 melhoraram · 10 iguais", out)
+        self.assertIn("| ●●○ | complexidade > 10 | — → 0 🟢 | = |", out)
 
     def canon_shape(self, out):
         """The block with its numbers taken out: what must never change between two canons (F32)."""
         lines = out[out.index("#### 🔬 Canon"):].splitlines()
-        return [lines[0].split(" · ")[0], *(re.sub(r"(?:[↑↓] )?[🟢🔴⚪]|[\d.—]+", "#", l) for l in lines[1:])]
+        return [lines[0].split(" · ")[0], *("|".join(l.split("|")[:3]) if l.startswith("| ●") else re.sub(r"\d+", "#", l)
+                                            for l in lines[1:])]
 
     def test_the_canon_block_has_one_shape_first_changed_or_the_same(self):
         first = self.run_flow("--canon", "First")
@@ -468,13 +469,34 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(self.canon_shape(first), self.canon_shape(same))
         self.assertEqual(self.canon_shape(same), self.canon_shape(changed))
         self.assertEqual(len(self.canon_shape(same)), 6 + 10, "every measure, every time")
-        self.assertIn("⚪ 10 iguais", same)
+        self.assertIn("10 iguais", same)
 
     def test_the_canon_block_reads_its_numbers_as_people_write_them(self):
         sys.path.insert(0, str(SCRIPT.parent))
         import flow
-        self.assertEqual([flow._measure(x) for x in (17997.5, 17755.0, 0.1875, 1.0, 22, None)],
-                         ["17998", "17755", "0.188", "1", "22", "—"])
+        self.assertEqual([flow._measure(*x) for x in ((17950.0, "k"), (26390, "k"), (0.1875, "%"), (0.5, "%"),
+                                                      (1.0, "%"), (22,), (None, "%"))],
+                         ["18.0k", "26.4k", "19%", "50%", "100%", "22", "—"])
+
+    def test_the_block_reads_the_measures_of_principles_from_the_most_solid_to_the_softest(self):
+        # F33: the zones and the solidity live in one table of the canon's principles; flow.py follows it.
+        sys.path.insert(0, str(SCRIPT.parent))
+        import flow
+        text = (SCRIPT.parents[2] / "canon" / "references" / "principles.md").read_text(encoding="utf-8")
+        table = text[text.index("## Solidez e zonas das medidas"):]
+        rows = [[c.strip() for c in l.split("|")[1:-1]] for l in table.splitlines() if re.match(r"\| \d+ \|", l)]
+        self.assertEqual([(r[1], r[2], r[3].strip("`"), r[4]) for r in rows],
+                         [(m[5], m[1], m[0], m[2]) for m in flow.CANON_MEASURES])
+        solidity = [m[5] for m in flow.CANON_MEASURES]
+        self.assertEqual(solidity, sorted(solidity, key=lambda s: -s.count("●")), "from the most solid down")
+        for m in flow.CANON_MEASURES:
+            self.assertLessEqual(len(m[1].split()), 3, f"{m[1]}: a name of three words at most")
+        zones = {k: (good, green, red) for k, _, _, good, _, _, green, red in flow.CANON_MEASURES}
+        for k, x, z in (("propagation_cost", 0.1875, "🟡"), ("propagation_cost", 0.05, "🟢"),
+                        ("propagation_cost", 0.31, "🔴"), ("module_cycles", 1, "🔴"), ("module_cycles", 0, "🟢"),
+                        ("reached_by_tests_ratio", 0.5, "🔴"), ("reached_by_tests_ratio", 0.7, "🟡"),
+                        ("reached_by_tests_ratio", 0.8, "🟢"), ("closure_tokens_median", 17950, "🟡")):
+            self.assertEqual(flow.zone(x, *zones[k]), z, (k, x))
 
     def test_a_batch_prints_its_canon_block_against_the_last_release(self):
         self.run_flow("--canon", "First")
@@ -485,7 +507,7 @@ class FlowTest(unittest.TestCase):
         out = self.run_flow("--ledger", base, "--ids", "F2,F3")
         self.assertIn("#### 🔬 Canon · F2, F3 · v", out)
         self.assertIn("desde First", out)
-        self.assertIn("| funções com complexidade > 10 | C6 | 0 | 1 | ↑ 🔴 |", out)
+        self.assertIn("| ●●○ | complexidade > 10 | 0 → 1 🟡 | ▲ pior |", out)
         self.assertEqual(self.canon_shape(out), self.canon_shape(self.run_flow("--canon", "Second")))
         line = [json.loads(l) for l in (self.dir / ".claude" / "flow-ledger.jsonl").read_text(encoding="utf-8").splitlines()][1]
         self.assertEqual((line["kind"], line["canon"]["funcs_complexity_over_10"]), ("feature", 1))
@@ -497,11 +519,11 @@ class FlowTest(unittest.TestCase):
         branches = "".join(f"    if x == {i}:\n        return {i}\n" for i in range(12))
         (self.dir / "tangle.py").write_text("def f(x):\n" + branches + "    return -1\n")
         out = self.run_flow("--canon", "Second")
-        self.assertIn("| funções com complexidade > 10 | C6 | 0 | 1 | ↑ 🔴 |", out)
+        self.assertIn("| ●●○ | complexidade > 10 | 0 → 1 🟡 | ▲ pior |", out)
         self.assertIn("desde First", out)
         (self.dir / "tangle.py").unlink()
         out = self.run_flow("--canon", "Third")
-        self.assertIn("| funções com complexidade > 10 | C6 | 1 | 0 | ↓ 🟢 |", out)
+        self.assertIn("| ●●○ | complexidade > 10 | 1 → 0 🟢 | ▼ melhor |", out)
 
     def test_a_canon_line_leaves_the_batch_lines_as_they_were(self):
         base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.dir, capture_output=True, text=True).stdout.strip()
@@ -626,7 +648,7 @@ class DocsTest(unittest.TestCase):
         contract = (skills / "flow" / "contract.md").read_text(encoding="utf-8")
         rule = contract[contract.index("- **The canon block** (F32)"):]
         rule = rule[:rule.index("\n\n")]
-        for word in ("as it prints", "right above the 🔒 line", "never cut, reordered or retold", "one line per 🔴"):
+        for word in ("as it prints", "right above the 🔒 line", "never cut, reordered or retold", "one line per\n  measure that got worse"):
             self.assertIn(word, rule)
         feature = (skills / "feature" / "SKILL.md").read_text(encoding="utf-8")
         template = feature[feature.index("# <project> <version"):feature.index("<next command")]

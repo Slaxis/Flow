@@ -203,18 +203,20 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   closes writes one line with `flow.py --ledger`, from the commit where the work started. Counters and
   ids only, never the text of a request. It is never shown to the agent as a target. A release that is
   composed also writes its canon (`flow.py --canon`, `kind: canon`): the summary of `canon_stats`, the
-  state `C_t` of the research; its 🔴 measures are the canon's notes in the triage of that release. A
+  state `C_t` of the research; its measures that got worse are the canon's notes in the triage of that release. A
   batch measures it too, with no line of its own: `--ledger` keeps it in the batch's line. Each
   `/test-notes` writes its satisfaction (`flow.py --notes`, `kind: notes`), the `S_t` of the research. It is never
   committed either: written after the commit it counts, it could never be in it, so `flow.py` keeps it
   in the `.gitignore` of the repo that holds it.
 
 - **The canon block** (F32): the canon reaches the author in one shape only, the block `flow.py` prints
-  (`--ledger` at the end of a batch, `--canon` when a release is composed): the ten measures in the same
-  order, before and now, 🟢 better, 🔴 worse, ⚪ the same, against the last release's canon. It goes in
+  (`--ledger` at the end of a batch, `--canon` when a release is composed): the ten measures from the
+  most solid to the softest (●●● to ●○○, the table "Solidez e zonas" of the canon's `principles.md`),
+  before → now with the zone of now (🟢 🟡 🔴), and the trend since the last release's canon (▲ pior,
+  ▼ melhor, = igual). It goes in
   the report as it prints, right above the 🔒 line (or the next command), never cut, reordered or retold
-  between the explanations. What the agent has to say about it comes after the block: one line per 🔴,
-  the measure and its likely cause, and nothing else.
+  between the explanations. What the agent has to say about it comes after the block: one line per
+  measure that got worse (▲ pior), its likely cause, and nothing else.
 
 - **`explain: plain`** (F17): the same skills, for someone who is not a developer. Every stop says, in one
   line of everyday words, why it exists (`flow.py --auto` gives that line as `explain`; a skill run alone

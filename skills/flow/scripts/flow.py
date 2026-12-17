@@ -1119,26 +1119,36 @@ def health(x, good: str, green, red) -> float | None:
     return max(0.0, min(1.0, z))
 
 
-def canon_score(summary: dict | None) -> float | None:
+def canon_score(summary: dict | None, over: set | None = None) -> float | None:
+    """`over`: only these measures, so two scores compare over the measures both have (T36: a measure
+    added later is missing from the lines before it)."""
     num = den = 0.0
     for k, _, _, good, _, solid, green, red in CANON_MEASURES:
         z = health((summary or {}).get(k), good, green, red)
-        if z is None or k in SAME_FACT:
+        if z is None or k in SAME_FACT or (over is not None and k not in over):
             continue
         w = solid.count("●")
         num, den = num + w * z, den + w
     return num / den if den else None
 
 
-def score_line(q: float | None, before: float | None) -> str:
-    """The score in one line, with its trend since the release before; never a goal of the agent."""
+def measured(*summaries: dict | None) -> set:
+    """The measures every one of these summaries has a value for."""
+    return {m[0] for m in CANON_MEASURES if all((s or {}).get(m[0]) is not None for s in summaries)}
+
+
+def score_line(q: float | None, before: float | None, same: tuple | None = None, new: list | None = None) -> str:
+    """The score in one line, with its trend since the release before; never a goal of the agent. `same`:
+    the two scores over the measures both lines have, which the trend compares; `new`: the measures the
+    line before lacked, named, so a measure added since is no trend (T36)."""
     if q is None:
         return "nota do canon: —"
     out = f"nota do canon **{q:.0%}**"
     if before is None:
         return out
-    trend = "=" if abs(q - before) < CANON_EPS else "▲ melhor" if q > before else "▼ pior"
-    return out + f" · antes {before:.0%} · {trend}"
+    a, b = same if same and None not in same else (q, before)
+    trend = "=" if abs(a - b) < CANON_EPS else "▲ melhor" if a > b else "▼ pior"
+    return out + f" · antes {before:.0%} · {trend}" + (f" · sem comparar: {', '.join(new)}" if new else "")
 
 
 def canon_block(what: str, version: str, summary: dict, prev: dict | None) -> list[str]:
@@ -1165,8 +1175,16 @@ def canon_block(what: str, version: str, summary: dict, prev: dict | None) -> li
     return [f"#### 🔬 Canon · {what} · v{version} · {since}", "",
             f"{trend['pior']} pioraram · {trend['melhor']} melhoraram · {trend['igual']} iguais · "
             f"zonas 🟢 {zones['🟢']} 🟡 {zones['🟡']} 🔴 {zones['🔴']}", "",
-            score_line(canon_score(summary), canon_score(prev.get("summary")) if prev else None), "",
+            _score_line(summary, prev.get("summary") if prev else None), "",
             "| | Medida | Antes → agora | |", "|:-:|---|--:|:-:|", *rows]
+
+
+def _score_line(now: dict, before: dict | None) -> str:
+    if before is None:
+        return score_line(canon_score(now), None)
+    both = measured(now, before)
+    new = [m[1] for m in CANON_MEASURES if m[0] in measured(now) - both]
+    return score_line(canon_score(now), canon_score(before), (canon_score(now, both), canon_score(before, both)), new)
 
 
 def canon_delta(line: dict, prev: dict | None) -> list[str]:
@@ -1281,20 +1299,23 @@ def quadrants(p: Project, last: int = 3) -> list[dict]:
         if l.get("kind") == "canon":
             by.pop(l.get("release"), None)
             by[l.get("release")] = l
-    rows, before = [], None
+    rows, prev = [], None
     for name, l in by.items():
-        q, sat = canon_score(l.get("summary")), satisfaction(p, upto=l.get("version"))
+        now = l.get("summary")
+        q, sat = canon_score(now), satisfaction(p, upto=l.get("version"))
         row = {"release": name, "version": l.get("version"), "Q": q, "dQ": None, "S": sat and sat["S"],
                "rho": None, "quadrant": None}
-        if q is not None and before is not None:
-            row["dQ"] = q - before
+        if q is not None and prev is not None:
+            both = measured(now, prev)  # a measure added since is no change (T36)
+            a, b = canon_score(now, both), canon_score(prev, both)
+            row["dQ"] = a - b if a is not None and b is not None else None
         if q is not None and row["S"] is not None:
             row["rho"] = 1 - (((1 - row["S"]) ** 2 + (1 - q) ** 2) / 2) ** 0.5
             if row["dQ"] is not None:
                 move = "same" if abs(row["dQ"]) < CANON_EPS else "up" if row["dQ"] > 0 else "down"
                 row["quadrant"] = QUADRANTS[("high" if row["S"] >= SAT_HIGH else "low", move)]
         rows.append(row)
-        before = q if q is not None else before
+        prev = now if q is not None else prev
     return rows[-last:]
 
 

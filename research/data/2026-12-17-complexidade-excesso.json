@@ -1,0 +1,102 @@
+{
+ "at": "2026-12-17",
+ "flow": "0.7.2",
+ "what": "T36: C4 as the sum of how far each function goes past 10, over the author's 9 projects; the bands of principles.md come from here",
+ "bands": {
+  "green": "<= 50",
+  "yellow": "50-300",
+  "red": "> 300"
+ },
+ "projects": [
+  {
+   "project": "flow",
+   "head": "111b149",
+   "functions": 139,
+   "source_tokens": 33394,
+   "funcs_complexity_over_10": 21,
+   "complexity_excess_over_10": 232,
+   "complexity_max": 85,
+   "excess_per_1k_tokens": 6.9
+  },
+  {
+   "project": "names",
+   "head": "0c39895",
+   "functions": 9,
+   "source_tokens": 1836,
+   "funcs_complexity_over_10": 1,
+   "complexity_excess_over_10": 1,
+   "complexity_max": 11,
+   "excess_per_1k_tokens": 0.5
+  },
+  {
+   "project": "cards",
+   "head": "a247a37",
+   "functions": 44,
+   "source_tokens": 6390,
+   "funcs_complexity_over_10": 1,
+   "complexity_excess_over_10": 13,
+   "complexity_max": 23,
+   "excess_per_1k_tokens": 2.0
+  },
+  {
+   "project": "hexes",
+   "head": "d2835f3",
+   "functions": 288,
+   "source_tokens": 46914,
+   "funcs_complexity_over_10": 13,
+   "complexity_excess_over_10": 89,
+   "complexity_max": 36,
+   "excess_per_1k_tokens": 1.9
+  },
+  {
+   "project": "engine",
+   "head": "da33645",
+   "functions": 879,
+   "source_tokens": 117891,
+   "funcs_complexity_over_10": 29,
+   "complexity_excess_over_10": 120,
+   "complexity_max": 23,
+   "excess_per_1k_tokens": 1.0
+  },
+  {
+   "project": "game-a",
+   "head": "a3ffab8",
+   "functions": 329,
+   "source_tokens": 101012,
+   "funcs_complexity_over_10": 48,
+   "complexity_excess_over_10": 348,
+   "complexity_max": 61,
+   "excess_per_1k_tokens": 3.4
+  },
+  {
+   "project": "waves",
+   "head": "8c0bcca",
+   "functions": 659,
+   "source_tokens": 181431,
+   "funcs_complexity_over_10": 126,
+   "complexity_excess_over_10": 1450,
+   "complexity_max": 224,
+   "excess_per_1k_tokens": 8.0
+  },
+  {
+   "project": "game-c",
+   "head": "7fbd5aa",
+   "functions": 1905,
+   "source_tokens": 358345,
+   "funcs_complexity_over_10": 173,
+   "complexity_excess_over_10": 1650,
+   "complexity_max": 222,
+   "excess_per_1k_tokens": 4.6
+  },
+  {
+   "project": "game-b",
+   "head": "7fbd5aa",
+   "functions": 2832,
+   "source_tokens": 616975,
+   "funcs_complexity_over_10": 288,
+   "complexity_excess_over_10": 3363,
+   "complexity_max": 224,
+   "excess_per_1k_tokens": 5.5
+  }
+ ]
+}

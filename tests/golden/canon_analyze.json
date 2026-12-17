@@ -1,13 +1,18 @@
 {
  "dead_code_candidates": [
   {
+   "file": "app/core/zones.py",
+   "imported_by_tests": false,
+   "tokens": 96
+  },
+  {
    "file": "app/core/legacy.py",
    "imported_by_tests": false,
    "tokens": 9
   }
  ],
  "duplication": {
-  "code_lines_considered": 20,
+  "code_lines_considered": 44,
   "duplicated_lines": 0,
   "ratio": 0.0,
   "top_files": [],
@@ -16,22 +21,29 @@
  },
  "functions": {
   "complexity": {
-   "max": 5,
-   "median": 1,
-   "n": 7,
-   "p90": 2,
-   "total": 12
+   "max": 12,
+   "median": 1.0,
+   "n": 8,
+   "p90": 5,
+   "total": 24
   },
-  "count_source": 7,
+  "count_source": 8,
   "largest_classes": [],
   "lines": {
-   "max": 6,
-   "median": 2,
-   "n": 7,
-   "p90": 4,
-   "total": 21
+   "max": 24,
+   "median": 2.5,
+   "n": 8,
+   "p90": 6,
+   "total": 45
   },
   "worst": [
+   {
+    "complexity": 12,
+    "file": "app/core/zones.py",
+    "line": 1,
+    "lines": 24,
+    "name": "zone"
+   },
    {
     "complexity": 5,
     "file": "app/db/store.py",
@@ -139,6 +151,15 @@
    {
     "ca": 0,
     "ce": 0,
+    "closure_tokens": 96,
+    "file": "app/core/zones.py",
+    "instability": null,
+    "reach": 0,
+    "tokens": 96
+   },
+   {
+    "ca": 0,
+    "ce": 0,
     "closure_tokens": 9,
     "file": "app/core/legacy.py",
     "instability": null,
@@ -168,15 +189,6 @@
     "ce": 0,
     "closure_tokens": 0,
     "file": "app/db/__init__.py",
-    "instability": null,
-    "reach": 0,
-    "tokens": 0
-   },
-   {
-    "ca": 0,
-    "ce": 0,
-    "closure_tokens": 0,
-    "file": "app/util/__init__.py",
     "instability": null,
     "reach": 0,
     "tokens": 0
@@ -267,17 +279,17 @@
    {
     "ca": 0,
     "ce": 0,
-    "closure_tokens": 0,
-    "file": "app/db/__init__.py",
+    "closure_tokens": 96,
+    "file": "app/core/zones.py",
     "instability": null,
     "reach": 0,
-    "tokens": 0
+    "tokens": 96
    },
    {
     "ca": 0,
     "ce": 0,
     "closure_tokens": 0,
-    "file": "app/util/__init__.py",
+    "file": "app/db/__init__.py",
     "instability": null,
     "reach": 0,
     "tokens": 0
@@ -359,17 +371,17 @@
    {
     "ca": 0,
     "ce": 0,
-    "closure_tokens": 0,
-    "file": "app/db/__init__.py",
+    "closure_tokens": 96,
+    "file": "app/core/zones.py",
     "instability": null,
     "reach": 0,
-    "tokens": 0
+    "tokens": 96
    },
    {
     "ca": 0,
     "ce": 0,
     "closure_tokens": 0,
-    "file": "app/util/__init__.py",
+    "file": "app/db/__init__.py",
     "instability": null,
     "reach": 0,
     "tokens": 0
@@ -387,10 +399,10 @@
    {
     "ca": 2,
     "ce": 1,
-    "files": 4,
+    "files": 5,
     "instability": 0.33,
     "package": "app/core",
-    "tokens": 102
+    "tokens": 198
    },
    {
     "ca": 2,
@@ -418,7 +430,7 @@
    }
   ],
   "parse_errors": [],
-  "propagation_cost": 0.2,
+  "propagation_cost": 0.1653,
   "sdp_violations": [
    {
     "I_from": 0.33,
@@ -427,7 +439,7 @@
     "to": "app/util"
    }
   ],
-  "source_modules": 10
+  "source_modules": 11
  },
  "history": {
   "available": true,
@@ -459,7 +471,7 @@
   "code_commits_multi_file": 11,
   "commits": 12,
   "cross_package_commit_ratio": 0.64,
-  "files_changed_ever": 12,
+  "files_changed_ever": 13,
   "first": "2026-01-01",
   "hotspots": [
    {
@@ -485,6 +497,14 @@
     "max_complexity": 5,
     "score": 312,
     "tokens": 52
+   },
+   {
+    "changes": 1,
+    "churn_lines": 24,
+    "file": "app/core/zones.py",
+    "max_complexity": 12,
+    "score": 96,
+    "tokens": 96
    },
    {
     "changes": 2,
@@ -533,14 +553,6 @@
     "max_complexity": null,
     "score": 0,
     "tokens": 0
-   },
-   {
-    "changes": 1,
-    "churn_lines": 0,
-    "file": "app/core/__init__.py",
-    "max_complexity": null,
-    "score": 0,
-    "tokens": 0
    }
   ],
   "last": "2026-01-01"
@@ -551,7 +563,7 @@
   "files_per_layer": {
    "(fora das camadas)": 3,
    "cli": 1,
-   "core": 4,
+   "core": 5,
    "db": 2
   },
   "inferred_package_levels": {
@@ -598,9 +610,9 @@
     "tokens": 15
    },
    "source": {
-    "files": 10,
-    "lines": 61,
-    "tokens": 207
+    "files": 11,
+    "lines": 85,
+    "tokens": 303
    },
    "spec": {
     "files": 0,
@@ -614,9 +626,15 @@
    }
   },
   "languages": {
-   ".py": 11
+   ".py": 12
   },
   "largest_files": [
+   {
+    "file": "app/core/zones.py",
+    "kind": "source",
+    "lines": 24,
+    "tokens": 96
+   },
    {
     "file": "app/core/rules.py",
     "kind": "source",
@@ -670,47 +688,42 @@
     "kind": "source",
     "lines": 0,
     "tokens": 0
-   },
-   {
-    "file": "app/db/__init__.py",
-    "kind": "source",
-    "lines": 0,
-    "tokens": 0
    }
   ],
   "source_file_tokens": {
-   "max": 55,
-   "median": 16.5,
-   "n": 10,
-   "p90": 52,
-   "total": 207
+   "max": 96,
+   "median": 24,
+   "n": 11,
+   "p90": 55,
+   "total": 303
   }
  },
  "summary": {
-  "canon_tokens": 242,
+  "canon_tokens": 338,
   "closure_tokens_max": 198,
-  "closure_tokens_median": 103.5,
+  "closure_tokens_median": 96,
   "closure_tokens_p90": 198,
   "cochange_pairs": 2,
   "commits": 12,
+  "complexity_excess_over_10": 2,
   "coverage_line_rate": null,
   "cross_package_commit_ratio": 0.64,
-  "dead_candidates": 1,
+  "dead_candidates": 2,
   "duplication_ratio": 0.0,
-  "file_tokens_max": 55,
-  "file_tokens_p90": 52,
+  "file_tokens_max": 96,
+  "file_tokens_p90": 55,
   "files_over_4k_tokens": 0,
-  "funcs_complexity_over_10": 0,
+  "funcs_complexity_over_10": 1,
   "funcs_over_50_lines": 0,
   "layer_violations": 3,
   "module_cycles": 1,
   "modules_in_cycles": 5,
   "package_cycles": 1,
-  "propagation_cost": 0.2,
-  "reached_by_tests_ratio": 0.5,
+  "propagation_cost": 0.1653,
+  "reached_by_tests_ratio": 0.45,
   "sdp_violations": 1,
-  "source_files": 10,
-  "source_tokens": 207,
+  "source_files": 11,
+  "source_tokens": 303,
   "spec_doc_tokens": 15,
   "test_tokens": 20
  },
@@ -719,15 +732,19 @@
   "coverage_xml": null,
   "imported_directly_by_tests": 1,
   "reached_by_tests": 5,
-  "reached_ratio": 0.5,
-  "source_modules_in_graph": 10,
+  "reached_ratio": 0.45,
+  "source_modules_in_graph": 11,
   "test_cases_by_language": {},
   "test_cases_js": 0,
   "test_files": 1,
   "test_functions_py": 1,
-  "test_to_source_tokens": 0.1,
+  "test_to_source_tokens": 0.07,
   "test_tokens": 20,
   "untested_largest": [
+   {
+    "file": "app/core/zones.py",
+    "tokens": 96
+   },
    {
     "file": "app/core/legacy.py",
     "tokens": 9
@@ -749,7 +766,7 @@
     "tokens": 0
    }
   ],
-  "untested_tokens": 9
+  "untested_tokens": 105
  },
  "token_estimate": "caracteres / 4"
 }

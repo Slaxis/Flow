@@ -126,7 +126,7 @@ mede nele.
 | C1 | Hierarquia de dependências: elas apontam numa direção só | Parnas 1972, Stevens et al. 1974; a propagação medida (MacCormack et al. 2006), os ciclos em código real (Melton e Tempero 2007) | o mais sustentado | ciclos, propagação, commits cruzados |
 | C2 | Rede de testes eficiente: os testes alcançam o que muda | sem rede, toda correção é arriscada: 93,8% das refatorações geradas por modelos tinham risco alto de quebrar quem as chama | é condição para mexer em qualquer outro | cobertura de testes |
 | C3 | Evolução saudável: as mudanças se concentram onde o código aguenta | hotspots e acoplamento de mudança em repositórios reais (Tornhill 2015; Mo et al. 2015; Gall et al. 1998) | diz onde olhar primeiro: um defeito num arquivo que nunca muda custa pouco | hotspots |
-| C4 | Responsabilidade única: cada parte tem uma razão para mudar | McCabe 1976; a coesão de Stevens et al. 1974 | é causa do C5: unidades grandes e emboladas aumentam o que se lê | complexidade > 10 |
+| C4 | Responsabilidade única: cada parte tem uma razão para mudar | McCabe 1976; a coesão de Stevens et al. 1974 | é causa do C5: unidades grandes e emboladas aumentam o que se lê | excesso de complexidade |
 | C5 | Contexto limitado: para mudar uma parte, lê-se pouco além dela | Parnas 1972 e, para agentes, o desempenho cai com a entrada (Chroma 2025; Liu et al. 2023) | é efeito do C1 e do C4 | fecho (mediana, p90), arquivos grandes |
 | C6 | Canon versionado: tudo o que define o sistema está no controle de versão | prática universal; a prova é a própria prática | o histórico é condição para medir o C3 e para reverter | — |
 | C7 | Requisito explícito e consistente, inclusive as instruções do agente | prática consagrada; nenhum estudo conferido ainda (T11) | sem saber o que se quer, não se sabe o que sobra (C8) | — |
@@ -157,7 +157,7 @@ E cada medida tem uma **zona**, pelo valor de agora: 🟢, 🟡 ou 🔴.
 | | módulos em ciclo | C1 | 0 | — | ≥ 1 | quantos módulos estão presos nesses círculos |
 | ●●●●○ | propagação | C1 | ≤ 10% | 10–30% | > 30% | que parte do repo uma mudança num módulo pode alcançar |
 | ●●●○○ | commits cruzados | C1 | ≤ 20% | 20–50% | > 50% | commits que mexem em mais de um pacote ao mesmo tempo |
-| | complexidade > 10 | C4 | 0 | 1–5 | > 5 | funções com mais de 10 caminhos |
+| | excesso de complexidade | C4 | ≤ 50 | 50–300 | > 300 | quanto as funções passam de 10 caminhos, somado: Σ(c − 10) (até 2026-12-17, a contagem das funções acima de 10) |
 | ●●○○○ | cobertura de testes | C2 | ≥ 80% | 60–80% | < 60% | módulos que algum teste alcança |
 | | arquivos grandes | C5 | 0 | 1–2 | ≥ 3 | arquivos acima de 4 mil tokens |
 | | código morto | C8 | 0 | 1–5 | > 5 | código que ninguém chama |
@@ -583,7 +583,7 @@ A escada evita que a massa entre. O remédio tira a massa que já está lá.
 | ●●●●● | ciclos, módulos em ciclo | duas partes não sabem qual vem antes | **modularizar:** quebrar o ciclo |
 | ●●●●○ | propagação | uma mudança vaza para o repo todo | **modularizar** |
 | ●●●○○ | commits cruzados | o que muda junto mora separado | **modularizar** pelo que muda junto |
-| | complexidade > 10 | uma função decide demais | **simplificar** |
+| | excesso de complexidade | uma função decide demais | **simplificar** |
 | ●●○○○ | cobertura de testes | partes que nenhum teste alcança | **testar o que existe** |
 | | arquivos grandes | um arquivo com mais de uma razão para mudar | **modularizar**, ou partir o arquivo |
 | | código morto | código que ninguém chama | **apagar** |

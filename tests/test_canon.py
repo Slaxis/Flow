@@ -309,6 +309,21 @@ class CanonOutOfGitTest(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in Path(bare).iterdir()), [".flow"])
 
 
+class ComplexityExcessTest(unittest.TestCase):
+    """T36: C4 sums how far each function goes past McCabe's 10, so splitting one is seen."""
+
+    def test_c4_sums_how_far_each_function_goes_past_10(self):
+        funcs = [{"complexity": c} for c in (3, 10, 12, 15)]
+        self.assertEqual(canon_stats.complexity_excess(funcs), 7)
+
+    def test_splitting_a_function_lowers_the_c4(self):
+        whole = [{"complexity": 30}]
+        split = [{"complexity": 9}] * 3
+        self.assertEqual((canon_stats.complexity_excess(whole), canon_stats.complexity_excess(split)), (20, 0))
+        count = lambda fs: sum(f["complexity"] > 10 for f in fs)
+        self.assertEqual(count(whole) - count(split), 1, "the count it replaced moves by one only")
+
+
 GOLDEN = ROOT / "tests" / "golden" / "canon_analyze.json"
 
 # T30: an example Python repo that reaches every section of analyze (graph, packages, cycles, SDP, layers,
@@ -321,6 +336,7 @@ EXAMPLE = {
                           "    if x > 10:\n        return x * 2\n    return x\n\n\ndef show(x):\n"
                           "    return money(price(x))\n"),
     "app/core/legacy.py": "def old_tax(x):\n    return x * 3\n",
+    "app/core/zones.py": "def zone(x):\n" + "".join(f"    if x == {i}:\n        return {i}\n" for i in range(11)) + "    return -1\n",
     "app/db/__init__.py": "",
     "app/db/store.py": ("from app.core.model import price\n\n\ndef save(x):\n    for i in range(x):\n"
                         "        if i % 2 and i > 3:\n            price(i)\n        elif i:\n            pass\n"),
@@ -397,7 +413,7 @@ class AnalyzeCharacterizationTest(unittest.TestCase):
     def test_the_example_repo_reaches_every_section(self):
         s = self.data["summary"]
         reached = {k: s[k] for k in ("module_cycles", "package_cycles", "sdp_violations", "layer_violations",
-                                     "dead_candidates", "cochange_pairs", "cross_package_commit_ratio",
+                                     "dead_candidates", "complexity_excess_over_10", "cochange_pairs", "cross_package_commit_ratio",
                                      "propagation_cost", "closure_tokens_max", "reached_by_tests_ratio")}
         self.assertTrue(all(reached.values()), reached)
 

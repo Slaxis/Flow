@@ -527,7 +527,7 @@ class FlowTest(unittest.TestCase):
         out = self.run_flow("--canon", "Second")
         self.assertIn("primeiro canon do projeto", out)
         self.assertIn("0 pioraram · 0 melhoraram · 10 iguais", out)
-        self.assertIn("|  | complexidade > 10 | — → 0 🟢 | = |", out)
+        self.assertIn("|  | excesso de complexidade | — → 0 🟢 | = |", out)
 
     def canon_shape(self, out):
         """The block with its numbers taken out: what must never change between two canons (F32)."""
@@ -540,7 +540,7 @@ class FlowTest(unittest.TestCase):
         # F34: Q is the mean of the healths z, weighed by the solidity; a change under 0.01 is the same score
         sys.path.insert(0, str(SCRIPT.parent))
         import flow
-        clean = {"module_cycles": 0, "modules_in_cycles": 0, "propagation_cost": 0.05, "funcs_complexity_over_10": 0,
+        clean = {"module_cycles": 0, "modules_in_cycles": 0, "propagation_cost": 0.05, "complexity_excess_over_10": 0,
                  "dead_candidates": 0, "reached_by_tests_ratio": 1.0, "files_over_4k_tokens": 0,
                  "closure_tokens_median": 5000, "closure_tokens_p90": 10000}
         self.assertEqual(flow.canon_score(clean), 1.0)
@@ -570,12 +570,12 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(flow.debt_streak(rows), 1)
         self.assertEqual(flow.debt_streak(rows + [{"release": "C", "quadrant": flow.DEBT}]), 2)
         self.assertEqual(flow.debt_streak(rows + [{"release": "C", "quadrant": "✅ saudável"}]), 0)
-        clean = {"module_cycles": 0, "propagation_cost": 0.05, "funcs_complexity_over_10": 0}
+        clean = {"module_cycles": 0, "propagation_cost": 0.05, "complexity_excess_over_10": 0}
         ledger = self.dir / ".claude" / "flow-ledger.jsonl"
         lines = [{"kind": "canon", "release": "Um", "version": "0.1.0", "summary": clean},
                  {"kind": "notes", "version": "0.1.0", "approve": 1, "demand": 0},
                  {"kind": "canon", "release": "Dois", "version": "0.2.0",
-                  "summary": {**clean, "funcs_complexity_over_10": 6}},
+                  "summary": {**clean, "complexity_excess_over_10": 400}},
                  {"kind": "notes", "version": "0.2.0", "approve": 2, "demand": 0}]
         ledger.parent.mkdir(exist_ok=True)
         ledger.write_text("".join(json.dumps(l) + "\n" for l in lines), encoding="utf-8")
@@ -586,7 +586,7 @@ class FlowTest(unittest.TestCase):
 
     def test_the_remedy_is_the_heaviest_pull_among_the_bad_and_tests_come_first(self):
         # F42, F43: 🔴, or 🟡 and worse, by solidity × distance from green; a 🔴 reach of the tests goes first
-        clean = {"module_cycles": 0, "propagation_cost": 0.05, "funcs_complexity_over_10": 0,
+        clean = {"module_cycles": 0, "propagation_cost": 0.05, "complexity_excess_over_10": 0,
                  "reached_by_tests_ratio": 0.9, "files_over_4k_tokens": 0}
         ledger = self.dir / ".claude" / "flow-ledger.jsonl"
         ledger.parent.mkdir(exist_ok=True)
@@ -596,9 +596,9 @@ class FlowTest(unittest.TestCase):
                                       for i, s in enumerate(summaries)), encoding="utf-8")
             return self.run_flow("--remedy")
         self.assertIn("nenhum remédio depois de R1", canon({}, {}))
-        out = canon({}, {"funcs_complexity_over_10": 9, "propagation_cost": 0.40})
+        out = canon({}, {"complexity_excess_over_10": 400, "propagation_cost": 0.40})
         self.assertIn("**modularizar** · propagação 40% 🔴 · puxão 4.00 · `/canon modularizar`", out)
-        self.assertIn("**simplificar**", canon({}, {"funcs_complexity_over_10": 9, "files_over_4k_tokens": 1}))
+        self.assertIn("**simplificar**", canon({}, {"complexity_excess_over_10": 400, "files_over_4k_tokens": 1}))
         self.assertIn("nenhum remédio", canon({"files_over_4k_tokens": 1}, {"files_over_4k_tokens": 1}),
                       "a 🟡 that did not get worse calls no remedy")
         out = canon({}, {"module_cycles": 2, "reached_by_tests_ratio": 0.4})
@@ -668,7 +668,9 @@ class FlowTest(unittest.TestCase):
         for k, x, z in (("propagation_cost", 0.1875, "🟡"), ("propagation_cost", 0.05, "🟢"),
                         ("propagation_cost", 0.31, "🔴"), ("module_cycles", 1, "🔴"), ("module_cycles", 0, "🟢"),
                         ("reached_by_tests_ratio", 0.5, "🔴"), ("reached_by_tests_ratio", 0.7, "🟡"),
-                        ("reached_by_tests_ratio", 0.8, "🟢"), ("closure_tokens_median", 17950, "🟡")):
+                        ("reached_by_tests_ratio", 0.8, "🟢"), ("closure_tokens_median", 17950, "🟡"),
+                        ("complexity_excess_over_10", 50, "🟢"), ("complexity_excess_over_10", 51, "🟡"),
+                        ("complexity_excess_over_10", 300, "🟡"), ("complexity_excess_over_10", 301, "🔴")):
             self.assertEqual(flow.zone(x, *zones[k]), z, (k, x))
 
     def test_a_batch_prints_its_canon_block_against_the_last_release(self):
@@ -680,10 +682,11 @@ class FlowTest(unittest.TestCase):
         out = self.run_flow("--ledger", base, "--ids", "F2,F3")
         self.assertIn("#### 🔬 Canon · F2, F3 · v", out)
         self.assertIn("desde First", out)
-        self.assertIn("|  | complexidade > 10 | 0 → 1 🟡 | ▲ pior |", out)
+        self.assertIn("|  | excesso de complexidade | 0 → 3 🟢 | ▲ pior |", out)
         self.assertEqual(self.canon_shape(out), self.canon_shape(self.run_flow("--canon", "Second")))
         line = [json.loads(l) for l in (self.dir / ".claude" / "flow-ledger.jsonl").read_text(encoding="utf-8").splitlines()][1]
-        self.assertEqual((line["kind"], line["canon"]["funcs_complexity_over_10"]), ("feature", 1))
+        self.assertEqual((line["kind"], line["canon"]["complexity_excess_over_10"], line["canon"]["funcs_complexity_over_10"]),
+                         ("feature", 3, 1), "the sum of T36, and the count it replaced, for the series")
         self.assertNotIn("block", line)
         self.assertEqual(len(self.canon_lines()), 2, "a batch keeps its canon in its own line, never a kind: canon")
 
@@ -693,7 +696,7 @@ class FlowTest(unittest.TestCase):
         self.run_flow("--canon", "Second")
         again = self.run_flow("--canon", "Second")
         self.assertIn("desde First", again, "never since itself (F38)")
-        self.assertIn("|  | complexidade > 10 | 0 → 1 🟡 | ▲ pior |", again)
+        self.assertIn("|  | excesso de complexidade | 0 → 3 🟢 | ▲ pior |", again)
 
     def test_two_numbers_the_block_shows_the_same_are_the_same(self):
         import flow
@@ -707,11 +710,11 @@ class FlowTest(unittest.TestCase):
         branches = "".join(f"    if x == {i}:\n        return {i}\n" for i in range(12))
         (self.dir / "tangle.py").write_text("def f(x):\n" + branches + "    return -1\n")
         out = self.run_flow("--canon", "Second")
-        self.assertIn("|  | complexidade > 10 | 0 → 1 🟡 | ▲ pior |", out)
+        self.assertIn("|  | excesso de complexidade | 0 → 3 🟢 | ▲ pior |", out)
         self.assertIn("desde First", out)
         (self.dir / "tangle.py").unlink()
         out = self.run_flow("--canon", "Third")
-        self.assertIn("|  | complexidade > 10 | 1 → 0 🟢 | ▼ melhor |", out)
+        self.assertIn("|  | excesso de complexidade | 3 → 0 🟢 | ▼ melhor |", out)
 
     def test_a_canon_line_leaves_the_batch_lines_as_they_were(self):
         base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.dir, capture_output=True, text=True).stdout.strip()
@@ -1025,9 +1028,10 @@ class DocsTest(unittest.TestCase):
         self.assertTrue(files)
         text = files[-1].read_text(encoding="utf-8")
         self.assertNotRegex(text, r"[A-Za-z]:[\\/]|/home/|/Users/")
+        after = {"complexity_excess_over_10": "funcs_complexity_over_10"}  # T36: a measure the baseline predates
         for row in json.loads(text)["projects"]:
             for k, *_ in flow.CANON_MEASURES:
-                self.assertIn(k, row["summary"], row["project"])
+                self.assertIn(after.get(k, k) if k not in row["summary"] else k, row["summary"], row["project"])
             self.assertTrue(row["head"], row["project"])
 
     def test_every_hypothesis_names_its_measure(self):

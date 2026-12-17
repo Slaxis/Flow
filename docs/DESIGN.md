@@ -179,6 +179,8 @@ The package for testers (`.gitattributes`, `export-ignore`) carries only the ski
 docs/ROADMAP.md              releases, packs, backlog
 docs/CHECKLIST.md            the state of each feature, with its proof
 <ledger>.jsonl               one line per closed batch, written by flow.py
+.flow/layers.toml            the layers /canon checks, written by the author (in git)
+.flow/canon/, canon-history.jsonl  what /canon writes: out of git, in the clone's .git/info/exclude
 ```
 
 ### The ledger (v1)

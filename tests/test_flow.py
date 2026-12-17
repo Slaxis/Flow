@@ -381,6 +381,15 @@ class FlowTest(unittest.TestCase):
         out = self.run_flow("--sync")
         self.assertNotIn("F2:", out)
 
+    def test_ready_releases_are_those_whose_features_are_all_in_dev(self):
+        # T33: a release waits for the hand test when every feature is in dev and not every one is done
+        sys.path.insert(0, str(SCRIPT.parent))
+        import flow
+        rel = lambda name, n, dev, done: {"name": name, "features": n, "dev": dev, "done": done}
+        now = {"releases": [rel("all in dev", 3, 3, 0), rel("one missing", 3, 2, 0), rel("closed", 2, 2, 2),
+                            rel("empty", 0, 0, 0)]}
+        self.assertEqual([r["name"] for r in flow.ready_releases(now)], ["all in dev"])
+
     def observe_with_gh(self, open_prs, merged_prs):
         # T31: a fake gh inside the test, since subprocess without a shell finds no gh.cmd on Windows;
         # git still runs for real

@@ -706,54 +706,79 @@ def auto_step(p: Project, now: dict, go: bool = False, flags: tuple = ()) -> dic
     return st
 
 
+def _step(run, stop, why, ids=None, brief=None, kind=None) -> dict:
+    return {"run": run, "stop": stop, "why": why, "ids": ids, "brief": brief, "kind": kind}
+
+
+def planned(p: Project, ids: list[str]) -> list[str]:
+    """The ids that are planned work: the hand-test items are the author's test."""
+    return [i for i in ids if i not in p.hand]
+
+
+def ready_releases(now: dict) -> list[dict]:
+    """The open releases whose features are all in dev and not all done: they wait for the hand test."""
+    return [r for r in now["releases"] if r["features"] and r["dev"] == r["features"] > r["done"]]
+
+
+def _release_step(p: Project, now: dict, ready: list[dict], todo: list[str]) -> dict:
+    """A release is ready: close it when approved, else ask for the test, else build what the test asked."""
+    v = now["version"]
+    if approved(p, now):
+        return _step("/release --close", True, f"fecha {ready[0]['name']}; o PR e a tag são seus (`--act`)",
+                     kind="publish")
+    if not tested(p, now):
+        return _step(None, True, f"teste a build de `{p.integration or 'dev'}` e me mande as notas: `/flow <notas>`",
+                     kind="test")
+    if not todo:
+        return _step(None, True, f"o teste da v{v} não aprovou e não há nada a construir: teste de novo e "
+                                 "me mande as notas, `/flow <notas>`", kind="retest")
+    return _step("/feature <o pack do 1º da lista> --dont-ask", False,
+                 f"o teste da v{v} pediu mudanças: constrói o pack do primeiro da lista; "
+                 f"{ready[0]['name']} espera o teste seguinte", brief="pack", kind="build")
+
+
+def _pack_step(now: dict, todo: list[str]) -> dict:
+    """One pack per call, in the release's order; the last pack left also composes the release."""
+    for r in now["releases"]:
+        left = [(k, [f for f in fs if f in todo]) for k, fs in r["packs"]]
+        left = [(k, ids) for k, ids in left if ids]
+        if not left:
+            continue
+        k, ids = left[0]
+        last = len(left) == 1
+        fresh = all(now["state"].get(f, "todo") == "todo" for f in r["ids"])
+        after = f" ({len(left) - 1} pack{'s' if len(left) > 2 else ''} depois dele)"
+        return _step(f"/feature [{', '.join(ids)}] --dont-ask" + (" --release" if last else ""), False,
+                     f"constrói o {k} de {r['name']}" + (" e monta o release" if last else after),
+                     ids, brief=r["name"] if fresh else None, kind="build")
+    return _step("/feature <o pack do 1º da lista> --dont-ask --release", False,
+                 "constrói o pack do primeiro item da lista de prioridade e monta o release", brief="pack",
+                 kind="build")
+
+
 def _auto_step(p: Project, now: dict) -> dict:
+    """The next step, by the flow's priority: publish, the ready release, what is underway, the requests,
+    the next pack, the release of what is in dev."""
     pl = piles(now)
-    step = lambda run, stop, why, ids=None, brief=None, kind=None: {"run": run, "stop": stop, "why": why,
-                                                                    "ids": ids, "brief": brief, "kind": kind}
     if pl["review"] or (pl["built"] and p.ship == "pr"):
-        return step("/pr", True, "o texto dos PRs está pronto; abrir, mergear e publicar é seu (`--act`)",
-                    kind="publish")
-    todo = [i for i in pl["todo"] if i not in p.hand]
-    ready = [r for r in now["releases"] if r["features"] and r["dev"] == r["features"] > r["done"]]
+        return _step("/pr", True, "o texto dos PRs está pronto; abrir, mergear e publicar é seu (`--act`)",
+                     kind="publish")
+    todo = planned(p, pl["todo"])
+    ready = ready_releases(now)
     if ready:
-        v = now["version"]
-        if approved(p, now):
-            return step("/release --close", True, f"fecha {ready[0]['name']}; o PR e a tag são seus (`--act`)",
-                        kind="publish")
-        if not tested(p, now):
-            return step(None, True, f"teste a build de `{p.integration or 'dev'}` e me mande as notas: `/flow <notas>`",
-                        kind="test")
-        if not todo:
-            return step(None, True, f"o teste da v{v} não aprovou e não há nada a construir: teste de novo e "
-                                    "me mande as notas, `/flow <notas>`", kind="retest")
-        return step("/feature <o pack do 1º da lista> --dont-ask", False,
-                    f"o teste da v{v} pediu mudanças: constrói o pack do primeiro da lista; "
-                    f"{ready[0]['name']} espera o teste seguinte", brief="pack", kind="build")
-    doing = [i for i in pl["doing"] if i not in p.hand]
+        return _release_step(p, now, ready, todo)
+    doing = planned(p, pl["doing"])
     if doing:
-        return step(f"/feature [{', '.join(doing)}] --dont-ask", False, "termina o que está em andamento", doing, kind="build")
+        return _step(f"/feature [{', '.join(doing)}] --dont-ask", False, "termina o que está em andamento", doing,
+                     kind="build")
     if any(r["status"] == ASKED for r in inbox(p)):
-        return step("/roadmap --dont-ask", False, "adota os pedidos de outros projetos", kind="ask")
+        return _step("/roadmap --dont-ask", False, "adota os pedidos de outros projetos", kind="ask")
     if todo:
-        for r in now["releases"]:
-            # one pack per call, in the release's order; the last pack left also composes the release
-            left = [(k, [f for f in fs if f in todo]) for k, fs in r["packs"]]
-            left = [(k, ids) for k, ids in left if ids]
-            if left:
-                k, ids = left[0]
-                last = len(left) == 1
-                fresh = all(now["state"].get(f, "todo") == "todo" for f in r["ids"])
-                return step(f"/feature [{', '.join(ids)}] --dont-ask" + (" --release" if last else ""), False,
-                            f"constrói o {k} de {r['name']}" + (" e monta o release" if last else
-                                                                 f" ({len(left) - 1} pack{'s' if len(left) > 2 else ''} depois dele)"),
-                            ids, brief=r["name"] if fresh else None, kind="build")
-        return step("/feature <o pack do 1º da lista> --dont-ask --release", False,
-                    "constrói o pack do primeiro item da lista de prioridade e monta o release", brief="pack",
-                    kind="build")
+        return _pack_step(now, todo)
     if pl["dev"]:
-        return step("/feature --release --dont-ask", False, f"monta o release com os {len(pl['dev'])} em dev",
-                    kind="build")
-    return step(None, True, "o plano está vazio: me conte o que você quer, `/flow <ideias>`", kind="empty")
+        return _step("/feature --release --dont-ask", False, f"monta o release com os {len(pl['dev'])} em dev",
+                     kind="build")
+    return _step(None, True, "o plano está vazio: me conte o que você quer, `/flow <ideias>`", kind="empty")
 
 
 def briefing(p: Project, now: dict, target: str) -> list[str]:

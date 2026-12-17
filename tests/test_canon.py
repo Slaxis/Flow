@@ -309,5 +309,98 @@ class CanonOutOfGitTest(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in Path(bare).iterdir()), [".flow"])
 
 
+GOLDEN = ROOT / "tests" / "golden" / "canon_analyze.json"
+
+# T30: an example Python repo that reaches every section of analyze (graph, packages, cycles, SDP, layers,
+# tests, dead code, history), with a fixed author and date, so its output can be recorded.
+EXAMPLE = {
+    "app/__init__.py": "",
+    "app/core/__init__.py": "",
+    "app/core/model.py": "from . import rules\n\n\ndef price(x):\n    return rules.tax(x) + 1\n",
+    "app/core/rules.py": ("from .model import price\nfrom app.util.fmt import money\n\n\ndef tax(x):\n"
+                          "    if x > 10:\n        return x * 2\n    return x\n\n\ndef show(x):\n"
+                          "    return money(price(x))\n"),
+    "app/core/legacy.py": "def old_tax(x):\n    return x * 3\n",
+    "app/db/__init__.py": "",
+    "app/db/store.py": ("from app.core.model import price\n\n\ndef save(x):\n    for i in range(x):\n"
+                        "        if i % 2 and i > 3:\n            price(i)\n        elif i:\n            pass\n"),
+    "app/util/__init__.py": "",
+    "app/util/fmt.py": "from app.db.store import save\nfrom app.cli import main\n\n\ndef money(x):\n    save(1)\n    return f'${x}'\n",
+    "app/cli.py": "from app.db.store import save\nfrom app.core import rules\n\n\ndef main():\n    save(3)\n",
+    "tests/test_model.py": "from app.core.model import price\n\n\ndef test_price():\n    assert price(1) == 2\n",
+    ".flow/layers.toml": 'order = ["cli", "db", "core"]\n[layers]\ncli = ["app/cli.py"]\ndb = ["app/db/*"]\ncore = ["app/core/*"]\n',
+    "README.md": "# example\n\nA shop: prices, taxes and a store.\n",
+}
+# After the first commit, the files each later commit touches: model and rules change together, store
+# and model across packages, so co-change and the cross-package ratio (10 commits at least) have values.
+EXAMPLE_COMMITS = [["app/core/model.py", "app/core/rules.py"]] * 4 + [["app/db/store.py", "app/core/model.py"]] * 4 \
+    + [["app/cli.py", "app/db/store.py"], ["app/util/fmt.py", "app/core/rules.py"], ["README.md"]]
+
+
+def build_example(root):
+    env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com", GIT_COMMITTER_NAME="t",
+               GIT_COMMITTER_EMAIL="t@example.com", GIT_AUTHOR_DATE="2026-01-01T12:00:00+00:00",
+               GIT_COMMITTER_DATE="2026-01-01T12:00:00+00:00")
+
+    def g(*args):
+        subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True, env=env)
+    g("init", "-q")
+    g("config", "core.autocrlf", "false")
+    for rel, text in EXAMPLE.items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(text, encoding="utf-8", newline="\n")
+    g("add", "-A")
+    g("commit", "-qm", "c0")
+    for i, rels in enumerate(EXAMPLE_COMMITS, 1):
+        for rel in rels:
+            with open(root / rel, "a", encoding="utf-8", newline="\n") as f:
+                f.write(f"# change {i}\n")
+        g("add", "-A")
+        g("commit", "-qm", f"c{i}")
+
+
+def analyze_example():
+    """analyze over the example, without what changes from run to run (the folder, the time). It runs in
+    its own process with a fixed hash seed: analyze breaks some ties by the order of a set, which Python
+    draws anew in each process."""
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        build_example(root)
+        out = subprocess.run([sys.executable, str(ROOT / "skills" / "canon" / "scripts" / "canon_stats.py"),
+                              str(root), "--layers", str(root / ".flow" / "layers.toml")],
+                             capture_output=True, check=True, env=dict(os.environ, PYTHONHASHSEED="0"))
+    data = json.loads(out.stdout.decode("utf-8"))
+    for key in ("root", "name", "generated_at"):
+        data.pop(key)
+    return data
+
+
+class AnalyzeCharacterizationTest(unittest.TestCase):
+    """T30: the net under T35. The whole output of analyze over the example is recorded in tests/golden; a
+    change on purpose is recorded again with FLOW_REGOLD=1."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.data = analyze_example()
+        if os.environ.get("FLOW_REGOLD"):
+            GOLDEN.parent.mkdir(exist_ok=True)
+            GOLDEN.write_text(json.dumps(cls.data, ensure_ascii=False, indent=1, sort_keys=True) + "\n",
+                              encoding="utf-8", newline="\n")
+
+    def test_analyze_gives_the_recorded_output(self):
+        golden = json.loads(GOLDEN.read_text(encoding="utf-8"))
+        for section in sorted(set(golden) | set(self.data)):
+            with self.subTest(section=section):
+                self.assertEqual(self.data.get(section), golden.get(section),
+                                 f"analyze mudou em '{section}': se foi de propósito, FLOW_REGOLD=1")
+
+    def test_the_example_repo_reaches_every_section(self):
+        s = self.data["summary"]
+        reached = {k: s[k] for k in ("module_cycles", "package_cycles", "sdp_violations", "layer_violations",
+                                     "dead_candidates", "cochange_pairs", "cross_package_commit_ratio",
+                                     "propagation_cost", "closure_tokens_max", "reached_by_tests_ratio")}
+        self.assertTrue(all(reached.values()), reached)
+
+
 if __name__ == "__main__":
     unittest.main()

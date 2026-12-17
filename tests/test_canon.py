@@ -258,5 +258,56 @@ class Python310Test(unittest.TestCase):
         text = (ROOT / "skills" / "canon" / "scripts" / "canon_stats.py").read_text(encoding="utf-8")
         self.assertNotRegex(text, r"(?m)^import tomllib")
 
+
+class CanonOutOfGitTest(unittest.TestCase):
+    """T38: what /canon writes under .flow/ stays out of git; what the author writes there does not."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        git(self.root, "init", "-q")
+        (self.root / "app.py").write_text("x = 1\n", encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def canon(self):
+        flow = self.root / ".flow"
+        canon_stats.main([str(self.root), "--no-git", "--out", str(flow / "canon" / "2026-12-17.json"),
+                          "--history", str(flow / "canon-history.jsonl")])
+
+    def status(self):
+        return subprocess.run(["git", "-C", str(self.root), "status", "--porcelain", "-uall"],
+                              capture_output=True, text=True, check=True).stdout
+
+    def exclude(self):
+        return (self.root / ".git" / "info" / "exclude").read_text(encoding="utf-8")
+
+    def test_canon_reports_stay_out_of_git(self):
+        self.canon()
+        (self.root / ".flow" / "canon" / "2026-12-17.md").write_text("# report\n", encoding="utf-8")
+        self.assertNotIn(".flow", self.status())
+        self.assertFalse((self.root / ".gitignore").exists())
+
+    def test_the_authors_layers_toml_stays_in_git(self):
+        self.canon()
+        (self.root / ".flow" / "layers.toml").write_text('order = ["a"]\n', encoding="utf-8")
+        self.assertIn(".flow/layers.toml", self.status())
+
+    def test_a_second_run_adds_no_line(self):
+        self.canon()
+        self.canon()
+        self.assertEqual(self.exclude().count("/.flow/canon/\n"), 1)
+        self.assertEqual(self.exclude().count("/.flow/canon-history.jsonl\n"), 1)
+
+    def test_outside_a_repo_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as bare:
+            out = Path(bare) / ".flow" / "canon" / "x.json"
+            out.parent.mkdir(parents=True)
+            out.write_text("{}", encoding="utf-8")
+            self.assertIsNone(canon_stats.keep_out_of_git(str(out)))
+            self.assertEqual(sorted(p.name for p in Path(bare).iterdir()), [".flow"])
+
+
 if __name__ == "__main__":
     unittest.main()

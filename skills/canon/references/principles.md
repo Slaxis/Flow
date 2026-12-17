@@ -140,7 +140,7 @@ anterior (▲ pior, ▼ melhor, = igual). `flow.py` lê as mesmas medidas, nesta
 | 2 | ●●●●● | módulos em ciclo | `modules_in_cycles` | C1 | 5 | 0 | — | ≥ 1 | idem | idem |
 | 3 | ●●●●○ | propagação | `propagation_cost` | C1 | 4 | ≤ 10% | 10–30% | > 30% | MacCormack, Rusnak e Baldwin 2006 | as faixas, dos dados de um estudo |
 | 4 | ●●●○○ | commits cruzados | `cross_package_commit_ratio` | C1 | 3 | ≤ 20% | 20–50% | > 50% | acoplamento lógico: Gall et al. 1998; Zimmermann et al. 2005 | nossas; com menos de 10 commits que mexem em 2+ arquivos de código, "—" |
-| 5 | ●●●○○ | complexidade > 10 | `funcs_complexity_over_10` | C4 | 3 | 0 | 1–5 | > 5 | McCabe 1976, a métrica mais citada da área | o 10 de McCabe e do NIST; a contagem de funções e as faixas, nossas |
+| 5 | ●●●○○ | excesso de complexidade | `complexity_excess_over_10` | C4 | 3 | ≤ 50 | 50–300 | > 300 | McCabe 1976, a métrica mais citada da área | o 10 de McCabe e do NIST; a soma de quanto cada função passa de 10, Σ(c − 10), e as faixas, nossas, dos 9 projetos do autor em 2026-12-17 (`research/data/2026-12-17-complexidade-excesso.json`) |
 | 6 | ●●○○○ | cobertura de testes | `reached_by_tests_ratio` | C2 | 2 | ≥ 80% | 60–80% | < 60% | a cobertura prediz mal a eficácia (Inozemtseva e Holmes 2014) | nosso; conta arquivos alcançados, não linhas: pelos imports, ou pelo caminho que o teste roda; `research/`, `experiments/`, `notebooks/` e `scratch/` não são produto |
 | 7 | ●●○○○ | arquivos grandes | `files_over_4k_tokens` | C5 | 2 | 0 | 1–2 | ≥ 3 | "god class": Lanza e Marinescu 2006 | os 4k tokens, nossos |
 | 8 | ●●○○○ | código morto | `dead_candidates` | C8 | 2 | 0 | 1–5 | > 5 | Romano et al.: o código morto atrapalha a leitura | nossas; a detecção é heurística |

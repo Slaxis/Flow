@@ -683,6 +683,12 @@ def coverage_xml(root):
 
 # ----------------------------------------------------------------------------- principal
 
+def complexity_excess(funcs):
+    """C4 (T36): how far the functions go past McCabe's 10, summed. Splitting a function of 30 into three of
+    9 takes 20 off it, where a count of the functions over 10 moves by one."""
+    return sum(max(0, f["complexity"] - 10) for f in funcs)
+
+
 def analyze(root, layers_path=None, top=10, use_git=True):
     root = os.path.abspath(root)
     files = list_files(root, use_git)
@@ -901,6 +907,7 @@ def analyze(root, layers_path=None, top=10, use_git=True):
         "files_over_4k_tokens": sum(t > 4000 for t in src_tokens),
         "funcs_over_50_lines": sum(f["lines"] > 50 for f in src_funcs),
         "funcs_complexity_over_10": sum(f["complexity"] > 10 for f in src_funcs),
+        "complexity_excess_over_10": complexity_excess(src_funcs),
         "module_cycles": len(sccs),
         "modules_in_cycles": sum(len(c) for c in sccs),
         "package_cycles": len(psccs),

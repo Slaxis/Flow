@@ -1,6 +1,6 @@
 # Remédio: simplificar
 
-**Chamado por:** complexidade > 10 (C4). **O que cura:** funções que decidem demais. **Solidez do
+**Chamado por:** excesso de complexidade (C4), a soma de quanto cada função passa de 10. **O que cura:** funções que decidem demais. **Solidez do
 remédio:** ●●●○○, pelo catálogo de refatorações de Fowler e pela regra do Flow "dados, não desvios".
 
 ## 1. Confirmar o diagnóstico

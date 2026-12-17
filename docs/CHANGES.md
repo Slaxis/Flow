@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.8.0 | T36 | o bloco do canon troca "complexidade > 10" por **excesso de complexidade**: a soma de quanto cada função passa de 10 (🟢 ≤ 50, 🟡 até 300, 🔴 acima), que vê quando uma função grande é partida; no Flow, 232 🟡. O primeiro bloco depois desta versão mostra "—" no antes |
 | 0.7.2 | T30 | nada muda no que você vê: a saída inteira do `/canon` sobre um repo de exemplo fica gravada num teste, a rede para partir o `analyze` (T35) |
 | 0.7.1 | T38 | o `/canon` não suja mais o `git status`: os relatórios e o histórico em `.flow/` ficam fora do git (no `.git/info/exclude` do clone, sem mexer no `.gitignore`); o `.flow/layers.toml` continua no git |
 | 0.7.0 | T31, T33, T25, T32, T34 | nada muda no que você vê: quatro das funções mais complexas do `flow.py` (`plan`, `observe`, `_auto_step`, `suggest`) partidas em funções pequenas, com a mesma saída; o `--sync` de um projeto no GitHub agora tem teste; complexidade > 10 de 25 para 21 |

@@ -381,6 +381,25 @@ class FlowTest(unittest.TestCase):
         out = self.run_flow("--sync")
         self.assertNotIn("F2:", out)
 
+    def test_a_table_with_an_unknown_header_is_ignored(self):
+        # T25: each table is read by the reader of its header; a table no reader knows changes nothing
+        before = self.data()
+        road = self.dir / "docs" / "ROADMAP.md"
+        road.write_text(road.read_text() + "\n## Notas\n\n| Id | Nota |\n|---|---|\n| F9 | not an item |\n")
+        after = self.data()
+        self.assertEqual(after["state"], before["state"])
+        self.assertNotIn("F9", after["titles"])
+
+    def test_each_table_of_the_roadmap_has_one_reader(self):
+        # T25: the readers are data, one per table; the first whose header matches reads it
+        sys.path.insert(0, str(SCRIPT.parent))
+        import flow
+        heads = {"items": ["Id", "Item", "Release"], "requests": ["Id", "Para", "Pedido", "Espera", "Estado"],
+                 "packs": ["Id", "Pack", "Features", "Release"], "releases": ["Release", "Packs", "O que o autor vê"]}
+        for name, h in heads.items():
+            readers = [read.__name__ for match, read in flow.READERS if match(h)]
+            self.assertEqual(readers[:1], [f"_read_{name}"], h)
+
     def test_ready_releases_are_those_whose_features_are_all_in_dev(self):
         # T33: a release waits for the hand test when every feature is in dev and not every one is done
         sys.path.insert(0, str(SCRIPT.parent))

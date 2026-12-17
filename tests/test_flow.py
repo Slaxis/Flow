@@ -553,6 +553,17 @@ class FlowTest(unittest.TestCase):
         self.assertIn("▼ pior", flow.score_line(0.78, 0.80))
         self.assertIn("▲ melhor", flow.score_line(0.82, 0.80))
 
+    def test_a_measure_added_since_the_release_before_is_no_trend_of_the_score(self):
+        # T36: a release line written before a measure existed lacks it; the trend compares what both have
+        sys.path.insert(0, str(SCRIPT.parent))
+        import flow
+        before = {"module_cycles": 0, "propagation_cost": 0.05, "reached_by_tests_ratio": 1.0}
+        now = {**before, "complexity_excess_over_10": 232}
+        line = flow._score_line(now, before)
+        self.assertIn("· = · sem comparar: excesso de complexidade", line)
+        self.assertNotIn("pior", line)
+        self.assertIn("▼ pior", flow._score_line({**now, "propagation_cost": 0.40}, before))
+
     def test_the_satisfaction_pools_the_notes_of_the_last_three_tests(self):
         # F35: approvals and demands summed over the last three tests, so a test of one note weighs one note
         for version, fates in (("0.1.0", "entrou=9"), ("0.1.1", "entrou=5"), ("0.1.2", "aprovou=1,entrou=2"),

@@ -639,28 +639,31 @@ def top(now: dict, n: int) -> str:
     return f"[{'█' * d}{'▓' * t}{'░' * max(0, TOP_W - d - t)}]\n{done} feitas · +{n} com esta lista · faltam {planned - n}"
 
 
-def suggest(p: Project, now: dict) -> str:
-    """The next skill, by the flow's priority: finish before starting."""
-    pl = piles(now)
+def _dev_hint(p: Project, now: dict, pl: dict, doing: list[str], todo: list[str]) -> tuple[str | None, str]:
+    """What the features in dev ask for: the next step itself, or a note for the step that comes.
+    The author tests releases, not batches (decision 0008): features in dev do not stop the work. The hand
+    test comes first only when a composed release waits only for it (G4); with nothing left to build, the
+    next step is to compose the release."""
+    if not pl["dev"]:
+        return None, ""
+    ready = [r["name"] for r in ready_releases(now)]
+    if ready:
+        return (f"👉 teste a build de `{p.integration or 'dev'}` e mande `/test-notes`, depois `/release --close`"
+                f" · fecha {', '.join(ready)}."), ""
+    if not doing and not todo:
+        return f"👉 `/feature --release` · {len(pl['dev'])} em dev: monta o release e pede o teste na mão.", ""
+    return None, f" · 🧪 {len(pl['dev'])} em dev; `/feature --release` quando quiser testar"
+
+
+def _publish_hint(p: Project, pl: dict) -> str | None:
     if pl["review"]:
         return f"👉 `/pr` · {len(pl['review'])} PR aberto ({', '.join(pl['review'][:5])}): ler votos e comentários."
-    if pl["built"]:
-        if p.ship == "pr":
-            return f"👉 `/pr` · {len(pl['built'])} construída sem PR ({', '.join(pl['built'][:5])})."
-    doing = [i for i in pl["doing"] if i not in p.hand]
-    todo = [i for i in pl["todo"] if i not in p.hand]
-    waiting = ""
-    if pl["dev"]:
-        # The author tests releases, not batches (decision 0008): features in dev do not stop the work.
-        # The hand test comes first only when a composed release waits only for it (G4); with nothing
-        # left to build, the next step is to compose the release.
-        ready = [r["name"] for r in now["releases"] if r["features"] and r["dev"] == r["features"] > r["done"]]
-        if ready:
-            return (f"👉 teste a build de `{p.integration or 'dev'}` e mande `/test-notes`, depois `/release --close`"
-                    f" · fecha {', '.join(ready)}.")
-        if not doing and not todo:
-            return f"👉 `/feature --release` · {len(pl['dev'])} em dev: monta o release e pede o teste na mão."
-        waiting = f" · 🧪 {len(pl['dev'])} em dev; `/feature --release` quando quiser testar"
+    if pl["built"] and p.ship == "pr":
+        return f"👉 `/pr` · {len(pl['built'])} construída sem PR ({', '.join(pl['built'][:5])})."
+    return None
+
+
+def _work_hint(p: Project, pl: dict, doing: list[str], todo: list[str], waiting: str) -> str:
     if doing:
         return f"👉 `/feature [{', '.join(doing)}]` · em andamento{waiting}."
     if not waiting and any(i in p.hand for i in pl["doing"]):
@@ -673,6 +676,18 @@ def suggest(p: Project, now: dict) -> str:
     if todo:
         return f"👉 `/feature` · a próxima da lista (ou `/checklist` para escolher){waiting}."
     return "👉 `/roadmap` · o plano está vazio: hora de planejar."
+
+
+def suggest(p: Project, now: dict) -> str:
+    """The next skill, by the flow's priority: finish before starting. First what waits to be published,
+    then what the features in dev ask for, then the work."""
+    pl = piles(now)
+    publish = _publish_hint(p, pl)
+    if publish:
+        return publish
+    doing, todo = planned(p, pl["doing"]), planned(p, pl["todo"])
+    step, waiting = _dev_hint(p, now, pl, doing, todo)
+    return step or _work_hint(p, pl, doing, todo, waiting)
 
 
 def hand_tests(p: Project, version: str) -> list[dict]:

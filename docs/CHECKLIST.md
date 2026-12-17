@@ -10,11 +10,11 @@
 | T6 | install.sh provado | T5 | done | a CI verde de 2026-12-16 (push `a445852`) roda o `install.sh` num macOS e num Ubuntu, com Python 3.10 e 3.13: `test_install_sh_links_backs_up_a_real_folder_follows_a_new_folder_and_uninstalls`; um testador num Mac ainda pode confirmar |
 | T24 | o canon no Python 3.10 | T5 | done | o `canon_stats` importa o `tomllib` só ao ler um `layers.toml`, e sem ele lê o formato pequeno das camadas; a suíte inteira passa num Python 3.10.19 (`test_the_layers_file_reads_the_same_with_or_without_tomllib`, `test_the_canon_imports_nothing_newer_than_python_3_10_at_the_top`) |
 | T30 | o `analyze` com um teste de caracterização | | todo | |
-| T31 | um `gh` falso para o `--sync` | | todo | |
-| T25 | `plan` em tabela de leitores | | todo | |
-| T32 | `observe` dividido | T31 | todo | |
-| T33 | `_auto_step` dividido | | todo | |
-| T34 | `suggest` com `ready_releases` | T33 | todo | |
+| T31 | um `gh` falso para o `--sync` | | dev | `test_sync_reads_an_open_pr_as_review`, `test_sync_reads_a_pr_merged_into_dev_as_dev`, `test_sync_says_when_gh_fails`: o `gh` falso dentro do teste (no Windows o `subprocess` sem shell não acha um `gh.cmd`); cada um falha com o ramo do `gh` quebrado |
+| T25 | `plan` em tabela de leitores | | dev | `plan` 73 → 2 caminhos: `READERS` (cabeçalho → leitor), `_read_checklist`, `_open_packs`, `_open_releases`, `_lists`, nenhum acima de 10; `main` fica fora (o remédio); `test_each_table_of_the_roadmap_has_one_reader`, `test_a_table_with_an_unknown_header_is_ignored`; a saída idêntica, também `--since git:` |
+| T32 | `observe` dividido | T31 | dev | `observe` 26 → 10: `_github_prs`, `_merge_parents`, `_branches_of`, `_observed_state`; os testes do T31 e os de `--sync`; a saída idêntica |
+| T33 | `_auto_step` dividido | | dev | `_auto_step` 25 → 9 caminhos, com `ready_releases`, `_release_step`, `_pack_step` e `planned`; `test_ready_releases_are_those_whose_features_are_all_in_dev`; a saída de `flow.py`, `--json`, `--next`, `--auto`, `--top 10` e `--sync` idêntica byte a byte à de antes, no Flow e em dois projetos de exemplo |
+| T34 | `suggest` com `ready_releases` | T33 | dev | `suggest` 21 → 3: `_publish_hint`, `_dev_hint` (com o `ready_releases` do T33), `_work_hint`; os testes de `--next`; a saída idêntica |
 | T35 | `analyze` por seção | T30 | todo | |
 | T26 | a tabela medida → remédio | T8 | dev | a pergunta antes da leitura e as fontes lidas, com o que cada uma diz e como foi conferida, em `research/data/2026-12-16-fontes-remedios-e-escada.md`; a tabela e as cinco regras na seção "Os remédios" da teoria (`test_the_theory_of_0_5_holds_its_three_instruments_to_the_measures_of_the_block`); espera a leitura do autor |
 | T27 | a teoria da .5 para um leitor do zero, a folha e a cheat sheet | T26, T15, T22 | dev | `research/canon-theory.md` reescrito inteiro (o placar, a escada, os remédios, H1 a H14), a folha e a cheat sheet com as três ferramentas em palavras simples, o que não está construído marcado 0.5 (`test_the_theory_defines_before_it_hypothesizes`, `test_the_sheets_of_0_5_name_the_scoreboard_the_ladder_and_the_remedies_in_plain_words`); espera a leitura do autor |

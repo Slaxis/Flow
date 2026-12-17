@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.7.0 | T31, T33, T25, T32, T34 | nada muda no que você vê: quatro das funções mais complexas do `flow.py` (`plan`, `observe`, `_auto_step`, `suggest`) partidas em funções pequenas, com a mesma saída; o `--sync` de um projeto no GitHub agora tem teste; complexidade > 10 de 25 para 21 |
 | 0.6.1 | F29 | a escada no `/feature`: antes de escrever cada pedaço, sete perguntas (precisa existir? já existe aqui? a biblioteca padrão faz? a plataforma? uma dependência instalada? uma linha? só então o mínimo), sem nunca cortar o que você pediu, validação, erros, segurança ou acessibilidade; o relatório diz o degrau que segurou cada pedaço |
 | 0.6.0 | F42, F43 | os remédios do canon: `/canon modularizar`, `/canon simplificar`, `/canon testar` e `/canon apagar` confirmam o diagnóstico no código, põem a rede antes, e propõem itens pequenos com a medida de agora e o alvo, para o `/roadmap`; `flow.py --remedy` diz qual remédio cabe depois do canon de um release (a medida 🔴, ou 🟡 piorando, que mais puxa a nota; testar primeiro quando a cobertura está 🔴), e é ele que enche o pack que a dívida reserva |
 | 0.5.1 | F36 | `flow.py --quadrant` põe os últimos releases no quadrante (a satisfação × para onde a nota foi) com a proximidade do alvo, e o `/test-notes` mostra a tabela; um release na dívida faz o próximo `/release --plan` reservar um pack para o remédio, e dois seguidos só fecham com o seu sim |

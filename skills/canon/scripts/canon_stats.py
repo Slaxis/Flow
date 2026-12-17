@@ -972,6 +972,30 @@ def history_line(data):
     return {"at": data["generated_at"], "schema": data["schema"], **s}
 
 
+def keep_out_of_git(path):
+    """What /canon writes under .flow/ (its reports, its history) is regenerated with one command: it stays
+    out of git, through the clone's .git/info/exclude, so no tracked file changes. What the author writes
+    there (layers.toml) stays in git. Returns the line excluded, if one was."""
+    d = os.path.dirname(os.path.abspath(path))
+    top = subprocess.run(["git", "-C", d, "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    if top.returncode != 0:
+        return None
+    rel = os.path.relpath(os.path.abspath(path), top.stdout.strip()).replace(os.sep, "/").split("/")
+    if len(rel) < 2 or rel[0] != ".flow":
+        return None
+    line = "/.flow/" + rel[1] + ("/" if len(rel) > 2 else "")
+    if subprocess.run(["git", "-C", d, "check-ignore", "-q", os.path.abspath(path)]).returncode == 0:
+        return None
+    gp = subprocess.run(["git", "-C", d, "rev-parse", "--git-path", "info/exclude"], capture_output=True, text=True)
+    exclude = os.path.join(d, gp.stdout.strip())
+    os.makedirs(os.path.dirname(exclude), exist_ok=True)
+    text = open(exclude, encoding="utf-8").read() if os.path.isfile(exclude) else ""
+    with open(exclude, "a", encoding="utf-8") as f:
+        f.write(("" if not text or text.endswith("\n") else "\n")
+                + "# Flow's /canon: reports and history, written locally, never committed\n" + line + "\n")
+    return line
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("root", nargs="?", default=".")
@@ -988,6 +1012,7 @@ def main(argv=None):
         os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
         with open(a.out, "w", encoding="utf-8") as f:
             f.write(text)
+        keep_out_of_git(a.out)
     else:
         sys.stdout.reconfigure(encoding="utf-8")
         print(text)
@@ -995,6 +1020,7 @@ def main(argv=None):
         os.makedirs(os.path.dirname(os.path.abspath(a.history)), exist_ok=True)
         with open(a.history, "a", encoding="utf-8") as f:
             f.write(json.dumps(history_line(data), ensure_ascii=False, default=int) + "\n")
+        keep_out_of_git(a.history)
     return 0
 
 

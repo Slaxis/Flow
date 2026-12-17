@@ -381,6 +381,52 @@ class FlowTest(unittest.TestCase):
         out = self.run_flow("--sync")
         self.assertNotIn("F2:", out)
 
+    def observe_with_gh(self, open_prs, merged_prs):
+        # T31: a fake gh inside the test, since subprocess without a shell finds no gh.cmd on Windows;
+        # git still runs for real
+        sys.path.insert(0, str(SCRIPT.parent))
+        import flow
+        from unittest import mock
+        cfg = json.loads((self.dir / ".claude" / "flow.json").read_text())
+        (self.dir / ".claude" / "flow.json").write_text(json.dumps({**cfg, "provider": "github"}))
+        real = subprocess.run
+
+        def run(args, *a, **kw):
+            if args[0] != "gh":
+                return real(args, *a, **kw)
+            rows = open_prs if "open" in args else merged_prs
+            if rows is None:
+                return subprocess.CompletedProcess(args, 1, "", "gh: not logged in")
+            return subprocess.CompletedProcess(args, 0, json.dumps(rows), "")
+
+        with mock.patch.object(flow.shutil, "which", return_value="gh"), \
+                mock.patch.object(flow.subprocess, "run", side_effect=run):
+            p = flow.Project.find(self.dir, None)
+            return flow.observe(p, flow.plan(p))
+
+    def branch_with_a_commit(self, name):
+        sh(self.dir, "git", "checkout", "-qb", name)
+        (self.dir / f"{name.split('/')[-1]}.txt").write_text("x")
+        sh(self.dir, "git", "add", "-A")
+        sh(self.dir, "git", "commit", "-qm", name)
+        sh(self.dir, "git", "checkout", "-q", "dev")
+
+    def test_sync_reads_an_open_pr_as_review(self):
+        self.branch_with_a_commit("feature/F3-third")
+        seen, notes = self.observe_with_gh([{"number": 7, "headRefName": "feature/F3-third"}], [])
+        self.assertEqual((seen, notes), ({"F3": "review"}, []))
+
+    def test_sync_reads_a_pr_merged_into_dev_as_dev(self):
+        self.branch_with_a_commit("feature/F4-fourth")
+        seen, _ = self.observe_with_gh([], [{"number": 8, "headRefName": "feature/F4-fourth"}])
+        self.assertEqual(seen, {"F4": "dev"}, "a squash merge leaves no merge commit: the provider says it")
+
+    def test_sync_says_when_gh_fails(self):
+        self.branch_with_a_commit("feature/F3-third")
+        seen, notes = self.observe_with_gh(None, None)
+        self.assertEqual(seen, {"F3": "doing"})
+        self.assertEqual(notes, ["gh falhou: PRs não conferidos"])
+
     def test_the_ledger_counts_from_a_base_to_head(self):
         base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.dir, capture_output=True, text=True).stdout.strip()
         (self.dir / "a.txt").write_text("one\ntwo\n")

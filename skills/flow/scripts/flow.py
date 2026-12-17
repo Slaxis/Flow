@@ -306,100 +306,141 @@ def column(header: list[str], *names: str) -> int | None:
     return next((header.index(n) for n in names if n in header), None)
 
 
-def plan(p: Project, rev: str | None = None) -> dict:
-    items: dict[str, str] = {}
-    closed: set[str] = set()
-    closed_in: dict[str, str] = {}
-    origins: dict[str, str] = {}
-    requests: list[dict] = []
-    packs: dict[str, dict] = {}
-    releases: list[dict] = []
+def _read_items(p: Project, header: list[str], rows: list[list[str]], road: dict) -> None:
+    """The backlog: each item's words, the version that closed it, and the requests it adopted."""
+    for r in rows:
+        if not (r and p.item.match(r[0])):
+            continue
+        road["items"][r[0]] = r[1] if len(r) > 1 else ""
+        if len(r) > 2 and version(r[-1]):
+            road["closed_in"][r[0]] = ".".join(map(str, version(r[-1])))
+        for asker, rid in ORIGIN.findall(" ".join(r[1:])):
+            road["origins"][f"{asker}:{rid}".lower()] = r[0]
+
+
+def _read_requests(p: Project, header: list[str], rows: list[list[str]], road: dict) -> None:
+    """The requests this project made of others."""
+    to, what = column(header, "Para", "To"), column(header, "Pedido", "Request")
+    waits, st = column(header, "Espera", "Waits"), state_column(header)
+    for r in rows:
+        if r and REQUEST.match(r[0]) and len(r) > max(to, what):
+            road["requests"].append({
+                "id": r[0], "to": r[to].strip("` ").lower(), "text": r[what],
+                "waits": r[waits] if waits is not None and len(r) > waits else "",
+                "closed": st is not None and len(r) > st and r[st].strip("` *").lower() == "done"})
+
+
+def _read_packs(p: Project, header: list[str], rows: list[list[str]], road: dict) -> None:
+    fc = header.index("Features")
+    rc = header.index("Release") if "Release" in header else None
+    for r in rows:
+        if r and PACK.match(r[0]):
+            feats = [x.strip() for x in r[fc].split(",") if x.strip()] if len(r) > fc else []
+            rel = r[rc] if rc is not None and len(r) > rc else ""
+            road["packs"][r[0]] = {"name": r[1] if len(r) > 1 else "", "features": feats, "release": rel}
+
+
+def _read_releases(p: Project, header: list[str], rows: list[list[str]], road: dict) -> None:
+    for r in rows:
+        if r and r[0]:
+            ps = [x.strip() for x in r[1].split(",") if x.strip()] if len(r) > 1 else []
+            road["releases"].append({"name": r[0], "packs": ps, "sees": r[2] if len(r) > 2 else ""})
+
+
+# T25: each table of the roadmap has its reader, picked by its header; the first that matches reads it
+READERS = [
+    (lambda h: h[:2] == ["Id", "Item"], _read_items),
+    (lambda h: h[:1] == ["Id"] and column(h, "Para", "To") is not None and column(h, "Pedido", "Request") is not None,
+     _read_requests),
+    (lambda h: h[:2] == ["Id", "Pack"] and "Features" in h, _read_packs),
+    (lambda h: h[:2] == ["Release", "Packs"], _read_releases),
+]
+
+
+def _read_roadmap(p: Project, rev: str | None) -> dict:
+    road = {"items": {}, "closed_in": {}, "origins": {}, "requests": [], "packs": {}, "releases": []}
     for header, rows in tables(p.read("roadmap", rev)):
-        if header[:2] == ["Id", "Item"]:
-            for r in rows:
-                if r and p.item.match(r[0]):
-                    items[r[0]] = r[1] if len(r) > 1 else ""
-                    if len(r) > 2 and version(r[-1]):
-                        closed.add(r[0])
-                        closed_in[r[0]] = ".".join(map(str, version(r[-1])))
-                    for asker, rid in ORIGIN.findall(" ".join(r[1:])):
-                        origins[f"{asker}:{rid}".lower()] = r[0]
-        elif header[:1] == ["Id"] and column(header, "Para", "To") is not None \
-                and column(header, "Pedido", "Request") is not None:
-            to, what = column(header, "Para", "To"), column(header, "Pedido", "Request")
-            waits, st = column(header, "Espera", "Waits"), state_column(header)
-            for r in rows:
-                if r and REQUEST.match(r[0]) and len(r) > max(to, what):
-                    requests.append({
-                        "id": r[0], "to": r[to].strip("` ").lower(), "text": r[what],
-                        "waits": r[waits] if waits is not None and len(r) > waits else "",
-                        "closed": st is not None and len(r) > st and r[st].strip("` *").lower() == "done"})
-        elif header[:2] == ["Id", "Pack"] and "Features" in header:
-            fc = header.index("Features")
-            rc = header.index("Release") if "Release" in header else None
-            for r in rows:
-                if r and PACK.match(r[0]):
-                    feats = [x.strip() for x in r[fc].split(",") if x.strip()] if len(r) > fc else []
-                    rel = r[rc] if rc is not None and len(r) > rc else ""
-                    packs[r[0]] = {"name": r[1] if len(r) > 1 else "", "features": feats, "release": rel}
-        elif header[:2] == ["Release", "Packs"]:
-            for r in rows:
-                if r and r[0]:
-                    ps = [x.strip() for x in r[1].split(",") if x.strip()] if len(r) > 1 else []
-                    releases.append({"name": r[0], "packs": ps, "sees": r[2] if len(r) > 2 else ""})
-    states: dict[str, str] = {}
-    proofs: dict[str, str] = {}
-    names: dict[str, str] = {}
-    deps: dict[str, str] = {}
+        reader = next((read for match, read in READERS if match(header)), None)
+        if reader:
+            reader(p, header, rows, road)
+    return road
+
+
+def _checklist_row(p: Project, r: list[str], col: int) -> tuple:
+    """A row of the checklist: its state, name, dependencies, and the proof when it is a hand-test item."""
+    s = r[col].strip("` *").lower()
+    return (s if s in STATES else "todo",
+            r[1] if len(r) > 1 and col > 1 else "",
+            r[2] if len(r) > 2 and col > 2 else "",
+            " ".join(r[col + 1:]) if r[0] in p.hand and len(r) > col + 1 else None)
+
+
+def _read_checklist(p: Project, rev: str | None) -> tuple[dict, dict, dict, dict]:
+    states, proofs, names, deps = {}, {}, {}, {}
     for header, rows in tables(p.read("checklist", rev)):
         col = state_column(header) if header and header[0] == "Id" else None
         if col is None:
             continue
         for r in rows:
             if r and p.item.match(r[0]) and len(r) > col:
-                s = r[col].strip("` *").lower()
-                states[r[0]] = s if s in STATES else "todo"
-                names[r[0]] = r[1] if len(r) > 1 and col > 1 else ""
-                deps[r[0]] = r[2] if len(r) > 2 and col > 2 else ""
-                if r[0] in p.hand and len(r) > col + 1:
-                    proofs[r[0]] = " ".join(r[col + 1:])
-    state = {}
-    for i in items:
-        s = states.get(i, "todo")
-        state[i] = "done" if i in closed else s
-    done = {i for i, s in state.items() if s == "done"}
-    in_packs = {f for k in packs.values() for f in k["features"]}
-    open_packs = sorted((k for k, v in packs.items() if not v["features"] or any(f not in done for f in v["features"])),
-                        key=lambda k: int(k[1:]))
-    rel_out = []
+                states[r[0]], names[r[0]], deps[r[0]], proof = _checklist_row(p, r, col)
+                if proof is not None:
+                    proofs[r[0]] = proof
+    return states, proofs, names, deps
+
+
+def _open_packs(packs: dict, done: set) -> list[str]:
+    return sorted((k for k, v in packs.items() if not v["features"] or any(f not in done for f in v["features"])),
+                  key=lambda k: int(k[1:]))
+
+
+def _open_releases(releases: list[dict], packs: dict, state: dict) -> list[dict]:
+    out = []
     for r in releases:
         if version(r["name"].split(" ")[0]) or r["name"].lower() in ("later", "depois da 1.0"):
             continue
         feats = [f for k in r["packs"] for f in packs.get(k, {}).get("features", [])]
         if feats:
-            rel_out.append({"name": r["name"], "features": len(feats), "ids": feats, "sees": r.get("sees", ""),
-                            "packs": [(k, packs.get(k, {}).get("features", [])) for k in r["packs"]],
-                            "dev": sum(1 for f in feats if state.get(f) in ("dev", "done")),
-                            "done": sum(1 for f in feats if state.get(f) == "done")})
+            out.append({"name": r["name"], "features": len(feats), "ids": feats, "sees": r.get("sees", ""),
+                        "packs": [(k, packs.get(k, {}).get("features", [])) for k in r["packs"]],
+                        "dev": sum(1 for f in feats if state.get(f) in ("dev", "done")),
+                        "done": sum(1 for f in feats if state.get(f) == "done")})
+    return out
+
+
+def _lists(p: Project, state: dict, packs: dict) -> dict:
+    """The lists of the plan; the hand-test items are the author's test, never planned work."""
+    done = {i for i, s in state.items() if s == "done"}
+    work = [i for i in state if i not in done and i not in p.hand]
+    in_packs = {f for k in packs.values() for f in k["features"]}
+    return {
+        "packs": _open_packs(packs, done),
+        "features": sorted(work, key=_order),
+        "done": sorted((i for i in done if i not in p.hand), key=_order),
+        "doing": sorted((i for i, s in state.items() if s == "doing"), key=_order),
+        "loose": sorted((i for i in work if i not in in_packs), key=_order),
+        "unknown": sorted((f for f in in_packs if f not in state), key=_order),
+    }
+
+
+def plan(p: Project, rev: str | None = None) -> dict:
+    """The plan as the roadmap and the checklist write it, at a revision or in the working tree."""
+    road = _read_roadmap(p, rev)
+    states, proofs, names, deps = _read_checklist(p, rev)
+    state = {i: "done" if i in road["closed_in"] else states.get(i, "todo") for i in road["items"]}
     return {
         "version": project_version(p.read("version", rev)),
         "state": dict(sorted(state.items(), key=lambda kv: _order(kv[0]))),
-        "packs": open_packs,
-        # the hand-test items are the author's test, never planned work
-        "features": sorted((i for i in items if i not in done and i not in p.hand), key=_order),
-        "done": sorted((i for i in done if i not in p.hand), key=_order),
-        "doing": sorted((i for i, s in state.items() if s == "doing"), key=_order),
-        "loose": sorted((i for i in items if i not in done and i not in in_packs and i not in p.hand), key=_order),
-        "unknown": sorted((f for f in in_packs if f not in items), key=_order),
-        "releases": rel_out,
-        "titles": items,
-        "closed_in": closed_in,
-        "origins": origins,
-        "requests": requests,
+        **_lists(p, state, road["packs"]),
+        "releases": _open_releases(road["releases"], road["packs"], state),
+        "titles": road["items"],
+        "closed_in": road["closed_in"],
+        "origins": road["origins"],
+        "requests": road["requests"],
         "hand_proofs": proofs,
         "names": names,
         "deps": deps,
-        "all_packs": packs,
+        "all_packs": road["packs"],
         "listed": sorted(states, key=_order),
     }
 

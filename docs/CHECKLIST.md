@@ -9,7 +9,13 @@
 | T5 | CI no GitHub | | done | `.github/workflows/tests.yml`: a suíte a cada push e PR, em Windows, macOS e Linux, Python 3.10 e 3.13 (`test_the_ci_runs_the_suite_on_the_three_systems`); falta o primeiro push mostrar verde |
 | T6 | install.sh provado | T5 | done | a CI verde de 2026-12-16 (push `a445852`) roda o `install.sh` num macOS e num Ubuntu, com Python 3.10 e 3.13: `test_install_sh_links_backs_up_a_real_folder_follows_a_new_folder_and_uninstalls`; um testador num Mac ainda pode confirmar |
 | T24 | o canon no Python 3.10 | T5 | done | o `canon_stats` importa o `tomllib` só ao ler um `layers.toml`, e sem ele lê o formato pequeno das camadas; a suíte inteira passa num Python 3.10.19 (`test_the_layers_file_reads_the_same_with_or_without_tomllib`, `test_the_canon_imports_nothing_newer_than_python_3_10_at_the_top`) |
-| T25 | as funções mais complexas partidas | | todo | |
+| T30 | o `analyze` com um teste de caracterização | | todo | |
+| T31 | um `gh` falso para o `--sync` | | todo | |
+| T25 | `plan` em tabela de leitores | | todo | |
+| T32 | `observe` dividido | T31 | todo | |
+| T33 | `_auto_step` dividido | | todo | |
+| T34 | `suggest` com `ready_releases` | T33 | todo | |
+| T35 | `analyze` por seção | T30 | todo | |
 | T26 | a tabela medida → remédio | T8 | dev | a pergunta antes da leitura e as fontes lidas, com o que cada uma diz e como foi conferida, em `research/data/2026-12-16-fontes-remedios-e-escada.md`; a tabela e as cinco regras na seção "Os remédios" da teoria (`test_the_theory_of_0_5_holds_its_three_instruments_to_the_measures_of_the_block`); espera a leitura do autor |
 | T27 | a teoria da .5 para um leitor do zero, a folha e a cheat sheet | T26, T15, T22 | dev | `research/canon-theory.md` reescrito inteiro (o placar, a escada, os remédios, H1 a H14), a folha e a cheat sheet com as três ferramentas em palavras simples, o que não está construído marcado 0.5 (`test_the_theory_defines_before_it_hypothesizes`, `test_the_sheets_of_0_5_name_the_scoreboard_the_ladder_and_the_remedies_in_plain_words`); espera a leitura do autor |
 | T28 | os princípios pelo peso, e o estado do projeto | T27 | dev | o `principles.md` v1: C1 hierarquia de dependências (5), C2 testes, C3 evolução, C4 responsabilidade, C5 contexto (4), C6 versionado, C7 requisito, C8 minimalidade (3), a tabela de antes e agora, o peso de cada medida P × F; o `flow.py` e o bloco na mesma ordem (commits cruzados sobe para antes da complexidade); na teoria, o estado $x_t$, a distância do alvo $D_t$ como função de Lyapunov, o avanço e a troca do passo (`test_the_block_reads_the_measures_of_principles_from_the_most_solid_to_the_softest`); espera a leitura do autor |
@@ -49,6 +55,7 @@
 | F12 | canon em GDScript | | done | |
 | T8 | linha de base do canon | F12 | done | `research/data/2026-12-14-canon-baseline.md`: 9 projetos, só lendo; `baseline.py` refaz |
 | F13 | limiares por tipo | T8 | todo | |
+| T36 | C4 pela soma do excesso acima de 10 | | todo | |
 | F32 | o canon num bloco só, na feature e no release | F11 | done | o `flow.py` imprime o bloco do canon com uma forma só (as 10 medidas, antes e agora, 🟢 🔴 ⚪, desde o último release): o `--ledger` de cada lote o mede e imprime, o `--canon` do release também; o contrato o põe logo acima da linha 🔒, colado como sai, com uma linha por 🔴 depois (`test_the_canon_block_has_one_shape_first_changed_or_the_same`, `test_a_batch_prints_its_canon_block_against_the_last_release`, `test_the_canon_reaches_the_author_in_one_block_in_one_place`) |
 | F33 | o bloco do canon em k e %, por solidez e zona | F32 | done | a tabela "Solidez e zonas das medidas" do `principles.md` (solidez ●●● a ●○○, zonas 🟢 🟡 🔴, as referências); o bloco segue a mesma ordem, compacto: solidez, medida, antes → agora com a zona, tendência (▲ pior, ▼ melhor, =); tokens em k, razões em % (`test_the_block_reads_the_measures_of_principles_from_the_most_solid_to_the_softest`, `test_the_canon_block_reads_its_numbers_as_people_write_them`) |
 | F37 | os pesos do bloco do canon agrupados | F33 | done | a solidez sai só na primeira linha do seu grupo (●●●, ●●○, ●○○), as outras com a célula vazia, numa tabela só (`test_the_canon_block_names_each_weight_once_on_the_first_row_of_its_group`) |

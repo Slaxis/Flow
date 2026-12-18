@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.9.0 | F46, F15 | o `/canon` não liga mais um arquivo a uma classe pelo membro de outra coisa com o mesmo nome (`Variant.Type` não é a classe `Type`): no engine, módulos em ciclo 19 → 17 e propagação 11,9% → 9,8%; a revisão do `/canon` termina com o `/roadmap /canon: [1] ...` que leva as recomendações ao plano, cada uma com o princípio e o número de agora → o alvo |
 | 0.8.4 | F44 | a coluna "Próximo" do `/flow` numa workspace diz o mesmo que o `/flow` diria dentro de cada projeto: em `auto` e `semi`, o passo automático ("`/flow` · vai rodar `/feature [...]`", "o plano antes de construir"); em `manual`, a skill, como antes |
 | 0.8.3 | F45 | um pedido 🔴 diz por que o projeto pedido não responde: "a pasta de `x` não existe" ou "`x` ainda não tem Flow: `/flow init` lá"; "não é um projeto do workspace" fica só para quem a workspace não nomeia |
 | 0.8.2 | T37 | o zip não traz mais as pastas vazias `.claude/`, `research/`, `scripts/` e `tests/`; fora isso, nada muda no que você vê: cada comando do `flow.py` roda num exemplo inventado (a Vila, um app e a biblioteca que ele usa) e a saída fica gravada, a rede de toda mudança do `flow.py` |

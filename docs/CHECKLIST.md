@@ -58,7 +58,7 @@
 | F13 | limiares por tipo | T8 | todo | |
 | T36 | C4 pela soma do excesso acima de 10 | | dev | `5f3ebb2` em dev (0.8.0): `complexity_excess_over_10`, faixas 50 e 300 de `research/data/2026-12-17-complexidade-excesso.json`; no Flow 232 🟡; 13 falhas sem a mudança; a nota compara só as medidas em comum (`8e362cb`, 0.8.1) |
 | T39 | os exemplos por tipo de programa, começando pelos notebooks | T30 | todo | |
-| F46 | um nome depois de um ponto não liga arquivos no canon | | todo | |
+| F46 | um nome depois de um ponto não liga arquivos no canon | | dev | `2765c29` em dev (0.9.0): `(?<![.\w])` no casamento por nome; `test_a_name_after_a_dot_is_a_member_of_something_else_and_no_dependency` falha sem a mudança; na Arcade, só o engine muda (arestas 290 → 289, módulos em ciclo 19 → 17, propagação 11,9% → 9,8%), os outros 6 iguais; o JS não casa por nome (sem `declare`) |
 | F44 | o "Próximo" do `--workspace` segue o modo | | dev | `fa63d37` em dev (0.8.4): `next_line`, a mesma frase do `--next`, cortada nos dois pontos (`auto`, `semi`) ou no ` · ` (`manual`); na Vila mudaram só as linhas da `app` e da `lib` do `workspace.txt`; na Arcade, 4 dos 8 projetos mudaram, 1,30 s contra 1,32 s; `test_the_workspace_says_next_what_next_says_in_each_project`, `test_a_manual_project_keeps_the_short_suggestion` |
 | F45 | um projeto sem pasta é dito sem pasta | | dev | `cd8e79e` em dev (0.8.3): `why_missing`; a Vila ganhou o `blog` (pasta sem Flow) e o pedido R7, e o diff gravado mudou só as linhas do R5 e do R7; `test_a_request_to_a_named_project_with_no_folder_says_the_folder_is_missing`, `test_a_request_to_a_folder_with_no_flow_says_to_start_flow_there` |
 | T38 | o `/canon` grava `.flow/` fora do git | | dev | `36088dc` em dev (0.7.1): 4 testes de `CanonOutOfGitTest`, 3 falham sem a mudança; `.flow/canon/` e o histórico no `.git/info/exclude`, o `layers.toml` visível |
@@ -75,7 +75,7 @@
 | F36 | o quadrante e o controle da dívida | F34, F35 | dev | 0.5.1: `flow.py --quadrant` (nota, variação, S̄, ρ, quadrante; `--json` com `debt_streak`); a reserva no `/release --plan`, o freio no `--close`, a tabela no `/test-notes`; no Flow, 0.4.0 ✅ saudável, ρ 81% (`test_the_quadrant_places_each_release_and_reserves_then_brakes_on_debt`) |
 | T23 | o atestado: a trajetória de vários projetos | F36 | todo | |
 | F14 | perfil de canon do projeto | F13 | todo | |
-| F15 | achados viram itens | | todo | |
+| F15 | achados viram itens | | dev | `818e23b` em dev (0.9.0): o passo 5 do `/canon` termina com `/roadmap /canon: [1] <ação> (C2, medida agora → alvo)`; o `/roadmap` guarda o princípio e o número no item; `test_the_findings_of_the_canon_reach_the_plan_with_their_principle_and_number` falha sem a mudança |
 | F16 | o plano mede o canon | F14 | todo | |
 | F29 | a escada antes de escrever | | dev | 0.6.1: os sete degraus no passo 7 do `/feature`, o que nunca se corta, e **A escada** no relatório (`test_feature_climbs_the_ladder_before_writing_and_never_cuts_what_was_asked`) |
 | F17 | nível de explicação | | done | `"explain": "plain"` no `flow.json`: cada parada do `/flow` automático diz numa linha de palavras do dia a dia por que existe (`explain` no `--auto`, `EXPLAIN` do `flow.py`), e cada palavra da cheat sheet é explicada na primeira vez; o `/flow init` pergunta se o autor é dev (`test_with_plain_explaining_every_stop_says_why_it_exists_in_everyday_words`, `test_every_stop_of_the_automatic_flow_has_its_plain_reason`) |

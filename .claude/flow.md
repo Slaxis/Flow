@@ -27,6 +27,11 @@ The skills of Flow, developed with Flow. The skills and the contract win where t
 1. The rule first, in the file that states it: `contract.md` when every skill follows it, the skill's
    `SKILL.md` when only one does. Skills are in English; what they tell the author is in his language.
 2. A change to `flow.py` comes with a test in `tests/` whose name reads like the rule.
+   **The example goes first** ([D] 2026-12-17, "tu acha viavel mantermos um exemplo mock? ele fica só aqui
+   no desenvolvimento" and "rally"): a change to what `flow.py` reads or prints changes the Vila
+   (`tests/example/`) in the same branch, so the example reaches the new case, and records its output again
+   (`FLOW_REGOLD=1 python -m unittest tests.test_example`). The diff of `tests/golden/flow/` is part of the
+   change and is read before the commit. A case seen in a real project enters the Vila invented, never copied.
 3. A change that bends a rule of the contract or a past decision gets a new decision file.
 4. The repo will be public: it tells no story of where Flow came from. The terms that must never appear
    are in `.claude/scan-terms.txt`, local and never committed; `scripts/build.py` scans every commit

@@ -99,5 +99,21 @@ class BuildTest(unittest.TestCase):
         self.assert_stopped(self.build(), "the suite is red")
 
 
+class PackageTest(unittest.TestCase):
+    """The package of Flow itself, as .gitattributes leaves it."""
+
+    def test_the_package_carries_no_empty_folder_of_what_it_leaves_out(self):
+        repo = BUILD.parents[1]
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "p.zip"
+            subprocess.run(["git", "archive", "--worktree-attributes", "--format=zip", "--prefix=f/", "-o", str(out),
+                            "HEAD"], cwd=repo, check=True, capture_output=True)
+            with zipfile.ZipFile(out) as z:
+                names = z.namelist()
+        empty = [n for n in names if n.endswith("/") and not any(m != n and m.startswith(n) for m in names)]
+        self.assertEqual(empty, [], "a folder left out still shows, empty, in the zip")
+        self.assertFalse([n for n in names if n.startswith(("f/tests/", "f/.claude/"))])
+
+
 if __name__ == "__main__":
     unittest.main()

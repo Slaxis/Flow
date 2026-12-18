@@ -1,13 +1,14 @@
 * text=auto eol=lf
 *.ps1 text eol=crlf
 
-# The package for testers carries only what installs and uses Flow (scripts/build.py, git archive)
-/.claude/** export-ignore
+# The package for testers carries only what installs and uses Flow (scripts/build.py, git archive); a folder
+# left out whole is named without /**, or it would still show, empty, in the zip
+/.claude export-ignore
 /.gitattributes export-ignore
-/.github/** export-ignore
+/.github export-ignore
 /.gitignore export-ignore
-/research/** export-ignore
-/scripts/** export-ignore
-/tests/** export-ignore
+/research export-ignore
+/scripts export-ignore
+/tests export-ignore
 /docs/** export-ignore
 /docs/CHANGES.md -export-ignore

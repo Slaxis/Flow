@@ -375,7 +375,8 @@ def lang_analyze(lang, root, rels, texts, fileset):
                 names.setdefault(n, []).append(rel)
     for n, f in autoloads(lang, root, fileset, res_root).items():
         names.setdefault(n, []).append(f)
-    name_re = re.compile(r"\b(" + "|".join(sorted(map(re.escape, names), key=len, reverse=True)) + r")\b") if names else None
+    # a name right after a dot is a member of something else (Variant.Type), never the class (F46)
+    name_re = re.compile(r"(?<![.\w])(" + "|".join(sorted(map(re.escape, names), key=len, reverse=True)) + r")\b") if names else None
     edges, funcs, cases = defaultdict(set), [], 0
     for rel in rels:
         text = texts[rel]

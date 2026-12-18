@@ -93,6 +93,15 @@ class CanonTest(unittest.TestCase):
         })
         self.assertNotIn("a/player.gd", d)
 
+    def test_a_name_after_a_dot_is_a_member_of_something_else_and_no_dependency(self):
+        d = self.deps({
+            "a/operator.gd": "func on(type: Variant.Type) -> void:\n\tvar k = Kinds.Type.A\n",
+            "a/media.gd": "var t: Type = null\n",
+            "b/type.gd": "class_name Type\n",
+        })
+        self.assertNotIn("a/operator.gd", d, "Variant.Type is Godot's enum, not the class Type")
+        self.assertEqual(d.get("a/media.gd"), {"b/type.gd"}, "the class used by its name still is")
+
     def test_a_path_reference_is_a_dependency(self):
         d = self.deps({
             "a/player.gd": 'const H = preload("res://b/health.gd")\nvar w = load("res://b/weapon.gd")\n',

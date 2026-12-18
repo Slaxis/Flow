@@ -160,7 +160,7 @@ O passo 1 cabe numa sessão. Se C1 se aplica e não há `.flow/layers.toml`, pro
 ## 5. Limitações desta revisão
 <o que a análise não cobre: linguagens sem grafo, imports dinâmicos, cobertura não executada, tokens
 estimados, histórico curto, partes não lidas. Numa linguagem lida por dados, a dependência por nome é
-aproximada (um nome local igual ao de uma classe conta), e o que se liga fora do código não vira aresta:
+aproximada (um nome local igual ao de uma classe conta; um nome depois de um ponto, como `Variant.Type`, não), e o que se liga fora do código não vira aresta:
 em Godot, cenas `.tscn`, `get_node` e sinais.>
 ```
 

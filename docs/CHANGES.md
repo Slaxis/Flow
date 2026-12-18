@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.8.3 | F45 | um pedido 🔴 diz por que o projeto pedido não responde: "a pasta de `x` não existe" ou "`x` ainda não tem Flow: `/flow init` lá"; "não é um projeto do workspace" fica só para quem a workspace não nomeia |
 | 0.8.2 | T37 | o zip não traz mais as pastas vazias `.claude/`, `research/`, `scripts/` e `tests/`; fora isso, nada muda no que você vê: cada comando do `flow.py` roda num exemplo inventado (a Vila, um app e a biblioteca que ele usa) e a saída fica gravada, a rede de toda mudança do `flow.py` |
 | 0.8.1 | T36 | a nota do canon compara só as medidas que o release anterior também tinha: a C4 nova aparece como "sem comparar: excesso de complexidade", e não como queda da nota |
 | 0.8.0 | T36 | o bloco do canon troca "complexidade > 10" por **excesso de complexidade**: a soma de quanto cada função passa de 10 (🟢 ≤ 50, 🟡 até 300, 🔴 acima), que vê quando uma função grande é partida; no Flow, 232 🟡. O primeiro bloco depois desta versão mostra "—" no antes |

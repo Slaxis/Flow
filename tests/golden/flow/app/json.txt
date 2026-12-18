@@ -1,0 +1,309 @@
+{
+ "version": "0.2.3",
+ "state": {
+  "F1": "done",
+  "F2": "done",
+  "F3": "done",
+  "F4": "dev",
+  "F5": "dev",
+  "F6": "dev",
+  "F7": "todo",
+  "F8": "todo",
+  "F9": "todo",
+  "T1": "todo",
+  "T2": "doing"
+ },
+ "packs": [
+  "P3",
+  "P4",
+  "P5"
+ ],
+ "features": [
+  "F4",
+  "F5",
+  "F6",
+  "F7",
+  "F8",
+  "F9",
+  "T2"
+ ],
+ "done": [
+  "F1",
+  "F2",
+  "F3"
+ ],
+ "doing": [
+  "T2"
+ ],
+ "loose": [
+  "F9"
+ ],
+ "unknown": [],
+ "releases": [
+  {
+   "name": "A feira no bolso",
+   "features": 2,
+   "ids": [
+    "F4",
+    "F5"
+   ],
+   "sees": "planned · a lista no celular, mesmo sem internet",
+   "packs": [
+    [
+     "P3",
+     [
+      "F4",
+      "F5"
+     ]
+    ]
+   ],
+   "dev": 2,
+   "done": 0
+  },
+  {
+   "name": "Contas divididas",
+   "features": 3,
+   "ids": [
+    "F6",
+    "F7",
+    "F8"
+   ],
+   "sees": "harvested · o total dividido entre quem foi à feira",
+   "packs": [
+    [
+     "P4",
+     [
+      "F6",
+      "F7",
+      "F8"
+     ]
+    ]
+   ],
+   "dev": 1,
+   "done": 0
+  }
+ ],
+ "titles": {
+  "T1": "o teste na mão: usar a versão de `dev` numa feira de verdade",
+  "F1": "adicionar um item à lista",
+  "F2": "riscar o item comprado",
+  "F3": "o preço de cada item e o total",
+  "F4": "guardar a lista no aparelho",
+  "F5": "abrir a lista sem internet",
+  "F6": "quem foi à feira",
+  "F7": "dividir o total em partes iguais",
+  "F8": "arredondar a parte de cada um",
+  "T2": "o build do aparelho num comando",
+  "F9": "uma ideia solta, ainda fora de todo pack"
+ },
+ "closed_in": {
+  "F1": "0.1.0",
+  "F2": "0.1.0",
+  "F3": "0.2.0"
+ },
+ "origins": {},
+ "requests": [
+  {
+   "id": "R1",
+   "to": "lib",
+   "text": "somar valores com centavos",
+   "waits": "F3",
+   "closed": false
+  },
+  {
+   "id": "R2",
+   "to": "lib",
+   "text": "dividir um valor em partes iguais sem perder centavo",
+   "waits": "F7",
+   "closed": false
+  },
+  {
+   "id": "R3",
+   "to": "lib",
+   "text": "arredondar para o centavo de baixo",
+   "waits": "F8",
+   "closed": false
+  },
+  {
+   "id": "R4",
+   "to": "lib",
+   "text": "somar em moedas diferentes",
+   "waits": "",
+   "closed": false
+  },
+  {
+   "id": "R5",
+   "to": "site",
+   "text": "uma página que mostre a feira",
+   "waits": "",
+   "closed": false
+  },
+  {
+   "id": "R6",
+   "to": "lib",
+   "text": "somar uma lista de valores",
+   "waits": "",
+   "closed": true
+  }
+ ],
+ "hand_proofs": {
+  "T1": "2026-11-02 · 0.1.0 · \"a lista serve\" ; 2026-11-20 · 0.2.0 · \"o total bate com o caixa\""
+ },
+ "names": {
+  "T1": "o teste na mão",
+  "F4": "guardar a lista no aparelho",
+  "F5": "abrir a lista sem internet",
+  "F6": "quem foi à feira",
+  "F7": "dividir o total em partes iguais",
+  "F8": "arredondar a parte de cada um",
+  "T2": "o build do aparelho num comando"
+ },
+ "deps": {
+  "T1": "",
+  "F4": "",
+  "F5": "F4",
+  "F6": "",
+  "F7": "F6, R2",
+  "F8": "F7, R3",
+  "T2": ""
+ },
+ "all_packs": {
+  "P1": {
+   "name": "A lista",
+   "features": [
+    "F1",
+    "F2"
+   ],
+   "release": "0.1.0 A lista"
+  },
+  "P2": {
+   "name": "Os preços",
+   "features": [
+    "F3"
+   ],
+   "release": "0.2.0 Os preços"
+  },
+  "P3": {
+   "name": "No bolso",
+   "features": [
+    "F4",
+    "F5"
+   ],
+   "release": "A feira no bolso"
+  },
+  "P4": {
+   "name": "Dividir",
+   "features": [
+    "F6",
+    "F7",
+    "F8"
+   ],
+   "release": "Contas divididas"
+  },
+  "P5": {
+   "name": "Arrumação",
+   "features": [
+    "T2"
+   ],
+   "release": ""
+  }
+ },
+ "listed": [
+  "F4",
+  "F5",
+  "F6",
+  "F7",
+  "F8",
+  "T1",
+  "T2"
+ ],
+ "name": "app",
+ "workspace": "<vila>",
+ "piles": {
+  "todo": [
+   "F7",
+   "F8",
+   "F9",
+   "T1"
+  ],
+  "doing": [
+   "T2"
+  ],
+  "built": [],
+  "review": [],
+  "dev": [
+   "F4",
+   "F5",
+   "F6"
+  ],
+  "done": [
+   "F1",
+   "F2",
+   "F3"
+  ]
+ },
+ "next": "👉 teste a build de `dev` e mande `/test-notes`, depois `/release --close` · fecha A feira no bolso.",
+ "inbox": [],
+ "asked": [
+  {
+   "id": "R1",
+   "to": "lib",
+   "text": "somar valores com centavos",
+   "waits": "F3",
+   "closed": false,
+   "from": "app",
+   "key": "app:R1",
+   "status": "in use",
+   "note": "F2, v0.1.0: já está em `vendor/lib`; feche o pedido com `done`",
+   "item": "F2",
+   "version": "0.1.0"
+  },
+  {
+   "id": "R2",
+   "to": "lib",
+   "text": "dividir um valor em partes iguais sem perder centavo",
+   "waits": "F7",
+   "closed": false,
+   "from": "app",
+   "key": "app:R2",
+   "status": "delivered",
+   "note": "F3, v0.2.0: atualize `vendor/lib`",
+   "item": "F3",
+   "version": "0.2.0"
+  },
+  {
+   "id": "R3",
+   "to": "lib",
+   "text": "arredondar para o centavo de baixo",
+   "waits": "F8",
+   "closed": false,
+   "from": "app",
+   "key": "app:R3",
+   "status": "adopted",
+   "note": "F6 (todo)",
+   "item": "F6"
+  },
+  {
+   "id": "R4",
+   "to": "lib",
+   "text": "somar em moedas diferentes",
+   "waits": "",
+   "closed": false,
+   "from": "app",
+   "key": "app:R4",
+   "status": "asked",
+   "note": "sem adotar"
+  },
+  {
+   "id": "R5",
+   "to": "site",
+   "text": "uma página que mostre a feira",
+   "waits": "",
+   "closed": false,
+   "from": "app",
+   "key": "app:R5",
+   "status": "unknown",
+   "note": "`site` não é um projeto do workspace"
+  }
+ ]
+}

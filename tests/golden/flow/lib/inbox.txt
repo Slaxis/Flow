@@ -1,0 +1,8 @@
+📨 4 pedido(s) para `lib`, 1 sem adotar
+
+| Pedido | De | O quê | Espera | Onde está |
+|---|---|---|---|---|
+| app:R1 | 🧺 Feira | somar valores com centavos | F3 | ✅ F2, v0.1.0: já está em `vendor/lib`; feche o pedido com `done` |
+| app:R2 | 🧺 Feira | dividir um valor em partes iguais sem perder centavo | F7 | 📬 F3, v0.2.0: atualize `vendor/lib` |
+| app:R3 | 🧺 Feira | arredondar para o centavo de baixo | F8 | 🔨 F6 (todo) |
+| app:R4 | 🧺 Feira | somar em moedas diferentes |  | 🆕 sem adotar |

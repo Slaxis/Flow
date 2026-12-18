@@ -1,0 +1,18 @@
+{
+  "title": "🧮 Contas",
+  "preset": "client",
+  "mode": "auto",
+  "explain": "plain",
+  "ids": "FT",
+  "version": "pyproject.toml",
+  "hand_proof": ["T1"],
+  "git": true,
+  "ship": "pr",
+  "provider": "none",
+  "review": 0,
+  "tracker": "none",
+  "origin": "planned",
+  "branches": {"integration": "dev", "stable": "main", "feature": "feature/"},
+  "limits": {"built": 1, "review": 3},
+  "ledger": ".claude/flow-ledger.jsonl"
+}

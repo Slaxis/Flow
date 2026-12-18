@@ -1,0 +1,1 @@
+{"run": "/feature <o pack do 1º da lista> --dont-ask", "stop": false, "why": "o teste da v0.2.3 pediu mudanças: constrói o pack do primeiro da lista; A feira no bolso espera o teste seguinte", "ids": null, "brief": "pack", "kind": "build", "ignored": []}

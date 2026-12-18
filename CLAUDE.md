@@ -60,8 +60,10 @@ in the backup folder, if anything, and offer to move it back.
 
 ## When working on Flow itself
 
-- The suite: `python -m unittest discover -s tests`. `tests/golden/` holds recorded outputs (the canon's
-  `analyze` over an example repo); a change to them on purpose is recorded again with `FLOW_REGOLD=1`.
+- The suite: `python -m unittest discover -s tests`. `tests/golden/` holds recorded outputs: the canon's
+  `analyze` over an example repo, and each command of `flow.py` over the Vila (`tests/example/`, an invented
+  workspace); a change to them on purpose is recorded again with `FLOW_REGOLD=1`. The example goes first: a
+  change to what `flow.py` reads or prints changes the Vila in the same branch (`.claude/flow.md`).
 - The package: `python scripts/build.py`, which needs a clean tree and the local `.claude/scan-terms.txt`.
 - The skills are written in English; reports to the user are in the user's language.
 - `research/` is the author's research (in Portuguese): the question and the hypotheses are written

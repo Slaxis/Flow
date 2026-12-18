@@ -1,0 +1,1 @@
+👉 o plano antes de construir: `/flow yes` constrói, `/flow <o que mudar>` ajusta o plano.

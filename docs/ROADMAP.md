@@ -17,7 +17,7 @@
 | P2 | O que o uso pede | F2 | |
 | P4 | Quando houver um par | F6, F7, F8 | |
 | P5 | O laboratório | F3, F10, F21, T11, T12, F4 | |
-| P6 | Canon calibrado | F13, T36 | |
+| P6 | Canon calibrado | F13, T36, T39 | |
 | P7 | Canon no ciclo | F14, F15, F16, F5 | |
 | P8 | Para quem não é dev | T18, T19, F17, F18 | 0.4.0 Flow .4 Release |
 | P9 | O Flow automático | F22, F23 | O canon em todos os repos |
@@ -35,6 +35,7 @@
 | P21 | A escada e a teoria da .5 | T15, T27, T28, T29, F29 | Flow .5 Release |
 | P22 | O atestado | T23 | |
 | P23 | O canon fora do git | T38 | |
+| T39 | [D] 2026-12-17 · "se for pra ter mocks, pq não mocks diversos? ... quais seriam os mocks que enrobusteriam o flow no sentido de ser agnostico a problema de software e linguagem? mas é claro que com os alcances da minha máquina sem q eu tenha q instalar muita coisa" e "o feedback de outros usuarios pode servir de mais caso": exemplos inventados por tipo de programa em `tests/`, cada um com a saída do canon gravada, como o T30. O do T30 (uma biblioteca Python) é o primeiro; entram, nesta ordem, notebooks (hoje o canon conta `.ipynb` como documento, `DOC_EXT`), API web estilo FastAPI, desktop em C# (sem arquivo de linguagem), jogo Godot e front JS. Nada precisa ser instalado: o canon só lê. Um tipo que um testador usar e não estiver aqui vira um exemplo novo, escrito do zero | |
 
 ## Backlog
 

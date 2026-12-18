@@ -1112,6 +1112,15 @@ class DocsTest(unittest.TestCase):
         self.assertEqual(plain.split('<ol class="ladder">', 1)[1].split("</ol>", 1)[0].count("<li>"), 7)
         self.assertIn('<span class="tag new">0.5</span>', sheet, "what is not built yet says so")
 
+    def test_the_findings_of_the_canon_reach_the_plan_with_their_principle_and_number(self):
+        skills = SCRIPT.parents[2]
+        close = (skills / "canon" / "SKILL.md").read_text(encoding="utf-8").split("## Passo 5", 1)[1]
+        self.assertIn("`/roadmap /canon: [1]", close, "the review ends with the command that carries its findings")
+        self.assertRegex(close, r"\(C\d, [^)]*→[^)]*\)", "each one with its principle and now → target")
+        roadmap = (skills / "roadmap" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("a finding of `/canon`", roadmap)
+        self.assertIn("the principle and the measure before → the target", roadmap)
+
     def test_the_package_carries_only_what_installs_and_uses_flow(self):
         # The zip for testers is `git archive`: what .gitattributes marks export-ignore stays out of it.
         repo = SCRIPT.parents[3]

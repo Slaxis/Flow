@@ -64,7 +64,7 @@ stopped and where you are in the cycle; `/flow help off` takes it out.
 | `/release` | plans and closes a release, after the hand test |
 | `/test-notes` | turns the notes of a hand test into the plan |
 | `/checklist` | a release, pack, feature or batch, read-only |
-| `/canon` | an engineering review of a repo's canon; `/canon <remedy>` (modularizar, simplificar, testar, apagar) proposes the items that bring a measure back |
+| `/canon` | an engineering review of a repo's canon, ending with the `/roadmap` that turns its findings into items; `/canon <remedy>` (modularizar, simplificar, testar, apagar) proposes the items that bring a measure back |
 
 ## Install
 

@@ -28,6 +28,10 @@ Composes the next release, as a proposal the author accepts or cuts.
   something the author can test by hand, not a pile of features; or, at the end, take what is already in
   `dev` as the release.
 - A release takes packs whole. To ship part of a pack, split it in the roadmap first.
+- **The reserve (F36).** `FLOW --quadrant`: when the last release fell in the debt (⚠️, the author pleased
+  while the canon's score fell), the plan reserves one pack for the remedy of the measure that pulls the
+  score most, before the author's packs: `FLOW --remedy` names it and its command (`/canon <remédio>`), whose
+  items fill the pack (F43). One remedy per release. Say so in one line with the table.
 - Write, after a yes: the row in the Releases table (`| Release | Packs | O que o autor vê |`), with its
   origin, and the release of each pack; the checklist sections of its packs, one line per feature with
   its proof (how we will know it works). With `--tracker`, the release's items on the tracker; without
@@ -41,7 +45,12 @@ Composes the next release, as a proposal the author accepts or cuts.
 2. **The hand test.** The author tested the build of the current dev version and the notes went through
    `/test-notes`: the hand-test item (`hand_proof`) has a line for this version, with what the author
    felt. No line → stop: the release waits for the author. Tests and simulations alone never close it.
-3. **The validation** of `flow.md` on the integration branch, once.
+   **The brake (F36):** `FLOW --quadrant` after the release's canon; two releases in a row in the debt
+   (🛑) → paste the table and close only with the author's explicit yes to it, even with `--dont-ask`.
+3. **The validation** of `flow.md` on the integration branch, once. **The canon:** when the ledger has no
+   `kind: canon` line for this version (a release composed by `--plan`, not by `/feature --release`), run
+   `FLOW --canon "<release name>"` now. Its block goes in the PR body and in the report, as it printed
+   (contract, section 9).
 4. **The PR to stable:** title `<version> <release name>`, body with the packs, the features and the hand
    test. Bare: print it and the compare URL. With `--act`: open it, and merge it only when the user
    named the merge in this request (`/release --close --act merge`), with a merge commit.

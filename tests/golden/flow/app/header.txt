@@ -1,0 +1,17 @@
+### 🧺 Feira · v0.2.3
+
+| packs | features planejadas | feitas | plano feito |
+|:-:|:-:|:-:|:--|
+| 3 | 7 | 3 | ███░░░░░░░ 30% |
+
+📋 4 todo · 🔨 1 doing · 📦 0 built · 👀 0 review · 🧪 3 dev
+🚀 **A feira no bolso** · 0/2 feitas, 2 em dev · ░░░░░░░░ 0%
+🚀 **Contas divididas** · 0/3 feitas, 1 em dev · ░░░░░░░░ 0%
+🙂 S̄ = 0.67 · os 3 últimos testes: 6 aprovação, 3 demanda
+
+- ⚪ em andamento: T2
+- 🔴 fora de pack: F9
+- ✅ R1 → lib: F2, v0.1.0: já está em `vendor/lib`; feche o pedido com `done`
+- 📬 R2 → lib: F3, v0.2.0: atualize `vendor/lib`
+- 🔴 R5 → site: a pasta de `site` não existe
+- 🔴 R7 → blog: `blog` ainda não tem Flow: `/flow init` lá

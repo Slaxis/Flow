@@ -1,0 +1,11 @@
+### 🧮 Contas · v0.2.1
+
+| packs | features planejadas | feitas | plano feito |
+|:-:|:-:|:-:|:--|
+| 1 | 3 | 3 | █████░░░░░ 50% |
+
+📋 2 todo · 🔨 0 doing · 📦 1 built 🟡 · 👀 1 review · 🧪 0 dev
+🚀 **Moedas** · 0/3 feitas, 0 em dev · ░░░░░░░░ 0%
+
+- 📨 pedidos de outros projetos sem adotar: app:R4
+- ⚪ difere do preset `client`: `provider` (o preset diz "github")

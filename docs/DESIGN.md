@@ -1,6 +1,6 @@
 # Flow: design
 
-*v0.2 · 2026-12-03 · built as Flow 0.2.0.*
+*The version of Flow is in `skills/flow/VERSION`; the decisions that shaped this design are in `docs/decisions/`.*
 
 Flow is a set of agent skills that carries one software process, from plan to release, for a
 developer working with a coding agent. The same skills serve a developer alone, a small team, a
@@ -16,11 +16,17 @@ freelancer working for clients, and a team inside a company's process.
 - **Numbers from a script, not from the agent.** The piles, the states and the ledger are read from the
   plan files and from git.
 
+From 2026-12-13 the plan is ordered by four aims: research on agentic software engineering, the
+canon as its object, skills that bring each application to its best canon, and the same skills for
+beginners (decision 0006).
+
 ## 2. Principles
 
 1. **Files are the truth, memory is a cache.** A decision, a task or a rule lives in a versioned file.
-2. **Bare is the most conservative run.** With no flag: serial, supervised, nothing pushed, nothing
-   written in the user's name. Each flag opens one thing.
+2. **Never without the author; stop for a yes only by hand** (decision 0009). Publishing (push, PR,
+   merge, tag, tracker) needs `--act`, and a release closes only after the hand test, in any mode. A
+   skill run alone, or `/flow --manual`, stops for a yes; the automatic `/flow` runs the skills until one
+   of those 🔒. Each flag opens one thing.
 3. **The project wins.** The skills are generic; `.claude/flow.md` says what a project does
    differently, and wins when the two disagree.
 4. **The feature is the only thing that is built.** Releases and packs are groupings.
@@ -60,7 +66,9 @@ preset at `/flow init` and changed freely afterwards (decision 0002).
 | `team` | a few people (`Arcade/duo`) | `pr` | 1 | `none` | `harvested` |
 | `corporate` | inside a company's process | `pr` | 1 | `jira` | `planned` |
 
-There is no mode to switch: the folder a session opens in decides.
+The way of working is the folder's, not a switch of the user's. Within it, `mode` (`auto` or `manual`)
+says whether bare `/flow` runs the steps or shows them, and `explain` (`plain`, F17) whether every stop
+says in everyday words why it exists, for an author who is not a developer: the same gates, more words.
 
 ## 4. The states
 
@@ -120,7 +128,7 @@ A review of a peer's PR and a cleanup of merged branches (when there is a peer),
 | Flag | Opens |
 |---|---|
 | `--dont-ask` | no stop for a yes; still stops on a conflict, red tests, an oversized PR where a size is set, or a decision with no safe default |
-| `--no-test` | no hand test asked for the batch; the automated tests still run, and the release still waits for one (decision 0004) |
+| `--release` | `/feature` only: composes the release from what is in `dev` and asks for its hand test; bare, the batch waits in `dev` (decision 0008) |
 | `--subagents` | parallel agents, one writer per checkout |
 | `--verify` | an independent agent that gets the plan and the diff, not the builder's report, and tries to refute |
 | `--act` | push, open PRs, merge a PR the user names |
@@ -148,11 +156,17 @@ skills/<skill>/SKILL.md      the skills, in English; reports in the user's langu
 skills/flow/contract.md      what every skill reads first: sections 2 to 6 of this file, as rules
 skills/flow/scripts/flow.py  the plan's size, the piles, --next, --sync, the workspace, the ledger
 install.ps1, install.sh      links from ~/.claude/skills to skills/ (or copies)
-tests/                       the tests of flow.py
+tests/                       the tests of flow.py and of the build
+scripts/build.py             the package: a clean tree, a green suite, the provenance scan, the zip
 docs/DESIGN.md               this file
 docs/decisions/              one file per decision
+docs/CHANGES.md              what changed, one line per version
+research/                    the research: the question, the method, the findings; canon-theory.md, the theory
 TESTING.md                   for the people trying it before it opens
 ```
+
+The package for testers (`.gitattributes`, `export-ignore`) carries only the skills, the installers,
+`README.md`, `TESTING.md`, `CLAUDE.md` and `docs/CHANGES.md`.
 
 ### A project
 
@@ -165,6 +179,8 @@ TESTING.md                   for the people trying it before it opens
 docs/ROADMAP.md              releases, packs, backlog
 docs/CHECKLIST.md            the state of each feature, with its proof
 <ledger>.jsonl               one line per closed batch, written by flow.py
+.flow/layers.toml            the layers /canon checks, written by the author (in git)
+.flow/canon/, canon-history.jsonl  what /canon writes: out of git, in the clone's .git/info/exclude
 ```
 
 ### The ledger (v1)

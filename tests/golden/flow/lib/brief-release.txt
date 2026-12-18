@@ -1,0 +1,11 @@
+### 📋 O plano: Moedas
+
+planned · valores em real, dólar e euro
+
+| Pack | Id | Feature | Estado | Depende de |
+|---|---|---|---|---|
+| P3 | F4 | o tipo moeda | built |  |
+| P3 | F5 | converter entre moedas | review | F4 |
+| P3 | F6 | arredondar para o centavo de baixo | todo |  |
+
+1 a construir em 1 pack

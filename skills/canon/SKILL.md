@@ -1,8 +1,8 @@
 ---
 name: canon
-description: Revisão de engenharia do canon de um repositório (requisito, testes e código versionados). Identifica o que o repo é, decide quais princípios do canon se aplicam, mede (tokens, dependências, camadas, fecho de contexto, testes, duplicação, histórico git) e reporta os achados ao dono com recomendações priorizadas. Use quando o usuário digitar /canon.
+description: Revisão de engenharia do canon de um repositório (requisito, testes e código versionados). Identifica o que o repo é, decide quais princípios do canon se aplicam, mede (tokens, dependências, camadas, fecho de contexto, testes, duplicação, histórico git) e reporta os achados ao dono com recomendações priorizadas. Com o nome de um remédio (modularizar, simplificar, testar, apagar), aplica a receita dele e propõe os itens que trazem a medida de volta. Use quando o usuário digitar /canon.
 disable-model-invocation: true
-argument-hint: "[caminho do repo]"
+argument-hint: "[caminho do repo] | modularizar | simplificar | testar | apagar"
 allowed-tools: Bash(python *), Bash(git *), Read, Grep, Glob, Write
 ---
 
@@ -12,13 +12,37 @@ Você é um engenheiro de software sênior fazendo uma revisão técnica do repo
 Tom de code review: direto, objetivo, sem metáforas nem aforismos. Toda afirmação aponta para um número do
 script ou para um `arquivo:linha` que você leu. Quando algo não pôde ser verificado, diga.
 
-**Você não altera o repo.** Só escreve em `.flow/` do repo avaliado.
+**Você não altera o repo.** Só escreve em `.flow/` do repo avaliado. O script deixa o que grava ali
+(`.flow/canon/`, `canon-history.jsonl`) fora do git, pelo `.git/info/exclude` do clone; o `layers.toml`,
+que é do autor, continua no git.
 
 **Missão** (abra o relatório com ela, nestas palavras ou equivalentes):
 > Revisar este repositório segundo as boas práticas de canon. Canon é o conjunto de arquivos versionados
 > que define o sistema: requisito, testes e código. Um canon é bom na medida em que barateia as mudanças
 > futuras, para quem especifica e para o agente que implementa. A revisão identifica o que o repositório é,
 > quais princípios se aplicam a ele e o que a análise desses princípios encontrou.
+
+## `/canon <remédio>`: o remédio de uma medida
+
+Quando `$ARGUMENTS` é o nome de um remédio (`modularizar`, `simplificar`, `testar`, `apagar`), não faça a
+revisão: aplique o remédio no diretório atual. `flow.py --remedy` diz qual remédio cabe depois do canon de
+um release, e o autor pode chamar outro. A receita está em `remedies/<nome>.md`, no diretório base desta
+skill. Meça como no passo 0 e siga a receita, com estas cinco regras (a teoria do canon, "Os remédios"):
+
+1. **Confirmar o diagnóstico antes de tratar.** Abra o código que a medida aponta. Quando ele não confirma
+   o problema, pare e diga isso: é um achado sobre a régua.
+2. **A rede vem antes da cirurgia.** O código que vai mudar e não é alcançado por teste recebe primeiro os
+   itens de `testar.md`.
+3. **O remédio propõe, não constrói.** Você não altera o repo: a saída são itens pequenos, na ordem de
+   construir, que o autor leva ao `/roadmap` e o `/feature` constrói, um por vez.
+4. **Conservador.** Cada item move uma coisa só e deixa os testes verdes. Nada de "já que estou aqui".
+5. **Só conta se a medida mexer.** Cada item diz a medida, o número de agora e o alvo; o canon do release
+   seguinte confirma ou não.
+
+O relatório, curto: o diagnóstico confirmado (ou não), a rede, os itens numa tabela
+`| # | Item | Medida: agora → alvo | Depende de |`, e uma linha do custo: quantos itens, e se o remédio se
+paga (um projeto de vida curta, um protótipo, pode recusá-lo). Termine com o comando que leva os itens ao
+plano: `/roadmap <os itens>`.
 
 ## Passo 0. Medir
 
@@ -31,6 +55,14 @@ python "<base>/scripts/canon_stats.py" "<alvo>" --out "<alvo>/.flow/canon/<AAAA-
 
 Leia o JSON e `references/principles.md`. Se `canon-history.jsonl` tiver linhas anteriores, compare o
 `summary` atual com o da última.
+
+**Linguagens.** O grafo, as funções e os casos de teste vêm de um arquivo de dados por linguagem, em
+`<base>/languages/` (hoje `gdscript.json` e `javascript.json`; Python usa o `ast`). O script detecta pelas
+extensões do repo quais se aplicam. `graph.languages_without_graph` lista as extensões de código sem arquivo:
+para elas só valem as medidas sem grafo (tamanho, hotspots, `cochange_code`). Um projeto pode trazer a sua
+linguagem, ou corrigir uma do Flow, em `<alvo>/.claude/canon/languages/<nome>.json` (vence pelo `name`):
+copie um dos arquivos do Flow e troque os padrões. Na falta de uma linguagem que o repo usa muito, ofereça
+escrever esse arquivo.
 
 ## Passo 1. Identificar o que é o repo
 
@@ -51,7 +83,7 @@ um repo de pesquisa pela separação entre material operativo e arquivo, um scri
 
 ## Passo 2. Decidir quais princípios se aplicam
 
-Para cada princípio C1–C8 de `principles.md`, decida **aplica-se / aplica-se parcialmente / não se aplica**,
+Para cada princípio C1–C8 de `principles.md` (do mais pesado ao mais leve), decida **aplica-se / aplica-se parcialmente / não se aplica**,
 com o motivo em uma linha, usando a condição de aplicação do princípio e o tipo do repo. Só princípios
 aplicáveis geram achados.
 
@@ -101,14 +133,14 @@ usuário (padrão pt-BR). Formato:
 
 | Princípio | Aplica-se? | Por quê |
 |---|---|---|
-| C1 Canon versionado | sim | … |
+| C1 Hierarquia de dependências | sim | … |
 | … | | |
 
 ## 3. Achados
 
 **Pontos fortes:** <1–3 itens curtos, com evidência>
 
-### 3.1 [Alta · C2] <título que nomeia a causa>
+### 3.1 [Alta · C1] <título que nomeia a causa>
 - **Evidência:** <números e `arquivo:linha`>
 - **Impacto:** <o que encarece ou torna inseguro, para quem, em que tipo de mudança>
 - **Recomendação:** <ação concreta>
@@ -122,14 +154,19 @@ usuário (padrão pt-BR). Formato:
 | 1 | … | <stat antes → depois, ou conferência objetiva> | P/M/G | … |
 
 <Ordem: primeiro a rede de segurança (versionamento, testes onde vai mexer), depois estrutura, depois limpeza.
-O passo 1 cabe numa sessão. Se C4 se aplica e não há `.flow/layers.toml`, proponha o conteúdo a partir de
+O passo 1 cabe numa sessão. Se C1 se aplica e não há `.flow/layers.toml`, proponha o conteúdo a partir de
 `layers.inferred_package_levels`.>
 
 ## 5. Limitações desta revisão
 <o que a análise não cobre: linguagens sem grafo, imports dinâmicos, cobertura não executada, tokens
-estimados, histórico curto, partes não lidas.>
+estimados, histórico curto, partes não lidas. Numa linguagem lida por dados, a dependência por nome é
+aproximada (um nome local igual ao de uma classe conta; um nome depois de um ponto, como `Variant.Type`, não), e o que se liga fora do código não vira aresta:
+em Godot, cenas `.tscn`, `get_node` e sinais.>
 ```
 
 ## Passo 5. Encerrar
 
-Diga onde ficaram o `.md` e o `.json` e ofereça, numa linha, começar pela recomendação 1.
+Diga onde ficaram o `.md` e o `.json`. Termine, como o remédio, com o comando que leva as recomendações ao
+plano, na ordem da tabela 4, cada uma com o princípio e a medida de agora → o alvo:
+`/roadmap /canon: [1] <ação> (C2, cobertura de testes 45% → 80%), [2] ...`. O autor corta o que não quer
+antes de mandar; o canon do release seguinte diz se cada número mexeu.

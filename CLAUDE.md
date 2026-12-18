@@ -26,18 +26,49 @@ user's language, without asking them to read anything:
    - Flow is installed (the version is in `skills/flow/VERSION`), and what was backed up, if anything.
    - If `/flow` does not show up in the `/` menu, type `/reload-skills` or open a new session.
    - Now go to a project of yours, a git repo, open Claude Code there and type **`/flow init`**. It asks
-     how you work there (alone, for a client, in a team, inside a company's process), proposes the files,
-     and writes them only after your yes.
-   - Then `/roadmap` with a few loose ideas, `/checklist` for the next 10, and `/feature <id>` on a small
-     one. `/flow` anytime says where you are and what to run next.
+     how you work there (alone, for a client, in a team, inside a company's process) and whether `/flow`
+     runs the steps for you (automatic, recommended) or shows them (manual), proposes the files, and
+     writes them only after your yes.
+   - Then **`/flow` with a few loose ideas**: it plans, builds the first piece and stops for your test.
+     After testing, `/flow` with what you felt. To drive each step instead: `/flow --manual`.
    - Nothing is pushed or opened in your name unless you add `--act`.
+   - `flow-cheat-sheet.html` in this folder is the whole of it on one page (how to start, the commands in
+     order, a new project and an existing one): offer to open it.
    - If this is a test, `TESTING.md` lists what the author wants to hear back.
+
+## When the user asks to update Flow
+
+"atualize o flow", "update flow", "tem versão nova" or the like. In the user's language:
+
+1. **The version they had:** `~/.claude/skills/flow` is a link; the `skills/flow/VERSION` of the folder it
+   points to. No link there → Flow is not installed: install instead.
+2. **Get the new version:**
+   - This folder is a git clone (`git rev-parse` works): `git pull`. A change of theirs in the way → stop
+     and show it.
+   - It came from a zip: the new version is a new zip. If this folder is already the new one (its
+     `VERSION` is newer than the linked one), go on; otherwise ask them to unzip the new zip into a new
+     folder, open Claude Code there and say it again. Never unzip over the old folder: files the new
+     version removed would stay.
+3. **Run the installer of this folder** (as in installing, step 3). It moves every link here.
+4. **Check it** as in installing, step 4.
+5. **Tell them:** the version before and after; the rows of `docs/CHANGES.md` after the old version, as
+   they are; `/reload-skills` or a new session; and, when the links moved, that the old folder can be
+   deleted. The same version → "já está na última".
 
 When the user asks to uninstall: `install.ps1 -Uninstall` or `sh install.sh --uninstall`; then say what is
 in the backup folder, if anything, and offer to move it back.
 
 ## When working on Flow itself
 
-- The suite: `python -m unittest discover -s tests`.
+- The suite: `python -m unittest discover -s tests`. `tests/golden/` holds recorded outputs: the canon's
+  `analyze` over an example repo, and each command of `flow.py` over the Vila (`tests/example/`, an invented
+  workspace); a change to them on purpose is recorded again with `FLOW_REGOLD=1`. The example goes first: a
+  change to what `flow.py` reads or prints changes the Vila in the same branch (`.claude/flow.md`).
+- The package: `python scripts/build.py`, which needs a clean tree and the local `.claude/scan-terms.txt`.
 - The skills are written in English; reports to the user are in the user's language.
+- `research/` is the author's research (in Portuguese): the question and the hypotheses are written
+  before anything is measured; each finding points to its data in `research/data/`.
 - `skills/flow/contract.md` is what every skill reads first: a rule that changes there changes for all.
+- `README.md` is the repo's page: a change a user would notice (a skill, an argument, a mode, a file in
+  the package) updates it in the same commit. A test holds it to the skills, the words of `/flow` and
+  the files it lists.

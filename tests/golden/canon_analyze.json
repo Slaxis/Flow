@@ -1,0 +1,772 @@
+{
+ "dead_code_candidates": [
+  {
+   "file": "app/core/zones.py",
+   "imported_by_tests": false,
+   "tokens": 96
+  },
+  {
+   "file": "app/core/legacy.py",
+   "imported_by_tests": false,
+   "tokens": 9
+  }
+ ],
+ "duplication": {
+  "code_lines_considered": 44,
+  "duplicated_lines": 0,
+  "ratio": 0.0,
+  "top_files": [],
+  "top_pairs": [],
+  "window_lines": 6
+ },
+ "functions": {
+  "complexity": {
+   "max": 12,
+   "median": 1.0,
+   "n": 8,
+   "p90": 5,
+   "total": 24
+  },
+  "count_source": 8,
+  "largest_classes": [],
+  "lines": {
+   "max": 24,
+   "median": 2.5,
+   "n": 8,
+   "p90": 6,
+   "total": 45
+  },
+  "worst": [
+   {
+    "complexity": 12,
+    "file": "app/core/zones.py",
+    "line": 1,
+    "lines": 24,
+    "name": "zone"
+   },
+   {
+    "complexity": 5,
+    "file": "app/db/store.py",
+    "line": 4,
+    "lines": 6,
+    "name": "save"
+   },
+   {
+    "complexity": 2,
+    "file": "app/core/rules.py",
+    "line": 5,
+    "lines": 4,
+    "name": "tax"
+   },
+   {
+    "complexity": 1,
+    "file": "app/util/fmt.py",
+    "line": 5,
+    "lines": 3,
+    "name": "money"
+   },
+   {
+    "complexity": 1,
+    "file": "app/cli.py",
+    "line": 5,
+    "lines": 2,
+    "name": "main"
+   },
+   {
+    "complexity": 1,
+    "file": "app/core/legacy.py",
+    "line": 1,
+    "lines": 2,
+    "name": "old_tax"
+   },
+   {
+    "complexity": 1,
+    "file": "app/core/model.py",
+    "line": 4,
+    "lines": 2,
+    "name": "price"
+   },
+   {
+    "complexity": 1,
+    "file": "app/core/rules.py",
+    "line": 11,
+    "lines": 2,
+    "name": "show"
+   }
+  ]
+ },
+ "graph": {
+  "internal_edges": 8,
+  "language_files": {},
+  "languages_analyzed": [
+   "python"
+  ],
+  "languages_without_graph": [],
+  "largest_closures": [
+   {
+    "ca": 1,
+    "ce": 2,
+    "closure_tokens": 198,
+    "file": "app/cli.py",
+    "instability": 0.67,
+    "reach": 4,
+    "tokens": 24
+   },
+   {
+    "ca": 2,
+    "ce": 1,
+    "closure_tokens": 198,
+    "file": "app/core/model.py",
+    "instability": 0.33,
+    "reach": 4,
+    "tokens": 38
+   },
+   {
+    "ca": 2,
+    "ce": 2,
+    "closure_tokens": 198,
+    "file": "app/core/rules.py",
+    "instability": 0.5,
+    "reach": 4,
+    "tokens": 55
+   },
+   {
+    "ca": 2,
+    "ce": 1,
+    "closure_tokens": 198,
+    "file": "app/db/store.py",
+    "instability": 0.33,
+    "reach": 4,
+    "tokens": 52
+   },
+   {
+    "ca": 1,
+    "ce": 2,
+    "closure_tokens": 198,
+    "file": "app/util/fmt.py",
+    "instability": 0.67,
+    "reach": 4,
+    "tokens": 29
+   },
+   {
+    "ca": 0,
+    "ce": 0,
+    "closure_tokens": 96,
+    "file": "app/core/zones.py",
+    "instability": null,
+    "reach": 0,
+    "tokens": 96
+   },
+   {
+    "ca": 0,
+    "ce": 0,
+    "closure_tokens": 9,
+    "file": "app/core/legacy.py",
+    "instability": null,
+    "reach": 0,
+    "tokens": 9
+   },
+   {
+    "ca": 0,
+    "ce": 0,
+    "closure_tokens": 0,
+    "file": "app/__init__.py",
+    "instability": null,
+    "reach": 0,
+    "tokens": 0
+   },
+   {
+    "ca": 0,
+    "ce": 0,
+    "closure_tokens": 0,
+    "file": "app/core/__init__.py",
+    "instability": null,
+    "reach": 0,
+    "tokens": 0
+   },
+   {
+    "ca": 0,
+    "ce": 0,
+    "closure_tokens": 0,
+    "file": "app/db/__init__.py",
+    "instability": null,
+    "reach": 0,
+    "tokens": 0
+   }
+  ],
+  "module_cycles": [
+   [
+    "app/cli.py",
+    "app/core/model.py",
+    "app/core/rules.py",
+    "app/db/store.py",
+    "app/util/fmt.py"
+   ]
+  ],
+  "most_depended_on": [
+   {
+    "ca": 2,
+    "ce": 1,
+    "closure_tokens": 198,
+    "file": "app/core/model.py",
+    "instability": 0.33,
+    "reach": 4,
+    "tokens": 38
+   },
+   {
+    "ca": 2,
+    "ce": 2,
+    "closure_tokens": 198,
+    "file": "app/core/rules.py",
+    "instability": 0.5,
+    "reach": 4,
+    "tokens": 55
+   },
+   {
+    "ca": 2,
+    "ce": 1,
+    "closure_tokens": 198,
+    "file": "app/db/store.py",
+    "instability": 0.33,
+    "reach": 4,
+    "tokens": 52
+   },
+   {
+    "ca": 1,
+    "ce": 2,
+    "closure_tokens": 198,
+    "file": "app/cli.py",
+    "instability": 0.67,
+    "reach": 4,
+    "tokens": 24
+   },
+   {
+    "ca": 1,
+    "ce": 2,
+    "closure_tokens": 198,
+    "file": "app/util/fmt.py",
+    "instability": 0.67,
+    "reach": 4,
+    "tokens": 29
+   },
+   {
+    "ca": 0,
+    "ce": 0,
+    "closure_tokens": 0,
+    "file": "app/__init__.py",
+    "instability": null,
+    "reach": 0,
+    "tokens": 0
+   },
+   {
+    "ca": 0,
+    "ce": 0,
+    "closure_tokens": 0,
+    "file": "app/core/__init__.py",
+    "instability": null,
+    "reach": 0,
+    "tokens": 0
+   },
+   {
+    "ca": 0,
+    "ce": 0,
+    "closure_tokens": 9,
+    "file": "app/core/legacy.py",
+    "instability": null,
+    "reach": 0,
+    "tokens": 9
+   },
+   {
+    "ca": 0,
+    "ce": 0,
+    "closure_tokens": 96,
+    "file": "app/core/zones.py",
+    "instability": null,
+    "reach": 0,
+    "tokens": 96
+   },
+   {
+    "ca": 0,
+    "ce": 0,
+    "closure_tokens": 0,
+    "file": "app/db/__init__.py",
+    "instability": null,
+    "reach": 0,
+    "tokens": 0
+   }
+  ],
+  "most_dependent": [
+   {
+    "ca": 1,
+    "ce": 2,
+    "closure_tokens": 198,
+    "file": "app/cli.py",
+    "instability": 0.67,
+    "reach": 4,
+    "tokens": 24
+   },
+   {
+    "ca": 2,
+    "ce": 2,
+    "closure_tokens": 198,
+    "file": "app/core/rules.py",
+    "instability": 0.5,
+    "reach": 4,
+    "tokens": 55
+   },
+   {
+    "ca": 1,
+    "ce": 2,
+    "closure_tokens": 198,
+    "file": "app/util/fmt.py",
+    "instability": 0.67,
+    "reach": 4,
+    "tokens": 29
+   },
+   {
+    "ca": 2,
+    "ce": 1,
+    "closure_tokens": 198,
+    "file": "app/core/model.py",
+    "instability": 0.33,
+    "reach": 4,
+    "tokens": 38
+   },
+   {
+    "ca": 2,
+    "ce": 1,
+    "closure_tokens": 198,
+    "file": "app/db/store.py",
+    "instability": 0.33,
+    "reach": 4,
+    "tokens": 52
+   },
+   {
+    "ca": 0,
+    "ce": 0,
+    "closure_tokens": 0,
+    "file": "app/__init__.py",
+    "instability": null,
+    "reach": 0,
+    "tokens": 0
+   },
+   {
+    "ca": 0,
+    "ce": 0,
+    "closure_tokens": 0,
+    "file": "app/core/__init__.py",
+    "instability": null,
+    "reach": 0,
+    "tokens": 0
+   },
+   {
+    "ca": 0,
+    "ce": 0,
+    "closure_tokens": 9,
+    "file": "app/core/legacy.py",
+    "instability": null,
+    "reach": 0,
+    "tokens": 9
+   },
+   {
+    "ca": 0,
+    "ce": 0,
+    "closure_tokens": 96,
+    "file": "app/core/zones.py",
+    "instability": null,
+    "reach": 0,
+    "tokens": 96
+   },
+   {
+    "ca": 0,
+    "ce": 0,
+    "closure_tokens": 0,
+    "file": "app/db/__init__.py",
+    "instability": null,
+    "reach": 0,
+    "tokens": 0
+   }
+  ],
+  "package_cycles": [
+   [
+    "app",
+    "app/core",
+    "app/db",
+    "app/util"
+   ]
+  ],
+  "packages": [
+   {
+    "ca": 2,
+    "ce": 1,
+    "files": 5,
+    "instability": 0.33,
+    "package": "app/core",
+    "tokens": 198
+   },
+   {
+    "ca": 2,
+    "ce": 1,
+    "files": 2,
+    "instability": 0.33,
+    "package": "app/db",
+    "tokens": 52
+   },
+   {
+    "ca": 1,
+    "ce": 2,
+    "files": 2,
+    "instability": 0.67,
+    "package": "app/util",
+    "tokens": 29
+   },
+   {
+    "ca": 1,
+    "ce": 2,
+    "files": 2,
+    "instability": 0.67,
+    "package": "app",
+    "tokens": 24
+   }
+  ],
+  "parse_errors": [],
+  "propagation_cost": 0.1653,
+  "sdp_violations": [
+   {
+    "I_from": 0.33,
+    "I_to": 0.67,
+    "from": "app/core",
+    "to": "app/util"
+   }
+  ],
+  "source_modules": 11
+ },
+ "history": {
+  "available": true,
+  "change_coupling_cross_package": [
+   {
+    "a": "app/core/model.py",
+    "b": "app/db/store.py",
+    "co_changes": 5,
+    "degree": 0.83
+   }
+  ],
+  "cochange_code": [
+   {
+    "a": "app/core/model.py",
+    "b": "app/db/store.py",
+    "co_changes": 5,
+    "degree": 0.83,
+    "same_package": false
+   },
+   {
+    "a": "app/core/model.py",
+    "b": "app/core/rules.py",
+    "co_changes": 5,
+    "degree": 0.83,
+    "same_package": true
+   }
+  ],
+  "cochange_pairs": 2,
+  "code_commits_multi_file": 11,
+  "commits": 12,
+  "cross_package_commit_ratio": 0.64,
+  "files_changed_ever": 13,
+  "first": "2026-01-01",
+  "hotspots": [
+   {
+    "changes": 9,
+    "churn_lines": 13,
+    "file": "app/core/model.py",
+    "max_complexity": 1,
+    "score": 342,
+    "tokens": 38
+   },
+   {
+    "changes": 6,
+    "churn_lines": 17,
+    "file": "app/core/rules.py",
+    "max_complexity": 2,
+    "score": 330,
+    "tokens": 55
+   },
+   {
+    "changes": 6,
+    "churn_lines": 14,
+    "file": "app/db/store.py",
+    "max_complexity": 5,
+    "score": 312,
+    "tokens": 52
+   },
+   {
+    "changes": 1,
+    "churn_lines": 24,
+    "file": "app/core/zones.py",
+    "max_complexity": 12,
+    "score": 96,
+    "tokens": 96
+   },
+   {
+    "changes": 2,
+    "churn_lines": 8,
+    "file": "app/util/fmt.py",
+    "max_complexity": 1,
+    "score": 58,
+    "tokens": 29
+   },
+   {
+    "changes": 2,
+    "churn_lines": 7,
+    "file": "app/cli.py",
+    "max_complexity": 1,
+    "score": 48,
+    "tokens": 24
+   },
+   {
+    "changes": 1,
+    "churn_lines": 2,
+    "file": "app/core/legacy.py",
+    "max_complexity": 1,
+    "score": 9,
+    "tokens": 9
+   },
+   {
+    "changes": 1,
+    "churn_lines": 0,
+    "file": "app/util/__init__.py",
+    "max_complexity": null,
+    "score": 0,
+    "tokens": 0
+   },
+   {
+    "changes": 1,
+    "churn_lines": 0,
+    "file": "app/__init__.py",
+    "max_complexity": null,
+    "score": 0,
+    "tokens": 0
+   },
+   {
+    "changes": 1,
+    "churn_lines": 0,
+    "file": "app/db/__init__.py",
+    "max_complexity": null,
+    "score": 0,
+    "tokens": 0
+   }
+  ],
+  "last": "2026-01-01"
+ },
+ "layers": {
+  "declared": true,
+  "file": ".flow/layers.toml",
+  "files_per_layer": {
+   "(fora das camadas)": 3,
+   "cli": 1,
+   "core": 5,
+   "db": 2
+  },
+  "inferred_package_levels": {
+   "0": [
+    "app",
+    "app/core",
+    "app/db",
+    "app/util"
+   ]
+  },
+  "order": [
+   "cli",
+   "db",
+   "core"
+  ],
+  "violation_list": [
+   {
+    "from": "app/cli.py",
+    "from_layer": "cli",
+    "to": "app/core/rules.py",
+    "to_layer": "core"
+   },
+   {
+    "from": "app/cli.py",
+    "from_layer": "cli",
+    "to": "app/db/store.py",
+    "to_layer": "db"
+   },
+   {
+    "from": "app/db/store.py",
+    "from_layer": "db",
+    "to": "app/core/model.py",
+    "to_layer": "core"
+   }
+  ],
+  "violations": 3
+ },
+ "schema": "canon-stats/0.1",
+ "size": {
+  "by_kind": {
+   "doc": {
+    "files": 1,
+    "lines": 4,
+    "tokens": 15
+   },
+   "source": {
+    "files": 11,
+    "lines": 85,
+    "tokens": 303
+   },
+   "spec": {
+    "files": 0,
+    "lines": 0,
+    "tokens": 0
+   },
+   "test": {
+    "files": 1,
+    "lines": 5,
+    "tokens": 20
+   }
+  },
+  "languages": {
+   ".py": 12
+  },
+  "largest_files": [
+   {
+    "file": "app/core/zones.py",
+    "kind": "source",
+    "lines": 24,
+    "tokens": 96
+   },
+   {
+    "file": "app/core/rules.py",
+    "kind": "source",
+    "lines": 17,
+    "tokens": 55
+   },
+   {
+    "file": "app/db/store.py",
+    "kind": "source",
+    "lines": 14,
+    "tokens": 52
+   },
+   {
+    "file": "app/core/model.py",
+    "kind": "source",
+    "lines": 13,
+    "tokens": 38
+   },
+   {
+    "file": "app/util/fmt.py",
+    "kind": "source",
+    "lines": 8,
+    "tokens": 29
+   },
+   {
+    "file": "app/cli.py",
+    "kind": "source",
+    "lines": 7,
+    "tokens": 24
+   },
+   {
+    "file": "tests/test_model.py",
+    "kind": "test",
+    "lines": 5,
+    "tokens": 20
+   },
+   {
+    "file": "app/core/legacy.py",
+    "kind": "source",
+    "lines": 2,
+    "tokens": 9
+   },
+   {
+    "file": "app/__init__.py",
+    "kind": "source",
+    "lines": 0,
+    "tokens": 0
+   },
+   {
+    "file": "app/core/__init__.py",
+    "kind": "source",
+    "lines": 0,
+    "tokens": 0
+   }
+  ],
+  "source_file_tokens": {
+   "max": 96,
+   "median": 24,
+   "n": 11,
+   "p90": 55,
+   "total": 303
+  }
+ },
+ "summary": {
+  "canon_tokens": 338,
+  "closure_tokens_max": 198,
+  "closure_tokens_median": 96,
+  "closure_tokens_p90": 198,
+  "cochange_pairs": 2,
+  "commits": 12,
+  "complexity_excess_over_10": 2,
+  "coverage_line_rate": null,
+  "cross_package_commit_ratio": 0.64,
+  "dead_candidates": 2,
+  "duplication_ratio": 0.0,
+  "file_tokens_max": 96,
+  "file_tokens_p90": 55,
+  "files_over_4k_tokens": 0,
+  "funcs_complexity_over_10": 1,
+  "funcs_over_50_lines": 0,
+  "layer_violations": 3,
+  "module_cycles": 1,
+  "modules_in_cycles": 5,
+  "package_cycles": 1,
+  "propagation_cost": 0.1653,
+  "reached_by_tests_ratio": 0.45,
+  "sdp_violations": 1,
+  "source_files": 11,
+  "source_tokens": 303,
+  "spec_doc_tokens": 15,
+  "test_tokens": 20
+ },
+ "tests": {
+  "asserts_per_test_py": 1.0,
+  "coverage_xml": null,
+  "imported_directly_by_tests": 1,
+  "reached_by_tests": 5,
+  "reached_ratio": 0.45,
+  "source_modules_in_graph": 11,
+  "test_cases_by_language": {},
+  "test_cases_js": 0,
+  "test_files": 1,
+  "test_functions_py": 1,
+  "test_to_source_tokens": 0.07,
+  "test_tokens": 20,
+  "untested_largest": [
+   {
+    "file": "app/core/zones.py",
+    "tokens": 96
+   },
+   {
+    "file": "app/core/legacy.py",
+    "tokens": 9
+   },
+   {
+    "file": "app/util/__init__.py",
+    "tokens": 0
+   },
+   {
+    "file": "app/__init__.py",
+    "tokens": 0
+   },
+   {
+    "file": "app/db/__init__.py",
+    "tokens": 0
+   },
+   {
+    "file": "app/core/__init__.py",
+    "tokens": 0
+   }
+  ],
+  "untested_tokens": 105
+ },
+ "token_estimate": "caracteres / 4"
+}

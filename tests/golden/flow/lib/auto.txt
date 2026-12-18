@@ -1,0 +1,1 @@
+{"run": "/pr", "stop": true, "why": "o texto dos PRs está pronto; abrir, mergear e publicar é seu (`--act`)", "ids": null, "brief": null, "kind": "publish", "ignored": [], "where": "📍 passo 3 de 5: 📥 pedido → 🔨 faz → **👀 revisa** → 🧪 você testa → 📤 pronto", "explain": "Paro porque publicar (mandar ao GitHub, criar a versão) sai no seu nome: só você decide quando."}

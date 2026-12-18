@@ -1,0 +1,763 @@
+{
+ "collected": "2026-12-16",
+ "flow": "0.4.0",
+ "ruler": "canon_stats at 9ffd478 (after F40 and F41), run over each release's commit",
+ "weights": {
+  "rule": "w = a solidez da medida, de 1 a 5 (●●●●● 5 … ●○○○○ 1)",
+  "by_measure": {
+   "module_cycles": 5,
+   "modules_in_cycles": 5,
+   "propagation_cost": 4,
+   "cross_package_commit_ratio": 3,
+   "funcs_complexity_over_10": 3,
+   "reached_by_tests_ratio": 2,
+   "files_over_4k_tokens": 2,
+   "dead_candidates": 2,
+   "closure_tokens_median": 1,
+   "closure_tokens_p90": 1
+  }
+ },
+ "dead_band": 0.01,
+ "releases": [
+  {
+   "release": "0.3.3 Base",
+   "version": "0.3.3",
+   "head": "05e1e2e",
+   "Q": 0.72,
+   "measures": [
+    {
+     "field": "module_cycles",
+     "name": "ciclos",
+     "principle": "C1",
+     "solidity": "●●●●●",
+     "weight": 5,
+     "value": 0,
+     "zone": "🟢",
+     "z": 1.0,
+     "pull": 0.0
+    },
+    {
+     "field": "modules_in_cycles",
+     "name": "módulos em ciclo",
+     "principle": "C1",
+     "solidity": "●●●●●",
+     "weight": 5,
+     "value": 0,
+     "zone": "🟢",
+     "z": 1.0,
+     "pull": 0.0
+    },
+    {
+     "field": "propagation_cost",
+     "name": "propagação",
+     "principle": "C1",
+     "solidity": "●●●●○",
+     "weight": 4,
+     "value": 0.0,
+     "zone": "🟢",
+     "z": 1.0,
+     "pull": 0.0
+    },
+    {
+     "field": "cross_package_commit_ratio",
+     "name": "commits cruzados",
+     "principle": "C1",
+     "solidity": "●●●○○",
+     "weight": 3,
+     "value": null,
+     "zone": "",
+     "z": null,
+     "pull": null
+    },
+    {
+     "field": "funcs_complexity_over_10",
+     "name": "complexidade > 10",
+     "principle": "C4",
+     "solidity": "●●●○○",
+     "weight": 3,
+     "value": 15,
+     "zone": "🔴",
+     "z": 0.0,
+     "pull": 3.0
+    },
+    {
+     "field": "reached_by_tests_ratio",
+     "name": "cobertura de testes",
+     "principle": "C2",
+     "solidity": "●●○○○",
+     "weight": 2,
+     "value": 0.5,
+     "zone": "🔴",
+     "z": 0.0,
+     "pull": 2.0
+    },
+    {
+     "field": "files_over_4k_tokens",
+     "name": "arquivos grandes",
+     "principle": "C5",
+     "solidity": "●●○○○",
+     "weight": 2,
+     "value": 2,
+     "zone": "🟡",
+     "z": 0.0,
+     "pull": 2.0
+    },
+    {
+     "field": "dead_candidates",
+     "name": "código morto",
+     "principle": "C8",
+     "solidity": "●●○○○",
+     "weight": 2,
+     "value": 0,
+     "zone": "🟢",
+     "z": 1.0,
+     "pull": 0.0
+    },
+    {
+     "field": "closure_tokens_median",
+     "name": "fecho (mediana)",
+     "principle": "C5",
+     "solidity": "●○○○○",
+     "weight": 1,
+     "value": 8901.0,
+     "zone": "🟢",
+     "z": 1.0,
+     "pull": 0.0
+    },
+    {
+     "field": "closure_tokens_p90",
+     "name": "fecho (p90)",
+     "principle": "C5",
+     "solidity": "●○○○○",
+     "weight": 1,
+     "value": 9804,
+     "zone": "🟢",
+     "z": 1.0,
+     "pull": 0.0
+    }
+   ]
+  },
+  {
+   "release": "O canon em todos os repos",
+   "version": "0.3.19",
+   "head": "de7edbe",
+   "Q": 0.791,
+   "measures": [
+    {
+     "field": "module_cycles",
+     "name": "ciclos",
+     "principle": "C1",
+     "solidity": "●●●●●",
+     "weight": 5,
+     "value": 0,
+     "zone": "🟢",
+     "z": 1.0,
+     "pull": 0.0
+    },
+    {
+     "field": "modules_in_cycles",
+     "name": "módulos em ciclo",
+     "principle": "C1",
+     "solidity": "●●●●●",
+     "weight": 5,
+     "value": 0,
+     "zone": "🟢",
+     "z": 1.0,
+     "pull": 0.0
+    },
+    {
+     "field": "propagation_cost",
+     "name": "propagação",
+     "principle": "C1",
+     "solidity": "●●●●○",
+     "weight": 4,
+     "value": 0.1111,
+     "zone": "🟡",
+     "z": 0.945,
+     "pull": 0.22
+    },
+    {
+     "field": "cross_package_commit_ratio",
+     "name": "commits cruzados",
+     "principle": "C1",
+     "solidity": "●●●○○",
+     "weight": 3,
+     "value": null,
+     "zone": "",
+     "z": null,
+     "pull": null
+    },
+    {
+     "field": "funcs_complexity_over_10",
+     "name": "complexidade > 10",
+     "principle": "C4",
+     "solidity": "●●●○○",
+     "weight": 3,
+     "value": 21,
+     "zone": "🔴",
+     "z": 0.0,
+     "pull": 3.0
+    },
+    {
+     "field": "reached_by_tests_ratio",
+     "name": "cobertura de testes",
+     "principle": "C2",
+     "solidity": "●●○○○",
+     "weight": 2,
+     "value": 1.0,
+     "zone": "🟢",
+     "z": 1.0,
+     "pull": 0.0
+    },
+    {
+     "field": "files_over_4k_tokens",
+     "name": "arquivos grandes",
+     "principle": "C5",
+     "solidity": "●●○○○",
+     "weight": 2,
+     "value": 2,
+     "zone": "🟡",
+     "z": 0.0,
+     "pull": 2.0
+    },
+    {
+     "field": "dead_candidates",
+     "name": "código morto",
+     "principle": "C8",
+     "solidity": "●●○○○",
+     "weight": 2,
+     "value": 0,
+     "zone": "🟢",
+     "z": 1.0,
+     "pull": 0.0
+    },
+    {
+     "field": "closure_tokens_median",
+     "name": "fecho (mediana)",
+     "principle": "C5",
+     "solidity": "●○○○○",
+     "weight": 1,
+     "value": 10060,
+     "zone": "🟡",
+     "z": 0.996,
+     "pull": 0.004
+    },
+    {
+     "field": "closure_tokens_p90",
+     "name": "fecho (p90)",
+     "principle": "C5",
+     "solidity": "●○○○○",
+     "weight": 1,
+     "value": 23837,
+     "zone": "🟢",
+     "z": 1.0,
+     "pull": 0.0
+    }
+   ]
+  },
+  {
+   "release": "Flow .4 Release",
+   "version": "0.4.0",
+   "head": "9ffd478",
+   "Q": 0.787,
+   "measures": [
+    {
+     "field": "module_cycles",
+     "name": "ciclos",
+     "principle": "C1",
+     "solidity": "●●●●●",
+     "weight": 5,
+     "value": 0,
+     "zone": "🟢",
+     "z": 1.0,
+     "pull": 0.0
+    },
+    {
+     "field": "modules_in_cycles",
+     "name": "módulos em ciclo",
+     "principle": "C1",
+     "solidity": "●●●●●",
+     "weight": 5,
+     "value": 0,
+     "zone": "🟢",
+     "z": 1.0,
+     "pull": 0.0
+    },
+    {
+     "field": "propagation_cost",
+     "name": "propagação",
+     "principle": "C1",
+     "solidity": "●●●●○",
+     "weight": 4,
+     "value": 0.1111,
+     "zone": "🟡",
+     "z": 0.945,
+     "pull": 0.22
+    },
+    {
+     "field": "cross_package_commit_ratio",
+     "name": "commits cruzados",
+     "principle": "C1",
+     "solidity": "●●●○○",
+     "weight": 3,
+     "value": null,
+     "zone": "",
+     "z": null,
+     "pull": null
+    },
+    {
+     "field": "funcs_complexity_over_10",
+     "name": "complexidade > 10",
+     "principle": "C4",
+     "solidity": "●●●○○",
+     "weight": 3,
+     "value": 22,
+     "zone": "🔴",
+     "z": 0.0,
+     "pull": 3.0
+    },
+    {
+     "field": "reached_by_tests_ratio",
+     "name": "cobertura de testes",
+     "principle": "C2",
+     "solidity": "●●○○○",
+     "weight": 2,
+     "value": 1.0,
+     "zone": "🟢",
+     "z": 1.0,
+     "pull": 0.0
+    },
+    {
+     "field": "files_over_4k_tokens",
+     "name": "arquivos grandes",
+     "principle": "C5",
+     "solidity": "●●○○○",
+     "weight": 2,
+     "value": 2,
+     "zone": "🟡",
+     "z": 0.0,
+     "pull": 2.0
+    },
+    {
+     "field": "dead_candidates",
+     "name": "código morto",
+     "principle": "C8",
+     "solidity": "●●○○○",
+     "weight": 2,
+     "value": 0,
+     "zone": "🟢",
+     "z": 1.0,
+     "pull": 0.0
+    },
+    {
+     "field": "closure_tokens_median",
+     "name": "fecho (mediana)",
+     "principle": "C5",
+     "solidity": "●○○○○",
+     "weight": 1,
+     "value": 10522,
+     "zone": "🟡",
+     "z": 0.965,
+     "pull": 0.035
+    },
+    {
+     "field": "closure_tokens_p90",
+     "name": "fecho (p90)",
+     "principle": "C5",
+     "solidity": "●○○○○",
+     "weight": 1,
+     "value": 26700,
+     "zone": "🟡",
+     "z": 0.932,
+     "pull": 0.068
+    }
+   ]
+  }
+ ],
+ "tests": [
+  {
+   "version": "0.3.19",
+   "approve": 0,
+   "demand": 5
+  },
+  {
+   "version": "0.3.19",
+   "approve": 1,
+   "demand": 2
+  },
+  {
+   "version": "0.3.22",
+   "approve": 1,
+   "demand": 0
+  },
+  {
+   "version": "0.3.27",
+   "approve": 1,
+   "demand": 0
+  }
+ ],
+ "first_remedy_by_project": {
+  "source": "2026-12-14-canon-baseline.json",
+  "left_out": [
+   "cross_package_commit_ratio",
+   "reached_by_tests_ratio"
+  ],
+  "projects": [
+   {
+    "project": "flow",
+    "version": "0.3.18",
+    "Q": 0.69,
+    "first": {
+     "measure": "complexidade > 10",
+     "solidity": "●●●○○",
+     "value": "21",
+     "zone": "🔴",
+     "pull": 3.0,
+     "remedy": "simplificar"
+    },
+    "pulls": [
+     {
+      "measure": "complexidade > 10",
+      "pull": 3.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "arquivos grandes",
+      "pull": 2.0,
+      "zone": "🟡"
+     },
+     {
+      "measure": "propagação",
+      "pull": 1.75,
+      "zone": "🟡"
+     },
+     {
+      "measure": "fecho (mediana)",
+      "pull": 0.46,
+      "zone": "🟡"
+     }
+    ]
+   },
+   {
+    "project": "cards",
+    "version": "0.2.0",
+    "Q": 0.93,
+    "first": {
+     "measure": "código morto",
+     "solidity": "●●○○○",
+     "value": "2",
+     "zone": "🟡",
+     "pull": 0.8,
+     "remedy": "apagar"
+    },
+    "pulls": [
+     {
+      "measure": "código morto",
+      "pull": 0.8,
+      "zone": "🟡"
+     },
+     {
+      "measure": "complexidade > 10",
+      "pull": 0.6,
+      "zone": "🟡"
+     },
+     {
+      "measure": "propagação",
+      "pull": 0.22,
+      "zone": "🟡"
+     }
+    ]
+   },
+   {
+    "project": "engine",
+    "version": "0.21.0",
+    "Q": 0.19,
+    "first": {
+     "measure": "ciclos",
+     "solidity": "●●●●●",
+     "value": "4",
+     "zone": "🔴",
+     "pull": 5.0,
+     "remedy": "modularizar"
+    },
+    "pulls": [
+     {
+      "measure": "ciclos",
+      "pull": 5.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "módulos em ciclo",
+      "pull": 5.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "complexidade > 10",
+      "pull": 3.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "arquivos grandes",
+      "pull": 2.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "código morto",
+      "pull": 2.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "fecho (mediana)",
+      "pull": 1.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "fecho (p90)",
+      "pull": 0.58,
+      "zone": "🟡"
+     }
+    ]
+   },
+   {
+    "project": "hexes",
+    "version": "0.1.0",
+    "Q": 0.7,
+    "first": {
+     "measure": "complexidade > 10",
+     "solidity": "●●●○○",
+     "value": "13",
+     "zone": "🔴",
+     "pull": 3.0,
+     "remedy": "simplificar"
+    },
+    "pulls": [
+     {
+      "measure": "complexidade > 10",
+      "pull": 3.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "arquivos grandes",
+      "pull": 2.0,
+      "zone": "🟡"
+     },
+     {
+      "measure": "código morto",
+      "pull": 2.0,
+      "zone": "🔴"
+     }
+    ]
+   },
+   {
+    "project": "names",
+    "version": "0.1.0",
+    "Q": 0.83,
+    "first": {
+     "measure": "propagação",
+     "solidity": "●●●●○",
+     "value": "25%",
+     "zone": "🟡",
+     "pull": 3.0,
+     "remedy": "modularizar"
+    },
+    "pulls": [
+     {
+      "measure": "propagação",
+      "pull": 3.0,
+      "zone": "🟡"
+     },
+     {
+      "measure": "complexidade > 10",
+      "pull": 0.6,
+      "zone": "🟡"
+     },
+     {
+      "measure": "código morto",
+      "pull": 0.4,
+      "zone": "🟡"
+     }
+    ]
+   },
+   {
+    "project": "game-b",
+    "version": "0.48.15",
+    "Q": 0.26,
+    "first": {
+     "measure": "ciclos",
+     "solidity": "●●●●●",
+     "value": "2",
+     "zone": "🔴",
+     "pull": 5.0,
+     "remedy": "modularizar"
+    },
+    "pulls": [
+     {
+      "measure": "ciclos",
+      "pull": 5.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "módulos em ciclo",
+      "pull": 5.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "complexidade > 10",
+      "pull": 3.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "arquivos grandes",
+      "pull": 2.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "código morto",
+      "pull": 2.0,
+      "zone": "🔴"
+     }
+    ]
+   },
+   {
+    "project": "game-a",
+    "version": "0.11.24",
+    "Q": 0.22,
+    "first": {
+     "measure": "ciclos",
+     "solidity": "●●●●●",
+     "value": "3",
+     "zone": "🔴",
+     "pull": 5.0,
+     "remedy": "modularizar"
+    },
+    "pulls": [
+     {
+      "measure": "ciclos",
+      "pull": 5.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "módulos em ciclo",
+      "pull": 5.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "complexidade > 10",
+      "pull": 3.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "arquivos grandes",
+      "pull": 2.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "código morto",
+      "pull": 2.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "fecho (p90)",
+      "pull": 1.0,
+      "zone": "🔴"
+     }
+    ]
+   },
+   {
+    "project": "game-c",
+    "version": "0.14.0",
+    "Q": 0.3,
+    "first": {
+     "measure": "ciclos",
+     "solidity": "●●●●●",
+     "value": "2",
+     "zone": "🔴",
+     "pull": 5.0,
+     "remedy": "modularizar"
+    },
+    "pulls": [
+     {
+      "measure": "ciclos",
+      "pull": 5.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "módulos em ciclo",
+      "pull": 5.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "complexidade > 10",
+      "pull": 3.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "código morto",
+      "pull": 2.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "arquivos grandes",
+      "pull": 1.0,
+      "zone": "🟡"
+     }
+    ]
+   },
+   {
+    "project": "waves",
+    "version": "0.3.0",
+    "Q": 0.0,
+    "first": {
+     "measure": "ciclos",
+     "solidity": "●●●●●",
+     "value": "2",
+     "zone": "🔴",
+     "pull": 5.0,
+     "remedy": "modularizar"
+    },
+    "pulls": [
+     {
+      "measure": "ciclos",
+      "pull": 5.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "módulos em ciclo",
+      "pull": 5.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "propagação",
+      "pull": 4.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "complexidade > 10",
+      "pull": 3.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "arquivos grandes",
+      "pull": 2.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "código morto",
+      "pull": 2.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "fecho (mediana)",
+      "pull": 1.0,
+      "zone": "🔴"
+     },
+     {
+      "measure": "fecho (p90)",
+      "pull": 1.0,
+      "zone": "🔴"
+     }
+    ]
+   }
+  ]
+ }
+}

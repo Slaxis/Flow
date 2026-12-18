@@ -1,0 +1,197 @@
+{
+ "version": "0.2.1",
+ "state": {
+  "F1": "done",
+  "F2": "done",
+  "F3": "done",
+  "F4": "built",
+  "F5": "review",
+  "F6": "todo",
+  "T1": "todo"
+ },
+ "packs": [
+  "P3"
+ ],
+ "features": [
+  "F4",
+  "F5",
+  "F6"
+ ],
+ "done": [
+  "F1",
+  "F2",
+  "F3"
+ ],
+ "doing": [],
+ "loose": [],
+ "unknown": [],
+ "releases": [
+  {
+   "name": "Moedas",
+   "features": 3,
+   "ids": [
+    "F4",
+    "F5",
+    "F6"
+   ],
+   "sees": "planned · valores em real, dólar e euro",
+   "packs": [
+    [
+     "P3",
+     [
+      "F4",
+      "F5",
+      "F6"
+     ]
+    ]
+   ],
+   "dev": 0,
+   "done": 0
+  }
+ ],
+ "titles": {
+  "T1": "o teste na mão: as contas da `app` com a versão de `dev`",
+  "F1": "somar uma lista de valores",
+  "F2": "somar valores com centavos (app:R1)",
+  "F3": "dividir em partes iguais sem perder centavo (app:R2)",
+  "F4": "o tipo moeda",
+  "F5": "converter entre moedas",
+  "F6": "arredondar para o centavo de baixo (app:R3)"
+ },
+ "closed_in": {
+  "F1": "0.1.0",
+  "F2": "0.1.0",
+  "F3": "0.2.0"
+ },
+ "origins": {
+  "app:r1": "F2",
+  "app:r2": "F3",
+  "app:r3": "F6"
+ },
+ "requests": [],
+ "hand_proofs": {
+  "T1": "2026-11-18 · 0.2.0 · as contas da feira · \"nenhum centavo sumiu\""
+ },
+ "names": {
+  "T1": "o teste na mão",
+  "F4": "o tipo moeda",
+  "F5": "converter entre moedas",
+  "F6": "arredondar para o centavo de baixo"
+ },
+ "deps": {
+  "T1": "",
+  "F4": "",
+  "F5": "F4",
+  "F6": ""
+ },
+ "all_packs": {
+  "P1": {
+   "name": "Somar",
+   "features": [
+    "F1",
+    "F2"
+   ],
+   "release": "0.1.0 Somar"
+  },
+  "P2": {
+   "name": "Dividir",
+   "features": [
+    "F3"
+   ],
+   "release": "0.2.0 Dividir"
+  },
+  "P3": {
+   "name": "Moedas",
+   "features": [
+    "F4",
+    "F5",
+    "F6"
+   ],
+   "release": "Moedas"
+  }
+ },
+ "listed": [
+  "F4",
+  "F5",
+  "F6",
+  "T1"
+ ],
+ "name": "lib",
+ "workspace": "<vila>",
+ "piles": {
+  "todo": [
+   "F6",
+   "T1"
+  ],
+  "doing": [],
+  "built": [
+   "F4"
+  ],
+  "review": [
+   "F5"
+  ],
+  "dev": [],
+  "done": [
+   "F1",
+   "F2",
+   "F3"
+  ]
+ },
+ "next": "👉 `/pr` · 1 PR aberto (F5): ler votos e comentários.",
+ "inbox": [
+  {
+   "id": "R1",
+   "to": "lib",
+   "text": "somar valores com centavos",
+   "waits": "F3",
+   "closed": false,
+   "from": "app",
+   "key": "app:R1",
+   "status": "in use",
+   "note": "F2, v0.1.0: já está em `vendor/lib`; feche o pedido com `done`",
+   "item": "F2",
+   "version": "0.1.0",
+   "title": "🧺 Feira"
+  },
+  {
+   "id": "R2",
+   "to": "lib",
+   "text": "dividir um valor em partes iguais sem perder centavo",
+   "waits": "F7",
+   "closed": false,
+   "from": "app",
+   "key": "app:R2",
+   "status": "delivered",
+   "note": "F3, v0.2.0: atualize `vendor/lib`",
+   "item": "F3",
+   "version": "0.2.0",
+   "title": "🧺 Feira"
+  },
+  {
+   "id": "R3",
+   "to": "lib",
+   "text": "arredondar para o centavo de baixo",
+   "waits": "F8",
+   "closed": false,
+   "from": "app",
+   "key": "app:R3",
+   "status": "adopted",
+   "note": "F6 (todo)",
+   "item": "F6",
+   "title": "🧺 Feira"
+  },
+  {
+   "id": "R4",
+   "to": "lib",
+   "text": "somar em moedas diferentes",
+   "waits": "",
+   "closed": false,
+   "from": "app",
+   "key": "app:R4",
+   "status": "asked",
+   "note": "sem adotar",
+   "title": "🧺 Feira"
+  }
+ ],
+ "asked": []
+}

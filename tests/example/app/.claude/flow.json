@@ -1,0 +1,18 @@
+{
+  "title": "🧺 Feira",
+  "preset": "indie",
+  "mode": "semi",
+  "ids": "FT",
+  "version": "VERSION",
+  "hand_proof": ["T1"],
+  "git": true,
+  "ship": "direct",
+  "provider": "none",
+  "review": 0,
+  "tracker": "none",
+  "origin": "harvested",
+  "branches": {"integration": "dev", "stable": "main", "feature": "feature/"},
+  "limits": {"built": 2, "review": 3},
+  "uses": {"lib": "vendor/lib"},
+  "ledger": ".claude/flow-ledger.jsonl"
+}

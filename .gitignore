@@ -7,3 +7,9 @@ __pycache__/
 
 # The packages made for testers (git archive)
 dist/
+
+# Flow's ledger: written after each batch, never committed
+/.claude/flow-ledger.jsonl
+
+# The provenance terms of scripts/build.py: local, never committed
+/.claude/scan-terms.txt

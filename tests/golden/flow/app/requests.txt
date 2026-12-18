@@ -1,4 +1,4 @@
-📨 5 pedido(s) de `app`, 1 sem adotar
+📨 6 pedido(s) de `app`, 1 sem adotar
 
 | Pedido | Para | O quê | Espera | Onde está |
 |---|---|---|---|---|
@@ -7,3 +7,4 @@
 | R3 | lib | arredondar para o centavo de baixo | F8 | 🔨 F6 (todo) |
 | R4 | lib | somar em moedas diferentes |  | 🆕 sem adotar |
 | R5 | site | uma página que mostre a feira |  | 🔴 `site` não é um projeto do workspace |
+| R7 | blog | uma receita com a lista da feira |  | 🔴 `blog` não é um projeto do workspace |

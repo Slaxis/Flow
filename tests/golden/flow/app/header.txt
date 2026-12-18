@@ -14,3 +14,4 @@
 - ✅ R1 → lib: F2, v0.1.0: já está em `vendor/lib`; feche o pedido com `done`
 - 📬 R2 → lib: F3, v0.2.0: atualize `vendor/lib`
 - 🔴 R5 → site: `site` não é um projeto do workspace
+- 🔴 R7 → blog: `blog` não é um projeto do workspace

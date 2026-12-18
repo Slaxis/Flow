@@ -166,4 +166,7 @@ em Godot, cenas `.tscn`, `get_node` e sinais.>
 
 ## Passo 5. Encerrar
 
-Diga onde ficaram o `.md` e o `.json` e ofereça, numa linha, começar pela recomendação 1.
+Diga onde ficaram o `.md` e o `.json`. Termine, como o remédio, com o comando que leva as recomendações ao
+plano, na ordem da tabela 4, cada uma com o princípio e a medida de agora → o alvo:
+`/roadmap /canon: [1] <ação> (C2, cobertura de testes 45% → 80%), [2] ...`. O autor corta o que não quer
+antes de mandar; o canon do release seguinte diz se cada número mexeu.

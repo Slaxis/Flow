@@ -32,6 +32,9 @@ out of every pack, a pack naming an id the backlog lacks) before replying.
      request, never an item here: a row of `| Id | Para | Pedido | Espera | Estado |` in this roadmap,
      `R` and the next free number, the name of that project in the workspace, the author's words, and
      the features of this project that wait for it (contract, section 10);
+   - a finding of `/canon` (`/roadmap /canon: [1] ...`, a recommendation of its review or an item of a
+     remedy) → one item each, its row keeping the principle and the measure before → the target, so
+     the canon of the next release says whether it moved;
    - a question → answered in the reply (the answer may produce an item);
    - an answer to a question of an earlier reply → a decision, in the item it unlocks or in the doc.
 2. **Give every item an id:** a letter of `flow.json`'s `ids` for its area, and the next free number of

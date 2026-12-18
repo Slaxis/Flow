@@ -1071,11 +1071,14 @@ def ledger_lines(p: Project) -> list[dict]:
 
 
 def measure_canon(p: Project) -> dict:
-    """canon_stats over the project's repo: a script, ~1 s and no model tokens."""
-    sys.path.insert(0, str(HERE.parent.parent / "canon" / "scripts"))
-    import canon_stats
-    layers = p.root / ".flow" / "layers.toml"
-    return canon_stats.analyze(str(p.root), str(layers), 10, True)
+    """canon_stats over the project's repo: ~1 s and no model tokens. It runs as a program and its JSON is all
+    the two share, never an import (T43). When it fails, the error is the last line it wrote."""
+    script = HERE.parent.parent / "canon" / "scripts" / "canon_stats.py"
+    out = subprocess.run([sys.executable, str(script), str(p.root)], capture_output=True, encoding="utf-8",
+                         errors="replace")
+    if out.returncode:
+        raise RuntimeError((out.stderr.strip().splitlines() or ["canon_stats failed"])[-1])
+    return json.loads(out.stdout)
 
 
 def last_canon(p: Project, but: str | None = None) -> dict | None:

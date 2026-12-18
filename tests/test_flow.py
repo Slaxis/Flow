@@ -1,4 +1,5 @@
 """flow.py on a throwaway project: the plan, the piles, the releases, --next, --sync --fix, the ledger."""
+import ast
 import json
 import os
 import re
@@ -523,6 +524,27 @@ class FlowTest(unittest.TestCase):
         status = subprocess.run(["git", "-C", str(self.dir), "status", "--porcelain"], capture_output=True,
                                 text=True).stdout
         self.assertNotIn("flow-ledger", status)
+
+    def test_flow_reads_the_canon_by_its_json_and_never_imports_it(self):
+        tree = ast.parse(SCRIPT.read_text(encoding="utf-8"))
+        names = [a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names]
+        names += [n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)]
+        self.assertNotIn("canon_stats", names)
+        stats = SCRIPT.parents[2] / "canon" / "scripts" / "canon_stats.py"
+        out = subprocess.run([sys.executable, str(stats), str(self.dir)], capture_output=True, encoding="utf-8")
+        self.run_flow("--canon", "Second")
+        self.assertEqual(self.canon_lines()[0]["summary"], json.loads(out.stdout)["summary"])
+
+    def test_a_canon_that_fails_says_why_and_does_not_stop_the_batch(self):
+        broken = self.dir / ".claude" / "canon" / "languages" / "broken.json"
+        broken.parent.mkdir(parents=True)
+        broken.write_text("{", encoding="utf-8")
+        base = subprocess.run(["git", "-C", str(self.dir), "rev-parse", "HEAD"], capture_output=True,
+                              text=True).stdout.strip()
+        out = self.run_flow("--ledger", base, "--ids", "F2")
+        self.assertEqual(json.loads(out.splitlines()[0])["ids"], ["F2"])
+        why = next(l for l in out.splitlines() if "não medido" in l)
+        self.assertRegex(why, r"não medido: \S*Error: ")
 
     def test_the_first_canon_of_a_project_has_nothing_to_compare(self):
         out = self.run_flow("--canon", "Second")

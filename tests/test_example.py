@@ -172,6 +172,14 @@ class ExampleTest(unittest.TestCase):
         self.assertEqual([a["kind"] for a in auto], ["plan", "publish"], "semi stops on the plan; ship pr on the PR")
         self.assertIn("pasta não existe", self.out[name_of(".", ["--workspace"])])
 
+    def test_the_workspace_says_next_what_next_says_in_each_project(self):
+        rows = {l.split(" | ")[0].lstrip("| "): l.rstrip(" |").split(" | ")[-1]
+                for l in self.out[name_of(".", ["--workspace"])].splitlines() if l.startswith("| ") and "Flow" not in l}
+        for f in ("app", "lib"):
+            with self.subTest(f):
+                said = self.out[name_of(f, ["--next"])].strip().removeprefix("👉 ")
+                self.assertTrue(rows[f] and said.startswith(rows[f]), (rows[f], said))
+
     def test_the_example_holds_no_folder_of_the_machine(self):
         for name, text in self.out.items():
             with self.subTest(name):

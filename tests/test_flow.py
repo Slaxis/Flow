@@ -1282,6 +1282,11 @@ class WorkspaceTest(unittest.TestCase):
         row = json.loads(self.run_flow(self.game, "--requests", "--json"))[0]
         self.assertEqual((row["status"], row["note"]), ("unknown", "`lib` ainda não tem Flow: `/flow init` lá"))
 
+    def test_a_manual_project_keeps_the_short_suggestion(self):
+        row = [l for l in self.run_flow(self.dir, "--workspace").splitlines() if l.startswith("| lib ")][0]
+        said = self.run_flow(self.lib, "--next").strip().removeprefix("👉 ")
+        self.assertEqual(row.rstrip(" |").split(" | ")[-1], said.split(" · ")[0])
+
     def test_a_preset_is_a_flow_json_to_start_from(self):
         indie = json.loads(self.run_flow(self.dir, "--preset", "indie"))
         corp = json.loads(self.run_flow(self.dir, "--preset", "corporate"))

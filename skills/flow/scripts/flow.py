@@ -547,7 +547,7 @@ def workspace_table(ws: Workspace) -> list[str]:
         now = plan(p)
         pl = piles(now)
         new = sum(1 for r in inbox(p) if r["status"] == ASKED)
-        nxt = suggest(p, now).removeprefix("👉 ").split(" · ")[0]
+        nxt = next_line(p, now, short=True)
         out.append(f"| {name} | {p.title} | {now['version']} | " + " | ".join(str(len(pl[k])) for k in STATES[:5])
                    + f" | {new or ''} | {count} | {nxt} |")
     return out + ([""] + reds if reds else [])
@@ -770,6 +770,17 @@ def auto_step(p: Project, now: dict, go: bool = False, flags: tuple = ()) -> dic
         if st["stop"]:
             st["explain"] = EXPLAIN[st["kind"]]
     return st
+
+
+def next_line(p: Project, now: dict, short: bool = False) -> str:
+    """What `--next` says (the automatic step in `auto` and `semi`, the skill to run in `manual`); `short`,
+    for the workspace's column (F44): up to the first explanation, the colon or the ` · `."""
+    if p.mode in ("auto", "semi"):
+        st = auto_step(p, now)
+        line = f"👉 `/flow` · vai rodar `{st['run']}`: {st['why']}." if st["run"] else f"👉 {st['why']}."
+        return line.removeprefix("👉 ").split(":")[0].rstrip(".") if short else line
+    line = suggest(p, now)
+    return line.removeprefix("👉 ").split(" · ")[0] if short else line
 
 
 def _step(run, stop, why, ids=None, brief=None, kind=None) -> dict:
@@ -1593,11 +1604,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(prepare_auto(p, now), ensure_ascii=False))
         return 0
     if args.next:
-        if p.mode in ("auto", "semi"):
-            st = auto_step(p, now)
-            print(f"👉 `/flow` · vai rodar `{st['run']}`: {st['why']}." if st["run"] else f"👉 {st['why']}.")
-        else:
-            print(suggest(p, now))
+        print(next_line(p, now))
         return 0
     before = None
     if args.since:

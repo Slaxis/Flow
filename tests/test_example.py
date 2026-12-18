@@ -157,6 +157,9 @@ class ExampleTest(unittest.TestCase):
         statuses = {r["status"] for r in app["asked"]}
         self.assertEqual(len(statuses), 5, f"asked, adopted, delivered, in use and lost: {statuses}")
         self.assertTrue(lib["inbox"], "the library's inbox")
+        notes = {r["to"]: r["note"] for r in app["asked"] if r["status"] == "unknown"}
+        self.assertEqual(notes, {"blog": "`blog` ainda não tem Flow: `/flow init` lá",
+                                 "site": "a pasta de `site` não existe"}, "why each project asked has no plan")
         ledger = [json.loads(l) for l in (EXAMPLE / "app" / ".claude" / "flow-ledger.jsonl").read_text(
             encoding="utf-8").splitlines()]
         self.assertEqual({l["kind"] for l in ledger}, {"canon", "notes", "feature"})

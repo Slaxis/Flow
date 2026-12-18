@@ -310,7 +310,7 @@
    "from": "app",
    "key": "app:R5",
    "status": "unknown",
-   "note": "`site` não é um projeto do workspace"
+   "note": "a pasta de `site` não existe"
   },
   {
    "id": "R7",
@@ -321,7 +321,7 @@
    "from": "app",
    "key": "app:R7",
    "status": "unknown",
-   "note": "`blog` não é um projeto do workspace"
+   "note": "`blog` ainda não tem Flow: `/flow init` lá"
   }
  ]
 }

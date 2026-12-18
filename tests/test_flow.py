@@ -1269,7 +1269,18 @@ class WorkspaceTest(unittest.TestCase):
         road = self.game / "docs" / "ROADMAP.md"
         road.write_text(road.read_text().replace("| R1 | lib |", "| R1 | elsewhere |"))
         row = json.loads(self.run_flow(self.game, "--requests", "--json"))[0]
-        self.assertEqual(row["status"], "unknown")
+        self.assertEqual((row["status"], row["note"]), ("unknown", "`elsewhere` não é um projeto do workspace"))
+
+    def test_a_request_to_a_named_project_with_no_folder_says_the_folder_is_missing(self):
+        road = self.game / "docs" / "ROADMAP.md"
+        road.write_text(road.read_text().replace("| R1 | lib |", "| R1 | ghost |"))
+        row = json.loads(self.run_flow(self.game, "--requests", "--json"))[0]
+        self.assertEqual((row["status"], row["note"]), ("unknown", "a pasta de `ghost` não existe"))
+
+    def test_a_request_to_a_folder_with_no_flow_says_to_start_flow_there(self):
+        shutil.rmtree(self.lib / ".claude")
+        row = json.loads(self.run_flow(self.game, "--requests", "--json"))[0]
+        self.assertEqual((row["status"], row["note"]), ("unknown", "`lib` ainda não tem Flow: `/flow init` lá"))
 
     def test_a_preset_is_a_flow_json_to_start_from(self):
         indie = json.loads(self.run_flow(self.dir, "--preset", "indie"))

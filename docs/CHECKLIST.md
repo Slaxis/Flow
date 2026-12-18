@@ -66,7 +66,7 @@
 | F48 | `/canon` in English |  | todo | |
 | F49 | a new wish is no demand of the test | | todo | |
 | F50 | Flow updates itself from its repo | | todo | |
-| T43 | `flow.py` reads the canon by its JSON | | todo | |
+| T43 | `flow.py` reads the canon by its JSON | | dev | `e0b7e04` in dev (0.9.1): `measure_canon` runs `canon_stats.py` and reads its JSON; 2 tests, both fail without the change; the same summary by import and by JSON in 8 projects of a real workspace; closure p90 31.0k → 20.0k, propagation 11.1% → 0% |
 | T44 | git and gh in `gitwatch.py` | | todo | |
 | T45 | the scoreboard in `scoreboard.py` | | todo | |
 | T46 | `main` by a table of commands | | todo | |

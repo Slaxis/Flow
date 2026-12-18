@@ -1,0 +1,1 @@
+👉 `/flow` · vai rodar `/pr`: o texto dos PRs está pronto; abrir, mergear e publicar é seu (`--act`).

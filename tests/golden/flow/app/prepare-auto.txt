@@ -1,0 +1,1 @@
+[{"level": "✅", "check": "configuração", "why": "sem aviso vermelho"}, {"level": "✅", "check": "estados", "why": "o checklist confere com o git"}, {"level": "✅", "check": "teste na mão", "why": "T1 no checklist"}]

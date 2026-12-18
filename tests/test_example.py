@@ -1,0 +1,180 @@
+"""T37: the example of Flow, as the rally. tests/example is an invented workspace (the Vila: an app and the
+library it uses) that reaches what flow.py reads; its git is built here with a fixed author and date, each
+command of flow.py runs on it, and the output is compared with the one recorded in tests/golden/flow.
+
+The example goes first: a feature that changes what flow.py reads or prints changes the example in the same
+branch and records the output again (FLOW_REGOLD=1)."""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tests"))
+import golden  # noqa: E402
+
+EXAMPLE = ROOT / "tests" / "example"
+SCRIPT = ROOT / "skills" / "flow" / "scripts" / "flow.py"
+STATES = ["todo", "doing", "built", "review", "dev", "done"]
+
+# The commands that only read, per folder of the example. The ones that write (--ledger, --canon, --notes,
+# --sync --fix) stay out: they would change the example itself.
+READS = [[], ["--json"], ["--next"], ["--auto"], ["--auto", "--go"], ["--top", "10"], ["--sync"],
+         ["--quadrant"], ["--remedy"], ["--prepare-auto"]]
+COMMANDS = {
+    "app": READS + [["--brief", "A feira no bolso"], ["--brief", "P4"], ["--requests"]],
+    "lib": READS + [["--brief", "Moedas"], ["--inbox"]],
+    ".": [["--workspace"], ["--project", "lib", "--next"]],
+}
+
+
+def name_of(folder: str, args: list[str]) -> str:
+    """The file of a command's output: flow/<folder>/<its flags>.txt, a value kept when it says which."""
+    words = [a.lstrip("-") for a in args]
+    if "brief" in words:
+        i = words.index("brief") + 1
+        words[i] = "pack" if re.fullmatch(r"P\d+(,\s*P\d+)*", args[i]) else "release"
+    if "top" in words:
+        del words[words.index("top") + 1]
+    where = "vila" if folder == "." else folder
+    return f"flow/{where}/{'-'.join(words) or 'header'}.txt"
+
+
+def build_vila(root: Path) -> None:
+    """The example's files in root, and the git of each project: tags for the closed releases, dev, the
+    feature branches (merged or not), and the app's checkout of the library at an old tag."""
+    shutil.copytree(EXAMPLE, root, dirs_exist_ok=True)
+    date = "2026-01-01T12:00:00+00:00"
+    env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com", GIT_COMMITTER_NAME="t",
+               GIT_COMMITTER_EMAIL="t@example.com", GIT_AUTHOR_DATE=date, GIT_COMMITTER_DATE=date)
+
+    def g(cwd, *args):
+        subprocess.run(["git", "-c", "advice.detachedHead=false", "-c", "init.defaultBranch=main", *args],
+                       cwd=cwd, check=True, capture_output=True, env=env)
+
+    def commit(cwd, msg, rel=None):
+        if rel:
+            (cwd / rel).parent.mkdir(parents=True, exist_ok=True)
+            (cwd / rel).write_text(f"# {msg}\n", encoding="utf-8", newline="\n")
+        g(cwd, "add", "-A")
+        g(cwd, "commit", "-qm", msg)
+
+    def feature(cwd, branch, rel, merge):
+        g(cwd, "switch", "-qc", branch, "dev")
+        commit(cwd, branch.split("/")[1], rel)
+        g(cwd, "switch", "-q", "dev")
+        if merge:
+            g(cwd, "merge", "-q", "--no-ff", "-m", f"Merge {branch}", branch)
+
+    for name, first, second in (("lib", "0.1.0 Somar", "F3"), ("app", "0.1.0 A lista", "F3")):
+        cwd = root / name
+        g(cwd, "init", "-q")
+        g(cwd, "config", "core.autocrlf", "false")
+        commit(cwd, first)
+        g(cwd, "tag", "v0.1.0")
+        commit(cwd, second, f"src/{name}_f3.py")
+        g(cwd, "tag", "v0.2.0")
+        g(cwd, "branch", "dev")
+    lib, app = root / "lib", root / "app"
+    feature(lib, "feature/F4-moeda", "src/moeda.py", merge=False)
+    feature(lib, "feature/F5-cambio", "src/cambio.py", merge=True)
+    feature(app, "feature/F4-guardar", "src/guardar.py", merge=True)
+    feature(app, "feature/F5-sem-internet", "src/offline.py", merge=True)
+    feature(app, "feature/F6-quem", "src/quem.py", merge=True)
+    feature(app, "feature/T2-build", "build.sh", merge=False)
+    g(app, "clone", "-q", str(lib), "vendor/lib")
+    g(app / "vendor" / "lib", "checkout", "-q", "v0.1.0")
+
+
+def run(root: Path, folder: str, args: list[str], seed: str = "0") -> str:
+    out = subprocess.run([sys.executable, str(SCRIPT), *args], cwd=root / folder, capture_output=True,
+                         env=dict(os.environ, PYTHONHASHSEED=seed, PYTHONIOENCODING="utf-8"))
+    text = out.stdout.decode("utf-8") + (f"\n[exit {out.returncode}]\n" + out.stderr.decode("utf-8")
+                                         if out.returncode else "")
+    return clean(text, root)
+
+
+def clean(text: str, root: Path) -> str:
+    """The output without the folder it ran in: every spelling of the temporary root becomes <vila>."""
+    for r in {str(root), str(root.resolve())}:
+        for spelling in (json.dumps(r)[1:-1], r, r.replace("\\", "/")):
+            text = text.replace(spelling, "<vila>")
+    return text.replace("\r\n", "\n")
+
+
+def recorded_names() -> set[str]:
+    base = golden.DIR / "flow"
+    return {p.relative_to(golden.DIR).as_posix() for p in base.rglob("*.txt")} if base.is_dir() else set()
+
+
+class ExampleTest(unittest.TestCase):
+    """The output of each command of flow.py on the Vila is the recorded one."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.root = Path(cls.tmp.name)
+        build_vila(cls.root)
+        cls.out = {name_of(f, a): run(cls.root, f, a) for f, cmds in COMMANDS.items() for a in cmds}
+        if golden.REGOLD:
+            for stale in recorded_names() - set(cls.out):
+                golden.path(stale).unlink()
+            for name, text in cls.out.items():
+                golden.record(name, text)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_flow_prints_the_recorded_output_on_the_example(self):
+        for name, text in self.out.items():
+            with self.subTest(name):
+                golden.check(self, name, text)
+
+    def test_every_command_of_the_example_is_recorded(self):
+        self.assertEqual(len(self.out), sum(map(len, COMMANDS.values())), "two commands share one file")
+        self.assertEqual(recorded_names(), set(self.out), "an output recorded with no command, or the reverse")
+
+    def test_the_output_does_not_change_with_the_hash_seed(self):
+        for f, a in (("app", ["--json"]), ("lib", ["--json"]), (".", ["--workspace"])):
+            with self.subTest(f"{f} {' '.join(a)}"):
+                self.assertEqual(run(self.root, f, a, seed="1"), run(self.root, f, a, seed="2"))
+
+    def test_the_example_reaches_every_table_flow_reads(self):
+        """So the example cannot shrink unseen: every state, closed and open releases, a release partly in dev,
+        the piles at their limit, each status of a request, each kind of ledger line, the quadrant and a remedy."""
+        app = json.loads(self.out[name_of("app", ["--json"])])
+        lib = json.loads(self.out[name_of("lib", ["--json"])])
+        states = set(app["state"].values()) | set(lib["state"].values())
+        self.assertEqual(states, set(STATES), "every state, in one project or the other")
+        self.assertTrue(app["releases"] and lib["releases"], "open releases in both")
+        self.assertTrue(app["loose"], "a feature out of every pack")
+        statuses = {r["status"] for r in app["asked"]}
+        self.assertEqual(len(statuses), 5, f"asked, adopted, delivered, in use and lost: {statuses}")
+        self.assertTrue(lib["inbox"], "the library's inbox")
+        ledger = [json.loads(l) for l in (EXAMPLE / "app" / ".claude" / "flow-ledger.jsonl").read_text(
+            encoding="utf-8").splitlines()]
+        self.assertEqual({l["kind"] for l in ledger}, {"canon", "notes", "feature"})
+        self.assertIn("a dívida", self.out[name_of("app", ["--quadrant"])])
+        self.assertIn("testar", self.out[name_of("app", ["--remedy"])])
+        sync = self.out[name_of("lib", ["--sync"])]
+        self.assertIn("F5: review -> dev", sync, "the git ahead of the checklist")
+        self.assertIn("conferem", self.out[name_of("app", ["--sync"])])
+        auto = [json.loads(self.out[name_of(f, ["--auto"])]) for f in ("app", "lib")]
+        self.assertEqual([a["kind"] for a in auto], ["plan", "publish"], "semi stops on the plan; ship pr on the PR")
+        self.assertIn("pasta não existe", self.out[name_of(".", ["--workspace"])])
+
+    def test_the_example_holds_no_folder_of_the_machine(self):
+        for name, text in self.out.items():
+            with self.subTest(name):
+                self.assertNotIn(str(Path.home()), text)
+                self.assertNotIn(Path.home().as_posix(), text)
+
+
+if __name__ == "__main__":
+    unittest.main()

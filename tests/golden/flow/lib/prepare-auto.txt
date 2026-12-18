@@ -1,0 +1,1 @@
+[{"level": "✅", "check": "configuração", "why": "sem aviso vermelho"}, {"level": "🔴", "check": "estados", "why": "o git discorda do checklist em 1 (F5) · `flow.py --sync --fix`"}, {"level": "✅", "check": "teste na mão", "why": "T1 no checklist"}, {"level": "⚠️", "check": "ship: pr", "why": "o automático para a cada pack, para você abrir o PR"}]

@@ -1,0 +1,47 @@
+# Feira: roadmap
+
+## Releases
+
+| Release | Packs | O que o autor vê |
+|---|---|---|
+| 0.1.0 A lista | P1 | harvested · a lista de compras, item por item |
+| 0.2.0 Os preços | P2 | harvested · o preço de cada item e o total da feira |
+| A feira no bolso | P3 | planned · a lista no celular, mesmo sem internet |
+| Contas divididas | P4 | harvested · o total dividido entre quem foi à feira |
+
+## Packs
+
+| Id | Pack | Features | Release |
+|---|---|---|---|
+| P1 | A lista | F1, F2 | 0.1.0 A lista |
+| P2 | Os preços | F3 | 0.2.0 Os preços |
+| P3 | No bolso | F4, F5 | A feira no bolso |
+| P4 | Dividir | F6, F7, F8 | Contas divididas |
+| P5 | Arrumação | T2 | |
+
+## Backlog
+
+| Id | Item | Release |
+|---|---|---|
+| T1 | o teste na mão: usar a versão de `dev` numa feira de verdade | |
+| F1 | adicionar um item à lista | 0.1.0 |
+| F2 | riscar o item comprado | 0.1.0 |
+| F3 | o preço de cada item e o total | 0.2.0 |
+| F4 | guardar a lista no aparelho | |
+| F5 | abrir a lista sem internet | |
+| F6 | quem foi à feira | |
+| F7 | dividir o total em partes iguais | |
+| F8 | arredondar a parte de cada um | |
+| T2 | o build do aparelho num comando | |
+| F9 | uma ideia solta, ainda fora de todo pack | |
+
+## Pedidos
+
+| Id | Para | Pedido | Espera | Estado |
+|---|---|---|---|---|
+| R1 | lib | somar valores com centavos | F3 | |
+| R2 | lib | dividir um valor em partes iguais sem perder centavo | F7 | |
+| R3 | lib | arredondar para o centavo de baixo | F8 | |
+| R4 | lib | somar em moedas diferentes | | |
+| R5 | site | uma página que mostre a feira | | |
+| R6 | lib | somar uma lista de valores | | done |

@@ -5,10 +5,11 @@ de `tests/test_example.py`, que monta o git de cada projeto, roda os comandos do
 com a gravada em `tests/golden/flow/`.
 
 - `app` (🧺 Feira): `indie`, `mode: semi`, `ship: direct`. Dois releases fechados, um pronto para o teste
-  na mão (que pediu mudanças), um colhido com parte em `dev`; pedidos à `lib` em cada estado; um ledger com canon e
+  na mão (que pediu mudanças), um colhido com parte em `dev`; pedidos à `lib` em cada estado, e ao `blog` e ao `site`, que não podem recebê-los; um ledger com canon e
   notas, para o quadrante e o remédio.
 - `lib` (🧮 Contas): `client`, `mode: auto`, `explain: plain`, `ship: pr`. Uma feature `built` com a pilha no
   limite, uma em `review` já mergeada em `dev` (o `--sync` vê), e os pedidos da `app` adotados.
+- `blog`: uma pasta nomeada na workspace, ainda sem Flow.
 - `site`: nomeado na workspace, sem pasta.
 
 **O exemplo vai primeiro.** Uma feature que muda o que o `flow.py` lê ou imprime muda este exemplo na mesma

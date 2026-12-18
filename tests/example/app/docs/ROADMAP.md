@@ -45,3 +45,4 @@
 | R4 | lib | somar em moedas diferentes | | |
 | R5 | site | uma página que mostre a feira | | |
 | R6 | lib | somar uma lista de valores | | done |
+| R7 | blog | uma receita com a lista da feira | | |

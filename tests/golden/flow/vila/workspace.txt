@@ -4,4 +4,5 @@
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | app | 🧺 Feira | 0.2.3 | 4 | 1 | 0 | 0 | 3 |  |  | teste a build de `dev` e mande `/test-notes`, depois `/release --close` |
 | lib | 🧮 Contas | 0.2.1 | 2 | 0 | 1 | 1 | 0 | 1 | ⚪1 | `/pr` |
+| blog | | | | | | | | | | sem Flow: `/flow init` lá |
 | site | | | | | | | | | | pasta não existe |

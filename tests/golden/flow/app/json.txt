@@ -144,6 +144,13 @@
    "text": "somar uma lista de valores",
    "waits": "",
    "closed": true
+  },
+  {
+   "id": "R7",
+   "to": "blog",
+   "text": "uma receita com a lista da feira",
+   "waits": "",
+   "closed": false
   }
  ],
  "hand_proofs": {
@@ -303,7 +310,18 @@
    "from": "app",
    "key": "app:R5",
    "status": "unknown",
-   "note": "`site` não é um projeto do workspace"
+   "note": "a pasta de `site` não existe"
+  },
+  {
+   "id": "R7",
+   "to": "blog",
+   "text": "uma receita com a lista da feira",
+   "waits": "",
+   "closed": false,
+   "from": "app",
+   "key": "app:R7",
+   "status": "unknown",
+   "note": "`blog` ainda não tem Flow: `/flow init` lá"
   }
  ]
 }

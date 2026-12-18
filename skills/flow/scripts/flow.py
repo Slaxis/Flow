@@ -458,13 +458,23 @@ ASKED, ADOPTED, DELIVERED, IN_USE, LOST = "asked", "adopted", "delivered", "in u
 REQ_ICON = {ASKED: "🆕", ADOPTED: "🔨", DELIVERED: "📬", IN_USE: "✅", LOST: "🔴"}
 
 
+def why_missing(ws: Workspace, name: str) -> str:
+    """Why a project asked has no plan to read (F45): the workspace does not name it, its folder does not
+    exist, or the folder has no Flow yet."""
+    path = next((v for n, v in ws.projects.items() if n.lower() == name.lower()), None)
+    if path is None:
+        return f"`{name}` não é um projeto do workspace"
+    if not path.is_dir():
+        return f"a pasta de `{name}` não existe"
+    return f"`{name}` ainda não tem Flow: `/flow init` lá"
+
+
 def request_status(asker: Project, req: dict, cache: dict | None = None) -> dict:
     """Where a request stands, read from the plan of the project asked and from the asker's checkout."""
     out = {**req, "from": asker.name, "key": f"{asker.name}:{req['id']}", "status": LOST, "note": ""}
     target = asker.ws.project(req["to"]) if asker.ws and asker.name else None
     if target is None:
-        out["note"] = (f"`{req['to']}` não é um projeto do workspace" if asker.ws and asker.name
-                       else "este projeto não está num workspace")
+        out["note"] = why_missing(asker.ws, req["to"]) if asker.ws and asker.name else "este projeto não está num workspace"
         return out
     cache = cache if cache is not None else {}
     theirs = cache.get(target.home) or cache.setdefault(target.home, plan(target))

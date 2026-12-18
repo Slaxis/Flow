@@ -10,7 +10,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "skills" / "canon" / "scripts"))
+sys.path.insert(0, str(ROOT / "tests"))
 import canon_stats  # noqa: E402
+import golden  # noqa: E402
 
 # The JS graph before the languages became data, kept here as the oracle the table must match.
 OLD_JS_EXT = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"}
@@ -324,7 +326,7 @@ class ComplexityExcessTest(unittest.TestCase):
         self.assertEqual(count(whole) - count(split), 1, "the count it replaced moves by one only")
 
 
-GOLDEN = ROOT / "tests" / "golden" / "canon_analyze.json"
+GOLDEN = "canon_analyze.json"
 
 # T30: an example Python repo that reaches every section of analyze (graph, packages, cycles, SDP, layers,
 # tests, dead code, history), with a fixed author and date, so its output can be recorded.
@@ -398,17 +400,15 @@ class AnalyzeCharacterizationTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.data = analyze_example()
-        if os.environ.get("FLOW_REGOLD"):
-            GOLDEN.parent.mkdir(exist_ok=True)
-            GOLDEN.write_text(json.dumps(cls.data, ensure_ascii=False, indent=1, sort_keys=True) + "\n",
-                              encoding="utf-8", newline="\n")
+        if golden.REGOLD:
+            golden.record(GOLDEN, json.dumps(cls.data, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
 
     def test_analyze_gives_the_recorded_output(self):
-        golden = json.loads(GOLDEN.read_text(encoding="utf-8"))
-        for section in sorted(set(golden) | set(self.data)):
+        recorded = json.loads(golden.read(GOLDEN))
+        for section in sorted(set(recorded) | set(self.data)):
             with self.subTest(section=section):
-                self.assertEqual(self.data.get(section), golden.get(section),
-                                 f"analyze mudou em '{section}': se foi de propósito, FLOW_REGOLD=1")
+                self.assertEqual(self.data.get(section), recorded.get(section),
+                                 f"analyze mudou em '{section}': {golden.HOW}")
 
     def test_the_example_repo_reaches_every_section(self):
         s = self.data["summary"]

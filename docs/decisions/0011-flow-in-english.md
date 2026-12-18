@@ -10,7 +10,7 @@ they stay quoted as they were said, in the language they were said in.
 **Answered** [D] 2026-12-18, "1k 2k 3k ... o resto ok": the whole repo (README, sheets, theory, skills,
 `CHANGES`) and everything `flow.py` prints are in English; the reports of the skills, which are the model
 speaking, stay in the language of each user (contract, section 9). The rows already in the plan stay as
-they are; new ones are written in English. The conversation with the author stays in Portuguese until he
+they are; new ones are written in English. The conversation with the author stays in Portuguese until the author
 says otherwise. `research/` follows the repo: the theory is translated (T42); `CLAUDE.md` says so when it is.
 
 **Items.** P25 "Flow goes international": T40, T41, T42, F47, F48.

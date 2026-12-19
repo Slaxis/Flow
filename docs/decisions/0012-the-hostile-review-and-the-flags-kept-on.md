@@ -21,7 +21,7 @@ Status: accepted · 2026-12-18 · not built yet (F51, F52, F53)
    plan only has none.
 3. **Who decides on what it finds.** In `manual`, it shows the findings and stops: the author decides. In
    `auto` and `semi`, a bug with a red test against something the project promises is fixed, one commit per
-   bug with its test; the hypotheses and the design questions go to the hand test.
+   bug with its test; the hypotheses and the design questions go to the hand test. A finding the author accepts counts as a correction (0013).
 4. **It comes before the merge into the integration branch:** the feature is committed and green on its own
    branch, and its bugs are fixed there.
 5. **A project keeps flags on:** `/flow config --subagents --hostile` writes them; `/flow --hostile` and

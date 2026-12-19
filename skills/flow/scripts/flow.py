@@ -564,7 +564,8 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None)
     typed = typed or {}
     if st["run"] and st["run"].startswith("/feature"):
         on = flags_on(p, typed)
-        st["run"] += "".join(f" --{'' if on[f] else 'no-'}{f}" for f in PASS_FLAGS if on[f] != KEPT_FLAGS[f][1])
+        st["run"] += "".join(f" --{'' if on[f] else 'no-'}{f}" for f in PASS_FLAGS
+                             if f in typed or on[f] != KEPT_FLAGS[f][1])  # /feature reads the kept ones by itself
     st["ignored"] = [f"--{'' if v else 'no-'}{f}" for f, v in typed.items() if f not in PASS_FLAGS]
     if p.mode == "semi" and st["brief"] and not go:
         st.update(then=st["run"], run=None, stop=True, kind="plan",

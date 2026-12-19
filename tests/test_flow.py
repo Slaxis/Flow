@@ -262,7 +262,7 @@ class FlowTest(unittest.TestCase):
         self.run_flow("--config", "subagents,verify")
         self.assertTrue(self.auto()["run"].endswith("--release --subagents --verify"))
         one = json.loads(self.run_flow("--auto", "--flags", "no-verify"))
-        self.assertTrue(one["run"].endswith("--release --subagents"))
+        self.assertTrue(one["run"].endswith("--release --subagents --no-verify"), "/feature reads the kept one: it must hear the no")
         self.assertTrue(self.auto()["run"].endswith("--subagents --verify"), "typed for one call, it writes nothing")
 
     def test_publishing_is_never_kept_nor_a_yes_taken_from_semi(self):
@@ -287,7 +287,7 @@ class FlowTest(unittest.TestCase):
         self.assertTrue(json.loads(self.run_flow("--auto", "--flags", "no-hostile"))["run"].endswith("--no-hostile"))
         self.run_flow("--config", "no-hostile")
         self.assertTrue(self.auto()["run"].endswith("--no-hostile"))
-        self.assertFalse(json.loads(self.run_flow("--auto", "--flags", "hostile"))["run"].endswith("hostile"))
+        self.assertTrue(json.loads(self.run_flow("--auto", "--flags", "hostile"))["run"].endswith(" --hostile"))
 
     def test_the_ledger_keeps_what_the_hostile_review_found(self):
         base = subprocess.run(["git", "-C", str(self.dir), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()

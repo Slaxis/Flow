@@ -520,7 +520,8 @@ def flag_warnings(p: Project) -> list[str]:
 def keep_flags(p: Project, words: dict[str, bool]) -> None:
     """Writes the flags in flow.json, only where they differ from the default, and the rest of the file as the
     author laid it out."""
-    flags = {**p.cfg.get("flags", {}), **words}
+    old = p.cfg.get("flags")
+    flags = {**(old if isinstance(old, dict) else {}), **words}
     flags = {f: v for f, v in flags.items() if f not in KEPT_FLAGS or v != KEPT_FLAGS[f][1]}
     cfg = {**p.cfg, "flags": flags}
     with p.cfg_path.open(encoding="utf-8", newline="") as f:
@@ -852,7 +853,8 @@ def cmd_config(args, now: Plan) -> None:
     """The flags the project keeps on; with flags, writes them first. One refused, and nothing is written."""
     p = now.project
     words = flag_words(args.config)
-    why = [w for w in (refused(p, f) for f in words) if w]
+    # turning off what cannot be kept takes nothing from the author: it cleans a leftover of another mode
+    why = [w for w in (refused(p, f) for f, on in words.items() if on or f not in KEPT_FLAGS) if w]
     if why:
         sys.exit("flow: nada foi gravado\n" + "\n".join(f"- {w}" for w in why))
     if words:
@@ -900,6 +902,17 @@ def command(table: dict, args):
     return next((run for name, run in table.items() if getattr(args, name) not in (None, False)), None)
 
 
+def dashed(argv: list[str]) -> list[str]:
+    """`--config --subagents` as `--config=--subagents`: argparse takes a value with dashes for an option."""
+    out: list[str] = []
+    for a in argv:
+        if out and out[-1] in ("--config", "--flags") and a.lstrip("-").removeprefix("no-") in (*KEPT_FLAGS, *TYPED_ONLY):
+            out[-1] += f"={a}"
+        else:
+            out.append(a)
+    return out
+
+
 def options() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="flow.py", description=__doc__.splitlines()[0])
     ap.add_argument("--save", type=Path, metavar="FILE")
@@ -943,7 +956,7 @@ def main(argv: list[str] | None = None) -> int:
             stream.reconfigure(encoding="utf-8")
         except (AttributeError, ValueError):
             pass
-    args = options().parse_args(argv)
+    args = options().parse_args(dashed(sys.argv[1:] if argv is None else argv))
     run = command(ANYWHERE, args)
     if run:
         run(args)

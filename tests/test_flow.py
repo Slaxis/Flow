@@ -279,6 +279,25 @@ class FlowTest(unittest.TestCase):
         path.write_text(json.dumps({**cfg, "mode": "manual"}), encoding="utf-8")
         self.assertIn("| `--dont-ask` | ✅ ligada |", self.run_flow("--config", "dont-ask"))
 
+    def test_one_flag_with_its_dashes_is_read_as_typed(self):
+        # found by the hostile review of F53: argparse took the value for an option
+        self.direct()
+        self.set_states(F2="dev", F3="todo", F4="todo")
+        self.assertTrue(json.loads(self.run_flow("--auto", "--flags", "--verify"))["run"].endswith("--verify"))
+        self.assertIn("| `--subagents` | ✅ ligada |", self.run_flow("--config", "--subagents"))
+        self.assertTrue(json.loads(self.run_flow("--config", "--json"))["subagents"])
+
+    def test_a_leftover_of_another_mode_can_be_turned_off_and_a_broken_field_is_replaced(self):
+        # found by the hostile review of F53
+        path = self.dir / ".claude" / "flow.json"
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+        path.write_text(json.dumps({**cfg, "mode": "semi", "flags": {"dont-ask": True}}), encoding="utf-8")
+        self.run_flow("--config", "no-dont-ask")
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["flags"], {})
+        path.write_text(json.dumps({**cfg, "flags": []}), encoding="utf-8")
+        self.run_flow("--config", "verify")
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["flags"], {"verify": True})
+
     def test_a_flag_typed_in_the_file_that_flow_cannot_follow_is_warned(self):
         path = self.dir / ".claude" / "flow.json"
         cfg = json.loads(path.read_text(encoding="utf-8"))

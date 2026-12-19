@@ -64,24 +64,24 @@
 | T42 | the sheets and the theory in English |  | todo | |
 | F47 | `flow.py` prints English |  | todo | |
 | F48 | `/canon` in English |  | todo | |
-| F49 | approval, correction, expansion: the three kinds of a note | | todo | |
+| F49 | approval, correction, expansion: the three kinds of a note | | doing | |
 | F50 | Flow updates itself from its repo | | todo | |
 | T43 | `flow.py` reads the canon by its JSON | | done | `e0b7e04` in dev (0.9.1): `measure_canon` runs `canon_stats.py` and reads its JSON; 2 tests, both fail without the change; the same summary by import and by JSON in 8 projects of a real workspace; closure p90 31.0k → 20.0k, propagation 11.1% → 0% |
 | T44 | git and gh in `gitwatch.py` | | done | `cfe3e01` in dev (0.9.2): `gh` is the only door to the provider and the tests stand in it; `test_gitwatch_knows_nothing_of_the_plan` fails when it imports `flow`; `--sync`, `--prepare-auto`, `--next` and `--workspace` the same as before in 8 projects of a real workspace (25 of 25); `write_states` stays in `flow.py` until T47: it writes the plan, not git |
 | T45 | the scoreboard in `scoreboard.py` | | done | `31ebb2c` in dev (0.9.3): `flow.py` 18.9k → 13.7k tokens, `scoreboard.py` 5.4k; `test_the_scoreboard_never_asks_flow_for_anything` fails when it imports `flow`; the same output as before in 33 readings of 8 projects and in 6 commands that write, the ledger file included; the score goes 79% → 77%: a third file over 4k and propagation 6% → 12% |
 | T46 | `main` by a table of commands | | done | `fcd7600` in dev (0.9.5): 16 functions `cmd_*` and two tables; `main` goes from 50 paths to under 10, the excess of complexity 232 → 192; 4 new tests, each caught by a mutation; the same output and exit code in 270 readings and in 9 calls on a copy that write or read what was written |
 | T47 | the plan's model in `plan.py`, the direction in `layers.toml` | T44, T45 | done | `4b19389` in dev (0.9.7): `Project`, `Workspace` and the class `Plan` in `plan.py`, which knows only `gitwatch.py`; `flow.py` 13.9k → 10.3k tokens, and 27 functions take the plan alone; 0 violations of `.flow/layers.toml`; 5 tests caught 5 mutations; the same output in 270 readings and in 9 calls on a copy, and a plan saved by 0.9.6 reads the same |
-| F51 | the hostile review: a fresh agent, one angle, a red test per bug | | todo | |
-| F52 | the hostile review in every feature that changes code, before `dev` | F51, F53, F49 | todo | |
-| F53 | the flags a project keeps on, in the three modes | | todo | |
+| F51 | the hostile review: a fresh agent, one angle, a red test per bug | | doing | |
+| F52 | the hostile review in every feature that changes code, before `dev` | F51, F53, F49 | doing | |
+| F53 | the flags a project keeps on, in the three modes | | doing | |
 | F54 | large files by the sum of what passes 4k | | done | `9ee1aae` in dev (0.9.4): `file_excess_over_4k_tokens`, bands 5k and 30k from `research/data/2026-12-19-arquivos-excesso.json`; 5 new tests, all fail without the change; every other measure the same in 12 projects; the count stays in the JSON and in the ledger |
 | F55 | "massa", not "fecho", in the table of the measures | | done | `464d3bc` in dev (0.9.6): the block, `principles.md`, the remedy, the `/canon` skill and the theory's tables; 3 tests fail with the old name; the fields `closure_tokens_*` stay |
 | F56 | the domain model of each project, from the author's words | | todo | |
 | F57 | the plans and the reports speak the domain's language | F56 | todo | |
 | F58 | the design pattern beside the thing of the domain it serves | F56 | todo | |
 | T48 | the propagation in small repos, studied | | todo | |
-| T49 | the untested files in a steady order | | todo | |
-| F59 | the score line compares what both releases have | | todo | |
+| T49 | the untested files in a steady order | | doing | |
+| F59 | the score line compares what both releases have | | doing | |
 | F44 | o "Próximo" do `--workspace` segue o modo | | done | `fa63d37` em dev (0.8.4): `next_line`, a mesma frase do `--next`, cortada nos dois pontos (`auto`, `semi`) ou no ` · ` (`manual`); na Vila mudaram só as linhas da `app` e da `lib` do `workspace.txt`; na Arcade, 4 dos 8 projetos mudaram, 1,30 s contra 1,32 s; `test_the_workspace_says_next_what_next_says_in_each_project`, `test_a_manual_project_keeps_the_short_suggestion` |
 | F45 | um projeto sem pasta é dito sem pasta | | done | `cd8e79e` em dev (0.8.3): `why_missing`; a Vila ganhou o `blog` (pasta sem Flow) e o pedido R7, e o diff gravado mudou só as linhas do R5 e do R7; `test_a_request_to_a_named_project_with_no_folder_says_the_folder_is_missing`, `test_a_request_to_a_folder_with_no_flow_says_to_start_flow_there` |
 | T38 | o `/canon` grava `.flow/` fora do git | | done | `36088dc` em dev (0.7.1): 4 testes de `CanonOutOfGitTest`, 3 falham sem a mudança; `.flow/canon/` e o histórico no `.git/info/exclude`, o `layers.toml` visível |

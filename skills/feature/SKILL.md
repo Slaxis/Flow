@@ -15,7 +15,8 @@ With no id, take the first of the priority list (`/roadmap`). A feature leaves t
 code, in the doc of decisions and in the plan at once. A list is a **batch**: one plan, one answer, one
 report, built in the order given (a feature that waits for another of the list runs after it).
 
-`FLOW` below is `python "${CLAUDE_SKILL_DIR}/../flow/scripts/flow.py"`.
+`FLOW` below is `python "${CLAUDE_SKILL_DIR}/../flow/scripts/flow.py"`. `FLOW --config` says which flags hold here
+when the author types none (contract, section 3); one it shows on counts as typed.
 
 ## Before the plan
 

@@ -38,7 +38,7 @@ needs), `tracker` (`none`, `github`, `jira`), `origin` (what a new release is: `
 `uses` (checkouts of other projects, section 10), `ledger`, `mode` (`auto`: bare `/flow` runs the steps
 itself; `semi`: the same, after the author's yes on the plan of each release; `manual`, or no field: it
 shows where you are and you run each skill; decision 0009), `explain` (`plain` for someone who is not a
-developer: section 9; `short`, or no field, for one who is).
+developer: section 9; `short`, or no field, for one who is), `flags` (the flags kept on or off, section 3).
 
 **The way of working is the project's, not the user's.** The same person is alone in one repo, in a team
 in another and inside a company's process in a third; the folder decides. A preset only fills the five
@@ -69,12 +69,13 @@ instead of counting by hand.
 | `flow.py --top 10` | the bar of the priority list |
 | `flow.py --next` | the one skill to run next (in `mode: auto`, what `/flow` will run) |
 | `flow.py --prepare-auto` | is the repo ready for `mode: auto`: each check as JSON, 🔴 blocks, ⚠️ weighs, ✅ ready (`/flow auto`) |
-| `flow.py --auto [--go] [--flags subagents,verify]` | the next step of the automatic `/flow`, as JSON: `run` (the command, or null), `stop` (a 🔒 after it), `why`, `brief` (the release or `pack` about to start), in `semi` `then` (what the author's yes, `--go`, runs), `ignored` (flags that do not pass) |
+| `flow.py --auto [--go] [--flags subagents,no-hostile]` | the next step of the automatic `/flow`, as JSON: `run` (the command, or null), `stop` (a 🔒 after it), `why`, `brief` (the release or `pack` about to start), in `semi` `then` (what the author's yes, `--go`, runs), `ignored` (flags that do not pass) |
 | `flow.py --brief RELEASE\|P1,P2` | the plan of a release or of packs before they are built: packs, features, states, dependencies |
 | `flow.py --sync [--fix]` | the states against git and the provider; `--fix` writes them |
 | `flow.py --ledger REV --ids A,B --model M --tests P/F/S` | one line of the ledger |
 | `flow.py --canon RELEASE` | the canon of a release: one `kind: canon` line of the ledger, and what changed since the one before |
 | `flow.py --notes VERSION --fates ... --conflicts N` | the hand test of a version: one `kind: notes` line with the fates of its triage and the satisfaction `S = a/(a+d)` (aprovou against entrou, alterado, adaptado), and how it moved since the test before |
+| `flow.py --config [subagents,no-hostile]` | the flags that hold in this project and where each comes from; with flags, keeps them in `flow.json` (`/flow config`) |
 | `flow.py --preset NAME` | a `flow.json` to start from |
 | `flow.py --workspace` | one row per project of the workspace |
 | `flow.py --inbox` / `--requests` | what the other projects ask of this one; what this one asked |
@@ -105,8 +106,19 @@ becomes a draft or a row the user applies.
 | `--act` | push; open PRs; merge a PR the user names in the request; tag | local commits; PR text, branch and URL printed for the user |
 | `--tracker` | writes to the tracker: create, edit, transition the user's own items | read-only; changes listed under **Tracker (você aplica)** |
 
-A flag holds only for the invocation that carries it. A subagent never gets a flag the user did not
-type. `flow.md` may turn a flag on for its project ("commit and push always"): that is the user's
+**The flags a project keeps** (F53, decision 0012). `/flow config --subagents --no-hostile` keeps them in
+`flow.json`, in any mode, and a kept flag counts as typed by the author. A skill that takes flags runs
+`flow.py --config` first. Typed in the call wins (`--<flag>`, or `--no-<flag>` to turn it off, for that call
+only), then what the project keeps, then the default.
+
+| Flag | `auto` | `semi` | `manual` |
+|---|---|---|---|
+| `--subagents`, `--verify`, `--hostile` | can be kept | can be kept | can be kept |
+| `--dont-ask` | always so | no: it would take the author's yes away | can be kept |
+| `--act`, `--tracker` | typed each time | typed each time | typed each time |
+
+A flag typed holds only for the invocation that carries it. A subagent never gets a flag the user neither
+typed nor keeps. `flow.md` may turn a flag on for its project ("commit and push always"): that is the user's
 standing word, and it says so.
 
 **Never, with any flag:** force-push; rebase a pushed branch; delete a branch; `--no-verify` or skip

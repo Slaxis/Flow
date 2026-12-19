@@ -1,0 +1,10 @@
+### ⚙️ As flags de 🧺 Feira · modo `semi`
+
+| Flag | Agora | De onde |
+|---|:-:|---|
+| `--subagents` | ✅ ligada | guardada no projeto |
+| `--verify` | — desligada | padrão |
+| `--hostile` | — desligada | padrão |
+| `--dont-ask` | — desligada | padrão |
+
+Guardar: `/flow config --subagents --no-hostile`. Digitada numa chamada, a flag vale só ali. `--act` e `--tracker` se digitam a cada vez.

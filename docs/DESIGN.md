@@ -135,7 +135,8 @@ A review of a peer's PR and a cleanup of merged branches (when there is a peer),
 | `--act` | push, open PRs, merge a PR the user names |
 | `--tracker` | writes to the tracker; without it the changes are listed for the user to apply |
 
-A flag holds only for the invocation that carries it. Never, with any flag: force-push, delete a
+A flag typed holds only for that call; `/flow config` keeps `--subagents`, `--verify` and `--hostile` on or off in
+the project, and `--dont-ask` only in `manual` (decision 0012). `--act` and `--tracker` are typed each time. Never, with any flag: force-push, delete a
 branch, skip hooks, approve or vote in the user's name, post text as the user.
 
 ### Gates

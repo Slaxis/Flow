@@ -2,6 +2,7 @@
   "title": "🧮 Contas",
   "preset": "client",
   "mode": "auto",
+  "flags": {"verify": true, "dont-ask": true},
   "explain": "plain",
   "ids": "FT",
   "version": "pyproject.toml",

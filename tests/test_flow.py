@@ -412,27 +412,34 @@ class FlowTest(unittest.TestCase):
         self.assertEqual([r["name"] for r in flow.ready_releases(now)], ["all in dev"])
 
     def observe_with_gh(self, open_prs, merged_prs):
-        # T31: a fake gh inside the test, since subprocess without a shell finds no gh.cmd on Windows;
-        # git still runs for real
+        # T31, T44: the provider has one door, gitwatch.gh, and the test stands in it; git runs for real
         sys.path.insert(0, str(SCRIPT.parent))
         import flow
+        import gitwatch
         from unittest import mock
         cfg = json.loads((self.dir / ".claude" / "flow.json").read_text())
         (self.dir / ".claude" / "flow.json").write_text(json.dumps({**cfg, "provider": "github"}))
-        real = subprocess.run
-
-        def run(args, *a, **kw):
-            if args[0] != "gh":
-                return real(args, *a, **kw)
-            rows = open_prs if "open" in args else merged_prs
-            if rows is None:
-                return subprocess.CompletedProcess(args, 1, "", "gh: not logged in")
-            return subprocess.CompletedProcess(args, 0, json.dumps(rows), "")
-
-        with mock.patch.object(flow.shutil, "which", return_value="gh"), \
-                mock.patch.object(flow.subprocess, "run", side_effect=run):
+        with mock.patch.object(gitwatch.shutil, "which", return_value="gh"), \
+                mock.patch.object(gitwatch, "gh", lambda repo, *a: open_prs if "open" in a else merged_prs):
             p = flow.Project.find(self.dir, None)
-            return flow.observe(p, flow.plan(p))
+            return gitwatch.observe(p, flow.plan(p)["state"], flow.STATES)
+
+    def test_gitwatch_knows_nothing_of_the_plan(self):
+        # T44: one way only, flow.py → gitwatch.py → git, gh
+        tree = ast.parse((SCRIPT.parent / "gitwatch.py").read_text(encoding="utf-8"))
+        names = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+        names |= {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
+        self.assertEqual({n for n in names if n.split(".")[0] not in sys.stdlib_module_names}, set())
+
+    def test_gh_answers_the_prs_and_nothing_when_it_fails(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        import gitwatch
+        from unittest import mock
+        for code, text, want in ((0, '[{"number": 7, "headRefName": "feature/F3-third"}]', 7), (0, "", []), (1, "", None)):
+            with mock.patch.object(gitwatch.subprocess, "run",
+                                   return_value=subprocess.CompletedProcess([], code, text, "")):
+                prs = gitwatch.gh(self.dir, "--state", "open")
+            self.assertEqual(prs[0]["number"] if prs else prs, want)
 
     def branch_with_a_commit(self, name):
         sh(self.dir, "git", "checkout", "-qb", name)

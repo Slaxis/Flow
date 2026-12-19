@@ -1,0 +1,105 @@
+"""What git and the provider prove, for flow.py (T44): which branch exists, which was merged, which has an
+open PR. It knows nothing of the plan and never imports flow.py: the states come in as arguments, and what
+git and gh prove of them goes out."""
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+
+def git(cwd: Path, *args: str) -> str | None:
+    run = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, encoding="utf-8")
+    return run.stdout.strip() if run.returncode == 0 else None
+
+
+def gh(repo: Path, *args: str) -> list[dict] | None:
+    """The PRs `gh` lists, or None when it fails. The only door to the provider: a test replaces it."""
+    out = subprocess.run(["gh", "pr", "list", "--limit", "200", "--json", "number,headRefName", *args],
+                         cwd=repo, capture_output=True, text=True, encoding="utf-8")
+    return json.loads(out.stdout or "[]") if out.returncode == 0 else None
+
+
+def _github_prs(p) -> tuple[dict, set, list[str]]:
+    """The open PRs by branch, the branches whose PR was merged into the integration branch, and a note
+    when the provider could not be asked."""
+    if p.provider != "github":
+        return {}, set(), []
+    if not shutil.which("gh"):
+        return {}, set(), ["gh ausente: PRs não conferidos"]
+
+    open_ = gh(p.root, "--state", "open")
+    merged = gh(p.root, "--state", "merged", "--base", p.integration)
+    notes = ["gh falhou: PRs não conferidos"] if open_ is None or merged is None else []
+    return {pr["headRefName"]: pr for pr in open_ or []}, {pr["headRefName"] for pr in merged or []}, notes
+
+
+def _observed_state(p, names: list[str], prs: dict, merged_prs: set, merge_parents: set) -> str:
+    """What git and the provider prove of one feature's branch."""
+    local = next((n for n in names if not n.startswith("origin/")), names[0])
+    branch = local.removeprefix("origin/")
+    if git(p.root, "rev-parse", local) in merge_parents or branch in merged_prs:
+        return "dev"
+    return "review" if branch in prs else "doing"
+
+
+def _merge_parents(repo: Path, integ: str | None) -> set[str]:
+    """The tips merge commits of the integration branch brought in. A branch is in dev when a merge commit
+    brought it (not a fast-forward, which git cannot tell from a branch just cut from dev), or when the
+    provider says its PR was merged."""
+    if not integ:
+        return set()
+    lines = (git(repo, "log", "--merges", "--format=%P", integ) or "").splitlines()
+    return {sha for line in lines for sha in line.split()[1:]}
+
+
+def _branches_of(refs: list[str], prefix: str, i: str) -> list[str]:
+    return [r for r in refs if re.search(rf"(^|/){re.escape(prefix)}{re.escape(i)}(-|$)", r, re.I)]
+
+
+def observe(p, state: dict[str, str], order: list[str]) -> tuple[dict[str, str], list[str]]:
+    """The states git and the provider can prove, and the notes of what could not be checked. `state` is the
+    written state of each feature, and `order` the states from first to last: a proof only moves one forward."""
+    repo = p.root
+    if git(repo, "rev-parse", "--git-dir") is None:
+        return {}, ["sem git: nada observado"]
+    if not p.integration:
+        return {}, ["sem branches.integration: só o estado escrito vale"]
+    prefix = p.branches.get("feature", "feature/")
+    integ = next((r for r in (f"origin/{p.integration}", p.integration)
+                  if git(repo, "rev-parse", "--verify", "--quiet", r)), None)
+    notes = [] if integ else [f"branch `{p.integration}` não existe ainda"]
+    refs = (git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads", "refs/remotes") or "").splitlines()
+    prs, merged_prs, gh_notes = _github_prs(p)
+    notes += gh_notes
+    merge_parents = _merge_parents(repo, integ)
+    rank = {s: k for k, s in enumerate(order)}
+    seen = {}
+    for i, s in state.items():
+        names = _branches_of(refs, prefix, i)
+        if s == "done" or not names:
+            continue
+        obs = _observed_state(p, names, prs, merged_prs, merge_parents)
+        if rank[obs] > rank[s]:
+            seen[i] = obs
+    return seen, notes
+
+
+def keep_out_of_git(path: Path) -> str | None:
+    """The ledger is written after the commit it counts, so it can never be in that commit: it stays out of
+    git, ignored by the repo that holds it. Returns the .gitignore written, if one was."""
+    top = git(path.parent, "rev-parse", "--show-toplevel")
+    if top is None:
+        return None
+    if subprocess.run(["git", "-C", str(path.parent), "check-ignore", "-q", str(path)]).returncode == 0:
+        return None
+    top = Path(top)
+    rel = path.resolve().relative_to(top.resolve()).as_posix()
+    ignore = top / ".gitignore"
+    text = ignore.read_text(encoding="utf-8") if ignore.is_file() else ""
+    sep = "" if not text or text.endswith("\n") else "\n"
+    ignore.write_text(f"{text}{sep}# Flow's ledger: written after each batch, never committed\n/{rel}\n",
+                      encoding="utf-8")
+    return str(ignore)

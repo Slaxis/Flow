@@ -426,10 +426,18 @@ class FlowTest(unittest.TestCase):
 
     def test_gitwatch_knows_nothing_of_the_plan(self):
         # T44: one way only, flow.py → gitwatch.py → git, gh
-        tree = ast.parse((SCRIPT.parent / "gitwatch.py").read_text(encoding="utf-8"))
+        self.assertEqual(self.own_modules("gitwatch.py"), set())
+
+    def test_the_scoreboard_never_asks_flow_for_anything(self):
+        # T45: flow.py → scoreboard.py → gitwatch.py, one way only
+        self.assertEqual(self.own_modules("scoreboard.py"), {"gitwatch"})
+
+    def own_modules(self, script):
+        """What a script imports beyond the standard library."""
+        tree = ast.parse((SCRIPT.parent / script).read_text(encoding="utf-8"))
         names = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
         names |= {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
-        self.assertEqual({n for n in names if n.split(".")[0] not in sys.stdlib_module_names}, set())
+        return {n for n in names if n.split(".")[0] not in sys.stdlib_module_names}
 
     def test_gh_answers_the_prs_and_nothing_when_it_fails(self):
         sys.path.insert(0, str(SCRIPT.parent))
@@ -533,10 +541,8 @@ class FlowTest(unittest.TestCase):
         self.assertNotIn("flow-ledger", status)
 
     def test_flow_reads_the_canon_by_its_json_and_never_imports_it(self):
-        tree = ast.parse(SCRIPT.read_text(encoding="utf-8"))
-        names = [a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names]
-        names += [n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)]
-        self.assertNotIn("canon_stats", names)
+        for script in ("flow.py", "scoreboard.py"):
+            self.assertNotIn("canon_stats", self.own_modules(script))
         stats = SCRIPT.parents[2] / "canon" / "scripts" / "canon_stats.py"
         out = subprocess.run([sys.executable, str(stats), str(self.dir)], capture_output=True, encoding="utf-8")
         self.run_flow("--canon", "Second")
@@ -569,30 +575,30 @@ class FlowTest(unittest.TestCase):
     def test_the_score_weighs_each_measure_by_its_solidity_and_counts_a_cycle_once(self):
         # F34: Q is the mean of the healths z, weighed by the solidity; a change under 0.01 is the same score
         sys.path.insert(0, str(SCRIPT.parent))
-        import flow
+        import scoreboard
         clean = {"module_cycles": 0, "modules_in_cycles": 0, "propagation_cost": 0.05, "complexity_excess_over_10": 0,
                  "dead_candidates": 0, "reached_by_tests_ratio": 1.0, "files_over_4k_tokens": 0,
                  "closure_tokens_median": 5000, "closure_tokens_p90": 10000}
-        self.assertEqual(flow.canon_score(clean), 1.0)
+        self.assertEqual(scoreboard.canon_score(clean), 1.0)
         one_cycle = {**clean, "module_cycles": 1, "modules_in_cycles": 2}
-        self.assertAlmostEqual(flow.canon_score(one_cycle), 1 - 5 / 20, msg="a cycle costs its 5 once, of the 20 with a value")
+        self.assertAlmostEqual(scoreboard.canon_score(one_cycle), 1 - 5 / 20, msg="a cycle costs its 5 once, of the 20 with a value")
         half = {**clean, "propagation_cost": 0.20}
-        self.assertAlmostEqual(flow.canon_score(half), 1 - 4 * 0.5 / 20)
-        self.assertIsNone(flow.canon_score({}))
-        self.assertIn("· =", flow.score_line(0.795, 0.80))
-        self.assertIn("▼ pior", flow.score_line(0.78, 0.80))
-        self.assertIn("▲ melhor", flow.score_line(0.82, 0.80))
+        self.assertAlmostEqual(scoreboard.canon_score(half), 1 - 4 * 0.5 / 20)
+        self.assertIsNone(scoreboard.canon_score({}))
+        self.assertIn("· =", scoreboard.score_line(0.795, 0.80))
+        self.assertIn("▼ pior", scoreboard.score_line(0.78, 0.80))
+        self.assertIn("▲ melhor", scoreboard.score_line(0.82, 0.80))
 
     def test_a_measure_added_since_the_release_before_is_no_trend_of_the_score(self):
         # T36: a release line written before a measure existed lacks it; the trend compares what both have
         sys.path.insert(0, str(SCRIPT.parent))
-        import flow
+        import scoreboard
         before = {"module_cycles": 0, "propagation_cost": 0.05, "reached_by_tests_ratio": 1.0}
         now = {**before, "complexity_excess_over_10": 232}
-        line = flow._score_line(now, before)
+        line = scoreboard._score_line(now, before)
         self.assertIn("· = · sem comparar: excesso de complexidade", line)
         self.assertNotIn("pior", line)
-        self.assertIn("▼ pior", flow._score_line({**now, "propagation_cost": 0.40}, before))
+        self.assertIn("▼ pior", scoreboard._score_line({**now, "propagation_cost": 0.40}, before))
 
     def test_the_satisfaction_pools_the_notes_of_the_last_three_tests(self):
         # F35: approvals and demands summed over the last three tests, so a test of one note weighs one note
@@ -605,12 +611,12 @@ class FlowTest(unittest.TestCase):
     def test_the_quadrant_places_each_release_and_reserves_then_brakes_on_debt(self):
         # F36: S̄ × where the score went; one release in the debt reserves a pack, two in a row need a yes
         sys.path.insert(0, str(SCRIPT.parent))
-        import flow
+        import scoreboard
         row = lambda q, s: {"Q": q, "S": s, "dQ": None, "quadrant": None}
-        rows = [{"release": "A", "quadrant": "✅ saudável"}, {"release": "B", "quadrant": flow.DEBT}]
-        self.assertEqual(flow.debt_streak(rows), 1)
-        self.assertEqual(flow.debt_streak(rows + [{"release": "C", "quadrant": flow.DEBT}]), 2)
-        self.assertEqual(flow.debt_streak(rows + [{"release": "C", "quadrant": "✅ saudável"}]), 0)
+        rows = [{"release": "A", "quadrant": "✅ saudável"}, {"release": "B", "quadrant": scoreboard.DEBT}]
+        self.assertEqual(scoreboard.debt_streak(rows), 1)
+        self.assertEqual(scoreboard.debt_streak(rows + [{"release": "C", "quadrant": scoreboard.DEBT}]), 2)
+        self.assertEqual(scoreboard.debt_streak(rows + [{"release": "C", "quadrant": "✅ saudável"}]), 0)
         clean = {"module_cycles": 0, "propagation_cost": 0.05, "complexity_excess_over_10": 0}
         ledger = self.dir / ".claude" / "flow-ledger.jsonl"
         lines = [{"kind": "canon", "release": "Um", "version": "0.1.0", "summary": clean},
@@ -680,39 +686,39 @@ class FlowTest(unittest.TestCase):
 
     def test_the_canon_block_reads_its_numbers_as_people_write_them(self):
         sys.path.insert(0, str(SCRIPT.parent))
-        import flow
-        self.assertEqual([flow._measure(*x) for x in ((17950.0, "k"), (26390, "k"), (0.1875, "%"), (0.5, "%"),
+        import scoreboard
+        self.assertEqual([scoreboard._measure(*x) for x in ((17950.0, "k"), (26390, "k"), (0.1875, "%"), (0.5, "%"),
                                                       (1.0, "%"), (22,), (None, "%"))],
                          ["18.0k", "26.4k", "19%", "50%", "100%", "22", "—"])
 
     def test_the_block_reads_the_measures_of_principles_from_the_most_solid_to_the_softest(self):
         # F33: the zones and the solidity live in one table of the canon's principles; flow.py follows it.
         sys.path.insert(0, str(SCRIPT.parent))
-        import flow
+        import scoreboard
         text = (SCRIPT.parents[2] / "canon" / "references" / "principles.md").read_text(encoding="utf-8")
         table = text[text.index("## Solidez e zonas das medidas"):]
         rows = [[c.strip() for c in l.split("|")[1:-1]] for l in table.splitlines() if re.match(r"\| \d+ \|", l)]
         self.assertEqual([(r[1], r[2], r[3].strip("`"), r[4]) for r in rows],
-                         [(m[5], m[1], m[0], m[2]) for m in flow.CANON_MEASURES])
-        solidity = [m[5] for m in flow.CANON_MEASURES]
+                         [(m[5], m[1], m[0], m[2]) for m in scoreboard.CANON_MEASURES])
+        solidity = [m[5] for m in scoreboard.CANON_MEASURES]
         self.assertEqual(solidity, sorted(solidity, key=lambda s: -s.count("●")), "from the most solid down")
         # T29: the solidity, 1 to 5, is the only weight; the principles keep their order, with no number
         heads = re.findall(r"^## (C\d)\. (.+)$", text, re.M)
         self.assertEqual([h[0] for h in heads], [f"C{i}" for i in range(1, 9)])
         self.assertFalse([h for h in heads if "peso" in h[1]], "a principle carries no weight of its own")
         table_w = [int(r[5]) for r in rows]
-        self.assertEqual(table_w, [m[5].count("●") for m in flow.CANON_MEASURES])
-        self.assertTrue(all(len(m[5]) == 5 for m in flow.CANON_MEASURES), "five dots: the solidity from 1 to 5")
-        for m in flow.CANON_MEASURES:
+        self.assertEqual(table_w, [m[5].count("●") for m in scoreboard.CANON_MEASURES])
+        self.assertTrue(all(len(m[5]) == 5 for m in scoreboard.CANON_MEASURES), "five dots: the solidity from 1 to 5")
+        for m in scoreboard.CANON_MEASURES:
             self.assertLessEqual(len(m[1].split()), 3, f"{m[1]}: a name of three words at most")
-        zones = {k: (good, green, red) for k, _, _, good, _, _, green, red in flow.CANON_MEASURES}
+        zones = {k: (good, green, red) for k, _, _, good, _, _, green, red in scoreboard.CANON_MEASURES}
         for k, x, z in (("propagation_cost", 0.1875, "🟡"), ("propagation_cost", 0.05, "🟢"),
                         ("propagation_cost", 0.31, "🔴"), ("module_cycles", 1, "🔴"), ("module_cycles", 0, "🟢"),
                         ("reached_by_tests_ratio", 0.5, "🔴"), ("reached_by_tests_ratio", 0.7, "🟡"),
                         ("reached_by_tests_ratio", 0.8, "🟢"), ("closure_tokens_median", 17950, "🟡"),
                         ("complexity_excess_over_10", 50, "🟢"), ("complexity_excess_over_10", 51, "🟡"),
                         ("complexity_excess_over_10", 300, "🟡"), ("complexity_excess_over_10", 301, "🔴")):
-            self.assertEqual(flow.zone(x, *zones[k]), z, (k, x))
+            self.assertEqual(scoreboard.zone(x, *zones[k]), z, (k, x))
 
     def test_a_batch_prints_its_canon_block_against_the_last_release(self):
         self.run_flow("--canon", "First")
@@ -740,9 +746,9 @@ class FlowTest(unittest.TestCase):
         self.assertIn("|  | excesso de complexidade | 0 → 3 🟢 | ▲ pior |", again)
 
     def test_two_numbers_the_block_shows_the_same_are_the_same(self):
-        import flow
+        import scoreboard
         prev = {"release": "A", "version": "0.1.0", "summary": {"closure_tokens_median": 18400, "closure_tokens_p90": 26900}}
-        block = "\n".join(flow.canon_block("B", "0.2.0", {"closure_tokens_median": 18420, "closure_tokens_p90": 26960}, prev))
+        block = "\n".join(scoreboard.canon_block("B", "0.2.0", {"closure_tokens_median": 18420, "closure_tokens_p90": 26960}, prev))
         self.assertIn("| fecho (mediana) | 18.4k → 18.4k 🟡 | = |", block, "F39")
         self.assertIn("| fecho (p90) | 26.9k → 27.0k 🟡 | ▲ pior |", block)
 
@@ -1011,13 +1017,13 @@ class DocsTest(unittest.TestCase):
 
     def test_the_theory_of_0_5_holds_its_three_instruments_to_the_measures_of_the_block(self):
         sys.path.insert(0, str(SCRIPT.parent))
-        import flow
+        import scoreboard
         text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
         section = lambda name: text.split(f"\n## {name}\n", 1)[1].split("\n## ", 1)[0]
         core = section("O núcleo")
         for anchor in ("(#o-placar)", "(#a-escada)", "(#os-remédios)"):
             self.assertIn(anchor, core, "the core points to each instrument of 0.5")
-        names = [m[1] for m in flow.CANON_MEASURES]
+        names = [m[1] for m in scoreboard.CANON_MEASURES]
         solid = re.findall(r"^\| (?:●+○*)? ?\| ([^|]+?) \| C\d \|", section("Postulados"), re.M)
         self.assertEqual(solid, names, "the measures of the theory are the block's, from the most solid to the softest")
         ladder = re.findall(r"^\| (\d) \| ", section("A escada"), re.M)
@@ -1063,7 +1069,7 @@ class DocsTest(unittest.TestCase):
 
     def test_the_baseline_holds_every_measure_of_the_canon_and_no_path_of_the_machine(self):
         sys.path.insert(0, str(SCRIPT.parent))
-        import flow
+        import scoreboard
         data = SCRIPT.parents[3] / "research" / "data"
         files = sorted(data.glob("*-canon-baseline.json"))
         self.assertTrue(files)
@@ -1071,7 +1077,7 @@ class DocsTest(unittest.TestCase):
         self.assertNotRegex(text, r"[A-Za-z]:[\\/]|/home/|/Users/")
         after = {"complexity_excess_over_10": "funcs_complexity_over_10"}  # T36: a measure the baseline predates
         for row in json.loads(text)["projects"]:
-            for k, *_ in flow.CANON_MEASURES:
+            for k, *_ in scoreboard.CANON_MEASURES:
                 self.assertIn(after.get(k, k) if k not in row["summary"] else k, row["summary"], row["project"])
             self.assertTrue(row["head"], row["project"])
 

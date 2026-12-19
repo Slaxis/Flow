@@ -154,9 +154,10 @@ branch, skip hooks, approve or vote in the user's name, post text as the user.
 ```
 skills/<skill>/SKILL.md      the skills, in English; reports in the user's language
 skills/flow/contract.md      what every skill reads first: sections 2 to 6 of this file, as rules
-skills/flow/scripts/flow.py  the plan's size, the piles, --next, --sync, the workspace, the ledger
+skills/flow/scripts/flow.py  the plan's size, the piles, --next, --sync, the workspace
+skills/flow/scripts/scoreboard.py  the ledger, the canon block and score, the satisfaction, the quadrant, the remedy
 skills/flow/scripts/gitwatch.py  what git and gh prove, for flow.py: it knows nothing of the plan
-skills/canon/scripts/canon_stats.py  the canon's measures; flow.py runs it and reads its JSON, never imports it
+skills/canon/scripts/canon_stats.py  the canon's measures; scoreboard.py runs it and reads its JSON, never imports it
 install.ps1, install.sh      links from ~/.claude/skills to skills/ (or copies)
 tests/                       the tests of flow.py and of the build
 scripts/build.py             the package: a clean tree, a green suite, the provenance scan, the zip

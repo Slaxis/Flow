@@ -4,6 +4,7 @@
 
 | Release | Packs | O que o autor vê |
 |---|---|---|
+| The first remedy | P31, P34, P35 | harvested · 2026-12-19 · what is in `dev` at 0.9.7: Flow took the remedy of its own canon (modularizar, the reserve of the quadrant) and answers as before, from four files that depend one way; the canon block counts large files by their excess and says "massa" |
 | 0.3.3 Base | — | as skills, o contrato, o flow.py, os presets, o workspace, os instaladores |
 | 0.9.0 A régua e a rede | P19, P23, P24, P29, P30 | harvested · [D] 2026-12-18 · "/f": what was in `dev` after the Flow .5 Release, approved by "considera todos os testes completos até a 0.9.0": the same `flow.py` with a net under it (the Vila), the canon fairer (C4 as the excess sum, `Variant.Type` no link), the workspace's "Próximo" by mode, the findings of `/canon` reaching `/roadmap`; the reserve of the remedy (modularizar, closure p90) goes to the next plan |
 | 0.9.0 Flow .5 Release | P18, P20, P21 | planned · [D] 2026-12-16 · "a principal evolução da .4 pra .5 é a incorporação do ponytail e os remédios": o placar (a nota do canon e a satisfação, no quadrante), a escada antes de escrever e os remédios do canon; a teoria inteira da .5 escrita e validada pelo autor antes de construir ("esses documentos eu vou usar pra validar a pesquisa. Depois disso a gente constrói") |
@@ -43,12 +44,13 @@
 | P28 | analyze by section | T35 | |
 | P29 | The canon's ruler, fixed | T36, F46 | 0.9.0 A régua e a rede |
 | P30 | The findings reach the plan | F15 | 0.9.0 A régua e a rede |
-| P31 | The canon's remedy: modularizar | T43, T44, T45, T46, T47 | |
+| P31 | The canon's remedy: modularizar | T43, T44, T45, T46, T47 | The first remedy |
 | P32 | The hostile review | F51, F52 | |
 | P33 | Each one's own Flow | F53 | |
-| P34 | The canon's ruler, fair to a split | F54, T48 | |
-| P35 | The canon block, in the author's words | F55 | |
+| P34 | The canon's ruler, fair to a split | F54 | The first remedy |
+| P35 | The canon block, in the author's words | F55 | The first remedy |
 | P36 | The language of the domain | F56, F57, F58 | |
+| P37 | The propagation in small repos, studied | T48 | |
 
 ## Backlog
 

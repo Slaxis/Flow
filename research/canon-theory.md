@@ -189,6 +189,8 @@ O tempo $t$ conta releases: cada release fechado é um ponto, com um teste na m�
 | $E_t$ | energia | os tokens gastos para levar $C_t$ a $C_{t+1}$ | [D] |
 | $T_t$ | tempo | o tempo de relógio desse passo | [D] |
 | $S_t$ | satisfação | a resposta do operador ao teste na mão, tirada da triagem | [D] |
+| $c_t$, $x_t$ | correção, expansão | os dois tipos da demanda: o que está errado, e o que o teste abriu | [D] 12-19 |
+| $X_t$ | abertura | a parte do teste que moveu o alvo | [P] 12-19 |
 | $\bar S_t$ | satisfação agregada | a satisfação somada dos últimos três testes | [D] 12-16 |
 | $z_i$ | saúde de uma medida | onde a medida $i$ está entre o limiar vermelho (0) e o verde (1) | [P] 12-16 |
 | $w_i$ | solidez | o peso da medida, de 1 a 5: o quanto a literatura sustenta o princípio e o limiar | [D] 12-16 |
@@ -211,9 +213,20 @@ $$
 elogio). Demanda $d_t$: notas que viram trabalho (*entrou*, *alterado*, *adaptado*). Fora da
 conta: *respondido*, *já estava*, *já existe*, *fundido*, *saiu*.
 
+[D] 2026-12-19 · "Aprovação, correção, expansão. são 3 cores, 3 emoções." A demanda tem dois tipos, e eles não
+dizem a mesma coisa: $d_t = c_t + x_t$.
+
+- 🔴 **Correção** $c_t$: o que foi entregue está errado, quebrado ou incomoda. Na dúvida, é correção [P].
+- 🔵 **Expansão** $x_t$: funciona, e o operador quer diferente ou quer mais. "é evolução que foi aberta pela
+  feature (mas muda o ponto de satisfação)".
+
 $$
-S_t = \frac{a_t}{a_t + d_t} \in [0, 1]
+S_t = \frac{a_t + x_t}{a_t + x_t + c_t} \in [0, 1], \qquad X_t = \frac{x_t}{a_t + x_t + c_t}
 $$
+
+Só a correção derruba $S_t$. $X_t$ é o quanto o teste moveu o alvo: não é bom nem ruim, diz se o projeto está
+abrindo ou assentando. Até 2026-12-19 a conta era $a_t / (a_t + d_t)$, e um teste cheio de ideias dava a mesma nota
+de um teste cheio de defeitos.
 
 A satisfação não é emitida pelo canon sozinho: é a relação entre $C_t$ e a intenção acumulada, como a energia
 potencial de uma posição num relevo cuja forma é a intenção.
@@ -299,14 +312,14 @@ já provado em muitos domínios."
 ```mermaid
 flowchart LR
     R(["referência<br/>intenção acumulada"]) --> X(("−"))
-    X -->|"erro: demanda dₜ"| K["controlador<br/>agente + skills"]
+    X -->|"erro: correção cₜ"| K["controlador<br/>agente + skills"]
     K -->|"Δₜ"| P["planta<br/>canon Cₜ"]
     P --> Y(["saída<br/>o release"])
     Y --> O1["observador 1<br/>teste na mão + triagem<br/>filtro de Kalman"]
     P -.-> O2["observador 2<br/>--verify: plano + diff"]
     O1 --> X
     O2 --> X
-    Y -.->|"ver muda o que se quer"| R
+    Y -.->|"ver muda o que se quer:<br/>expansão xₜ"| R
 ```
 
 | Controle | No Flow |
@@ -315,7 +328,8 @@ flowchart LR
 | controlador | o agente com as skills (`/feature`); com `--subagents`, vários, cada um numa parte da planta |
 | observador | a triagem estima $i_t$ a partir de $I_t$: divide as notas, funde as redundantes, nomeia as contraditórias |
 | segundo observador | o `--verify` olha o mesmo estado por outro caminho; juntar sensores reduz o erro da estimativa (fusão de Kalman) |
-| referência | a intenção acumulada; ela se move, porque depende da saída: o sistema é acoplado |
+| erro | a correção $c_t$: a distância entre o que saiu e o que se queria; volta para a próxima volta |
+| referência | a intenção acumulada; ela se move, porque depende da saída: o sistema é acoplado. A expansão $x_t$ é esse movimento, medido, e entra no próximo plano |
 | custo | $\sum_t E_t$ até $S_t \ge s^*$ (controle ótimo) |
 
 **Dois laços, um dentro do outro.** [P] 2026-12-16 · O laço acima é o da satisfação: gira a cada volta, e
@@ -343,12 +357,19 @@ flowchart LR
 
 | Laço | Sensor | O que estima | Atuador | Ritmo |
 |---|---|---|---|---|
-| 1 · a satisfação | o operador, no teste na mão | a demanda $d_t$ | as features | cada volta |
+| 1 · a satisfação | o operador, no teste na mão | a correção $c_t$ (o erro) e a expansão $x_t$ (a referência andando) | as features | cada volta |
 | 2 · a saúde do canon | o `canon_stats` | a nota $Q_t$ e o quadrante | os remédios | cada release |
 | antes dos dois | — | — | a escada | cada feature |
 
-**Convergência.** A candidata a função de Lyapunov do primeiro laço é a demanda: ela deve cair até o
-ponto fixo, o canon que já não provoca pedidos. "Rodar em círculos" é $V$ não cair. Com os dois laços, a
+**Os três sinais do filtro.** [P] 2026-12-19 · No filtro de Kalman, o que se aprende numa medida é a inovação: o
+que ela traz além do que se esperava. A aprovação é inovação zero. A correção é erro da saída, e o controlador a
+desfaz. A expansão não é erro: é a referência em outro lugar, que nenhum controlador deve "corrigir". Somar as
+duas fazia o filtro ler um alvo em movimento como uma planta defeituosa. O que o código roda continua mais
+simples que o filtro: a soma dos três últimos testes, com peso igual.
+
+**Convergência.** A candidata a função de Lyapunov do primeiro laço é a correção: ela deve cair até zero, o canon
+que já não erra. A expansão não precisa cair: um projeto cheio de ideias pode estar convergindo. "Rodar em
+círculos" é $V$ não cair: a mesma correção voltando. Com os dois laços, a
 candidata é a distância do estado do projeto ao alvo (a seção do placar define o estado e a distância):
 
 $$
@@ -388,7 +409,7 @@ $$
 pesaria o mesmo que um teste com sete notas. Por isso soma-se antes de dividir, nos últimos três testes:
 
 $$
-\bar S_t = \frac{\sum_{u=t-2}^{t} a_u}{\sum_{u=t-2}^{t} (a_u + d_u)}
+\bar S_t = \frac{\sum_{u=t-2}^{t} (a_u + x_u)}{\sum_{u=t-2}^{t} (a_u + x_u + c_u)}
 $$
 
 **Os quadrantes.** [D] 2026-12-16 · "Quadrantes legal. Que tal os 3 últimos releases posicionados nos
@@ -464,7 +485,7 @@ ficou parada, dentro da faixa morta. A troca é positiva, mas sem a nota cair: a
 otimizar o número. Por isso a nota nunca entra no pedido que o agente recebe, e sempre aparece junto das
 medidas de onde vem, para que se veja a origem.
 
-**O Flow no próprio placar.** Os três últimos releases, medidos de novo com a régua de hoje
+**O Flow no próprio placar.** Os três últimos releases até 2026-12-16, com a satisfação de então, $a/(a+d)$
 ([`data/2026-12-16-placar-e-remedios.md`](data/2026-12-16-placar-e-remedios.md)):
 
 | Release | $Q$ | $\Delta Q$ | $\bar S$ | Onde cai |
@@ -706,11 +727,11 @@ flowchart LR
 
 - **H1** A energia por satisfação cresce com a massa: $\partial (E_t / \Delta S_t) / \partial M_t > 0$.
   *Mede:* $E_t$ (F3), $M_t$ (F11), $S_t$ (F20).
-- **H2** Menos cobertura de testes, mais demanda sobre o que acabou de ser feito. *Mede:*
-  `reached_by_tests_ratio` (canon) contra $d_t$ (F20).
+- **H2** Menos cobertura de testes, mais correção do que acabou de ser feito. *Mede:*
+  `reached_by_tests_ratio` (canon) contra $c_t$ (F49).
 - **H3** Num hotspot (muda muito e é grande), $\Delta$ é maior para uma ideia do mesmo tamanho. *Mede:*
   `history.hotspots` (canon) contra as linhas do ledger por id.
-- **H4** A satisfação converge: $d_t \downarrow$ e $S_t$ sobe e satura, como uma curva de crescimento de
+- **H4** A satisfação converge: $c_t \downarrow$ (não $d_t$: a expansão pode continuar) e $S_t$ sobe e satura, como uma curva de crescimento de
   confiabilidade. Rodar em círculos é a mesma área voltando nas notas de releases seguidos. *Mede:* $S_t$ e
   $d_t$ por release (F20), as áreas das notas.
 - **H5** O operador aprende: $q_t \uparrow$ com o uso, e $I_t - i_t \to 0$. *Mede:* $q_t$ (F21) por
@@ -757,7 +778,7 @@ flowchart LR
 | $E_t$ | a telemetria do agente: tokens | F3 | ⏳ |
 | $T_t$, $P_t$ | o tempo de relógio do lote | F3 | ⏳ |
 | agentes, flags | quantos agentes, tokens e modelo de cada um, as flags | F3 | ⏳ |
-| $S_t$, $a_t$, $d_t$ | os destinos da triagem do `/test-notes` (*aprovou* contra *entrou*, *alterado*, *adaptado*) | F20 | ✅ `flow.py --notes`, linha `kind: notes` do ledger |
+| $S_t$, $a_t$, $x_t$, $c_t$ | os destinos da triagem do `/test-notes`, e o tipo de cada nota que virou trabalho | F20, F49 | ✅ `flow.py --notes`, linha `kind: notes` do ledger |
 | $q_t$ | redundância entre instruções seguidas e conflitos nomeados | F21 | ⏳ a redundância; ✅ os conflitos, na linha `kind: notes` |
 | $z_i$, $Q_t$, $p_i$ | a conta sobre as medidas do bloco | F34 | ⏳ no Flow; feita à mão em `data/2026-12-16-placar-e-remedios.md` |
 | $\bar S_t$ | as linhas `kind: notes` dos últimos três testes | F35 | ⏳ |

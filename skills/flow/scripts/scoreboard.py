@@ -231,7 +231,8 @@ def feature_canon(p, line: dict) -> list[str]:
     return canon_block(what, line["version"], summary, last_canon(p))
 
 
-# The fates of the triage of /test-notes, and what each is for the satisfaction S_t = a / (a + d) (F20).
+# The fates of the triage of /test-notes, and what each is for the satisfaction (F20): an approval, work to build
+# (a demand, whose kind says if it counts against), or neither.
 FATES = {
     "aprovou": "approve",
     "entrou": "demand", "alterado": "demand", "adaptado": "demand",
@@ -240,29 +241,75 @@ FATES = {
 }
 
 
-def parse_fates(text: str) -> dict[str, int]:
+# The kinds of a note that becomes work (F49, decision 0013), in the order they print. `hostil` is a finding of the
+# hostile review the author accepts: a correction, kept apart so the ones they met alone can be counted.
+KINDS = ("correção", "expansão", "hostil")
+
+
+def counts(text: str, names, what: str) -> dict[str, int]:
+    """`name=count,...`, only with the names given; the same name twice adds up."""
     out: dict[str, int] = {}
     for part in filter(None, (x.strip() for x in text.split(","))):
         name, _, n = part.partition("=")
         name = name.strip().lower()
-        if name not in FATES or not n.strip().isdigit():
-            raise ValueError(f"{part!r}: the fates are {', '.join(FATES)}, each as name=count")
+        if name not in names or not n.strip().isdigit():
+            raise ValueError(f"{part!r}: the {what} are {', '.join(names)}, each as name=count")
         out[name] = out.get(name, 0) + int(n)
     return out
 
 
-def hand_test(p, now: dict, version: str, fates: dict[str, int], conflicts: int) -> tuple[dict, dict | None]:
-    """The hand test of a version (F20): the fates of its triage, one `kind: notes` line in the ledger with the
-    satisfaction S_t, and the notes line before it, to compare. The canon's notes never come in here."""
-    a = sum(n for f, n in fates.items() if FATES[f] == "approve")
-    d = sum(n for f, n in fates.items() if FATES[f] == "demand")
-    prev = next((l for l in reversed(ledger_lines(p)) if l.get("kind") == "notes"), None)
+def parse_notes(fates: str, kinds: str) -> tuple[dict[str, int], dict[str, int]]:
+    """The fates of a triage and the kind of each note that became work: the two must add up to the same."""
+    f, k = counts(fates, FATES, "fates"), counts(kinds, KINDS, "kinds")
+    work = sum(n for name, n in f.items() if FATES[name] == "demand")
+    if sum(k.values()) != work:
+        raise ValueError(f"{work} notes became work (entrou, alterado, adaptado) and --kinds names {sum(k.values())}: "
+                         "say what each one is, as correção=1,expansão=2")
+    return f, k
+
+
+def tally(*lines: dict) -> dict[str, int]:
+    """Approvals, expansions and corrections of these notes lines; `untyped`, the demands of the lines written
+    before the kinds existed, which count against as they did."""
+    out = {"approve": 0, "expand": 0, "correct": 0, "untyped": 0}
+    for l in lines:
+        out["approve"] += l.get("approve", 0)
+        out["expand"] += l.get("expand", 0)
+        out["correct"] += l.get("correct", 0)
+        out["untyped"] += 0 if "correct" in l else l.get("demand", 0)
+    return out
+
+
+def score(t: dict[str, int]) -> float | None:
+    """S = (a + x) / (a + x + c): only a correction lowers it."""
+    good, bad = t["approve"] + t["expand"], t["correct"] + t["untyped"]
+    return good / (good + bad) if good + bad else None
+
+
+def tally_line(t: dict[str, int]) -> str:
+    parts = [f"🟢 {t['approve']} aprovação", f"🔵 {t['expand']} expansão", f"🔴 {t['correct']} correção"]
+    return " · ".join(parts + ([f"⚪ {t['untyped']} sem tipo"] if t["untyped"] else []))
+
+
+def hand_test(p, now: dict, version: str, fates: dict[str, int], kinds: dict[str, int],
+              conflicts: int) -> tuple[dict, dict | None]:
+    """The hand test of a version (F20): the fates of its triage and the kinds of its work (F49), one `kind: notes`
+    line in the ledger with the satisfaction S_t, and the notes line before it, to compare. The findings of the
+    hostile review the author accepted while building, since the last test, come in as corrections already `fixed`.
+    The canon's notes never come in here."""
+    past = ledger_lines(p)
+    last = max((i for i, l in enumerate(past) if l.get("kind") == "notes"), default=-1)
+    prev = past[last] if last >= 0 else None
+    fixed = sum((l.get("hostile") or {}).get("accepted", 0) for l in past[last + 1:] if l.get("kind") == "feature")
+    t = {"approve": sum(n for f, n in fates.items() if FATES[f] == "approve"), "expand": kinds.get("expansão", 0),
+         "correct": kinds.get("correção", 0) + kinds.get("hostil", 0) + fixed}
+    s = score({**t, "untyped": 0})
     line = {
         "at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
         "project": p.title, "kind": "notes", "version": version or now["version"],
         "flow": (HERE.parent / "VERSION").read_text().strip() if (HERE.parent / "VERSION").is_file() else "?",
-        "notes": sum(fates.values()), "fates": fates, "approve": a, "demand": d,
-        "satisfaction": round(a / (a + d), 3) if a + d else None, "conflicts": conflicts,
+        "notes": sum(fates.values()), "fates": fates, **t, "hostile": kinds.get("hostil", 0) + fixed, "fixed": fixed,
+        "satisfaction": None if s is None else round(s, 3), "conflicts": conflicts,
     }
     path = p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -270,6 +317,12 @@ def hand_test(p, now: dict, version: str, fates: dict[str, int], conflicts: int)
         f.write(json.dumps(line, ensure_ascii=False) + "\n")
     keep_out_of_git(path)
     return line, prev
+
+
+def to_correct(line: dict) -> int:
+    """The corrections a test left to build: what holds the release. One fixed before the test holds nothing."""
+    t = tally(line)
+    return t["correct"] + t["untyped"] - line.get("fixed", 0)
 
 
 # One face per fifth of the satisfaction, from 0 to 1 (F28).
@@ -280,7 +333,7 @@ def face(s: float) -> str:
     return FACES[min(int(s * len(FACES)), len(FACES) - 1)]
 
 
-# The satisfaction of the last tests, pooled (F35): approvals and demands summed over the last SAT_WINDOW
+# The satisfaction of the last tests, pooled (F35): the counts summed over the last SAT_WINDOW
 # notes lines, so a test of one note weighs one note, never a whole test.
 SAT_WINDOW = 3
 
@@ -293,10 +346,9 @@ def satisfaction(p, upto: str | None = None) -> dict | None:
     """S̄ of the last tests; with `upto`, of the last tests of that version and the ones before it."""
     last = [l for l in ledger_lines(p) if l.get("kind") == "notes"
             and (upto is None or _vkey(l.get("version")) <= _vkey(upto))][-SAT_WINDOW:]
-    a, d = sum(l.get("approve", 0) for l in last), sum(l.get("demand", 0) for l in last)
-    if not a + d:
-        return None
-    return {"S": a / (a + d), "approve": a, "demand": d, "tests": len(last)}
+    t = tally(*last)
+    s = score(t)
+    return None if s is None else {"S": s, **t, "tests": len(last)}
 
 
 def satisfaction_line(sat: dict | None) -> str | None:
@@ -304,7 +356,7 @@ def satisfaction_line(sat: dict | None) -> str | None:
         return None
     n = sat["tests"]
     return (f"{face(sat['S'])} S̄ = {sat['S']:.2f} · {'o último teste' if n == 1 else f'os {n} últimos testes'}: "
-            f"{sat['approve']} aprovação, {sat['demand']} demanda")
+            f"{tally_line(sat)}")
 
 
 # The quadrant of a release (F36): the satisfaction of its tests (high from SAT_HIGH) against where the score
@@ -422,9 +474,9 @@ def remedy_line(r: dict | None) -> str:
 
 
 def notes_line(line: dict, prev: dict | None) -> str:
-    s = line["satisfaction"]
-    head = (f"{face(s)} Sₜ = {s:.2f} · {line['approve']} aprovação, {line['demand']} demanda" if s is not None
-            else "Sₜ: nenhuma nota conta (nem aprovação nem demanda)")
+    s, t = line["satisfaction"], tally(line)
+    head = (f"{face(s)} Sₜ = {s:.2f} · {tally_line(t)} · o alvo andou {t['expand'] / sum(t.values()):.0%}" if s is not None
+            else "Sₜ: nenhuma nota conta (nem aprovação, nem expansão, nem correção)")
     head += f", {line['conflicts']} conflito{'s' if line['conflicts'] != 1 else ''}"
     if prev is None:
         return head + " · primeiro teste do projeto"

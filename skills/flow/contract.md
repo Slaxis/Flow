@@ -74,7 +74,7 @@ instead of counting by hand.
 | `flow.py --sync [--fix]` | the states against git and the provider; `--fix` writes them |
 | `flow.py --ledger REV --ids A,B --model M --tests P/F/S` | one line of the ledger |
 | `flow.py --canon RELEASE` | the canon of a release: one `kind: canon` line of the ledger, and what changed since the one before |
-| `flow.py --notes VERSION --fates ... --conflicts N` | the hand test of a version: one `kind: notes` line with the fates of its triage and the satisfaction `S = a/(a+d)` (aprovou against entrou, alterado, adaptado), and how it moved since the test before |
+| `flow.py --notes VERSION --fates ... --kinds ... --conflicts N` | the hand test of a version: one `kind: notes` line with the fates of its triage, the kind of each note that became work (`correção`, `expansão`, `hostil`) and the satisfaction `S = (a+x)/(a+x+c)`, which only a correction lowers (decision 0013), and how it moved since the test before |
 | `flow.py --config [subagents,no-hostile]` | the flags that hold in this project and where each comes from; with flags, keeps them in `flow.json` (`/flow config`) |
 | `flow.py --preset NAME` | a `flow.json` to start from |
 | `flow.py --workspace` | one row per project of the workspace |
@@ -199,7 +199,7 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
 | G1 builder | before `built` | the builder: suite, the validation of `flow.md`, size (when set), lint of new code | yes |
 | G2 verifier | before `built` | a fresh agent that gets the plan and the diff, not the builder's report, and tries to refute | with `--verify` |
 | G3 review | in `review` | the PR: CI, reviewers, or the user's merge | when `ship` is `pr` |
-| G4 hand test | from `dev` to `main` | the author, by hand | yes |
+| G4 hand test | from `dev` to `main` | the author, by hand: an approval and no correction left; an expansion goes to the next plan | yes |
 
 ## 9. Shared habits
 

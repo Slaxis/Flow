@@ -246,6 +246,50 @@ class FlowTest(unittest.TestCase):
         one = json.loads(self.run_flow("--auto", "--flags", "subagents"))
         self.assertTrue(one["run"].endswith("--release --subagents"))
 
+    def test_a_flag_is_kept_in_the_project_and_the_rest_of_the_file_stays_as_it_was(self):
+        path = self.dir / ".claude" / "flow.json"
+        path.write_text('{\n  "mode": "auto",\n  "ship": "direct",  "branches": {"integration": "dev"}\n}\n', encoding="utf-8")
+        out = self.run_flow("--config", "subagents")
+        self.assertIn("| `--subagents` | ✅ ligada | guardada no projeto |", out)
+        self.assertEqual(path.read_text(encoding="utf-8"), '{\n  "mode": "auto",\n  "ship": "direct",  '
+                         '"branches": {"integration": "dev"},\n  "flags": {"subagents": true}\n}\n')
+        self.run_flow("--config", "--no-subagents --verify")
+        self.assertIn('"flags": {"verify": true}\n}', path.read_text(encoding="utf-8"), "only what differs from the default")
+
+    def test_a_kept_flag_goes_to_every_build_and_the_one_typed_wins_for_that_call(self):
+        self.direct()
+        self.set_states(F2="dev", F3="todo", F4="todo")
+        self.run_flow("--config", "subagents,verify")
+        self.assertTrue(self.auto()["run"].endswith("--release --subagents --verify"))
+        one = json.loads(self.run_flow("--auto", "--flags", "no-verify"))
+        self.assertTrue(one["run"].endswith("--release --subagents"))
+        self.assertTrue(self.auto()["run"].endswith("--subagents --verify"), "typed for one call, it writes nothing")
+
+    def test_publishing_is_never_kept_nor_a_yes_taken_from_semi(self):
+        path = self.dir / ".claude" / "flow.json"
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+        for mode, flags in (("manual", "act"), ("auto", "tracker"), ("semi", "dont-ask"), ("auto", "dont-ask"),
+                            ("manual", "subagents,nope")):
+            path.write_text(json.dumps({**cfg, "mode": mode}), encoding="utf-8")
+            before = path.read_bytes()
+            out = subprocess.run([sys.executable, str(SCRIPT), "--config", flags], cwd=self.dir, capture_output=True,
+                                 text=True, encoding="utf-8")
+            self.assertEqual((out.returncode, path.read_bytes()), (1, before), f"{mode} {flags}")
+            self.assertIn("nada foi gravado", out.stderr)
+        path.write_text(json.dumps({**cfg, "mode": "manual"}), encoding="utf-8")
+        self.assertIn("| `--dont-ask` | ✅ ligada |", self.run_flow("--config", "dont-ask"))
+
+    def test_a_flag_typed_in_the_file_that_flow_cannot_follow_is_warned(self):
+        path = self.dir / ".claude" / "flow.json"
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+        path.write_text(json.dumps({**cfg, "mode": "semi", "flags": {"act": True, "dont-ask": True, "verify": "yes"}}),
+                        encoding="utf-8")
+        out = self.run_flow()
+        self.assertIn("🔴 `flags`: `--act`", out)
+        self.assertIn("⚪ `flags`: `--dont-ask`", out)
+        self.assertIn('🔴 `flags.verify: "yes"`', out)
+        self.assertNotIn("✅ ligada", self.run_flow("--config"))
+
     def test_the_briefing_shows_the_packs_and_features_of_a_release(self):
         out = self.run_flow("--brief", "Second")
         self.assertIn("### 📋 O plano: Second", out)

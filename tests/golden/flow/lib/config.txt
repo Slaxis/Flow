@@ -1,0 +1,10 @@
+### ⚙️ As flags de 🧮 Contas · modo `auto`
+
+| Flag | Agora | De onde |
+|---|:-:|---|
+| `--subagents` | — desligada | padrão |
+| `--verify` | ✅ ligada | guardada no projeto |
+| `--hostile` | — desligada | padrão |
+| `--dont-ask` | — desligada | padrão |
+
+Guardar: `/flow config --subagents --no-hostile`. Digitada numa chamada, a flag vale só ali. `--act` e `--tracker` se digitam a cada vez.

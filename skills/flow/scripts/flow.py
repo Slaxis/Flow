@@ -7,6 +7,7 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --top 10             the bar of a priority list of 10
     python flow.py --next               the one skill to run next
     python flow.py --auto [--go] [--flags subagents,verify]   the next step of the automatic /flow, as JSON
+    python flow.py --config [FLAGS]     the flags this project keeps on; with FLAGS (subagents,no-hostile), keep them
     python flow.py --brief RELEASE|P1,P2   the plan of a release or of packs before they are built
     python flow.py --sync [--fix]       compare the states with git and the provider; --fix writes them
     python flow.py --ledger REV --ids A1,A2 [--model M] [--tests P/F/S] [--kind feature|release]
@@ -46,6 +47,7 @@ The project is the nearest folder, from the current one up, with `.claude/flow.j
       "origin": "harvested",                    the origin a new release takes: "harvested" or "planned"
       "uses": {"engine": "addons/engine"},      checkouts of other projects (from the folder of .claude/):
                                                 read-only here, changed only through a request
+      "flags": {"subagents": true},             optional: the flags kept on or off (--config writes them)
       "ledger": ".claude/flow-ledger.jsonl"
     }
 
@@ -461,20 +463,104 @@ def where(kind: str, run: "str | None") -> str:
     return f"📍 passo {at + 1} de {len(CYCLE)}: {path}"
 
 
-# The flags the author may type with /flow for the builds of its loop (F26); publishing stays out.
-PASS_FLAGS = ("--subagents", "--verify")
+# The flags a project can keep on (F53, decision 0012): the modes each one can be kept in, and whether it is on
+# when nobody says. What a build takes, `/flow --<flag>` also passes to it (F26); publishing is typed each time.
+EVERY_MODE = ("manual", "semi", "auto")
+KEPT_FLAGS = {"subagents": (EVERY_MODE, False), "verify": (EVERY_MODE, False), "hostile": (EVERY_MODE, False),
+              "dont-ask": (("manual",), False)}
+PASS_FLAGS = ("subagents", "verify", "hostile")
+TYPED_ONLY = ("act", "tracker")
 
 
-def auto_step(now: Plan, go: bool = False, flags: tuple = ()) -> dict:
+def flag_words(text: str) -> dict[str, bool]:
+    """`subagents,no-hostile`, with or without the dashes: each flag and whether it is on; the last one wins."""
+    words = [w.lstrip("-") for w in text.replace(",", " ").split()]
+    return {w.removeprefix("no-"): not w.startswith("no-") for w in words}
+
+
+def refused(p: Project, flag: str) -> str | None:
+    """Why this project cannot keep the flag, or None."""
+    if flag in TYPED_ONLY:
+        return f"`--{flag}` não fica ligada: publicar em seu nome se digita a cada vez"
+    if flag not in KEPT_FLAGS:
+        return f"`--{flag}` não é uma flag que se guarda (há {', '.join(f'--{f}' for f in KEPT_FLAGS)})"
+    if p.mode not in KEPT_FLAGS[flag][0]:
+        why = "em `auto` já é sempre assim" if p.mode == "auto" else "em `semi` tiraria o seu sim"
+        return f"`--{flag}` só fica ligada em `manual`: {why}"
+    return None
+
+
+def kept(p: Project) -> dict[str, bool]:
+    """The flags of flow.json that hold in this mode."""
+    flags = p.cfg.get("flags")
+    return {f: v for f, v in flags.items() if isinstance(v, bool) and not refused(p, f)} \
+        if isinstance(flags, dict) else {}
+
+
+def flags_on(p: Project, typed: dict[str, bool] | None = None) -> dict[str, bool]:
+    """Each flag on or off: what was typed in this call, else what the project keeps, else the default."""
+    return {f: {**kept(p), **(typed or {})}.get(f, default) for f, (_, default) in KEPT_FLAGS.items()}
+
+
+def flag_warnings(p: Project) -> list[str]:
+    """A kept flag Flow cannot follow is wrong; one kept for another mode only waits for it."""
+    flags = p.cfg.get("flags", {})
+    if not isinstance(flags, dict):
+        return [f"{WRONG} `flags` deveria ser um objeto, como {{\"subagents\": true}}"]
+    out = [f"{WRONG} `flags.{f}: {json.dumps(v, ensure_ascii=False)}` deveria ser true ou false"
+           for f, v in flags.items() if not isinstance(v, bool)]
+    for f, v in flags.items():
+        why = refused(p, f)
+        if why and isinstance(v, bool):
+            out.append(f"{STILL if f in KEPT_FLAGS else WRONG} `flags`: {why}")
+    return out
+
+
+def keep_flags(p: Project, words: dict[str, bool]) -> None:
+    """Writes the flags in flow.json, only where they differ from the default, and the rest of the file as the
+    author laid it out."""
+    flags = {**p.cfg.get("flags", {}), **words}
+    flags = {f: v for f, v in flags.items() if f not in KEPT_FLAGS or v != KEPT_FLAGS[f][1]}
+    cfg = {**p.cfg, "flags": flags}
+    with p.cfg_path.open(encoding="utf-8", newline="") as f:
+        text = f.read()
+    member = f'"flags": {json.dumps(flags, ensure_ascii=False)}'
+    new, n = re.subn(r'"flags"\s*:\s*\{[^{}]*\}', lambda _: member, text, count=1)
+    if not n:
+        eol = "\r\n" if "\r\n" in text else "\n"
+        new = re.sub(r"\s*\}\s*$", lambda _: f",{eol}  {member}{eol}}}{eol}", text)
+    try:
+        same = json.loads(new) == cfg
+    except ValueError:
+        same = False
+    if not same:  # laid out in a way the edit above does not know
+        new = json.dumps(cfg, ensure_ascii=False, indent=2) + "\n"
+    with p.cfg_path.open("w", encoding="utf-8", newline="") as f:
+        f.write(new)
+    p.cfg = cfg
+
+
+def flags_table(p: Project) -> list[str]:
+    held, on = kept(p), flags_on(p)
+    return [f"### ⚙️ As flags de {p.title} · modo `{p.mode}`", "", "| Flag | Agora | De onde |", "|---|:-:|---|",
+            *(f"| `--{f}` | {'✅ ligada' if on[f] else '— desligada'} | {'guardada no projeto' if f in held else 'padrão'} |"
+              for f in KEPT_FLAGS),
+            "", "Guardar: `/flow config --subagents --no-hostile`. Digitada numa chamada, a flag vale só ali. "
+                "`--act` e `--tracker` se digitam a cada vez."]
+
+
+def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None) -> dict:
     """The next step of the automatic /flow (decision 0009): the command it runs, and whether it stops
     there because what comes next is the author's (the hand test, publishing, the ideas). `brief` names
     what a build is about to start (a release, or the pack of the first priority): `auto` shows its plan
     and goes on, `semi` stops for the author's yes (`go`) first (F24, F25)."""
     p = now.project
     st = _auto_step(now)
+    typed = typed or {}
     if st["run"] and st["run"].startswith("/feature"):
-        st["run"] += "".join(f" {f}" for f in PASS_FLAGS if f in flags)
-    st["ignored"] = [f for f in flags if f not in PASS_FLAGS]
+        on = flags_on(p, typed)
+        st["run"] += "".join(f" --{'' if on[f] else 'no-'}{f}" for f in PASS_FLAGS if on[f] != KEPT_FLAGS[f][1])
+    st["ignored"] = [f"--{'' if v else 'no-'}{f}" for f, v in typed.items() if f not in PASS_FLAGS]
     if p.mode == "semi" and st["brief"] and not go:
         st.update(then=st["run"], run=None, stop=True, kind="plan",
                   why="o plano antes de construir: `/flow yes` constrói, `/flow <o que mudar>` ajusta o plano")
@@ -631,7 +717,7 @@ def warnings(p: Project) -> list[str]:
     """What is wrong or chosen in the project's config: the git `root` lands in, and its preset.
     The header prints them; the workspace counts them and lists the red ones."""
     why = repo_warning(p)
-    return ([f"{WRONG} {why}"] if why else []) + preset_drift(p)
+    return ([f"{WRONG} {why}"] if why else []) + preset_drift(p) + flag_warnings(p)
 
 
 def repo_warning(p: Project) -> str | None:
@@ -754,8 +840,19 @@ def cmd_json(args, now: Plan) -> None:
 
 
 def cmd_auto(args, now: Plan) -> None:
-    flags = tuple("--" + f.lstrip("-") for f in args.flags.replace(",", " ").split())
-    _json(auto_step(now, args.go, flags))
+    _json(auto_step(now, args.go, flag_words(args.flags)))
+
+
+def cmd_config(args, now: Plan) -> None:
+    """The flags the project keeps on; with flags, writes them first. One refused, and nothing is written."""
+    p = now.project
+    words = flag_words(args.config)
+    why = [w for w in (refused(p, f) for f in words) if w]
+    if why:
+        sys.exit("flow: nada foi gravado\n" + "\n".join(f"- {w}" for w in why))
+    if words:
+        keep_flags(p, words)
+    _json(flags_on(p)) if args.json else print("\n".join(flags_table(p)))
 
 
 def cmd_brief(args, now: Plan) -> None:
@@ -790,12 +887,12 @@ def cmd_header(args, now: Plan) -> None:
 # part of the behavior: --json comes after the commands that take it as their format.
 ANYWHERE = {"preset": cmd_preset, "workspace": cmd_workspace}  # need no project
 COMMANDS = {"inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
-            "remedy": cmd_remedy, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "sync": cmd_sync, "json": cmd_json,
-            "auto": cmd_auto, "brief": cmd_brief, "prepare_auto": cmd_prepare_auto, "next": cmd_next}
+            "remedy": cmd_remedy, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "sync": cmd_sync, "config": cmd_config,
+            "json": cmd_json, "auto": cmd_auto, "brief": cmd_brief, "prepare_auto": cmd_prepare_auto, "next": cmd_next}
 
 
 def command(table: dict, args):
-    return next((run for name, run in table.items() if getattr(args, name)), None)
+    return next((run for name, run in table.items() if getattr(args, name) not in (None, False)), None)
 
 
 def options() -> argparse.ArgumentParser:
@@ -808,6 +905,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--go", action="store_true")
     ap.add_argument("--flags", default="")
     ap.add_argument("--brief")
+    ap.add_argument("--config", nargs="?", const="", metavar="FLAGS")
     ap.add_argument("--prepare-auto", action="store_true")
     ap.add_argument("--sync", action="store_true")
     ap.add_argument("--fix", action="store_true")

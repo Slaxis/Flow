@@ -174,7 +174,19 @@
     <tr><td>"Ele quer fazer demais"</td><td><code>/flow semi</code>: ele passa a pedir o seu sim antes</td></tr>
     <tr><td>"Quero voltar a conduzir"</td><td><code>/flow manual</code></td></tr>
     <tr><td>"Não entendo por que ele parou"</td><td><code>/flow help</code>: cada parada passa a dizer por que existe (<code>/flow help off</code> volta)</td></tr>
+    <tr><td>"Quero que seja sempre assim"</td><td><code>/flow config --subagents</code> deixa ligado no projeto (a tabela abaixo); <code>/flow config</code> mostra o que está ligado</td></tr>
     <tr><td>"/flow não aparece"</td><td><code>/reload-skills</code> ou abra uma sessão nova</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2><span class="tag new">novo</span>⚙️ O que dá para deixar ligado <small>(<code>/flow config</code>; com <code>--no-</code> na frente, desliga)</small></h2>
+  <table>
+    <tr><td><code>--subagents</code></td><td>vários agentes ao mesmo tempo: mais rápido, gasta mais</td><td>auto, semi, manual</td></tr>
+    <tr><td><code>--verify</code></td><td>outro agente confere se o plano foi cumprido</td><td>auto, semi, manual</td></tr>
+    <tr><td><code>--hostile</code></td><td>outro agente tenta quebrar o código novo</td><td>auto, semi, manual</td></tr>
+    <tr><td><code>--dont-ask</code></td><td>não para para pedir o seu sim</td><td>só manual (no auto já é assim)</td></tr>
+    <tr><td><code>--act</code></td><td>publicar em seu nome</td><td>nunca: digite a cada vez</td></tr>
   </table>
 </section>
 </div>

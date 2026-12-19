@@ -91,8 +91,7 @@ import sys
 from pathlib import Path
 
 from gitwatch import git, observe
-from plan import (DEFAULTS, Project, STATES, WORKSPACE, Workspace, _order, piles, plan, planned, ready_releases,
-                  write_states)
+from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order, write_states)
 from scoreboard import (canon, canon_delta, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_fates,
                         quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line)
 
@@ -183,7 +182,7 @@ def request_status(asker: Project, req: dict, cache: dict | None = None) -> dict
         out["note"] = why_missing(asker.ws, req["to"]) if asker.ws and asker.name else "este projeto não está num workspace"
         return out
     cache = cache if cache is not None else {}
-    theirs = cache.get(target.home) or cache.setdefault(target.home, plan(target))
+    theirs = cache.get(target.home) or cache.setdefault(target.home, Plan.load(target))
     item = theirs["origins"].get(out["key"].lower())
     if item is None:
         out.update(status=ASKED, note="sem adotar")
@@ -205,7 +204,8 @@ def request_status(asker: Project, req: dict, cache: dict | None = None) -> dict
     return out
 
 
-def own_requests(p: Project, now: dict) -> list[dict]:
+def own_requests(now: Plan) -> list[dict]:
+    p = now.project
     cache: dict = {}
     return [request_status(p, r, cache) for r in now["requests"] if not r["closed"]]
 
@@ -219,7 +219,7 @@ def inbox(p: Project) -> list[dict]:
         other = p.ws.project(name)
         if other is None or other.home == p.home:
             continue
-        theirs = cache.get(other.home) or cache.setdefault(other.home, plan(other))
+        theirs = cache.get(other.home) or cache.setdefault(other.home, Plan.load(other))
         for r in theirs["requests"]:
             if not r["closed"] and r["to"] == p.name.lower():
                 out.append({**request_status(other, r, cache), "title": other.title})
@@ -250,10 +250,10 @@ def workspace_table(ws: Workspace) -> list[str]:
         warn = warnings(p)
         reds += [f"- {WRONG} {name}: {w.removeprefix(WRONG).strip()}" for w in warn if w.startswith(WRONG)]
         count = " ".join(f"{mark}{n}" for mark in (WRONG, STILL) if (n := sum(w.startswith(mark) for w in warn)))
-        now = plan(p)
-        pl = piles(now)
+        now = Plan.load(p)
+        pl = now.piles()
         new = sum(1 for r in inbox(p) if r["status"] == ASKED)
-        nxt = next_line(p, now, short=True)
+        nxt = next_line(now, short=True)
         out.append(f"| {name} | {p.title} | {now['version']} | " + " | ".join(str(len(pl[k])) for k in STATES[:5])
                    + f" | {new or ''} | {count} | {nxt} |")
     return out + ([""] + reds if reds else [])
@@ -280,7 +280,8 @@ def light(n: int, limit: int | None) -> str:
     return " 🔴" if n > limit else " 🟡" if n == limit else ""
 
 
-def header(p: Project, now: dict, before: dict | None = None) -> list[str]:
+def header(now: Plan, before: dict | None = None) -> list[str]:
+    p = now.project
     done, planned = len(now["done"]), len(now["features"])
     row = [f"{len(now['packs'])}{_delta(now, before, 'packs')}",
            f"{planned}{_delta(now, before, 'features')}",
@@ -289,7 +290,7 @@ def header(p: Project, now: dict, before: dict | None = None) -> list[str]:
     out = [f"### {p.title} · v{now['version']}", "",
            "| packs | features planejadas | feitas | plano feito |", "|:-:|:-:|:-:|:--|",
            "| " + " | ".join(row) + " |", ""]
-    pl = piles(now)
+    pl = now.piles()
     shown = [s for s in STATES if s not in ("todo", "done")]
     if not p.integration:
         shown = [s for s in shown if pl[s]]
@@ -333,12 +334,13 @@ def details(now: dict, before: dict | None) -> list[str]:
     return out
 
 
-def request_lines(p: Project, now: dict) -> list[str]:
+def request_lines(now: Plan) -> list[str]:
+    p = now.project
     out = []
     new = [r["key"] for r in inbox(p) if r["status"] == ASKED]
     if new:
         out.append(f"- 📨 pedidos de outros projetos sem adotar: {', '.join(new)}")
-    for r in own_requests(p, now):
+    for r in own_requests(now):
         if r["status"] in (DELIVERED, IN_USE, LOST):
             out.append(f"- {REQ_ICON[r['status']]} {r['id']} → {r['to']}: {r['note']}")
     return out
@@ -355,14 +357,15 @@ def top(now: dict, n: int) -> str:
     return f"[{'█' * d}{'▓' * t}{'░' * max(0, TOP_W - d - t)}]\n{done} feitas · +{n} com esta lista · faltam {planned - n}"
 
 
-def _dev_hint(p: Project, now: dict, pl: dict, doing: list[str], todo: list[str]) -> tuple[str | None, str]:
+def _dev_hint(now: Plan, pl: dict, doing: list[str], todo: list[str]) -> tuple[str | None, str]:
     """What the features in dev ask for: the next step itself, or a note for the step that comes.
     The author tests releases, not batches (decision 0008): features in dev do not stop the work. The hand
     test comes first only when a composed release waits only for it (G4); with nothing left to build, the
     next step is to compose the release."""
+    p = now.project
     if not pl["dev"]:
         return None, ""
-    ready = [r["name"] for r in ready_releases(now)]
+    ready = [r["name"] for r in now.ready_releases()]
     if ready:
         return (f"👉 teste a build de `{p.integration or 'dev'}` e mande `/test-notes`, depois `/release --close`"
                 f" · fecha {', '.join(ready)}."), ""
@@ -394,15 +397,16 @@ def _work_hint(p: Project, pl: dict, doing: list[str], todo: list[str], waiting:
     return "👉 `/roadmap` · o plano está vazio: hora de planejar."
 
 
-def suggest(p: Project, now: dict) -> str:
+def suggest(now: Plan) -> str:
     """The next skill, by the flow's priority: finish before starting. First what waits to be published,
     then what the features in dev ask for, then the work."""
-    pl = piles(now)
+    p = now.project
+    pl = now.piles()
     publish = _publish_hint(p, pl)
     if publish:
         return publish
-    doing, todo = planned(p, pl["doing"]), planned(p, pl["todo"])
-    step, waiting = _dev_hint(p, now, pl, doing, todo)
+    doing, todo = now.planned(pl["doing"]), now.planned(pl["todo"])
+    step, waiting = _dev_hint(now, pl, doing, todo)
     return step or _work_hint(p, pl, doing, todo, waiting)
 
 
@@ -410,9 +414,10 @@ def hand_tests(p: Project, version: str) -> list[dict]:
     return [l for l in ledger_lines(p) if l.get("kind") == "notes" and l.get("version") == version]
 
 
-def tested(p: Project, now: dict) -> bool:
+def tested(now: Plan) -> bool:
     """The author's hand test of the version dev is at is recorded: its notes line in the ledger (F20), or
     the version named in the proof of the hand-test item."""
+    p = now.project
     v = now["version"]
     if hand_tests(p, v):
         return True
@@ -420,13 +425,14 @@ def tested(p: Project, now: dict) -> bool:
     return any(word.search(t) for t in now.get("hand_proofs", {}).values())
 
 
-def approved(p: Project, now: dict) -> bool:
+def approved(now: Plan) -> bool:
     """The hand test approves the version (F27): its last notes line has an approval and asks for nothing.
     A proof written before the notes lines existed (F20) still counts as it did."""
+    p = now.project
     lines = hand_tests(p, now["version"])
     if lines:
         return lines[-1].get("approve", 0) > 0 and lines[-1].get("demand", 0) == 0
-    return tested(p, now)
+    return tested(now)
 
 
 # Why each stop of the automatic /flow exists, in everyday words, for a project with `explain: plain` (F17).
@@ -459,12 +465,13 @@ def where(kind: str, run: "str | None") -> str:
 PASS_FLAGS = ("--subagents", "--verify")
 
 
-def auto_step(p: Project, now: dict, go: bool = False, flags: tuple = ()) -> dict:
+def auto_step(now: Plan, go: bool = False, flags: tuple = ()) -> dict:
     """The next step of the automatic /flow (decision 0009): the command it runs, and whether it stops
     there because what comes next is the author's (the hand test, publishing, the ideas). `brief` names
     what a build is about to start (a release, or the pack of the first priority): `auto` shows its plan
     and goes on, `semi` stops for the author's yes (`go`) first (F24, F25)."""
-    st = _auto_step(p, now)
+    p = now.project
+    st = _auto_step(now)
     if st["run"] and st["run"].startswith("/feature"):
         st["run"] += "".join(f" {f}" for f in PASS_FLAGS if f in flags)
     st["ignored"] = [f for f in flags if f not in PASS_FLAGS]
@@ -478,14 +485,15 @@ def auto_step(p: Project, now: dict, go: bool = False, flags: tuple = ()) -> dic
     return st
 
 
-def next_line(p: Project, now: dict, short: bool = False) -> str:
+def next_line(now: Plan, short: bool = False) -> str:
     """What `--next` says (the automatic step in `auto` and `semi`, the skill to run in `manual`); `short`,
     for the workspace's column (F44): up to the first explanation, the colon or the ` · `."""
+    p = now.project
     if p.mode in ("auto", "semi"):
-        st = auto_step(p, now)
+        st = auto_step(now)
         line = f"👉 `/flow` · vai rodar `{st['run']}`: {st['why']}." if st["run"] else f"👉 {st['why']}."
         return line.removeprefix("👉 ").split(":")[0].rstrip(".") if short else line
-    line = suggest(p, now)
+    line = suggest(now)
     return line.removeprefix("👉 ").split(" · ")[0] if short else line
 
 
@@ -493,13 +501,14 @@ def _step(run, stop, why, ids=None, brief=None, kind=None) -> dict:
     return {"run": run, "stop": stop, "why": why, "ids": ids, "brief": brief, "kind": kind}
 
 
-def _release_step(p: Project, now: dict, ready: list[dict], todo: list[str]) -> dict:
+def _release_step(now: Plan, ready: list[dict], todo: list[str]) -> dict:
     """A release is ready: close it when approved, else ask for the test, else build what the test asked."""
+    p = now.project
     v = now["version"]
-    if approved(p, now):
+    if approved(now):
         return _step("/release --close", True, f"fecha {ready[0]['name']}; o PR e a tag são seus (`--act`)",
                      kind="publish")
-    if not tested(p, now):
+    if not tested(now):
         return _step(None, True, f"teste a build de `{p.integration or 'dev'}` e me mande as notas: `/flow <notas>`",
                      kind="test")
     if not todo:
@@ -529,18 +538,19 @@ def _pack_step(now: dict, todo: list[str]) -> dict:
                  kind="build")
 
 
-def _auto_step(p: Project, now: dict) -> dict:
+def _auto_step(now: Plan) -> dict:
     """The next step, by the flow's priority: publish, the ready release, what is underway, the requests,
     the next pack, the release of what is in dev."""
-    pl = piles(now)
+    p = now.project
+    pl = now.piles()
     if pl["review"] or (pl["built"] and p.ship == "pr"):
         return _step("/pr", True, "o texto dos PRs está pronto; abrir, mergear e publicar é seu (`--act`)",
                      kind="publish")
-    todo = planned(p, pl["todo"])
-    ready = ready_releases(now)
+    todo = now.planned(pl["todo"])
+    ready = now.ready_releases()
     if ready:
-        return _release_step(p, now, ready, todo)
-    doing = planned(p, pl["doing"])
+        return _release_step(now, ready, todo)
+    doing = now.planned(pl["doing"])
     if doing:
         return _step(f"/feature [{', '.join(doing)}] --dont-ask", False, "termina o que está em andamento", doing,
                      kind="build")
@@ -554,7 +564,7 @@ def _auto_step(p: Project, now: dict) -> dict:
     return _step(None, True, "o plano está vazio: me conte o que você quer, `/flow <ideias>`", kind="empty")
 
 
-def briefing(p: Project, now: dict, target: str) -> list[str]:
+def briefing(now: Plan, target: str) -> list[str]:
     """The plan of what a build is about to start (F24): a release by its name, or packs by their ids."""
     rel = next((r for r in now["releases"] if r["name"].lower() == target.strip().lower()), None)
     if rel:
@@ -582,9 +592,10 @@ def briefing(p: Project, now: dict, target: str) -> list[str]:
 AUTO_PACKS_WARN = 3
 
 
-def prepare_auto(p: Project, now: dict) -> list[dict]:
+def prepare_auto(now: Plan) -> list[dict]:
     """Is the repo ready for `mode: auto` (F23)? What blocks it (🔴), what will weigh (⚠️), what is ready
     (✅). The skill adds one check the script cannot read: flow.md says how to run the tests."""
+    p = now.project
     out = []
     add = lambda level, check, why: out.append({"level": level, "check": check, "why": why})
     red = [w for w in warnings(p) if w.startswith(WRONG)]
@@ -603,7 +614,7 @@ def prepare_auto(p: Project, now: dict) -> list[dict]:
         add("✅", "teste na mão", f"{', '.join(sorted(p.hand))} no checklist")
     if p.ship == "pr":
         add("⚠️", "ship: pr", "o automático para a cada pack, para você abrir o PR")
-    pl = piles(now)
+    pl = now.piles()
     todo = set(pl["todo"]) | set(pl["doing"])
     for r in now["releases"]:
         left = [k for k, fs in r.get("packs", []) if any(f in todo for f in fs)]
@@ -655,11 +666,12 @@ def cmd_workspace(args) -> None:
     print("\n".join(workspace_table(ws)))
 
 
-def cmd_requests(args, p: Project, now: dict) -> None:
+def cmd_requests(args, now: Plan) -> None:
     """--inbox, what the others ask of this project; --requests, what it asks of them."""
+    p = now.project
     if not p.ws or not p.name:
         sys.exit(f"flow: {p.title} is in no workspace (.claude/{WORKSPACE} above it, naming its folder)")
-    rows, way, column = (inbox(p), "para", "from") if args.inbox else (own_requests(p, now), "de", "to")
+    rows, way, column = (inbox(p), "para", "from") if args.inbox else (own_requests(now), "de", "to")
     if args.json:
         _json(rows, 1)
     elif not rows:
@@ -670,11 +682,12 @@ def cmd_requests(args, p: Project, now: dict) -> None:
         print("\n".join(request_table(rows, column)))
 
 
-def cmd_top(args, p: Project, now: dict) -> None:
+def cmd_top(args, now: Plan) -> None:
     print(top(now, args.top))
 
 
-def cmd_notes(args, p: Project, now: dict) -> None:
+def cmd_notes(args, now: Plan) -> None:
+    p = now.project
     try:
         fates = parse_fates(args.fates)
     except ValueError as e:
@@ -683,16 +696,19 @@ def cmd_notes(args, p: Project, now: dict) -> None:
     print(satisfaction_line(satisfaction(p)))
 
 
-def cmd_canon(args, p: Project, now: dict) -> None:
+def cmd_canon(args, now: Plan) -> None:
+    p = now.project
     print("\n".join(canon_delta(*canon(p, now, args.canon))))
 
 
-def cmd_remedy(args, p: Project, now: dict) -> None:
+def cmd_remedy(args, now: Plan) -> None:
+    p = now.project
     r = remedy(p)
     _json(r, 1) if args.json else print(remedy_line(r))
 
 
-def cmd_quadrant(args, p: Project, now: dict) -> None:
+def cmd_quadrant(args, now: Plan) -> None:
+    p = now.project
     rows = quadrants(p)
     if args.json:
         _json({"releases": rows, "debt_streak": debt_streak(rows)}, 1)
@@ -700,7 +716,8 @@ def cmd_quadrant(args, p: Project, now: dict) -> None:
         print("\n".join(quadrant_table(rows)) if rows else "nenhum canon de release no ledger ainda")
 
 
-def cmd_ledger(args, p: Project, now: dict) -> None:
+def cmd_ledger(args, now: Plan) -> None:
+    p = now.project
     if git(p.root, "rev-parse", "--verify", "--quiet", f"{args.ledger}^{{commit}}") is None:
         why = repo_warning(p)
         sys.exit(f"flow: --ledger {args.ledger} is not a commit of {p.root}; nothing written"
@@ -712,7 +729,8 @@ def cmd_ledger(args, p: Project, now: dict) -> None:
         print("\n" + "\n".join(block))
 
 
-def cmd_sync(args, p: Project, now: dict) -> None:
+def cmd_sync(args, now: Plan) -> None:
+    p = now.project
     seen, notes = observe(p, now["state"], STATES)
     why = repo_warning(p)
     for n in ([why] if why else []) + notes:
@@ -724,41 +742,43 @@ def cmd_sync(args, p: Project, now: dict) -> None:
     if args.fix and seen:
         for i in write_states(p, seen):
             print(f"! {i} não está no checklist: estado não escrito")
-        now = plan(p)
+        now = Plan.load(p)
     if args.json:
-        cmd_json(args, p, now)
+        cmd_json(args, now)
 
 
-def cmd_json(args, p: Project, now: dict) -> None:
-    _json({**now, "name": p.name, "workspace": str(p.ws.home) if p.ws else None, "piles": piles(now),
-           "next": suggest(p, now), "inbox": inbox(p), "asked": own_requests(p, now)}, 1)
+def cmd_json(args, now: Plan) -> None:
+    p = now.project
+    _json({**now, "name": p.name, "workspace": str(p.ws.home) if p.ws else None, "piles": now.piles(),
+           "next": suggest(now), "inbox": inbox(p), "asked": own_requests(now)}, 1)
 
 
-def cmd_auto(args, p: Project, now: dict) -> None:
+def cmd_auto(args, now: Plan) -> None:
     flags = tuple("--" + f.lstrip("-") for f in args.flags.replace(",", " ").split())
-    _json(auto_step(p, now, args.go, flags))
+    _json(auto_step(now, args.go, flags))
 
 
-def cmd_brief(args, p: Project, now: dict) -> None:
-    print("\n".join(briefing(p, now, args.brief)))
+def cmd_brief(args, now: Plan) -> None:
+    print("\n".join(briefing(now, args.brief)))
 
 
-def cmd_prepare_auto(args, p: Project, now: dict) -> None:
-    _json(prepare_auto(p, now))
+def cmd_prepare_auto(args, now: Plan) -> None:
+    _json(prepare_auto(now))
 
 
-def cmd_next(args, p: Project, now: dict) -> None:
-    print(next_line(p, now))
+def cmd_next(args, now: Plan) -> None:
+    print(next_line(now))
 
 
-def cmd_header(args, p: Project, now: dict) -> None:
+def cmd_header(args, now: Plan) -> None:
     """No command: where the project stands, and what changed --since a saved plan or a git revision."""
+    p = now.project
     before = None
     if args.since:
-        before = plan(p, args.since[4:]) if args.since.startswith("git:") else \
+        before = Plan.load(p, args.since[4:]) if args.since.startswith("git:") else \
             json.loads(Path(args.since).read_text(encoding="utf-8"))
-    print("\n".join(header(p, now, before)))
-    extra = details(now, before) + request_lines(p, now) + [f"- {line}" for line in warnings(p)]
+    print("\n".join(header(now, before)))
+    extra = details(now, before) + request_lines(now) + [f"- {line}" for line in warnings(p)]
     if extra:
         print("\n" + "\n".join(extra))
     if args.save:
@@ -825,7 +845,7 @@ def main(argv: list[str] | None = None) -> int:
         run(args)
         return 0
     p = Project.find(Path.cwd(), args.project)
-    (command(COMMANDS, args) or cmd_header)(args, p, plan(p))
+    (command(COMMANDS, args) or cmd_header)(args, Plan.load(p))
     return 0
 
 

@@ -276,43 +276,49 @@ def _lists(p: Project, state: dict, packs: dict) -> dict:
     }
 
 
-def plan(p: Project, rev: str | None = None) -> dict:
-    """The plan as the roadmap and the checklist write it, at a revision or in the working tree."""
-    road = _read_roadmap(p, rev)
-    states, proofs, names, deps = _read_checklist(p, rev)
-    state = {i: "done" if i in road["closed_in"] else states.get(i, "todo") for i in road["items"]}
-    return {
-        "version": project_version(p.read("version", rev)),
-        "state": dict(sorted(state.items(), key=lambda kv: _order(kv[0]))),
-        **_lists(p, state, road["packs"]),
-        "releases": _open_releases(road["releases"], road["packs"], state),
-        "titles": road["items"],
-        "closed_in": road["closed_in"],
-        "origins": road["origins"],
-        "requests": road["requests"],
-        "hand_proofs": proofs,
-        "names": names,
-        "deps": deps,
-        "all_packs": road["packs"],
-        "listed": sorted(states, key=_order),
-    }
+class Plan(dict):
+    """The plan of a project as its roadmap and checklist write it, and the questions the commands ask of it.
+    It is the dict that --save keeps and --json prints, so a plan saved and a plan read compare key by key."""
 
+    def __init__(self, project: Project, content: dict):
+        super().__init__(content)
+        self.project = project
 
-def piles(now: dict) -> dict[str, list[str]]:
-    out = {s: [] for s in STATES}
-    for i, s in now["state"].items():
-        out[s].append(i)
-    return out
+    @classmethod
+    def load(cls, project: Project, rev: str | None = None) -> "Plan":
+        """At a revision, or in the working tree."""
+        road = _read_roadmap(project, rev)
+        states, proofs, names, deps = _read_checklist(project, rev)
+        state = {i: "done" if i in road["closed_in"] else states.get(i, "todo") for i in road["items"]}
+        return cls(project, {
+            "version": project_version(project.read("version", rev)),
+            "state": dict(sorted(state.items(), key=lambda kv: _order(kv[0]))),
+            **_lists(project, state, road["packs"]),
+            "releases": _open_releases(road["releases"], road["packs"], state),
+            "titles": road["items"],
+            "closed_in": road["closed_in"],
+            "origins": road["origins"],
+            "requests": road["requests"],
+            "hand_proofs": proofs,
+            "names": names,
+            "deps": deps,
+            "all_packs": road["packs"],
+            "listed": sorted(states, key=_order),
+        })
 
+    def piles(self) -> dict[str, list[str]]:
+        out = {s: [] for s in STATES}
+        for i, s in self["state"].items():
+            out[s].append(i)
+        return out
 
-def planned(p: Project, ids: list[str]) -> list[str]:
-    """The ids that are planned work: the hand-test items are the author's test."""
-    return [i for i in ids if i not in p.hand]
+    def planned(self, ids: list[str]) -> list[str]:
+        """The ids that are planned work: the hand-test items are the author's test."""
+        return [i for i in ids if i not in self.project.hand]
 
-
-def ready_releases(now: dict) -> list[dict]:
-    """The open releases whose features are all in dev and not all done: they wait for the hand test."""
-    return [r for r in now["releases"] if r["features"] and r["dev"] == r["features"] > r["done"]]
+    def ready_releases(self) -> list[dict]:
+        """The open releases whose features are all in dev and not all done: they wait for the hand test."""
+        return [r for r in self["releases"] if r["features"] and r["dev"] == r["features"] > r["done"]]
 
 
 def write_states(p: Project, changes: dict[str, str]) -> list[str]:

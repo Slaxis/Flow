@@ -144,8 +144,8 @@ anterior (▲ pior, ▼ melhor, = igual). `flow.py` lê as mesmas medidas, nesta
 | 6 | ●●○○○ | cobertura de testes | `reached_by_tests_ratio` | C2 | 2 | ≥ 80% | 60–80% | < 60% | a cobertura prediz mal a eficácia (Inozemtseva e Holmes 2014) | nosso; conta arquivos alcançados, não linhas: pelos imports, ou pelo caminho que o teste roda; `research/`, `experiments/`, `notebooks/` e `scratch/` não são produto |
 | 7 | ●●○○○ | arquivos grandes | `file_excess_over_4k_tokens` | C5 | 2 | ≤ 5k | 5k–30k | > 30k | "god class": Lanza e Marinescu 2006 | os 4k tokens, a soma de quanto cada arquivo de código passa deles, Σ(t − 4k), e as faixas, nossos, de 12 projetos do autor em 2026-12-19 (`research/data/2026-12-19-arquivos-excesso.json`); antes, a contagem dos arquivos, que chamava de piora a divisão de um deles |
 | 8 | ●●○○○ | código morto | `dead_candidates` | C8 | 2 | 0 | 1–5 | > 5 | Romano et al.: o código morto atrapalha a leitura | nossas; a detecção é heurística |
-| 9 | ●○○○○ | fecho (mediana) | `closure_tokens_median` | C5 | 1 | ≤ 10k | 10k–25k | > 25k | medida do Flow (a teoria do canon) | nosso |
-| 10 | ●○○○○ | fecho (p90) | `closure_tokens_p90` | C5 | 1 | ≤ 25k | 25k–50k | > 50k | idem | nosso |
+| 9 | ●○○○○ | massa (mediana) | `closure_tokens_median` | C5 | 1 | ≤ 10k | 10k–25k | > 25k | medida do Flow (a teoria do canon) | nosso |
+| 10 | ●○○○○ | massa (p90) | `closure_tokens_p90` | C5 | 1 | ≤ 25k | 25k–50k | > 50k | idem | nosso |
 
 A solidez é a leitura do autor da literatura, a verificar referência por referência; um limiar nosso que
 os dados contradigam muda aqui, com a data e o porquê.
@@ -157,7 +157,7 @@ os dados contradigam muda aqui, com a data e o porquê.
 | Média | Encarece as mudanças numa região que muda com frequência |
 | Baixa | Desvio localizado, ou numa região que quase não muda |
 
-Prioridade = severidade × frequência de mudança da região × alcance (fecho, Ca).
+Prioridade = severidade × frequência de mudança da região × alcance (massa, Ca).
 
 ## Métrica não é meta
 Uma recomendação corrige uma causa; o número só confirma. Ex.: "separar cálculo, persistência e e-mail em

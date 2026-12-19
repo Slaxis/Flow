@@ -759,6 +759,15 @@ class FlowTest(unittest.TestCase):
                         ("complexity_excess_over_10", 300, "🟡"), ("complexity_excess_over_10", 301, "🔴")):
             self.assertEqual(scoreboard.zone(x, *zones[k]), z, (k, x))
 
+    def test_the_measure_of_what_is_read_is_called_mass_as_in_the_theory(self):
+        # F55: M_t is "massa" in the theory; the fields keep their names, so the ledger's series goes on
+        sys.path.insert(0, str(SCRIPT.parent))
+        import scoreboard
+        names = {m[0]: m[1] for m in scoreboard.CANON_MEASURES}
+        self.assertEqual((names["closure_tokens_median"], names["closure_tokens_p90"]), ("massa (mediana)", "massa (p90)"))
+        for name in ("SKILL.md", "references/principles.md", "remedies/modularizar.md"):
+            self.assertNotIn("fecho", (SCRIPT.parents[2] / "canon" / name).read_text(encoding="utf-8"), name)
+
     def test_the_bands_of_large_files(self):
         # F54: the sum past 4k tokens, in k: up to 5k 🟢, up to 30k 🟡, above it 🔴
         sys.path.insert(0, str(SCRIPT.parent))
@@ -797,8 +806,8 @@ class FlowTest(unittest.TestCase):
         import scoreboard
         prev = {"release": "A", "version": "0.1.0", "summary": {"closure_tokens_median": 18400, "closure_tokens_p90": 26900}}
         block = "\n".join(scoreboard.canon_block("B", "0.2.0", {"closure_tokens_median": 18420, "closure_tokens_p90": 26960}, prev))
-        self.assertIn("| fecho (mediana) | 18.4k → 18.4k 🟡 | = |", block, "F39")
-        self.assertIn("| fecho (p90) | 26.9k → 27.0k 🟡 | ▲ pior |", block)
+        self.assertIn("| massa (mediana) | 18.4k → 18.4k 🟡 | = |", block, "F39")
+        self.assertIn("| massa (p90) | 26.9k → 27.0k 🟡 | ▲ pior |", block)
 
     def test_canon_compares_with_the_previous_canon_line_by_the_direction_of_each_principle(self):
         self.run_flow("--canon", "First")
@@ -1079,7 +1088,7 @@ class DocsTest(unittest.TestCase):
         remedies = section("Os remédios")
         table = remedies.split("| | Medida | O que a zona ruim diz | O remédio |", 1)[1].split("\n\n", 1)[0]
         for name in names:
-            self.assertIn(name.replace("fecho (mediana)", "fecho").replace("fecho (p90)", "fecho"), table,
+            self.assertIn(name.replace("massa (mediana)", "massa").replace("massa (p90)", "massa"), table,
                           f"{name} has no remedy")
         cures = set(re.findall(r"\*\*(testar o que existe|apagar|simplificar|modularizar)", table))
         self.assertEqual(cures, {"testar o que existe", "apagar", "simplificar", "modularizar"})

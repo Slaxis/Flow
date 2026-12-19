@@ -53,8 +53,8 @@ CANON_MEASURES = [
     ("reached_by_tests_ratio", "cobertura de testes", "C2", "up", "%", "●●○○○", 0.80, 0.60),
     ("file_excess_over_4k_tokens", "arquivos grandes", "C5", "down", "k", "●●○○○", 5000, 30000),
     ("dead_candidates", "código morto", "C8", "down", "n", "●●○○○", 0, 5),
-    ("closure_tokens_median", "fecho (mediana)", "C5", "down", "k", "●○○○○", 10000, 25000),
-    ("closure_tokens_p90", "fecho (p90)", "C5", "down", "k", "●○○○○", 25000, 50000),
+    ("closure_tokens_median", "massa (mediana)", "C5", "down", "k", "●○○○○", 10000, 25000),
+    ("closure_tokens_p90", "massa (p90)", "C5", "down", "k", "●○○○○", 25000, 50000),
 ]
 
 

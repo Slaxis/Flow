@@ -395,11 +395,11 @@ class FlowTest(unittest.TestCase):
     def test_each_table_of_the_roadmap_has_one_reader(self):
         # T25: the readers are data, one per table; the first whose header matches reads it
         sys.path.insert(0, str(SCRIPT.parent))
-        import flow
+        import plan
         heads = {"items": ["Id", "Item", "Release"], "requests": ["Id", "Para", "Pedido", "Espera", "Estado"],
                  "packs": ["Id", "Pack", "Features", "Release"], "releases": ["Release", "Packs", "O que o autor vê"]}
         for name, h in heads.items():
-            readers = [read.__name__ for match, read in flow.READERS if match(h)]
+            readers = [read.__name__ for match, read in plan.READERS if match(h)]
             self.assertEqual(readers[:1], [f"_read_{name}"], h)
 
     def test_ready_releases_are_those_whose_features_are_all_in_dev(self):
@@ -427,6 +427,10 @@ class FlowTest(unittest.TestCase):
     def test_gitwatch_knows_nothing_of_the_plan(self):
         # T44: one way only, flow.py → gitwatch.py → git, gh
         self.assertEqual(self.own_modules("gitwatch.py"), set())
+
+    def test_the_plan_knows_only_git(self):
+        # T47: everything depends on plan.py, so it depends on nothing of Flow but the adapter of git
+        self.assertEqual(self.own_modules("plan.py"), {"gitwatch"})
 
     def test_the_scoreboard_never_asks_flow_for_anything(self):
         # T45: flow.py → scoreboard.py → gitwatch.py, one way only

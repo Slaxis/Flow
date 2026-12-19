@@ -217,7 +217,7 @@ class FlowTest(unittest.TestCase):
     def test_notes_that_ask_for_changes_do_not_close_the_release(self):
         self.direct()
         self.set_states(F2="dev", F3="dev", F4="dev", F5="dev")
-        self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=1")
+        self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=1", "--kinds", "correção=1")
         st = self.auto()
         self.assertIsNone(st["run"])
         self.assertIn("não aprovou", st["why"])
@@ -225,7 +225,7 @@ class FlowTest(unittest.TestCase):
     def test_notes_that_ask_for_changes_build_them_before_the_next_test(self):
         self.direct()
         self.set_states(F2="dev", F3="dev", F4="dev", F5="todo")
-        self.run_flow("--notes", "0.2.0", "--fates", "entrou=1")
+        self.run_flow("--notes", "0.2.0", "--fates", "entrou=1", "--kinds", "correção=1")
         st = self.auto()
         self.assertEqual(st["run"], "/feature <o pack do 1º da lista> --dont-ask")
         self.assertEqual(st["brief"], "pack")
@@ -233,7 +233,7 @@ class FlowTest(unittest.TestCase):
     def test_notes_that_only_approve_close_the_release(self):
         self.direct()
         self.set_states(F2="dev", F3="dev", F4="dev")
-        self.run_flow("--notes", "0.2.0", "--fates", "entrou=1")
+        self.run_flow("--notes", "0.2.0", "--fates", "entrou=1", "--kinds", "correção=1")
         self.run_flow("--notes", "0.2.0", "--fates", "aprovou=2,decisão=1")
         self.assertEqual(self.auto()["run"], "/release --close")
 
@@ -606,7 +606,7 @@ class FlowTest(unittest.TestCase):
         return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if '"notes"' in l]
 
     def test_notes_writes_the_satisfaction_from_the_fates(self):
-        out = self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=1", "--conflicts", "2")
+        out = self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=1", "--kinds", "correção=1", "--conflicts", "2")
         line = self.notes_lines()[0]
         self.assertEqual((line["version"], line["satisfaction"], line["conflicts"]), ("0.2.0", 0.5, 2))
         self.assertIn("Sₜ = 0.50", out)
@@ -617,9 +617,9 @@ class FlowTest(unittest.TestCase):
 
     def test_neutral_fates_stay_out_of_the_satisfaction(self):
         self.run_flow("--notes", "0.2.0", "--fates",
-                      "aprovou=1,alterado=1,decisão=3,respondido=2,já estava=1,fundido=1,saiu=1,já existe=1")
+                      "aprovou=1,alterado=1,decisão=3,respondido=2,já estava=1,fundido=1,saiu=1,já existe=1", "--kinds", "correção=1")
         line = self.notes_lines()[0]
-        self.assertEqual((line["approve"], line["demand"], line["satisfaction"], line["notes"]), (1, 1, 0.5, 11))
+        self.assertEqual((line["approve"], line["correct"], line["satisfaction"], line["notes"]), (1, 1, 0.5, 11))
 
     def test_notes_with_no_approval_or_demand_have_no_satisfaction(self):
         out = self.run_flow("--notes", "0.2.0", "--fates", "respondido=2")
@@ -628,7 +628,7 @@ class FlowTest(unittest.TestCase):
 
     def test_notes_compare_with_the_previous_hand_test(self):
         self.run_flow("--notes", "0.1.0", "--fates", "aprovou=1")
-        out = self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=3")
+        out = self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=3", "--kinds", "correção=3")
         self.assertIn("Sₜ = 0.25", out)
         self.assertIn("antes 1.00 (v0.1.0) ▼", out)
 
@@ -636,8 +636,57 @@ class FlowTest(unittest.TestCase):
         faces = {"entrou=1": "😞 Sₜ = 0.00", "aprovou=1,entrou=3": "🙁 Sₜ = 0.25",
                  "aprovou=1,entrou=1": "😐 Sₜ = 0.50", "aprovou=3,entrou=1": "🙂 Sₜ = 0.75", "aprovou=1": "😄 Sₜ = 1.00"}
         for fates, head in faces.items():
-            self.assertTrue(self.run_flow("--notes", "0.2.0", "--fates", fates).startswith(head), fates)
+            bad = re.search(r"entrou=(\d)", fates)
+            out = self.run_flow("--notes", "0.2.0", "--fates", fates, "--kinds", f"correção={bad[1]}" if bad else "")
+            self.assertTrue(out.startswith(head), fates)
         self.assertTrue(self.run_flow("--notes", "0.2.0", "--fates", "respondido=1").startswith("Sₜ: nenhuma"))
+
+    def test_only_a_correction_lowers_the_satisfaction(self):
+        # F49, decision 0013: an expansion is an idea the test opened, not something wrong
+        out = self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=3", "--kinds", "expansão=2,correção=1")
+        self.assertIn("🙂 Sₜ = 0.75 · 🟢 1 aprovação · 🔵 2 expansão · 🔴 1 correção · o alvo andou 50%", out)
+        out = self.run_flow("--notes", "0.2.1", "--fates", "entrou=2", "--kinds", "expansão=2")
+        self.assertIn("Sₜ = 1.00", out)
+
+    def test_a_note_that_became_work_with_no_kind_stops_and_writes_nothing(self):
+        for kinds in ("", "correção=1", "correção=2,expansão=1", "ideia=2"):
+            out = subprocess.run([sys.executable, str(SCRIPT), "--notes", "0.2.0", "--fates", "entrou=2", "--kinds", kinds],
+                                 cwd=self.dir, capture_output=True, text=True, encoding="utf-8")
+            self.assertNotEqual(out.returncode, 0, kinds)
+            self.assertIn("nothing written", out.stderr)
+        self.assertFalse((self.dir / ".claude" / "flow-ledger.jsonl").exists())
+
+    def test_an_expansion_goes_to_the_next_plan_and_does_not_hold_the_release(self):
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev", F5="todo")
+        self.run_flow("--notes", "0.2.0", "--fates", "entrou=1", "--kinds", "expansão=1")
+        st = self.auto()
+        self.assertEqual((st["run"], st["kind"]), (None, "test"), "ideas alone do not say the test approves")
+        self.assertIn("nem disse se aprova", st["why"])
+        self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=1", "--kinds", "expansão=1")
+        self.assertEqual(self.auto()["run"], "/release --close")
+
+    def test_a_test_written_before_the_kinds_counts_as_it_did(self):
+        path = self.dir / ".claude" / "flow-ledger.jsonl"
+        path.write_text(json.dumps({"kind": "notes", "version": "0.1.0", "approve": 1, "demand": 1}) + "\n", encoding="utf-8")
+        self.assertIn("S̄ = 0.50 · o último teste: 🟢 1 aprovação · 🔵 0 expansão · 🔴 0 correção · ⚪ 1 sem tipo", self.run_flow())
+        out = self.run_flow("--notes", "0.2.0", "--fates", "entrou=2", "--kinds", "expansão=2")
+        self.assertIn("S̄ = 0.75 · os 2 últimos testes", out)
+
+    def test_a_finding_accepted_while_building_is_a_correction_that_holds_nothing(self):
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        path = self.dir / ".claude" / "flow-ledger.jsonl"
+        line = {"kind": "feature", "ids": ["F3"], "hostile": {"bugs": 2, "accepted": 1}}
+        path.write_text(json.dumps(line) + "\n", encoding="utf-8")
+        self.assertIn("Sₜ = 0.50", self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1"))
+        first = self.notes_lines()[0]
+        self.assertEqual((first["correct"], first["hostile"], first["fixed"]), (1, 1, 1))
+        self.assertEqual(self.auto()["run"], "/release --close")
+        self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=1", "--kinds", "hostil=1")
+        again = self.notes_lines()[1]
+        self.assertEqual((again["correct"], again["hostile"], again["fixed"]), (1, 1, 0), "counted once, at the first test")
+        self.assertNotEqual(self.auto()["run"], "/release --close", "this one is still to fix")
 
     def test_an_unknown_fate_stops_and_writes_nothing(self):
         out = subprocess.run([sys.executable, str(SCRIPT), "--notes", "0.2.0", "--fates", "gostei=1"],
@@ -728,8 +777,9 @@ class FlowTest(unittest.TestCase):
         # F35: approvals and demands summed over the last three tests, so a test of one note weighs one note
         for version, fates in (("0.1.0", "entrou=9"), ("0.1.1", "entrou=5"), ("0.1.2", "aprovou=1,entrou=2"),
                                ("0.1.3", "aprovou=1"), ("0.1.4", "aprovou=1")):
-            out = self.run_flow("--notes", version, "--fates", fates)
-        self.assertIn("S̄ = 0.60 · os 3 últimos testes: 3 aprovação, 2 demanda", out)
+            bad = re.search(r"entrou=(\d)", fates)
+            out = self.run_flow("--notes", version, "--fates", fates, "--kinds", f"correção={bad[1]}" if bad else "")
+        self.assertIn("S̄ = 0.60 · os 3 últimos testes: 🟢 3 aprovação · 🔵 0 expansão · 🔴 2 correção", out)
         self.assertIn("S̄ = 0.60", self.run_flow())
 
     def test_the_quadrant_places_each_release_and_reserves_then_brakes_on_debt(self):

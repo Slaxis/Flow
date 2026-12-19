@@ -94,8 +94,8 @@ from pathlib import Path
 
 from gitwatch import git, observe
 from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order, write_states)
-from scoreboard import (canon, canon_delta, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_fates,
-                        quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line)
+from scoreboard import (canon, canon_delta, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
+                        quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line, to_correct)
 
 HERE = Path(__file__).resolve().parent
 ICON = {"todo": "📋", "doing": "🔨", "built": "📦", "review": "👀", "dev": "🧪", "done": "✅"}
@@ -428,12 +428,13 @@ def tested(now: Plan) -> bool:
 
 
 def approved(now: Plan) -> bool:
-    """The hand test approves the version (F27): its last notes line has an approval and asks for nothing.
+    """The hand test approves the version (F27): its last notes line has an approval and no
+    correction left to build; an expansion goes to the next plan and holds nothing (F49).
     A proof written before the notes lines existed (F20) still counts as it did."""
     p = now.project
     lines = hand_tests(p, now["version"])
     if lines:
-        return lines[-1].get("approve", 0) > 0 and lines[-1].get("demand", 0) == 0
+        return lines[-1].get("approve", 0) > 0 and to_correct(lines[-1]) == 0
     return tested(now)
 
 
@@ -588,7 +589,7 @@ def _step(run, stop, why, ids=None, brief=None, kind=None) -> dict:
 
 
 def _release_step(now: Plan, ready: list[dict], todo: list[str]) -> dict:
-    """A release is ready: close it when approved, else ask for the test, else build what the test asked."""
+    """A release is ready: close it when approved, else ask for the test, else build the corrections the test asked."""
     p = now.project
     v = now["version"]
     if approved(now):
@@ -597,11 +598,15 @@ def _release_step(now: Plan, ready: list[dict], todo: list[str]) -> dict:
     if not tested(now):
         return _step(None, True, f"teste a build de `{p.integration or 'dev'}` e me mande as notas: `/flow <notas>`",
                      kind="test")
+    lines = hand_tests(p, v)
+    if lines and to_correct(lines[-1]) == 0:
+        return _step(None, True, f"o teste da v{v} não trouxe correção, nem disse se aprova: `/flow tá bom` fecha "
+                                 f"{ready[0]['name']}", kind="test")
     if not todo:
         return _step(None, True, f"o teste da v{v} não aprovou e não há nada a construir: teste de novo e "
                                  "me mande as notas, `/flow <notas>`", kind="retest")
     return _step("/feature <o pack do 1º da lista> --dont-ask", False,
-                 f"o teste da v{v} pediu mudanças: constrói o pack do primeiro da lista; "
+                 f"o teste da v{v} pediu correções: constrói o pack do primeiro da lista; "
                  f"{ready[0]['name']} espera o teste seguinte", brief="pack", kind="build")
 
 
@@ -775,10 +780,10 @@ def cmd_top(args, now: Plan) -> None:
 def cmd_notes(args, now: Plan) -> None:
     p = now.project
     try:
-        fates = parse_fates(args.fates)
+        fates, kinds = parse_notes(args.fates, args.kinds)
     except ValueError as e:
-        sys.exit(f"flow: --fates {e}; nothing written")
-    print(notes_line(*hand_test(p, now, args.notes, fates, args.conflicts)))
+        sys.exit(f"flow: --notes {e}; nothing written")
+    print(notes_line(*hand_test(p, now, args.notes, fates, kinds, args.conflicts)))
     print(satisfaction_line(satisfaction(p)))
 
 
@@ -916,6 +921,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--remedy", action="store_true")
     ap.add_argument("--notes", metavar="VERSION")
     ap.add_argument("--fates", default="")
+    ap.add_argument("--kinds", default="")
     ap.add_argument("--conflicts", type=int, default=0)
     ap.add_argument("--ids", default="")
     ap.add_argument("--model", default="")

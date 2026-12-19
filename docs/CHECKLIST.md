@@ -74,6 +74,8 @@
 | F51 | the hostile review: a fresh agent, one angle, a red test per bug | | todo | |
 | F52 | the hostile review in every feature that changes code, before `dev` | F51 | todo | |
 | F53 | the flags a project keeps on, in the three modes | | todo | |
+| F54 | large files by the sum of what passes 4k | | todo | |
+| T48 | the propagation in small repos, studied | | todo | |
 | F44 | o "Próximo" do `--workspace` segue o modo | | done | `fa63d37` em dev (0.8.4): `next_line`, a mesma frase do `--next`, cortada nos dois pontos (`auto`, `semi`) ou no ` · ` (`manual`); na Vila mudaram só as linhas da `app` e da `lib` do `workspace.txt`; na Arcade, 4 dos 8 projetos mudaram, 1,30 s contra 1,32 s; `test_the_workspace_says_next_what_next_says_in_each_project`, `test_a_manual_project_keeps_the_short_suggestion` |
 | F45 | um projeto sem pasta é dito sem pasta | | done | `cd8e79e` em dev (0.8.3): `why_missing`; a Vila ganhou o `blog` (pasta sem Flow) e o pedido R7, e o diff gravado mudou só as linhas do R5 e do R7; `test_a_request_to_a_named_project_with_no_folder_says_the_folder_is_missing`, `test_a_request_to_a_folder_with_no_flow_says_to_start_flow_there` |
 | T38 | o `/canon` grava `.flow/` fora do git | | done | `36088dc` em dev (0.7.1): 4 testes de `CanonOutOfGitTest`, 3 falham sem a mudança; `.flow/canon/` e o histórico no `.git/info/exclude`, o `layers.toml` visível |

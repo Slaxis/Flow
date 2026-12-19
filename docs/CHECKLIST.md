@@ -75,7 +75,7 @@
 | F52 | the hostile review in every feature that changes code, before `dev` | F51 | todo | |
 | F53 | the flags a project keeps on, in the three modes | | todo | |
 | F54 | large files by the sum of what passes 4k | | dev | `9ee1aae` in dev (0.9.4): `file_excess_over_4k_tokens`, bands 5k and 30k from `research/data/2026-12-19-arquivos-excesso.json`; 5 new tests, all fail without the change; every other measure the same in 12 projects; the count stays in the JSON and in the ledger |
-| F55 | "massa", not "fecho", in the table of the measures | | todo | |
+| F55 | "massa", not "fecho", in the table of the measures | | dev | `464d3bc` in dev (0.9.6): the block, `principles.md`, the remedy, the `/canon` skill and the theory's tables; 3 tests fail with the old name; the fields `closure_tokens_*` stay |
 | T48 | the propagation in small repos, studied | | todo | |
 | F44 | o "Próximo" do `--workspace` segue o modo | | done | `fa63d37` em dev (0.8.4): `next_line`, a mesma frase do `--next`, cortada nos dois pontos (`auto`, `semi`) ou no ` · ` (`manual`); na Vila mudaram só as linhas da `app` e da `lib` do `workspace.txt`; na Arcade, 4 dos 8 projetos mudaram, 1,30 s contra 1,32 s; `test_the_workspace_says_next_what_next_says_in_each_project`, `test_a_manual_project_keeps_the_short_suggestion` |
 | F45 | um projeto sem pasta é dito sem pasta | | done | `cd8e79e` em dev (0.8.3): `why_missing`; a Vila ganhou o `blog` (pasta sem Flow) e o pedido R7, e o diff gravado mudou só as linhas do R5 e do R7; `test_a_request_to_a_named_project_with_no_folder_says_the_folder_is_missing`, `test_a_request_to_a_folder_with_no_flow_says_to_start_flow_there` |

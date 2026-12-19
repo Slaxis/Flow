@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.9.6 | F55 | in the canon block, "fecho" is now called "massa": how much is read to change a file, the name the theory already gives it; the numbers and the limits are the same |
 | 0.9.5 | T46 | nothing changes in what you see: each command of `flow.py` is a function of its own, called by a table |
 | 0.9.4 | F54 | "arquivos grandes" in the canon block is now how far the source files go past 4k tokens, summed, in k (🟢 up to 5k, 🟡 up to 30k, 🔴 above), no longer how many files pass it: splitting a big file now reads as better. Until your next release is measured, the score says "sem comparar: arquivos grandes" |
 | 0.9.3 | T45 | nothing changes in what you see: the ledger, the canon block, the satisfaction, the quadrant and the remedy moved from `flow.py` to `scoreboard.py` |

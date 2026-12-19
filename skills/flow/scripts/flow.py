@@ -959,14 +959,147 @@ def repo_warning(p: Project) -> str | None:
     return None
 
 
-# ---------------------------------------------------------------- main
+# ---------------------------------------------------------------- commands
 
-def main(argv: list[str] | None = None) -> int:
-    for stream in (sys.stdout, sys.stderr):
-        try:
-            stream.reconfigure(encoding="utf-8")
-        except (AttributeError, ValueError):
-            pass
+def _json(x, indent: int | None = None) -> None:
+    print(json.dumps(x, ensure_ascii=False, indent=indent))
+
+
+def cmd_preset(args) -> None:
+    _json(preset(args.preset), 2)
+
+
+def cmd_workspace(args) -> None:
+    ws = Workspace.find(Path.cwd())
+    if ws is None:
+        sys.exit(f"flow: no .claude/{WORKSPACE} from here up")
+    print("\n".join(workspace_table(ws)))
+
+
+def cmd_requests(args, p: Project, now: dict) -> None:
+    """--inbox, what the others ask of this project; --requests, what it asks of them."""
+    if not p.ws or not p.name:
+        sys.exit(f"flow: {p.title} is in no workspace (.claude/{WORKSPACE} above it, naming its folder)")
+    rows, way, column = (inbox(p), "para", "from") if args.inbox else (own_requests(p, now), "de", "to")
+    if args.json:
+        _json(rows, 1)
+    elif not rows:
+        print(f"nenhum pedido aberto {way} `{p.name}`")
+    else:
+        new = sum(1 for r in rows if r["status"] == ASKED)
+        print(f"📨 {len(rows)} pedido(s) {way} `{p.name}`, {new} sem adotar\n")
+        print("\n".join(request_table(rows, column)))
+
+
+def cmd_top(args, p: Project, now: dict) -> None:
+    print(top(now, args.top))
+
+
+def cmd_notes(args, p: Project, now: dict) -> None:
+    try:
+        fates = parse_fates(args.fates)
+    except ValueError as e:
+        sys.exit(f"flow: --fates {e}; nothing written")
+    print(notes_line(*hand_test(p, now, args.notes, fates, args.conflicts)))
+    print(satisfaction_line(satisfaction(p)))
+
+
+def cmd_canon(args, p: Project, now: dict) -> None:
+    print("\n".join(canon_delta(*canon(p, now, args.canon))))
+
+
+def cmd_remedy(args, p: Project, now: dict) -> None:
+    r = remedy(p)
+    _json(r, 1) if args.json else print(remedy_line(r))
+
+
+def cmd_quadrant(args, p: Project, now: dict) -> None:
+    rows = quadrants(p)
+    if args.json:
+        _json({"releases": rows, "debt_streak": debt_streak(rows)}, 1)
+    else:
+        print("\n".join(quadrant_table(rows)) if rows else "nenhum canon de release no ledger ainda")
+
+
+def cmd_ledger(args, p: Project, now: dict) -> None:
+    if git(p.root, "rev-parse", "--verify", "--quiet", f"{args.ledger}^{{commit}}") is None:
+        why = repo_warning(p)
+        sys.exit(f"flow: --ledger {args.ledger} is not a commit of {p.root}; nothing written"
+                 + (f"\nflow: {why}" if why else ""))
+    line = ledger(p, now, args.ledger, [i for i in args.ids.split(",") if i], args.model, args.tests, args.kind)
+    block = line.pop("block", [])
+    print(json.dumps(line, ensure_ascii=False, default=int))
+    if block:
+        print("\n" + "\n".join(block))
+
+
+def cmd_sync(args, p: Project, now: dict) -> None:
+    seen, notes = observe(p, now["state"], STATES)
+    why = repo_warning(p)
+    for n in ([why] if why else []) + notes:
+        print(f"! {n}")
+    if not seen:
+        print("estados conferem com o git")
+    for i, s in seen.items():
+        print(f"{i}: {now['state'][i]} -> {s}")
+    if args.fix and seen:
+        for i in write_states(p, seen):
+            print(f"! {i} não está no checklist: estado não escrito")
+        now = plan(p)
+    if args.json:
+        cmd_json(args, p, now)
+
+
+def cmd_json(args, p: Project, now: dict) -> None:
+    _json({**now, "name": p.name, "workspace": str(p.ws.home) if p.ws else None, "piles": piles(now),
+           "next": suggest(p, now), "inbox": inbox(p), "asked": own_requests(p, now)}, 1)
+
+
+def cmd_auto(args, p: Project, now: dict) -> None:
+    flags = tuple("--" + f.lstrip("-") for f in args.flags.replace(",", " ").split())
+    _json(auto_step(p, now, args.go, flags))
+
+
+def cmd_brief(args, p: Project, now: dict) -> None:
+    print("\n".join(briefing(p, now, args.brief)))
+
+
+def cmd_prepare_auto(args, p: Project, now: dict) -> None:
+    _json(prepare_auto(p, now))
+
+
+def cmd_next(args, p: Project, now: dict) -> None:
+    print(next_line(p, now))
+
+
+def cmd_header(args, p: Project, now: dict) -> None:
+    """No command: where the project stands, and what changed --since a saved plan or a git revision."""
+    before = None
+    if args.since:
+        before = plan(p, args.since[4:]) if args.since.startswith("git:") else \
+            json.loads(Path(args.since).read_text(encoding="utf-8"))
+    print("\n".join(header(p, now, before)))
+    extra = details(now, before) + request_lines(p, now) + [f"- {line}" for line in warnings(p)]
+    if extra:
+        print("\n" + "\n".join(extra))
+    if args.save:
+        args.save.parent.mkdir(parents=True, exist_ok=True)
+        args.save.write_text(json.dumps(now, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+# The option that calls each command. With more than one typed, the first of the table runs, so the order is
+# part of the behavior: --json comes after the commands that take it as their format.
+ANYWHERE = {"preset": cmd_preset, "workspace": cmd_workspace}  # need no project
+COMMANDS = {"inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
+            "remedy": cmd_remedy, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "sync": cmd_sync, "json": cmd_json,
+            "auto": cmd_auto, "brief": cmd_brief, "prepare_auto": cmd_prepare_auto, "next": cmd_next}
+
+
+def command(table: dict, args):
+    return next((run for name, run in table.items() if getattr(args, name)), None)
+
+
+def options() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="flow.py", description=__doc__.splitlines()[0])
     ap.add_argument("--save", type=Path, metavar="FILE")
     ap.add_argument("--since", metavar="FILE|git:REV")
@@ -996,117 +1129,24 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--inbox", action="store_true")
     ap.add_argument("--requests", action="store_true")
     ap.add_argument("--project", metavar="NAME")
-    args = ap.parse_args(argv)
+    return ap
 
-    if args.preset:
-        print(json.dumps(preset(args.preset), ensure_ascii=False, indent=2))
-        return 0
-    if args.workspace:
-        ws = Workspace.find(Path.cwd())
-        if ws is None:
-            sys.exit(f"flow: no .claude/{WORKSPACE} from here up")
-        print("\n".join(workspace_table(ws)))
+
+# ---------------------------------------------------------------- main
+
+def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError):
+            pass
+    args = options().parse_args(argv)
+    run = command(ANYWHERE, args)
+    if run:
+        run(args)
         return 0
     p = Project.find(Path.cwd(), args.project)
-    now = plan(p)
-    if args.inbox or args.requests:
-        if not p.ws or not p.name:
-            sys.exit(f"flow: {p.title} is in no workspace (.claude/{WORKSPACE} above it, naming its folder)")
-        rows = inbox(p) if args.inbox else own_requests(p, now)
-        if args.json:
-            print(json.dumps(rows, ensure_ascii=False, indent=1))
-        elif not rows:
-            print(f"nenhum pedido aberto {'para' if args.inbox else 'de'} `{p.name}`")
-        else:
-            new = sum(1 for r in rows if r["status"] == ASKED)
-            print(f"📨 {len(rows)} pedido(s) {'para' if args.inbox else 'de'} `{p.name}`, {new} sem adotar\n")
-            print("\n".join(request_table(rows, "from" if args.inbox else "to")))
-        return 0
-    if args.top:
-        print(top(now, args.top))
-        return 0
-    if args.notes:
-        try:
-            fates = parse_fates(args.fates)
-        except ValueError as e:
-            sys.exit(f"flow: --fates {e}; nothing written")
-        line, prev = hand_test(p, now, args.notes, fates, args.conflicts)
-        print(notes_line(line, prev))
-        print(satisfaction_line(satisfaction(p)))
-        return 0
-    if args.canon:
-        line, prev = canon(p, now, args.canon)
-        print("\n".join(canon_delta(line, prev)))
-        return 0
-    if args.remedy:
-        r = remedy(p)
-        print(json.dumps(r, ensure_ascii=False, indent=1) if args.json else remedy_line(r))
-        return 0
-    if args.quadrant:
-        rows = quadrants(p)
-        if args.json:
-            print(json.dumps({"releases": rows, "debt_streak": debt_streak(rows)}, ensure_ascii=False, indent=1))
-        else:
-            print("\n".join(quadrant_table(rows)) if rows else "nenhum canon de release no ledger ainda")
-        return 0
-    if args.ledger:
-        if git(p.root, "rev-parse", "--verify", "--quiet", f"{args.ledger}^{{commit}}") is None:
-            why = repo_warning(p)
-            sys.exit(f"flow: --ledger {args.ledger} is not a commit of {p.root}; nothing written"
-                     + (f"\nflow: {why}" if why else ""))
-        line = ledger(p, now, args.ledger, [i for i in args.ids.split(",") if i], args.model, args.tests, args.kind)
-        block = line.pop("block", [])
-        print(json.dumps(line, ensure_ascii=False, default=int))
-        if block:
-            print("\n" + "\n".join(block))
-        return 0
-    if args.sync:
-        seen, notes = observe(p, now["state"], STATES)
-        why = repo_warning(p)
-        if why:
-            notes.insert(0, why)
-        for n in notes:
-            print(f"! {n}")
-        if not seen:
-            print("estados conferem com o git")
-        for i, s in seen.items():
-            print(f"{i}: {now['state'][i]} -> {s}")
-        if args.fix and seen:
-            missing = write_states(p, seen)
-            for i in missing:
-                print(f"! {i} não está no checklist: estado não escrito")
-            now = plan(p)
-        if not args.json:
-            return 0
-    if args.json:
-        print(json.dumps({**now, "name": p.name, "workspace": str(p.ws.home) if p.ws else None,
-                          "piles": piles(now), "next": suggest(p, now), "inbox": inbox(p),
-                          "asked": own_requests(p, now)}, ensure_ascii=False, indent=1))
-        return 0
-    if args.auto:
-        print(json.dumps(auto_step(p, now, args.go, tuple("--" + f.lstrip("-") for f in args.flags.replace(",", " ").split())), ensure_ascii=False))
-        return 0
-    if args.brief:
-        print("\n".join(briefing(p, now, args.brief)))
-        return 0
-    if args.prepare_auto:
-        print(json.dumps(prepare_auto(p, now), ensure_ascii=False))
-        return 0
-    if args.next:
-        print(next_line(p, now))
-        return 0
-    before = None
-    if args.since:
-        before = plan(p, args.since[4:]) if args.since.startswith("git:") else \
-            json.loads(Path(args.since).read_text(encoding="utf-8"))
-    print("\n".join(header(p, now, before)))
-    extra = details(now, before) + request_lines(p, now)
-    extra += [f"- {line}" for line in warnings(p)]
-    if extra:
-        print("\n" + "\n".join(extra))
-    if args.save:
-        args.save.parent.mkdir(parents=True, exist_ok=True)
-        args.save.write_text(json.dumps(now, ensure_ascii=False, indent=1), encoding="utf-8")
+    (command(COMMANDS, args) or cmd_header)(args, p, plan(p))
     return 0
 
 

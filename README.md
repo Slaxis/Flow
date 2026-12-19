@@ -85,6 +85,7 @@ to `~/.claude/skills-backup-<date>` first.
 skills/<skill>/SKILL.md       the skills
 skills/flow/contract.md       the rules every skill reads first
 skills/flow/scripts/flow.py   the plan, the piles, --next, --auto, --sync, the ledger, the canon
+skills/flow/scripts/gitwatch.py   what git and gh prove of the plan, for --sync
 skills/canon/remedies/        the recipes of the four remedies the canon's scoreboard calls
 flow-cheat-sheet.html         the cheat sheet, one landscape page in Portuguese: how to start, the flow, two examples
 TESTING.md                    for the people trying it before it opens

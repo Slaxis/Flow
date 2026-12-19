@@ -88,10 +88,11 @@ import argparse
 import datetime as dt
 import json
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+from gitwatch import git, keep_out_of_git, observe
 
 HERE = Path(__file__).resolve().parent
 VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
@@ -246,11 +247,6 @@ class Project:
             sys.exit("flow: the docs of this project are not in git; use --save and --since FILE")
         out = git(self.root, "show", f"{rev}:{rel}")
         return out or ""
-
-
-def git(cwd: Path, *args: str) -> str | None:
-    run = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, encoding="utf-8")
-    return run.stdout.strip() if run.returncode == 0 else None
 
 
 # ---------------------------------------------------------------- reading the plan
@@ -896,7 +892,7 @@ def prepare_auto(p: Project, now: dict) -> list[dict]:
         add(WRONG, "configuração", w[len(WRONG):].strip() + " · corrija o `flow.json`")
     if not red:
         add("✅", "configuração", "sem aviso vermelho")
-    seen, _ = observe(p, now)
+    seen, _ = observe(p, now["state"], STATES)
     if seen:
         add(WRONG, "estados", f"o git discorda do checklist em {len(seen)} ({', '.join(list(seen)[:5])}) · `flow.py --sync --fix`")
     else:
@@ -918,77 +914,6 @@ def prepare_auto(p: Project, now: dict) -> list[dict]:
     if not now["features"] and not pl["dev"]:
         add("⚠️", "plano vazio", "o primeiro `/flow` vai pedir as suas ideias")
     return out
-
-
-# ---------------------------------------------------------------- git and the provider
-
-def _github_prs(p: Project) -> tuple[dict, set, list[str]]:
-    """The open PRs by branch, the branches whose PR was merged into the integration branch, and a note
-    when the provider could not be asked."""
-    if p.provider != "github":
-        return {}, set(), []
-    if not shutil.which("gh"):
-        return {}, set(), ["gh ausente: PRs não conferidos"]
-
-    def gh(*extra):
-        out = subprocess.run(["gh", "pr", "list", "--limit", "200", "--json", "number,headRefName", *extra],
-                             cwd=p.root, capture_output=True, text=True, encoding="utf-8")
-        return json.loads(out.stdout or "[]") if out.returncode == 0 else None
-
-    open_ = gh("--state", "open")
-    merged = gh("--state", "merged", "--base", p.integration)
-    notes = ["gh falhou: PRs não conferidos"] if open_ is None or merged is None else []
-    return {pr["headRefName"]: pr for pr in open_ or []}, {pr["headRefName"] for pr in merged or []}, notes
-
-
-def _observed_state(p: Project, names: list[str], prs: dict, merged_prs: set, merge_parents: set) -> str:
-    """What git and the provider prove of one feature's branch."""
-    local = next((n for n in names if not n.startswith("origin/")), names[0])
-    branch = local.removeprefix("origin/")
-    if git(p.root, "rev-parse", local) in merge_parents or branch in merged_prs:
-        return "dev"
-    return "review" if branch in prs else "doing"
-
-
-def _merge_parents(repo: Path, integ: str | None) -> set[str]:
-    """The tips merge commits of the integration branch brought in. A branch is in dev when a merge commit
-    brought it (not a fast-forward, which git cannot tell from a branch just cut from dev), or when the
-    provider says its PR was merged."""
-    if not integ:
-        return set()
-    lines = (git(repo, "log", "--merges", "--format=%P", integ) or "").splitlines()
-    return {sha for line in lines for sha in line.split()[1:]}
-
-
-def _branches_of(refs: list[str], prefix: str, i: str) -> list[str]:
-    return [r for r in refs if re.search(rf"(^|/){re.escape(prefix)}{re.escape(i)}(-|$)", r, re.I)]
-
-
-def observe(p: Project, now: dict) -> tuple[dict[str, str], list[str]]:
-    """The states git and the provider can prove, and the notes of what could not be checked."""
-    repo = p.root
-    if git(repo, "rev-parse", "--git-dir") is None:
-        return {}, ["sem git: nada observado"]
-    if not p.integration:
-        return {}, ["sem branches.integration: só o estado escrito vale"]
-    prefix = p.branches.get("feature", "feature/")
-    integ = next((r for r in (f"origin/{p.integration}", p.integration)
-                  if git(repo, "rev-parse", "--verify", "--quiet", r)), None)
-    notes = [] if integ else [f"branch `{p.integration}` não existe ainda"]
-    refs = (git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads", "refs/remotes") or "").splitlines()
-    prs, merged_prs, gh_notes = _github_prs(p)
-    notes += gh_notes
-    merge_parents = _merge_parents(repo, integ)
-    rank = {s: k for k, s in enumerate(STATES)}
-    seen = {}
-    for i, s in now["state"].items():
-        names = _branches_of(refs, prefix, i)
-        if s == "done" or not names:
-            continue
-        obs = _observed_state(p, names, prs, merged_prs, merge_parents)
-        if rank[obs] > rank[s]:
-            seen[i] = obs
-    return seen, notes
 
 
 def write_states(p: Project, changes: dict[str, str]) -> list[str]:
@@ -1433,24 +1358,6 @@ def notes_line(line: dict, prev: dict | None) -> str:
     return head + f" · antes {b:.2f} (v{prev.get('version')}) {arrow}"
 
 
-def keep_out_of_git(path: Path) -> str | None:
-    """The ledger is written after the commit it counts, so it can never be in that commit: it stays out of
-    git, ignored by the repo that holds it. Returns the .gitignore written, if one was."""
-    top = git(path.parent, "rev-parse", "--show-toplevel")
-    if top is None:
-        return None
-    if subprocess.run(["git", "-C", str(path.parent), "check-ignore", "-q", str(path)]).returncode == 0:
-        return None
-    top = Path(top)
-    rel = path.resolve().relative_to(top.resolve()).as_posix()
-    ignore = top / ".gitignore"
-    text = ignore.read_text(encoding="utf-8") if ignore.is_file() else ""
-    sep = "" if not text or text.endswith("\n") else "\n"
-    ignore.write_text(f"{text}{sep}# Flow's ledger: written after each batch, never committed\n/{rel}\n",
-                      encoding="utf-8")
-    return str(ignore)
-
-
 def warnings(p: Project) -> list[str]:
     """What is wrong or chosen in the project's config: the git `root` lands in, and its preset.
     The header prints them; the workspace counts them and lists the red ones."""
@@ -1575,7 +1482,7 @@ def main(argv: list[str] | None = None) -> int:
             print("\n" + "\n".join(block))
         return 0
     if args.sync:
-        seen, notes = observe(p, now)
+        seen, notes = observe(p, now["state"], STATES)
         why = repo_warning(p)
         if why:
             notes.insert(0, why)

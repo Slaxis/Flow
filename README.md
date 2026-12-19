@@ -60,7 +60,7 @@ stopped and where you are in the cycle; `/flow help off` takes it out. `/flow co
 | `/flow` | runs the next step (auto, semi) or shows where the plan stands (manual); help; `/flow init` |
 | `/f` | short for `/flow`; alone, `/flow yes`: go on |
 | `/roadmap` | collects ideas into the backlog, or unfolds a release; ends with the next 10 |
-| `/feature` | plans, then builds, a feature or a batch |
+| `/feature` | plans, then builds, a feature or a batch; a feature that changes code goes through the hostile review before `dev` |
 | `/pr` | opens, follows and merges the PRs into the integration branch |
 | `/release` | plans and closes a release, after the hand test |
 | `/test-notes` | turns the notes of a hand test into the plan |

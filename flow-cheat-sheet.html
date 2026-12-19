@@ -109,7 +109,7 @@
   <table>
     <tr><td class="n you">1</td><td><code>/flow &lt;ideias&gt;</code><span class="alt">ou <code>/f &lt;ideias&gt;</code></span></td><td>o que você quer, do seu jeito; ele anota no plano</td></tr>
     <tr><td class="n you">2</td><td><code>/flow yes</code><span class="alt">ou só <code>/f</code></span></td><td>"segue": aprova o plano que ele mostrou (no modo semi) ou faz o próximo passo</td></tr>
-    <tr><td class="n">3</td><td><i>ele faz</i></td><td>código, testes, versão nova; para e pede o seu teste</td></tr>
+    <tr><td class="n">3</td><td><i>ele faz</i></td><td>código, testes, outro agente tenta quebrar, versão nova; para e pede o seu teste</td></tr>
     <tr><td class="n you">4</td><td><code>/flow &lt;o que achou&gt;</code><span class="alt">ou <code>/f &lt;o que achou&gt;</code></span></td><td>depois de testar: o que funcionou e o que não; volta ao 2</td></tr>
     <tr><td class="n you">5</td><td><code>/flow tá bom</code><span class="alt">ou <code>/f tá bom</code></span></td><td>o teste aprovou: a versão fecha</td></tr>
   </table>
@@ -184,7 +184,7 @@
   <table>
     <tr><td><code>--subagents</code></td><td>vários agentes ao mesmo tempo: mais rápido, gasta mais</td><td>auto, semi, manual</td></tr>
     <tr><td><code>--verify</code></td><td>outro agente confere se o plano foi cumprido</td><td>auto, semi, manual</td></tr>
-    <tr><td><code>--hostile</code></td><td>outro agente tenta quebrar o código novo</td><td>auto, semi, manual</td></tr>
+    <tr><td><code>--hostile</code></td><td>outro agente tenta quebrar o código novo, antes de você testar; <b>já vem ligada</b></td><td>auto, semi, manual</td></tr>
     <tr><td><code>--dont-ask</code></td><td>não para para pedir o seu sim</td><td>só manual (no auto já é assim)</td></tr>
     <tr><td><code>--act</code></td><td>publicar em seu nome</td><td>nunca: digite a cada vez</td></tr>
   </table>

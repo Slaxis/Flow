@@ -11,6 +11,7 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --brief RELEASE|P1,P2   the plan of a release or of packs before they are built
     python flow.py --sync [--fix]       compare the states with git and the provider; --fix writes them
     python flow.py --ledger REV --ids A1,A2 [--model M] [--tests P/F/S] [--kind feature|release]
+                    [--hostile bugs=1,old=2,hypotheses=0,questions=1,accepted=0,tokens=90000]
                                         append one line for a closed batch, counted from REV to HEAD; a
                                         batch also prints its canon block, against the last release's
     python flow.py --canon RELEASE      measure the canon when a release is composed: one `kind: canon` line in
@@ -48,6 +49,8 @@ The project is the nearest folder, from the current one up, with `.claude/flow.j
       "uses": {"engine": "addons/engine"},      checkouts of other projects (from the folder of .claude/):
                                                 read-only here, changed only through a request
       "flags": {"subagents": true},             optional: the flags kept on or off (--config writes them)
+      "core": ["src/engine.py"],                optional: the files where a mistake costs most; a feature that
+                                                touches one gets two angles of the hostile review
       "ledger": ".claude/flow-ledger.jsonl"
     }
 
@@ -94,7 +97,7 @@ from pathlib import Path
 
 from gitwatch import git, observe
 from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order, write_states)
-from scoreboard import (canon, canon_delta, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
+from scoreboard import (REVIEWED, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
                         quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line, to_correct)
 
 HERE = Path(__file__).resolve().parent
@@ -467,7 +470,7 @@ def where(kind: str, run: "str | None") -> str:
 # The flags a project can keep on (F53, decision 0012): the modes each one can be kept in, and whether it is on
 # when nobody says. What a build takes, `/flow --<flag>` also passes to it (F26); publishing is typed each time.
 EVERY_MODE = ("manual", "semi", "auto")
-KEPT_FLAGS = {"subagents": (EVERY_MODE, False), "verify": (EVERY_MODE, False), "hostile": (EVERY_MODE, False),
+KEPT_FLAGS = {"subagents": (EVERY_MODE, False), "verify": (EVERY_MODE, False), "hostile": (EVERY_MODE, True),
               "dont-ask": (("manual",), False)}
 PASS_FLAGS = ("subagents", "verify", "hostile")
 TYPED_ONLY = ("act", "tracker")
@@ -814,7 +817,11 @@ def cmd_ledger(args, now: Plan) -> None:
         why = repo_warning(p)
         sys.exit(f"flow: --ledger {args.ledger} is not a commit of {p.root}; nothing written"
                  + (f"\nflow: {why}" if why else ""))
-    line = ledger(p, now, args.ledger, [i for i in args.ids.split(",") if i], args.model, args.tests, args.kind)
+    try:
+        found = counts(args.hostile, REVIEWED, "counts of the hostile review") if args.hostile else None
+    except ValueError as e:
+        sys.exit(f"flow: --hostile {e}; nothing written")
+    line = ledger(p, now, args.ledger, [i for i in args.ids.split(",") if i], args.model, args.tests, args.kind, found)
     block = line.pop("block", [])
     print(json.dumps(line, ensure_ascii=False, default=int))
     if block:
@@ -939,6 +946,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--ids", default="")
     ap.add_argument("--model", default="")
     ap.add_argument("--tests", default="")
+    ap.add_argument("--hostile", default="")
     ap.add_argument("--kind", default="feature", choices=["feature", "release"])
     ap.add_argument("--preset", choices=sorted(PRESETS))
     ap.add_argument("--workspace", action="store_true")

@@ -279,6 +279,38 @@ class FlowTest(unittest.TestCase):
         path.write_text(json.dumps({**cfg, "mode": "manual"}), encoding="utf-8")
         self.assertIn("| `--dont-ask` | ✅ ligada |", self.run_flow("--config", "dont-ask"))
 
+    def test_the_hostile_review_is_on_until_the_project_or_the_call_turns_it_off(self):
+        self.direct()
+        self.set_states(F2="dev", F3="todo", F4="todo")
+        self.assertIn("| `--hostile` | ✅ ligada | padrão |", self.run_flow("--config"))
+        self.assertNotIn("hostile", self.auto()["run"], "the default needs no flag")
+        self.assertTrue(json.loads(self.run_flow("--auto", "--flags", "no-hostile"))["run"].endswith("--no-hostile"))
+        self.run_flow("--config", "no-hostile")
+        self.assertTrue(self.auto()["run"].endswith("--no-hostile"))
+        self.assertFalse(json.loads(self.run_flow("--auto", "--flags", "hostile"))["run"].endswith("hostile"))
+
+    def test_the_ledger_keeps_what_the_hostile_review_found(self):
+        base = subprocess.run(["git", "-C", str(self.dir), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        self.run_flow("--ledger", base, "--ids", "F3", "--hostile", "bugs=1,old=2,tokens=90000")
+        path = self.dir / ".claude" / "flow-ledger.jsonl"
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["hostile"], {"bugs": 1, "old": 2, "tokens": 90000})
+        self.run_flow("--ledger", base, "--ids", "F4")
+        self.assertNotIn("hostile", json.loads(path.read_text(encoding="utf-8").splitlines()[1]), "no review, no count")
+        out = subprocess.run([sys.executable, str(SCRIPT), "--ledger", base, "--hostile", "achados=1"], cwd=self.dir,
+                             capture_output=True, text=True, encoding="utf-8")
+        self.assertNotEqual(out.returncode, 0)
+        self.assertEqual(len(path.read_text(encoding="utf-8").splitlines()), 2)
+
+    def test_the_hostile_review_comes_before_dev_and_an_old_bug_is_not_fixed_inside_the_feature(self):
+        skills = SCRIPT.parents[2]
+        feature = (skills / "feature" / "SKILL.md").read_text(encoding="utf-8")
+        gate = " ".join(feature[feature.index("### The hostile review (gate G2h"):feature.index("### `--verify`")].split())
+        for rule in ("before `built` or the merge into `dev`", "None for a feature that changes only text or the plan",
+                     "3 files at most, one angle, one fresh agent", "never fixed inside this feature",
+                     "one commit per bug with its test", "In `manual`: show them"):
+            self.assertIn(rule, gate)
+        self.assertIn("G2h", (skills / "flow" / "contract.md").read_text(encoding="utf-8"))
+
     def test_one_flag_with_its_dashes_is_read_as_typed(self):
         # found by the hostile review of F53: argparse took the value for an option
         self.direct()
@@ -307,7 +339,7 @@ class FlowTest(unittest.TestCase):
         self.assertIn("🔴 `flags`: `--act`", out)
         self.assertIn("⚪ `flags`: `--dont-ask`", out)
         self.assertIn('🔴 `flags.verify: "yes"`', out)
-        self.assertNotIn("✅ ligada", self.run_flow("--config"))
+        self.assertNotIn("guardada no projeto", self.run_flow("--config"))
 
     def test_the_briefing_shows_the_packs_and_features_of_a_release(self):
         out = self.run_flow("--brief", "Second")

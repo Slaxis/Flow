@@ -1,7 +1,7 @@
 ---
 name: feature
 description: Plan, then build, one feature or a batch of features of a Flow project by their ids, moving them from todo to built - the code, the tests, the docs and the plan together, on a feature branch, cut by the idea (and PR-sized where the project sets a size). It first presents the plan and waits for the author's answer (unless --dont-ask). With ship "direct" it also closes the batch as a version (bump, build); the batch waits in dev until --release composes the release and asks for its hand test. Use when the user runs /feature <id> or /feature [A1, ..., An], asks to implement, build or change an item of the plan, says "faz isso" or "go" about one, or picks items of /checklist. Flags - --dont-ask, --release, --subagents, --verify, --act.
-argument-hint: "<id> | [A1, ..., An] [--dont-ask] [--release] [--subagents] [--verify] [--act]"
+argument-hint: "<id> | [A1, ..., An] [--dont-ask] [--release] [--subagents] [--verify] [--no-hostile] [--act]"
 ---
 
 # /feature <id> | [A1, ..., An]
@@ -113,6 +113,25 @@ out; say so and point to `/pr`. The release closes, as always, with `/release --
 14. **Commit** in PR-shaped commits, messages starting with the ids. Push only with `--act` (or when
     `flow.md` says pushing is the author's standing word).
 
+### The hostile review (gate G2h, decision 0012)
+
+On by default, per feature, after its commits and its green suite, before `built` or the merge into `dev`. None
+for a feature that changes only text or the plan, or with `hostile` off (`FLOW --config`).
+
+- Follow `${CLAUDE_SKILL_DIR}/../hostile/SKILL.md`, sections 1 to 3, with the feature's id: 3 files at most, one
+  angle, one fresh agent. When the diff touches a file of `core` (`flow.json`), two angles, the second always
+  `promise`, each with its own agent, at the same time.
+- **Old or new.** Run each red test on the commit the feature started from too. Red there → the bug was there
+  before: it is a suggestion of the report (`H1...`), never fixed inside this feature. Green or without
+  meaning there → it is of this feature.
+- **The bugs of this feature.** In `auto`, `semi` and with `--dont-ask`: fix each one, one commit per bug with its
+  test, and the whole suite after. In `manual`: show them (section 4 of `/hostile`), stop, and fix the ones the
+  author accepts. The fix is not reviewed again.
+- **The hypotheses and the design questions** go in the report, beside the **Teste** steps: the author's hand test
+  settles them. One you can settle by writing its red test is a bug: treat it as one.
+- Keep the counts for the ledger: `bugs` (of this feature), `old`, `hypotheses`, `questions`, `accepted` (said yes
+  by the author, in `manual`), `tokens` (what the agents spent, when the harness says it).
+
 ### `--verify` (gate G2)
 
 Per feature, one fresh agent, read-only in a `git worktree`, given the **plan and the diff**, not the
@@ -139,7 +158,9 @@ docs. Launch only what the dependencies allow.
     - `ship: direct` → merge or commit into the integration branch, each feature `dev` (or `done` in a
         project with no integration branch); move the version (contract, section 5) in every version
         file of `flow.md`; build with the project's build command and test the build.
-16. **The ledger:** `FLOW --ledger <base> --ids <ids> --model <model of this session> --tests <p/f/s>`.
+16. **The ledger:** `FLOW --ledger <base> --ids <ids> --model <model of this session> --tests <p/f/s>`,
+    with `--hostile bugs=<n>,old=<n>,hypotheses=<n>,questions=<n>,accepted=<n>,tokens=<n>` when the batch was
+    reviewed (the sum of its features).
     Under its JSON line it prints the canon block of the batch (F32), against the last release's canon.
 17. **The report,** for someone about to try it, in the author's language, 40 lines at most, in the
     template of `flow.md`. With no template:
@@ -162,7 +183,9 @@ Uma linha: o que este lote traz.
 ```
 
 After it: `FLOW --since <scratchpad>/flow.json`; **Desvios**; **A escada**, when a rung held; with `--dont-ask`, **Decidido sem
-perguntar**; with `--verify`, what the verifier left; **Sugestões** `S1, S2`, each with the feature it
+perguntar**; with `--verify`, what the verifier left;
+**Revisão hostil**, one line (the files, the angles, the counts, what was fixed) and then its old bugs, hypotheses
+and design questions, one line each; **Sugestões** `S1, S2`, each with the feature it
 came from; the questions still open, recommended answer first. Nothing in the report is a guess: each
 value to try and each test was run before it was written. What only a human can judge is marked "só na
 mão" or "só de ouvido".

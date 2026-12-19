@@ -1,6 +1,6 @@
 # 0013: approval, correction, expansion
 
-Status: accepted · 2026-12-19 · not built yet (F49)
+Status: accepted · 2026-12-19 · built 2026-12-19 (F49)
 
 ## The author's words
 

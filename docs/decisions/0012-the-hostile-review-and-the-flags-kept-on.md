@@ -1,6 +1,6 @@
 # 0012: the hostile review, and the flags a project keeps on
 
-Status: accepted · 2026-12-18 · not built yet (F51, F52, F53)
+Status: accepted · 2026-12-18 · built 2026-12-19 (F51, F53, F52)
 
 ## The author's words
 
@@ -22,6 +22,8 @@ Status: accepted · 2026-12-18 · not built yet (F51, F52, F53)
 3. **Who decides on what it finds.** In `manual`, it shows the findings and stops: the author decides. In
    `auto` and `semi`, a bug with a red test against something the project promises is fixed, one commit per
    bug with its test; the hypotheses and the design questions go to the hand test. A finding the author accepts counts as a correction (0013).
+   A bug that was there before the feature (its test is red on the commit it started from) is never fixed inside
+   it: it goes to the author as a suggestion [P] 2026-12-19, after the first review found 8 of them in `flow.py`.
 4. **It comes before the merge into the integration branch:** the feature is committed and green on its own
    branch, and its bugs are fixed there.
 5. **A project keeps flags on:** `/flow config --subagents --hostile` writes them; `/flow --hostile` and
@@ -38,5 +40,5 @@ Status: accepted · 2026-12-18 · not built yet (F51, F52, F53)
 - The contract, section 3: "a flag holds only for the invocation that carries it" gains the flags the
   project keeps on, which count as typed by the author (F26 and decision 0009 say the automatic Flow adds
   none by itself). Publishing stays as it was: never without `--act` or `--tracker`, typed.
-- Whether the review is worth its tokens is not measured yet [P]: the ledger keeps how many bugs each one
+- Whether the review is worth its tokens is being measured [P]: the ledger keeps how many bugs each one
   confirmed, so the default can be judged by numbers.

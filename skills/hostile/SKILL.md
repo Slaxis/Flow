@@ -12,6 +12,9 @@ Who writes the code is not a good reviewer of it: they carry their own premises 
 write. So the review belongs to another context (decision 0012). Your job here is to choose what to hand over, keep
 your opinion out of it, and check what comes back.
 
+Called by `/feature` (its gate G2h), do sections 1 to 3 and go back to it with the result: what becomes of each
+finding is said there.
+
 ## 1. Choose
 
 - **The files: 3 at most.** Files typed by the author are taken as they are; more than 3 → ask which. With a

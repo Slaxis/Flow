@@ -38,7 +38,8 @@ needs), `tracker` (`none`, `github`, `jira`), `origin` (what a new release is: `
 `uses` (checkouts of other projects, section 10), `ledger`, `mode` (`auto`: bare `/flow` runs the steps
 itself; `semi`: the same, after the author's yes on the plan of each release; `manual`, or no field: it
 shows where you are and you run each skill; decision 0009), `explain` (`plain` for someone who is not a
-developer: section 9; `short`, or no field, for one who is), `flags` (the flags kept on or off, section 3).
+developer: section 9; `short`, or no field, for one who is), `flags` (the flags kept on or off, section 3), `core` (the files
+where a mistake costs most: a feature that touches one gets two angles of the hostile review).
 
 **The way of working is the project's, not the user's.** The same person is alone in one repo, in a team
 in another and inside a company's process in a third; the folder decides. A preset only fills the five
@@ -72,7 +73,7 @@ instead of counting by hand.
 | `flow.py --auto [--go] [--flags subagents,no-hostile]` | the next step of the automatic `/flow`, as JSON: `run` (the command, or null), `stop` (a 🔒 after it), `why`, `brief` (the release or `pack` about to start), in `semi` `then` (what the author's yes, `--go`, runs), `ignored` (flags that do not pass) |
 | `flow.py --brief RELEASE\|P1,P2` | the plan of a release or of packs before they are built: packs, features, states, dependencies |
 | `flow.py --sync [--fix]` | the states against git and the provider; `--fix` writes them |
-| `flow.py --ledger REV --ids A,B --model M --tests P/F/S` | one line of the ledger |
+| `flow.py --ledger REV --ids A,B --model M --tests P/F/S [--hostile bugs=1,old=2,...]` | one line of the ledger; with the counts of the batch's hostile reviews |
 | `flow.py --canon RELEASE` | the canon of a release: one `kind: canon` line of the ledger, and what changed since the one before |
 | `flow.py --notes VERSION --fates ... --kinds ... --conflicts N` | the hand test of a version: one `kind: notes` line with the fates of its triage, the kind of each note that became work (`correção`, `expansão`, `hostil`) and the satisfaction `S = (a+x)/(a+x+c)`, which only a correction lowers (decision 0013), and how it moved since the test before |
 | `flow.py --config [subagents,no-hostile]` | the flags that hold in this project and where each comes from; with flags, keeps them in `flow.json` (`/flow config`) |
@@ -103,6 +104,7 @@ becomes a draft or a row the user applies.
 | `--release` | `/feature` only: composes the release from what is in `dev` and asks for its hand test (`/test-notes <version>`); with no id it builds nothing; G4 still holds | the batch waits in `dev`; the report ends with `/feature` |
 | `--subagents` | parallel agents: one writer per checkout, readers in worktrees | serial, in the main session |
 | `--verify` | an independent verifier (gate G2) | the builder's own checks only |
+| `--no-hostile` | a feature that changes code goes on without its hostile review (it is on by default) | gate G2h |
 | `--act` | push; open PRs; merge a PR the user names in the request; tag | local commits; PR text, branch and URL printed for the user |
 | `--tracker` | writes to the tracker: create, edit, transition the user's own items | read-only; changes listed under **Tracker (você aplica)** |
 
@@ -198,6 +200,7 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
 | G0 plan | before the build | the author answers the plan | yes; `--dont-ask` skips the stop, not the plan |
 | G1 builder | before `built` | the builder: suite, the validation of `flow.md`, size (when set), lint of new code | yes |
 | G2 verifier | before `built` | a fresh agent that gets the plan and the diff, not the builder's report, and tries to refute | with `--verify` |
+| G2h hostile review | the feature committed and green, before `built` (or the merge into `dev`) | a fresh agent that gets the files and one angle, never the plan, and tries to break them (`/hostile`) | yes, in a feature that changes code; off with `--no-hostile` |
 | G3 review | in `review` | the PR: CI, reviewers, or the user's merge | when `ship` is `pr` |
 | G4 hand test | from `dev` to `main` | the author, by hand: an approval and no correction left; an expansion goes to the next plan | yes |
 

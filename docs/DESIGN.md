@@ -132,6 +132,7 @@ A review of a peer's PR and a cleanup of merged branches (when there is a peer),
 | `--release` | `/feature` only: composes the release from what is in `dev` and asks for its hand test; bare, the batch waits in `dev` (decision 0008) |
 | `--subagents` | parallel agents, one writer per checkout |
 | `--verify` | an independent agent that gets the plan and the diff, not the builder's report, and tries to refute |
+| `--no-hostile` | no hostile review for this call (it is on by default in a feature that changes code) |
 | `--act` | push, open PRs, merge a PR the user names |
 | `--tracker` | writes to the tracker; without it the changes are listed for the user to apply |
 
@@ -146,6 +147,7 @@ branch, skip hooks, approve or vote in the user's name, post text as the user.
 | G0 plan | before the build | the author answers the plan |
 | G1 builder | before `built` | the builder: suite, the project's validation, size (when set) |
 | G2 verifier | before `built`, with `--verify` | an independent agent |
+| G2h hostile review | the feature green, before `dev` | a fresh agent with the files and one angle, never the plan |
 | G3 review | in `review` | the PR: reviewers and CI, or the user's merge |
 | G4 hand test | from `dev` to `main` | the author, by hand |
 

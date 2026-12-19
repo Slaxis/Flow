@@ -15,7 +15,13 @@ from gitwatch import git, keep_out_of_git
 HERE = Path(__file__).resolve().parent
 
 
-def ledger(p, now: dict, base: str, ids: list[str], model: str, tests: str, kind: str) -> dict:
+# What a batch keeps of its hostile reviews (F52): the bugs with a red test in what the batch wrote, those that were
+# there before it, the hypotheses, the design questions, the findings the author accepted, and what they cost.
+REVIEWED = ("bugs", "old", "hypotheses", "questions", "accepted", "tokens")
+
+
+def ledger(p, now: dict, base: str, ids: list[str], model: str, tests: str, kind: str,
+           hostile: dict[str, int] | None = None) -> dict:
     repo = p.root
     head = git(repo, "rev-parse", "--short=7", "HEAD")
     stat = git(repo, "diff", "--shortstat", f"{base}..HEAD") or ""
@@ -29,6 +35,8 @@ def ledger(p, now: dict, base: str, ids: list[str], model: str, tests: str, kind
         "files": num("files? changed"), "insertions": num("insertions?"), "deletions": num("deletions?"),
         "tests": tests,
     }
+    if hostile is not None:
+        line["hostile"] = hostile
     if kind == "feature":
         line["block"] = feature_canon(p, line)
     path = p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl")

@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.9.4 | F54 | "arquivos grandes" in the canon block is now how far the source files go past 4k tokens, summed, in k (🟢 up to 5k, 🟡 up to 30k, 🔴 above), no longer how many files pass it: splitting a big file now reads as better. Until your next release is measured, the score says "sem comparar: arquivos grandes" |
 | 0.9.3 | T45 | nothing changes in what you see: the ledger, the canon block, the satisfaction, the quadrant and the remedy moved from `flow.py` to `scoreboard.py` |
 | 0.9.2 | T44 | nothing changes in what you see: what `--sync` reads from git and GitHub moved from `flow.py` to a file of its own, `gitwatch.py` |
 | 0.9.1 | T43 | nothing changes in what you see: `flow.py` runs the canon's script and reads its JSON instead of importing its code; when the canon cannot be measured, the block says the error and its type |

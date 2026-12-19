@@ -84,7 +84,8 @@ to `~/.claude/skills-backup-<date>` first.
 ```
 skills/<skill>/SKILL.md       the skills
 skills/flow/contract.md       the rules every skill reads first
-skills/flow/scripts/flow.py   the plan, the piles, --next, --auto, --sync
+skills/flow/scripts/flow.py   the commands: the piles, --next, --auto, --sync
+skills/flow/scripts/plan.py   what a project is: its folder, its workspace, its plan
 skills/flow/scripts/scoreboard.py   the ledger, the canon's block and score, the satisfaction, the quadrant, the remedy
 skills/flow/scripts/gitwatch.py   what git and gh prove of the plan, for --sync
 skills/canon/remedies/        the recipes of the four remedies the canon's scoreboard calls

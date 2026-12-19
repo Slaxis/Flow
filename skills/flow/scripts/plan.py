@@ -1,0 +1,342 @@
+"""What a Flow project is: its folder and flow.json, the workspace around it, and its plan, read from the roadmap
+and the checklist. Everything else of Flow depends on this file; it depends only on gitwatch.py."""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+from gitwatch import git
+
+VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
+PACK = re.compile(r"^P\d+$")
+STATES = ["todo", "doing", "built", "review", "dev", "done"]
+
+DEFAULTS = {"roadmap": "docs/ROADMAP.md", "checklist": "docs/CHECKLIST.md", "version": "VERSION"}
+REQUEST = re.compile(r"^R\d+$")
+ORIGIN = re.compile(r"(?<![\w-])([\w-]+):(R\d+)\b")
+WORKSPACE = "flow-workspace.json"
+
+
+# ---------------------------------------------------------------- the project
+
+class Workspace:
+    """The folder above several projects, and the names they call each other by."""
+
+    def __init__(self, folder: Path, cfg: dict):
+        self.home, self.cfg = folder, cfg
+        self.title = cfg.get("title", folder.name)
+        self.projects = {name: (folder / path).resolve() for name, path in cfg.get("projects", {}).items()}
+
+    @classmethod
+    def find(cls, start: Path) -> "Workspace | None":
+        for folder in [start, *start.parents]:
+            cfg = folder / ".claude" / WORKSPACE
+            if cfg.is_file():
+                return cls(folder, json.loads(cfg.read_text(encoding="utf-8")))
+        return None
+
+    def name_of(self, home: Path) -> str | None:
+        return next((n for n, path in self.projects.items() if path == home.resolve()), None)
+
+    def project(self, name: str) -> "Project | None":
+        path = next((v for n, v in self.projects.items() if n.lower() == name.lower()), None)
+        return Project.at(path, self) if path else None
+
+
+class Project:
+    def __init__(self, home: Path, cfg_path: Path, ws: Workspace | None = None):
+        self.home, self.cfg_path = home, cfg_path
+        self.cfg = c = json.loads(cfg_path.read_text(encoding="utf-8"))
+        self.ws = ws if ws is not None else Workspace.find(home)
+        self.name = self.ws.name_of(home) if self.ws else None
+        self.root = (self.home / c.get("root", ".")).resolve()
+        self.title = c.get("title", self.home.name)
+        self.item = re.compile(r"^[%s]\d+[a-z]?$" % re.escape(c.get("ids", "FT")))
+        self.hand = set(c.get("hand_proof", []))
+        # "auto": bare /flow runs the steps itself until a stop that is the author's; with no field, manual
+        # (decision 0009: the projects of before stay as they were; /flow init writes "auto" in a new one)
+        self.mode = c.get("mode", "manual")
+        self.branches = c.get("branches", {})
+        self.integration = self.branches.get("integration")
+        self.ship = c.get("ship", "pr" if self.integration else "direct")
+        self.limits = {k: int(v) for k, v in c.get("limits", {"built": 5, "review": 3}).items()}
+        self.provider = c.get("provider", "none")
+        self.uses = c.get("uses", {})
+
+    @classmethod
+    def at(cls, folder: Path, ws: Workspace | None = None) -> "Project | None":
+        cfg = folder / ".claude" / "flow.json"
+        return cls(folder, cfg, ws) if cfg.is_file() else None
+
+    @classmethod
+    def find(cls, start: Path, name: str | None = None) -> "Project":
+        """The project named, or the nearest one from `start` up, or the home of the workspace there."""
+        if name:
+            ws = Workspace.find(start)
+            if ws is None:
+                sys.exit(f"flow: --project {name} needs a .claude/{WORKSPACE} from here up")
+            found = ws.project(name)
+            if found is None:
+                sys.exit(f"flow: no project `{name}` with a flow.json in {ws.home} "
+                         f"(the workspace names: {', '.join(ws.projects) or 'none'})")
+            return found
+        for folder in [start, *start.parents]:
+            found = cls.at(folder)
+            if found:
+                return found
+            if (folder / ".claude" / WORKSPACE).is_file():
+                ws = Workspace.find(folder)
+                home = ws.project(ws.cfg["home"]) if ws.cfg.get("home") else None
+                if home:
+                    return home
+                sys.exit(f"flow: {folder} is a workspace with no project of its own; go into one, or name it "
+                         f"with --project ({', '.join(ws.projects) or 'none yet'}); --workspace lists them")
+        sys.exit("flow: no .claude/flow.json from here up; /flow explains how to start one")
+
+    def read(self, key: str, rev: str | None = None) -> str:
+        rel = self.cfg.get(key, DEFAULTS.get(key, key))
+        if rev is None:
+            path = self.root / rel
+            return path.read_text(encoding="utf-8") if path.is_file() else ""
+        if not self.cfg.get("git"):
+            sys.exit("flow: the docs of this project are not in git; use --save and --since FILE")
+        out = git(self.root, "show", f"{rev}:{rel}")
+        return out or ""
+
+
+# ---------------------------------------------------------------- reading the plan
+
+def cells(line: str) -> list[str]:
+    return [p.strip() for p in re.split(r"(?<!\\)\|", line.strip())[1:-1]]
+
+
+def tables(text: str) -> list[tuple[list[str], list[list[str]]]]:
+    found, header, rows = [], None, []
+    for line in text.splitlines() + [""]:
+        if line.lstrip().startswith("|"):
+            row = cells(line)
+            if header is None:
+                header = row
+            elif row and all(c and set(c) <= set("-: ") for c in row):
+                continue
+            else:
+                rows.append(row)
+        elif header is not None:
+            found.append((header, rows))
+            header, rows = None, []
+    return found
+
+
+def version(text: str) -> tuple[int, int, int] | None:
+    m = VERSION.search(text or "")
+    return (int(m[1]), int(m[2]), int(m[3])) if m else None
+
+
+def project_version(text: str) -> str:
+    for pattern in (r'config/version\s*=\s*"([^"]+)"', r'(?m)^version\s*=\s*"([^"]+)"', r'"version"\s*:\s*"([^"]+)"'):
+        m = re.search(pattern, text)
+        if m and version(m[1]):
+            return ".".join(map(str, version(m[1])))
+    v = version(text)
+    return ".".join(map(str, v)) if v else "0.0.0"
+
+
+def _order(i: str) -> tuple[str, int, str]:
+    m = re.match(r"([A-Z]+)(\d+)(.*)", i)
+    return (m[1], int(m[2]), m[3]) if m else (i, 0, "")
+
+
+def state_column(header: list[str]) -> int | None:
+    for name in ("Estado", "State"):
+        if name in header:
+            return header.index(name)
+    return None
+
+
+def column(header: list[str], *names: str) -> int | None:
+    return next((header.index(n) for n in names if n in header), None)
+
+
+def _read_items(p: Project, header: list[str], rows: list[list[str]], road: dict) -> None:
+    """The backlog: each item's words, the version that closed it, and the requests it adopted."""
+    for r in rows:
+        if not (r and p.item.match(r[0])):
+            continue
+        road["items"][r[0]] = r[1] if len(r) > 1 else ""
+        if len(r) > 2 and version(r[-1]):
+            road["closed_in"][r[0]] = ".".join(map(str, version(r[-1])))
+        for asker, rid in ORIGIN.findall(" ".join(r[1:])):
+            road["origins"][f"{asker}:{rid}".lower()] = r[0]
+
+
+def _read_requests(p: Project, header: list[str], rows: list[list[str]], road: dict) -> None:
+    """The requests this project made of others."""
+    to, what = column(header, "Para", "To"), column(header, "Pedido", "Request")
+    waits, st = column(header, "Espera", "Waits"), state_column(header)
+    for r in rows:
+        if r and REQUEST.match(r[0]) and len(r) > max(to, what):
+            road["requests"].append({
+                "id": r[0], "to": r[to].strip("` ").lower(), "text": r[what],
+                "waits": r[waits] if waits is not None and len(r) > waits else "",
+                "closed": st is not None and len(r) > st and r[st].strip("` *").lower() == "done"})
+
+
+def _read_packs(p: Project, header: list[str], rows: list[list[str]], road: dict) -> None:
+    fc = header.index("Features")
+    rc = header.index("Release") if "Release" in header else None
+    for r in rows:
+        if r and PACK.match(r[0]):
+            feats = [x.strip() for x in r[fc].split(",") if x.strip()] if len(r) > fc else []
+            rel = r[rc] if rc is not None and len(r) > rc else ""
+            road["packs"][r[0]] = {"name": r[1] if len(r) > 1 else "", "features": feats, "release": rel}
+
+
+def _read_releases(p: Project, header: list[str], rows: list[list[str]], road: dict) -> None:
+    for r in rows:
+        if r and r[0]:
+            ps = [x.strip() for x in r[1].split(",") if x.strip()] if len(r) > 1 else []
+            road["releases"].append({"name": r[0], "packs": ps, "sees": r[2] if len(r) > 2 else ""})
+
+
+# T25: each table of the roadmap has its reader, picked by its header; the first that matches reads it
+READERS = [
+    (lambda h: h[:2] == ["Id", "Item"], _read_items),
+    (lambda h: h[:1] == ["Id"] and column(h, "Para", "To") is not None and column(h, "Pedido", "Request") is not None,
+     _read_requests),
+    (lambda h: h[:2] == ["Id", "Pack"] and "Features" in h, _read_packs),
+    (lambda h: h[:2] == ["Release", "Packs"], _read_releases),
+]
+
+
+def _read_roadmap(p: Project, rev: str | None) -> dict:
+    road = {"items": {}, "closed_in": {}, "origins": {}, "requests": [], "packs": {}, "releases": []}
+    for header, rows in tables(p.read("roadmap", rev)):
+        reader = next((read for match, read in READERS if match(header)), None)
+        if reader:
+            reader(p, header, rows, road)
+    return road
+
+
+def _checklist_row(p: Project, r: list[str], col: int) -> tuple:
+    """A row of the checklist: its state, name, dependencies, and the proof when it is a hand-test item."""
+    s = r[col].strip("` *").lower()
+    return (s if s in STATES else "todo",
+            r[1] if len(r) > 1 and col > 1 else "",
+            r[2] if len(r) > 2 and col > 2 else "",
+            " ".join(r[col + 1:]) if r[0] in p.hand and len(r) > col + 1 else None)
+
+
+def _read_checklist(p: Project, rev: str | None) -> tuple[dict, dict, dict, dict]:
+    states, proofs, names, deps = {}, {}, {}, {}
+    for header, rows in tables(p.read("checklist", rev)):
+        col = state_column(header) if header and header[0] == "Id" else None
+        if col is None:
+            continue
+        for r in rows:
+            if r and p.item.match(r[0]) and len(r) > col:
+                states[r[0]], names[r[0]], deps[r[0]], proof = _checklist_row(p, r, col)
+                if proof is not None:
+                    proofs[r[0]] = proof
+    return states, proofs, names, deps
+
+
+def _open_packs(packs: dict, done: set) -> list[str]:
+    return sorted((k for k, v in packs.items() if not v["features"] or any(f not in done for f in v["features"])),
+                  key=lambda k: int(k[1:]))
+
+
+def _open_releases(releases: list[dict], packs: dict, state: dict) -> list[dict]:
+    out = []
+    for r in releases:
+        if version(r["name"].split(" ")[0]) or r["name"].lower() in ("later", "depois da 1.0"):
+            continue
+        feats = [f for k in r["packs"] for f in packs.get(k, {}).get("features", [])]
+        if feats:
+            out.append({"name": r["name"], "features": len(feats), "ids": feats, "sees": r.get("sees", ""),
+                        "packs": [(k, packs.get(k, {}).get("features", [])) for k in r["packs"]],
+                        "dev": sum(1 for f in feats if state.get(f) in ("dev", "done")),
+                        "done": sum(1 for f in feats if state.get(f) == "done")})
+    return out
+
+
+def _lists(p: Project, state: dict, packs: dict) -> dict:
+    """The lists of the plan; the hand-test items are the author's test, never planned work."""
+    done = {i for i, s in state.items() if s == "done"}
+    work = [i for i in state if i not in done and i not in p.hand]
+    in_packs = {f for k in packs.values() for f in k["features"]}
+    return {
+        "packs": _open_packs(packs, done),
+        "features": sorted(work, key=_order),
+        "done": sorted((i for i in done if i not in p.hand), key=_order),
+        "doing": sorted((i for i, s in state.items() if s == "doing"), key=_order),
+        "loose": sorted((i for i in work if i not in in_packs), key=_order),
+        "unknown": sorted((f for f in in_packs if f not in state), key=_order),
+    }
+
+
+class Plan(dict):
+    """The plan of a project as its roadmap and checklist write it, and the questions the commands ask of it.
+    It is the dict that --save keeps and --json prints, so a plan saved and a plan read compare key by key."""
+
+    def __init__(self, project: Project, content: dict):
+        super().__init__(content)
+        self.project = project
+
+    @classmethod
+    def load(cls, project: Project, rev: str | None = None) -> "Plan":
+        """At a revision, or in the working tree."""
+        road = _read_roadmap(project, rev)
+        states, proofs, names, deps = _read_checklist(project, rev)
+        state = {i: "done" if i in road["closed_in"] else states.get(i, "todo") for i in road["items"]}
+        return cls(project, {
+            "version": project_version(project.read("version", rev)),
+            "state": dict(sorted(state.items(), key=lambda kv: _order(kv[0]))),
+            **_lists(project, state, road["packs"]),
+            "releases": _open_releases(road["releases"], road["packs"], state),
+            "titles": road["items"],
+            "closed_in": road["closed_in"],
+            "origins": road["origins"],
+            "requests": road["requests"],
+            "hand_proofs": proofs,
+            "names": names,
+            "deps": deps,
+            "all_packs": road["packs"],
+            "listed": sorted(states, key=_order),
+        })
+
+    def piles(self) -> dict[str, list[str]]:
+        out = {s: [] for s in STATES}
+        for i, s in self["state"].items():
+            out[s].append(i)
+        return out
+
+    def planned(self, ids: list[str]) -> list[str]:
+        """The ids that are planned work: the hand-test items are the author's test."""
+        return [i for i in ids if i not in self.project.hand]
+
+    def ready_releases(self) -> list[dict]:
+        """The open releases whose features are all in dev and not all done: they wait for the hand test."""
+        return [r for r in self["releases"] if r["features"] and r["dev"] == r["features"] > r["done"]]
+
+
+def write_states(p: Project, changes: dict[str, str]) -> list[str]:
+    path = p.root / p.cfg.get("checklist", DEFAULTS["checklist"])
+    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    col, missing, left = None, [], dict(changes)
+    for k, line in enumerate(lines):
+        if not line.lstrip().startswith("|"):
+            col = None
+            continue
+        row = cells(line)
+        if row and row[0] == "Id":
+            col = state_column(row)
+            continue
+        if col is not None and row and row[0] in left and len(row) > col:
+            row[col] = left.pop(row[0])
+            lines[k] = "| " + " | ".join(row) + " |"
+    missing = sorted(left, key=_order)
+    if len(left) < len(changes):
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return missing

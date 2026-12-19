@@ -395,11 +395,11 @@ class FlowTest(unittest.TestCase):
     def test_each_table_of_the_roadmap_has_one_reader(self):
         # T25: the readers are data, one per table; the first whose header matches reads it
         sys.path.insert(0, str(SCRIPT.parent))
-        import flow
+        import plan
         heads = {"items": ["Id", "Item", "Release"], "requests": ["Id", "Para", "Pedido", "Espera", "Estado"],
                  "packs": ["Id", "Pack", "Features", "Release"], "releases": ["Release", "Packs", "O que o autor vê"]}
         for name, h in heads.items():
-            readers = [read.__name__ for match, read in flow.READERS if match(h)]
+            readers = [read.__name__ for match, read in plan.READERS if match(h)]
             self.assertEqual(readers[:1], [f"_read_{name}"], h)
 
     def test_ready_releases_are_those_whose_features_are_all_in_dev(self):
@@ -409,7 +409,7 @@ class FlowTest(unittest.TestCase):
         rel = lambda name, n, dev, done: {"name": name, "features": n, "dev": dev, "done": done}
         now = {"releases": [rel("all in dev", 3, 3, 0), rel("one missing", 3, 2, 0), rel("closed", 2, 2, 2),
                             rel("empty", 0, 0, 0)]}
-        self.assertEqual([r["name"] for r in flow.ready_releases(now)], ["all in dev"])
+        self.assertEqual([r["name"] for r in flow.Plan(None, now).ready_releases()], ["all in dev"])
 
     def observe_with_gh(self, open_prs, merged_prs):
         # T31, T44: the provider has one door, gitwatch.gh, and the test stands in it; git runs for real
@@ -422,11 +422,52 @@ class FlowTest(unittest.TestCase):
         with mock.patch.object(gitwatch.shutil, "which", return_value="gh"), \
                 mock.patch.object(gitwatch, "gh", lambda repo, *a: open_prs if "open" in a else merged_prs):
             p = flow.Project.find(self.dir, None)
-            return gitwatch.observe(p, flow.plan(p)["state"], flow.STATES)
+            return gitwatch.observe(p, flow.Plan.load(p)["state"], flow.STATES)
 
     def test_gitwatch_knows_nothing_of_the_plan(self):
         # T44: one way only, flow.py → gitwatch.py → git, gh
         self.assertEqual(self.own_modules("gitwatch.py"), set())
+
+    def test_the_plan_knows_only_git(self):
+        # T47: everything depends on plan.py, so it depends on nothing of Flow but the adapter of git
+        self.assertEqual(self.own_modules("plan.py"), {"gitwatch"})
+
+    def test_the_layers_of_flow_point_one_way(self):
+        # T47: .flow/layers.toml says the direction, and every script of Flow has its layer
+        sys.path.insert(0, str(SCRIPT.parents[2] / "canon" / "scripts"))
+        import canon_stats
+        root = SCRIPT.parents[3]
+        layers = root / ".flow" / "layers.toml"
+        found = canon_stats.analyze(str(root), str(layers))["layers"]
+        self.assertTrue(found["declared"])
+        self.assertEqual(found["violation_list"], [])
+        order, globs = canon_stats.load_layers(str(layers))
+        for script in SCRIPT.parent.glob("*.py"):
+            rel = script.relative_to(root).as_posix()
+            self.assertIsNotNone(canon_stats.layer_of(rel, order, globs), f"{rel} has no layer")
+
+    def test_the_plan_saved_is_the_plan_read(self):
+        # T47: Plan is the dict --save keeps and --json prints, so --since compares the two key by key
+        sys.path.insert(0, str(SCRIPT.parent))
+        from plan import Plan, Project
+        now = Plan.load(Project.at(self.dir))
+        self.run_flow("--save", "kept.json")
+        kept = json.loads((self.dir / "kept.json").read_text(encoding="utf-8"))
+        self.assertEqual(json.loads(json.dumps(now)), kept)
+        self.assertLessEqual(set(kept), set(self.data()), "--json has all of it")
+        self.assertNotIn("andaram", self.run_flow("--since", "kept.json"))
+        self.set_states(F2="built", F3="doing")
+        self.assertIn("andaram: F3 todo→doing", self.run_flow("--since", "kept.json"))
+
+    def test_a_plan_of_a_revision_is_the_plan_of_that_commit(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        from plan import Plan, Project
+        p = Project.at(self.dir)
+        committed = Plan.load(p)
+        self.set_states(F2="built", F3="dev")
+        self.assertEqual(Plan.load(p, "HEAD"), committed)
+        self.assertEqual((Plan.load(p, "HEAD")["state"]["F3"], Plan.load(p)["state"]["F3"]), ("todo", "dev"))
+        self.assertEqual(Plan.load(p).piles()["dev"], ["F3"])
 
     def test_the_scoreboard_never_asks_flow_for_anything(self):
         # T45: flow.py → scoreboard.py → gitwatch.py, one way only

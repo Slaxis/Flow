@@ -156,9 +156,12 @@ skills/<skill>/SKILL.md      the skills, in English; reports in the user's langu
 skills/flow/contract.md      what every skill reads first: sections 2 to 6 of this file, as rules
 skills/flow/scripts/flow.py  the plan's size, the piles, --next, --sync, the workspace; a command is a
                              function cmd_* and a row of COMMANDS, whose order says which runs first
+skills/flow/scripts/plan.py  what a project is: Project, Workspace and the Plan read from its files; it knows
+                             only gitwatch.py, and every other file may depend on it
 skills/flow/scripts/scoreboard.py  the ledger, the canon block and score, the satisfaction, the quadrant, the remedy
 skills/flow/scripts/gitwatch.py  what git and gh prove, for flow.py: it knows nothing of the plan
 skills/canon/scripts/canon_stats.py  the canon's measures; scoreboard.py runs it and reads its JSON, never imports it
+.flow/layers.toml            the one direction the scripts of Flow depend in; a test holds it
 install.ps1, install.sh      links from ~/.claude/skills to skills/ (or copies)
 tests/                       the tests of flow.py and of the build
 scripts/build.py             the package: a clean tree, a green suite, the provenance scan, the zip

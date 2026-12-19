@@ -127,7 +127,7 @@ mede nele.
 | C2 | Rede de testes eficiente: os testes alcançam o que muda | sem rede, toda correção é arriscada: 93,8% das refatorações geradas por modelos tinham risco alto de quebrar quem as chama | é condição para mexer em qualquer outro | cobertura de testes |
 | C3 | Evolução saudável: as mudanças se concentram onde o código aguenta | hotspots e acoplamento de mudança em repositórios reais (Tornhill 2015; Mo et al. 2015; Gall et al. 1998) | diz onde olhar primeiro: um defeito num arquivo que nunca muda custa pouco | hotspots |
 | C4 | Responsabilidade única: cada parte tem uma razão para mudar | McCabe 1976; a coesão de Stevens et al. 1974 | é causa do C5: unidades grandes e emboladas aumentam o que se lê | excesso de complexidade |
-| C5 | Contexto limitado: para mudar uma parte, lê-se pouco além dela | Parnas 1972 e, para agentes, o desempenho cai com a entrada (Chroma 2025; Liu et al. 2023) | é efeito do C1 e do C4 | fecho (mediana, p90), arquivos grandes |
+| C5 | Contexto limitado: para mudar uma parte, lê-se pouco além dela | Parnas 1972 e, para agentes, o desempenho cai com a entrada (Chroma 2025; Liu et al. 2023) | é efeito do C1 e do C4 | massa (mediana, p90), arquivos grandes |
 | C6 | Canon versionado: tudo o que define o sistema está no controle de versão | prática universal; a prova é a própria prática | o histórico é condição para medir o C3 e para reverter | — |
 | C7 | Requisito explícito e consistente, inclusive as instruções do agente | prática consagrada; nenhum estudo conferido ainda (T11) | sem saber o que se quer, não se sabe o que sobra (C8) | — |
 | C8 | Minimalidade: o necessário, com o mínimo de tokens | YAGNI e o design simples; o código morto atrapalha a leitura (Romano et al.) | o último | código morto |
@@ -161,8 +161,8 @@ E cada medida tem uma **zona**, pelo valor de agora: 🟢, 🟡 ou 🔴.
 | ●●○○○ | cobertura de testes | C2 | ≥ 80% | 60–80% | < 60% | módulos que algum teste alcança |
 | | arquivos grandes | C5 | ≤ 5k | 5k–30k | > 30k | quanto os arquivos de código passam de 4 mil tokens, somado: Σ(t − 4k) (até 2026-12-19, a contagem dos arquivos acima de 4 mil) |
 | | código morto | C8 | 0 | 1–5 | > 5 | código que ninguém chama |
-| ●○○○○ | fecho (mediana) | C5 | ≤ 10k | 10k–25k | > 25k | o quanto se lê para mudar um arquivo típico |
-| | fecho (p90) | C5 | ≤ 25k | 25k–50k | > 50k | o mesmo, para os arquivos mais caros |
+| ●○○○○ | massa (mediana) | C5 | ≤ 10k | 10k–25k | > 25k | o quanto se lê para mudar um arquivo típico |
+| | massa (p90) | C5 | ≤ 25k | 25k–50k | > 50k | o mesmo, para os arquivos mais caros |
 
 A tabela vai da mais sólida à mais soft, e no empate pela ordem do princípio; o bloco do canon segue a
 mesma ordem.
@@ -239,7 +239,7 @@ A equação tem quatro alavancas, e na 0.5 cada uma tem o seu instrumento:
 |---|---|---|---|
 | $q \uparrow$ | o operador e a triagem | `/test-notes`, `/roadmap` | menos ruído |
 | $\Delta \downarrow$ | a feature pequena e a escada | `/feature`; [a escada](#a-escada) | menos para mudar agora, e menos massa depois |
-| $M \downarrow$ | o canon | [os remédios](#os-remédios), chamados pelo [placar](#o-placar) | menos fecho para ler |
+| $M \downarrow$ | o canon | [os remédios](#os-remédios), chamados pelo [placar](#o-placar) | menos massa para ler |
 | $k$ | a máquina $s_i$ | o banco de provas (T12) | estimado por período |
 
 **A massa pesa duas vezes.** [P] 2026-12-16 · O que o agente lê a mais custa tokens, e também aumenta o
@@ -587,7 +587,7 @@ A escada evita que a massa entre. O remédio tira a massa que já está lá.
 | ●●○○○ | cobertura de testes | partes que nenhum teste alcança | **testar o que existe** |
 | | arquivos grandes | um arquivo com mais de uma razão para mudar | **modularizar**, ou partir o arquivo |
 | | código morto | código que ninguém chama | **apagar** |
-| ●○○○○ | fecho | lê-se demais para mexer | **modularizar** |
+| ●○○○○ | massa | lê-se demais para mexer | **modularizar** |
 
 São quatro remédios para dez medidas:
 
@@ -666,7 +666,7 @@ $$
 N^* = \frac{E_r}{\bar E} \cdot \frac{M}{\Delta M}
 $$
 
-Um remédio que custa três lotes médios e corta 30% do fecho se paga em dez lotes. É a metáfora da dívida
+Um remédio que custa três lotes médios e corta 30% da massa se paga em dez lotes. É a metáfora da dívida
 com a conta feita: o principal é $E_r$, o juro por lote é $\bar E \cdot \Delta M / M$. E diz quando não
 tratar: num protótipo com menos de $N^*$ lotes pela frente, não pagar a dívida é a escolha prudente.
 
@@ -721,7 +721,7 @@ flowchart LR
   (F3) e o banco de provas (T12).
 - **H7** O custo extra do paralelo, $(n-1)\,M_c$, cai com a modularidade: num canon modular, `--subagents`
   gasta perto do serial por $\Delta S$; num emaranhado, passa dele. *Mede:* agentes, tokens por agente e
-  flags (F3), contra o fecho e a propagação (F11).
+  flags (F3), contra a massa e a propagação (F11).
 - **H8** O segundo observador se paga: a energia do verificador é menor que a que a queda de $d_{t+1}$
   poupa, ou seja, $\eta$ sobe somando os dois releases. *Mede:* as flags e os tokens do verificador (F3) contra
   $d_{t+1}$ (F20).
@@ -736,7 +736,7 @@ flowchart LR
   frase curta; os tokens por lote (F3).
 - **H12** O remédio se paga dentro do horizonte: a energia dos lotes seguintes na região tratada cai o
   bastante para devolver $E_r$ em $N^*$ lotes. *Mede:* a energia do pack do remédio e dos lotes seguintes
-  (F3); o fecho da região antes e depois (canon).
+  (F3); a massa da região antes e depois (canon).
 - **H13** O remédio escolhido pelo puxão acerta o alvo sem custar satisfação: no canon seguinte a medida
   que o chamou melhora, $Q$ sobe, e $\bar S$ não cai. *Mede:* o canon do release (F11, F34), $\bar S$
   (F35), por remédio aplicado (F42, F43).
@@ -750,7 +750,7 @@ flowchart LR
 
 | Variável | De onde sai | Item | Hoje |
 |---|---|---|---|
-| $C_t$, $M_t$ | `canon_stats.py`: fecho, grafo, testes, hotspots | F11 | ✅ `flow.py --canon`, linha `kind: canon` do ledger |
+| $C_t$, $M_t$ | `canon_stats.py`: massa, grafo, testes, hotspots | F11 | ✅ `flow.py --canon`, linha `kind: canon` do ledger |
 | as dez medidas, com zona e tendência | o bloco do canon, ao fim de cada lote e de cada release | F32, F33 | ✅ `flow.py --ledger` e `--canon` |
 | $\Delta_t$ | o ledger: commits, arquivos, linhas por lote | — | ✅ em cada projeto |
 | $s_i$ | a versão do Flow e o modelo, em cada linha do ledger | — | ✅ a versão; ⏳ o modelo de cada papel |

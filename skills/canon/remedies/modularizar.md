@@ -1,6 +1,6 @@
 # Remédio: modularizar
 
-**Chamado por:** ciclos, módulos em ciclo, propagação, commits cruzados, arquivos grandes, fecho (C1, C5).
+**Chamado por:** ciclos, módulos em ciclo, propagação, commits cruzados, arquivos grandes, massa (C1, C5).
 **O que cura:** partes que não sabem qual vem antes, mudanças que vazam pelo repo, coisas que mudam juntas
 morando separadas. **Solidez do remédio:** ●●●○○. O critério de Parnas (1972) e o desenho guiado pelo
 domínio (Evans) são a fonte. A revisão de 2023 sobre o desenho guiado pelo domínio achou 36 estudos com
@@ -15,7 +15,7 @@ medida é um indício, não um veredito. Um detector de arquitetura errou 63,1% 
 e o Flow já errou duas das suas três vermelhas. Diga em uma linha o que a medida mostra no código:
 
 - um **ciclo**: quais módulos, e qual import fecha o círculo;
-- **propagação** ou **fecho** altos: o módulo que todos importam, ou que importa todos;
+- **propagação** ou **massa** altas: o módulo que todos importam, ou que importa todos;
 - **commits cruzados**: os pares de `cochange_code` com `same_package: false`;
 - um **arquivo grande**: as razões diferentes para mudar que ele junta.
 

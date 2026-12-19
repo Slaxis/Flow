@@ -1,6 +1,6 @@
 ---
 name: canon
-description: Revisão de engenharia do canon de um repositório (requisito, testes e código versionados). Identifica o que o repo é, decide quais princípios do canon se aplicam, mede (tokens, dependências, camadas, fecho de contexto, testes, duplicação, histórico git) e reporta os achados ao dono com recomendações priorizadas. Com o nome de um remédio (modularizar, simplificar, testar, apagar), aplica a receita dele e propõe os itens que trazem a medida de volta. Use quando o usuário digitar /canon.
+description: Revisão de engenharia do canon de um repositório (requisito, testes e código versionados). Identifica o que o repo é, decide quais princípios do canon se aplicam, mede (tokens, dependências, camadas, massa de contexto, testes, duplicação, histórico git) e reporta os achados ao dono com recomendações priorizadas. Com o nome de um remédio (modularizar, simplificar, testar, apagar), aplica a receita dele e propõe os itens que trazem a medida de volta. Use quando o usuário digitar /canon.
 disable-model-invocation: true
 argument-hint: "[caminho do repo] | modularizar | simplificar | testar | apagar"
 allowed-tools: Bash(python *), Bash(git *), Read, Grep, Glob, Write
@@ -92,7 +92,7 @@ aplicáveis geram achados.
 Os números indicam onde olhar; a leitura confirma. Prioridade de leitura:
 1. os 3 primeiros `history.hotspots` (sem histórico: os 3 maiores arquivos de código);
 2. um módulo de cada ciclo, na linha do import que fecha o ciclo;
-3. o maior fecho de contexto e o módulo mais dependido;
+3. o módulo de maior massa (o que se lê para mexer nele, `closure_tokens`) e o módulo mais dependido;
 4. as funções de maior complexidade;
 5. 1–2 arquivos de teste: testam comportamento ou implementação?
 6. README e instruções de agente: os caminhos e o estado que descrevem batem com a árvore?

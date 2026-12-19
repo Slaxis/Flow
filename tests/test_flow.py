@@ -432,6 +432,37 @@ class FlowTest(unittest.TestCase):
         # T45: flow.py → scoreboard.py → gitwatch.py, one way only
         self.assertEqual(self.own_modules("scoreboard.py"), {"gitwatch"})
 
+    def test_every_command_of_the_table_is_an_option(self):
+        # T46: a name of the table that no option sets would never run, or would break every call
+        sys.path.insert(0, str(SCRIPT.parent))
+        import flow
+        names = set(vars(flow.options().parse_args([])))
+        self.assertLessEqual(set(flow.ANYWHERE) | set(flow.COMMANDS), names)
+        called = {f.__name__ for f in (*flow.ANYWHERE.values(), *flow.COMMANDS.values())} | {"cmd_header"}
+        self.assertEqual(called, {n for n in vars(flow) if n.startswith("cmd_")}, "a command no option calls")
+
+    def test_the_first_command_of_the_table_wins(self):
+        self.assertEqual(self.run_flow("--next", "--top", "10"), self.run_flow("--top", "10"))
+        self.assertEqual(self.run_flow("--next", "--json"), self.run_flow("--json"))
+        self.assertIn('"releases"', self.run_flow("--json", "--quadrant"), "--json is the format of --quadrant")
+        self.assertIn('"debt_streak"', self.run_flow("--json", "--quadrant"))
+
+    def test_sync_with_json_prints_both_and_the_json_has_what_fix_wrote(self):
+        sh(self.dir, "git", "switch", "-qc", "feature/F3-third")
+        sh(self.dir, "git", "commit", "-q", "--allow-empty", "-m", "F3: work")
+        sh(self.dir, "git", "switch", "-q", "dev")
+        sh(self.dir, "git", "merge", "-q", "--no-ff", "-m", "Merge feature/F3-third", "feature/F3-third")
+        out = self.run_flow("--sync", "--fix", "--json")
+        self.assertIn("F3: todo -> dev", out)
+        self.assertEqual(json.loads(out[out.index("{"):])["state"]["F3"], "dev")
+
+    def test_main_decides_nothing_by_itself(self):
+        # T46: a new command is a function and a row of the table, never a branch of main
+        sys.path.insert(0, str(SCRIPT.parents[2] / "canon" / "scripts"))
+        import canon_stats
+        paths = {f["name"]: f["complexity"] for f in canon_stats.analyze(str(SCRIPT.parent), use_git=False, top=999)["functions"]["worst"]}
+        self.assertLessEqual(paths["main"], 10)
+
     def own_modules(self, script):
         """What a script imports beyond the standard library."""
         tree = ast.parse((SCRIPT.parent / script).read_text(encoding="utf-8"))

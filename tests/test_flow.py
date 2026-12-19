@@ -1036,6 +1036,22 @@ class DocsTest(unittest.TestCase):
         self.assertIn("/test-notes <version> with --release", feature)
         self.assertIn("`--release`", (root / "skills/flow/contract.md").read_text(encoding="utf-8"))
 
+    def test_the_hostile_reviewer_gets_the_files_and_one_angle_and_never_the_story(self):
+        """Decision 0012: who tries to break the code reads what is written, not what was meant."""
+        hostile = SCRIPT.parents[2] / "hostile"
+        skill = (hostile / "SKILL.md").read_text(encoding="utf-8")
+        brief = skill.split("```")[1]
+        self.assertEqual(set(re.findall(r"<([^<>\n]+)>", brief)),
+                         {"worktree", "files", "name", "its \"what to try\"", "command"}, "a blank more tells the story")
+        for rule in ("a test that fails, and for the reason you claim", "something the project promises",
+                     "Finding nothing is a valid result", "Never change the code under attack"):
+            self.assertIn(rule, " ".join(brief.split()))
+        self.assertIn("3 at most", skill)
+        self.assertIn("never a\nfork", skill)
+        self.assertIn("Then stop.", skill)
+        rows = re.findall(r"^\| `(\w+)` \| ([^|]+) \| ([^|]+) \|$", (hostile / "angles.md").read_text(encoding="utf-8"), re.M)
+        self.assertEqual([r[0] for r in rows], ["stale", "reentry", "lifetime", "collision", "frozen", "promise"])
+
     def test_the_changes_name_the_current_version(self):
         # "atualize o flow" reads what changed from docs/CHANGES.md: a version with no line there says nothing.
         repo = SCRIPT.parents[3]

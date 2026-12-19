@@ -116,6 +116,7 @@ says in everyday words why it exists, for an author who is not a developer: the 
 | `/release` | `dev → done` | `--plan` composes a release; `--close` checks the gate and prepares the PR to `main` |
 | `/test-notes` | notes → `todo` | triages the notes of a hand test into the plan; never builds |
 | `/checklist` | nothing | one release, pack, feature or batch, read-only |
+| `/hostile` | nothing | a fresh agent gets up to 3 files and one angle, and tries to break them; it shows the bugs (each with a red test), the hypotheses and the design questions, and stops (decision 0012) |
 | `/canon` | nothing | the engineering review of a repo's canon |
 
 ### Later

@@ -1,0 +1,108 @@
+{
+ "at": "2026-12-19",
+ "flow": "0.9.3",
+ "what": "F54: C5 as the sum of how far each source file goes past 4k tokens, over 12 projects of the author; the bands of principles.md come from here. Before: the count of the files, green 0, yellow 1-2, red 3 or more",
+ "bands": {
+  "green": "<= 5000",
+  "yellow": "5000-30000",
+  "red": "> 30000"
+ },
+ "projects": [
+  {
+   "project": "flow",
+   "source_files": 7,
+   "source_tokens": 34313,
+   "files_over_4k_tokens": 3,
+   "file_excess_over_4k_tokens": 18073,
+   "file_tokens_max": 13663
+  },
+  {
+   "project": "p01",
+   "source_files": 3,
+   "source_tokens": 6390,
+   "files_over_4k_tokens": 0,
+   "file_excess_over_4k_tokens": 0,
+   "file_tokens_max": 3290
+  },
+  {
+   "project": "p02",
+   "source_files": 2,
+   "source_tokens": 1836,
+   "files_over_4k_tokens": 0,
+   "file_excess_over_4k_tokens": 0,
+   "file_tokens_max": 1645
+  },
+  {
+   "project": "p03",
+   "source_files": 44,
+   "source_tokens": 25428,
+   "files_over_4k_tokens": 0,
+   "file_excess_over_4k_tokens": 0,
+   "file_tokens_max": 3301
+  },
+  {
+   "project": "p04",
+   "source_files": 42,
+   "source_tokens": 46914,
+   "files_over_4k_tokens": 2,
+   "file_excess_over_4k_tokens": 4599,
+   "file_tokens_max": 8257
+  },
+  {
+   "project": "p05",
+   "source_files": 72,
+   "source_tokens": 63912,
+   "files_over_4k_tokens": 5,
+   "file_excess_over_4k_tokens": 6246,
+   "file_tokens_max": 8586
+  },
+  {
+   "project": "p06",
+   "source_files": 121,
+   "source_tokens": 127276,
+   "files_over_4k_tokens": 4,
+   "file_excess_over_4k_tokens": 7899,
+   "file_tokens_max": 8014
+  },
+  {
+   "project": "p07",
+   "source_files": 26,
+   "source_tokens": 98149,
+   "files_over_4k_tokens": 8,
+   "file_excess_over_4k_tokens": 33414,
+   "file_tokens_max": 12776
+  },
+  {
+   "project": "p08",
+   "source_files": 41,
+   "source_tokens": 107523,
+   "files_over_4k_tokens": 9,
+   "file_excess_over_4k_tokens": 35173,
+   "file_tokens_max": 18565
+  },
+  {
+   "project": "p09",
+   "source_files": 271,
+   "source_tokens": 358936,
+   "files_over_4k_tokens": 16,
+   "file_excess_over_4k_tokens": 63709,
+   "file_tokens_max": 22486
+  },
+  {
+   "project": "p10",
+   "source_files": 41,
+   "source_tokens": 181431,
+   "files_over_4k_tokens": 14,
+   "file_excess_over_4k_tokens": 78258,
+   "file_tokens_max": 21534
+  },
+  {
+   "project": "p11",
+   "source_files": 68,
+   "source_tokens": 234037,
+   "files_over_4k_tokens": 16,
+   "file_excess_over_4k_tokens": 82678,
+   "file_tokens_max": 43966
+  }
+ ]
+}

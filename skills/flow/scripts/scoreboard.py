@@ -51,7 +51,7 @@ CANON_MEASURES = [
     ("cross_package_commit_ratio", "commits cruzados", "C1", "down", "%", "●●●○○", 0.20, 0.50),
     ("complexity_excess_over_10", "excesso de complexidade", "C4", "down", "n", "●●●○○", 50, 300),
     ("reached_by_tests_ratio", "cobertura de testes", "C2", "up", "%", "●●○○○", 0.80, 0.60),
-    ("files_over_4k_tokens", "arquivos grandes", "C5", "down", "n", "●●○○○", 0, 2),
+    ("file_excess_over_4k_tokens", "arquivos grandes", "C5", "down", "k", "●●○○○", 5000, 30000),
     ("dead_candidates", "código morto", "C8", "down", "n", "●●○○○", 0, 5),
     ("closure_tokens_median", "fecho (mediana)", "C5", "down", "k", "●○○○○", 10000, 25000),
     ("closure_tokens_p90", "fecho (p90)", "C5", "down", "k", "●○○○○", 25000, 50000),
@@ -226,7 +226,8 @@ def feature_canon(p, line: dict) -> list[str]:
     except Exception as e:  # the canon never stops the batch: it is a measure, not a gate
         return [f"#### 🔬 Canon · {what} · v{line['version']} · não medido: {e}"]
     line["canon"] = {m[0]: summary.get(m[0]) for m in CANON_MEASURES}
-    line["canon"]["funcs_complexity_over_10"] = summary.get("funcs_complexity_over_10")  # the series before T36
+    for k in ("funcs_complexity_over_10", "files_over_4k_tokens"):  # the series before T36 and F54
+        line["canon"][k] = summary.get(k)
     return canon_block(what, line["version"], summary, last_canon(p))
 
 
@@ -376,7 +377,7 @@ def quadrant_table(rows: list[dict]) -> list[str]:
 # recipe in canon/remedies/ that /canon <measure> reads. Only proposes items; /feature builds them.
 REMEDIES = {"module_cycles": "modularizar", "modules_in_cycles": "modularizar", "propagation_cost": "modularizar",
             "cross_package_commit_ratio": "modularizar", "complexity_excess_over_10": "simplificar",
-            "reached_by_tests_ratio": "testar o que existe", "files_over_4k_tokens": "modularizar",
+            "reached_by_tests_ratio": "testar o que existe", "file_excess_over_4k_tokens": "modularizar",
             "dead_candidates": "apagar", "closure_tokens_median": "modularizar", "closure_tokens_p90": "modularizar"}
 SAFETY_NET = "reached_by_tests_ratio"
 

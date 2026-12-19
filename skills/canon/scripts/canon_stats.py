@@ -690,6 +690,12 @@ def complexity_excess(funcs):
     return sum(max(0, f["complexity"] - 10) for f in funcs)
 
 
+def file_excess(tokens):
+    """C5 (F54): how far the source files go past 4k tokens, summed. Splitting a file of 19k into 14k and 5k
+    takes 4k off it, where the count of the files over 4k went up by one."""
+    return sum(max(0, t - 4000) for t in tokens)
+
+
 def analyze(root, layers_path=None, top=10, use_git=True):
     root = os.path.abspath(root)
     files = list_files(root, use_git)
@@ -906,6 +912,7 @@ def analyze(root, layers_path=None, top=10, use_git=True):
         "file_tokens_p90": pct(src_tokens, 0.9),
         "file_tokens_max": max(src_tokens, default=0),
         "files_over_4k_tokens": sum(t > 4000 for t in src_tokens),
+        "file_excess_over_4k_tokens": file_excess(src_tokens),
         "funcs_over_50_lines": sum(f["lines"] > 50 for f in src_funcs),
         "funcs_complexity_over_10": sum(f["complexity"] > 10 for f in src_funcs),
         "complexity_excess_over_10": complexity_excess(src_funcs),

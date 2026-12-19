@@ -320,6 +320,28 @@ class CanonOutOfGitTest(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in Path(bare).iterdir()), [".flow"])
 
 
+class FileExcessTest(unittest.TestCase):
+    """F54: C5 sums how far each source file goes past 4k tokens, so splitting one is never a loss."""
+
+    def test_c5_sums_how_far_each_file_goes_past_4k(self):
+        self.assertEqual(canon_stats.file_excess([500, 4000, 4100, 9000]), 5100)
+        self.assertEqual(canon_stats.file_excess([]), 0)
+
+    def test_splitting_a_file_lowers_the_c5(self):
+        whole, split = [19000], [14000, 5000]
+        self.assertEqual((canon_stats.file_excess(whole), canon_stats.file_excess(split)), (15000, 11000))
+        count = lambda ts: sum(t > 4000 for t in ts)
+        self.assertEqual(count(split) - count(whole), 1, "the count it replaced called the split worse")
+
+    def test_the_excess_of_a_repo_is_of_its_source_files_and_not_of_its_tests(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "tests").mkdir()
+            (Path(d) / "big.py").write_text("x = 1\n" * 4000, encoding="utf-8", newline="\n")
+            (Path(d) / "tests" / "test_big.py").write_text("x = 1\n" * 4000, encoding="utf-8", newline="\n")
+            s = canon_stats.analyze(d, use_git=False)["summary"]
+        self.assertEqual((s["file_excess_over_4k_tokens"], s["files_over_4k_tokens"]), (2000, 1))
+
+
 class ComplexityExcessTest(unittest.TestCase):
     """T36: C4 sums how far each function goes past McCabe's 10, so splitting one is seen."""
 

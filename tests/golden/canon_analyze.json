@@ -710,6 +710,7 @@
   "cross_package_commit_ratio": 0.64,
   "dead_candidates": 2,
   "duplication_ratio": 0.0,
+  "file_excess_over_4k_tokens": 0,
   "file_tokens_max": 96,
   "file_tokens_p90": 55,
   "files_over_4k_tokens": 0,

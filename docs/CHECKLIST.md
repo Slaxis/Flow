@@ -67,7 +67,7 @@
 | F49 | a new wish is no demand of the test | | todo | |
 | F50 | Flow updates itself from its repo | | todo | |
 | T43 | `flow.py` reads the canon by its JSON | | dev | `e0b7e04` in dev (0.9.1): `measure_canon` runs `canon_stats.py` and reads its JSON; 2 tests, both fail without the change; the same summary by import and by JSON in 8 projects of a real workspace; closure p90 31.0k → 20.0k, propagation 11.1% → 0% |
-| T44 | git and gh in `gitwatch.py` | | todo | |
+| T44 | git and gh in `gitwatch.py` | | dev | `cfe3e01` in dev (0.9.2): `gh` is the only door to the provider and the tests stand in it; `test_gitwatch_knows_nothing_of_the_plan` fails when it imports `flow`; `--sync`, `--prepare-auto`, `--next` and `--workspace` the same as before in 8 projects of a real workspace (25 of 25); `write_states` stays in `flow.py` until T47: it writes the plan, not git |
 | T45 | the scoreboard in `scoreboard.py` | | todo | |
 | T46 | `main` by a table of commands | | todo | |
 | T47 | the plan's model in `plan.py`, the direction in `layers.toml` | T44, T45 | todo | |

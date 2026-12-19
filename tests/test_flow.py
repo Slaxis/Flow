@@ -816,6 +816,15 @@ class FlowTest(unittest.TestCase):
         self.assertNotIn("pior", line)
         self.assertIn("▼ pior", scoreboard._score_line({**now, "propagation_cost": 0.40}, before))
 
+    def test_the_score_line_shows_the_two_numbers_it_compares(self):
+        # F59: it read "84% · antes 85% · ▲ melhor": the trend over the common measures, the numbers over all
+        sys.path.insert(0, str(SCRIPT.parent))
+        import scoreboard
+        before = {"module_cycles": 0, "propagation_cost": 0.20}
+        now = {"module_cycles": 0, "propagation_cost": 0.10, "complexity_excess_over_10": 300}
+        self.assertEqual(scoreboard._score_line(now, before), "nota do canon **100%** · antes 78% · ▲ melhor · "
+                         "sem comparar: excesso de complexidade (com tudo na conta, 75%)")
+
     def test_a_line_before_the_file_excess_is_no_trend(self):
         # F54: a release measured by the count of large files has no sum to compare with
         sys.path.insert(0, str(SCRIPT.parent))

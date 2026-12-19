@@ -751,11 +751,11 @@
     "tokens": 9
    },
    {
-    "file": "app/util/__init__.py",
+    "file": "app/__init__.py",
     "tokens": 0
    },
    {
-    "file": "app/__init__.py",
+    "file": "app/core/__init__.py",
     "tokens": 0
    },
    {
@@ -763,7 +763,7 @@
     "tokens": 0
    },
    {
-    "file": "app/core/__init__.py",
+    "file": "app/util/__init__.py",
     "tokens": 0
    }
   ],

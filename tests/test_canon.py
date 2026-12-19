@@ -47,6 +47,15 @@ class CanonTest(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_untested_files_of_the_same_size_come_in_the_order_of_their_names(self):
+        # T49: the order of a tie followed the hash of a set, another one in each run
+        self.write({f"src/{n}.py": "def f():\n    return 1\n" for n in "gdbfaec"})
+        for seed in ("1", "2"):
+            out = subprocess.run([sys.executable, canon_stats.__file__, str(self.root)], capture_output=True, check=True,
+                                 env=dict(os.environ, PYTHONHASHSEED=seed, PYTHONIOENCODING="utf-8"))
+            files = [f["file"] for f in json.loads(out.stdout)["tests"]["untested_largest"]]
+            self.assertEqual(files, [f"src/{n}.py" for n in "abcdefg"])
+
     def write(self, files):
         for rel, text in files.items():
             p = self.root / rel

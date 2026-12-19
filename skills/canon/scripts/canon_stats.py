@@ -842,7 +842,7 @@ def analyze(root, layers_path=None, top=10, use_git=True):
             reached |= {f} | reach(f, sedges)
     direct &= src_set
     reached &= src_set
-    untested = sorted(src_set - reached, key=lambda f: -info[f]["tokens"])
+    untested = sorted(src_set - reached, key=lambda f: (-info[f]["tokens"], f))
     n_tests = sum(py_meta[t]["tests"] for t in test_graph if t in py_meta)
     n_asserts = sum(py_meta[t]["asserts"] for t in test_graph if t in py_meta)
     js_tests = lang_cases.get("javascript", 0)

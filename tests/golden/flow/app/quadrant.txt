@@ -1,6 +1,6 @@
 | Release | Nota | Variação | S̄ | Proximidade do alvo | Quadrante |
 |---|:-:|:-:|:-:|:-:|---|
-| v0.1.0 A lista | 92% | — | 🙂 0.67 | 76% | — |
-| v0.2.0 Os preços | 50% | -42.3 pt | 😄 0.83 | 63% | ⚠️ a dívida |
+| v0.1.0 A lista | 91% | — | 🙂 0.67 | 76% | — |
+| v0.2.0 Os preços | 48% | -46.4 pt | 😄 0.83 | 62% | ⚠️ a dívida |
 
 ⚠️ **Reserva:** o último release caiu na dívida; o próximo plano reserva um pack para o remédio da medida que mais puxa a nota.

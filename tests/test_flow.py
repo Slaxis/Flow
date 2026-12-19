@@ -577,7 +577,7 @@ class FlowTest(unittest.TestCase):
         sys.path.insert(0, str(SCRIPT.parent))
         import scoreboard
         clean = {"module_cycles": 0, "modules_in_cycles": 0, "propagation_cost": 0.05, "complexity_excess_over_10": 0,
-                 "dead_candidates": 0, "reached_by_tests_ratio": 1.0, "files_over_4k_tokens": 0,
+                 "dead_candidates": 0, "reached_by_tests_ratio": 1.0, "file_excess_over_4k_tokens": 0,
                  "closure_tokens_median": 5000, "closure_tokens_p90": 10000}
         self.assertEqual(scoreboard.canon_score(clean), 1.0)
         one_cycle = {**clean, "module_cycles": 1, "modules_in_cycles": 2}
@@ -599,6 +599,14 @@ class FlowTest(unittest.TestCase):
         self.assertIn("· = · sem comparar: excesso de complexidade", line)
         self.assertNotIn("pior", line)
         self.assertIn("▼ pior", scoreboard._score_line({**now, "propagation_cost": 0.40}, before))
+
+    def test_a_line_before_the_file_excess_is_no_trend(self):
+        # F54: a release measured by the count of large files has no sum to compare with
+        sys.path.insert(0, str(SCRIPT.parent))
+        import scoreboard
+        base = {"module_cycles": 0, "propagation_cost": 0.05}
+        line = scoreboard._score_line({**base, "file_excess_over_4k_tokens": 18000}, {**base, "files_over_4k_tokens": 2})
+        self.assertIn("· = · sem comparar: arquivos grandes", line)
 
     def test_the_satisfaction_pools_the_notes_of_the_last_three_tests(self):
         # F35: approvals and demands summed over the last three tests, so a test of one note weighs one note
@@ -634,7 +642,7 @@ class FlowTest(unittest.TestCase):
     def test_the_remedy_is_the_heaviest_pull_among_the_bad_and_tests_come_first(self):
         # F42, F43: 🔴, or 🟡 and worse, by solidity × distance from green; a 🔴 reach of the tests goes first
         clean = {"module_cycles": 0, "propagation_cost": 0.05, "complexity_excess_over_10": 0,
-                 "reached_by_tests_ratio": 0.9, "files_over_4k_tokens": 0}
+                 "reached_by_tests_ratio": 0.9, "file_excess_over_4k_tokens": 0}
         ledger = self.dir / ".claude" / "flow-ledger.jsonl"
         ledger.parent.mkdir(exist_ok=True)
         def canon(*summaries):
@@ -645,8 +653,8 @@ class FlowTest(unittest.TestCase):
         self.assertIn("nenhum remédio depois de R1", canon({}, {}))
         out = canon({}, {"complexity_excess_over_10": 400, "propagation_cost": 0.40})
         self.assertIn("**modularizar** · propagação 40% 🔴 · puxão 4.00 · `/canon modularizar`", out)
-        self.assertIn("**simplificar**", canon({}, {"complexity_excess_over_10": 400, "files_over_4k_tokens": 1}))
-        self.assertIn("nenhum remédio", canon({"files_over_4k_tokens": 1}, {"files_over_4k_tokens": 1}),
+        self.assertIn("**simplificar**", canon({}, {"complexity_excess_over_10": 400, "file_excess_over_4k_tokens": 9000}))
+        self.assertIn("nenhum remédio", canon({"file_excess_over_4k_tokens": 9000}, {"file_excess_over_4k_tokens": 9000}),
                       "a 🟡 that did not get worse calls no remedy")
         out = canon({}, {"module_cycles": 2, "reached_by_tests_ratio": 0.4})
         self.assertIn("**testar o que existe**", out)
@@ -720,6 +728,14 @@ class FlowTest(unittest.TestCase):
                         ("complexity_excess_over_10", 300, "🟡"), ("complexity_excess_over_10", 301, "🔴")):
             self.assertEqual(scoreboard.zone(x, *zones[k]), z, (k, x))
 
+    def test_the_bands_of_large_files(self):
+        # F54: the sum past 4k tokens, in k: up to 5k 🟢, up to 30k 🟡, above it 🔴
+        sys.path.insert(0, str(SCRIPT.parent))
+        import scoreboard
+        _, name, _, good, unit, _, green, red = next(m for m in scoreboard.CANON_MEASURES if m[0] == "file_excess_over_4k_tokens")
+        self.assertEqual((name, unit), ("arquivos grandes", "k"))
+        self.assertEqual([scoreboard.zone(x, good, green, red) for x in (0, 5000, 5001, 30000, 30001)], list("🟢🟢🟡🟡🔴"))
+
     def test_a_batch_prints_its_canon_block_against_the_last_release(self):
         self.run_flow("--canon", "First")
         base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.dir, capture_output=True, text=True).stdout.strip()
@@ -734,6 +750,7 @@ class FlowTest(unittest.TestCase):
         line = [json.loads(l) for l in (self.dir / ".claude" / "flow-ledger.jsonl").read_text(encoding="utf-8").splitlines()][1]
         self.assertEqual((line["kind"], line["canon"]["complexity_excess_over_10"], line["canon"]["funcs_complexity_over_10"]),
                          ("feature", 3, 1), "the sum of T36, and the count it replaced, for the series")
+        self.assertEqual((line["canon"]["file_excess_over_4k_tokens"], line["canon"]["files_over_4k_tokens"]), (0, 0), "F54, the same")
         self.assertNotIn("block", line)
         self.assertEqual(len(self.canon_lines()), 2, "a batch keeps its canon in its own line, never a kind: canon")
 
@@ -1075,7 +1092,8 @@ class DocsTest(unittest.TestCase):
         self.assertTrue(files)
         text = files[-1].read_text(encoding="utf-8")
         self.assertNotRegex(text, r"[A-Za-z]:[\\/]|/home/|/Users/")
-        after = {"complexity_excess_over_10": "funcs_complexity_over_10"}  # T36: a measure the baseline predates
+        after = {"complexity_excess_over_10": "funcs_complexity_over_10",  # T36, F54: measures the baseline predates
+                 "file_excess_over_4k_tokens": "files_over_4k_tokens"}
         for row in json.loads(text)["projects"]:
             for k, *_ in scoreboard.CANON_MEASURES:
                 self.assertIn(after.get(k, k) if k not in row["summary"] else k, row["summary"], row["project"])

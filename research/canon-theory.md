@@ -159,7 +159,7 @@ E cada medida tem uma **zona**, pelo valor de agora: 🟢, 🟡 ou 🔴.
 | ●●●○○ | commits cruzados | C1 | ≤ 20% | 20–50% | > 50% | commits que mexem em mais de um pacote ao mesmo tempo |
 | | excesso de complexidade | C4 | ≤ 50 | 50–300 | > 300 | quanto as funções passam de 10 caminhos, somado: Σ(c − 10) (até 2026-12-17, a contagem das funções acima de 10) |
 | ●●○○○ | cobertura de testes | C2 | ≥ 80% | 60–80% | < 60% | módulos que algum teste alcança |
-| | arquivos grandes | C5 | 0 | 1–2 | ≥ 3 | arquivos acima de 4 mil tokens |
+| | arquivos grandes | C5 | ≤ 5k | 5k–30k | > 30k | quanto os arquivos de código passam de 4 mil tokens, somado: Σ(t − 4k) (até 2026-12-19, a contagem dos arquivos acima de 4 mil) |
 | | código morto | C8 | 0 | 1–5 | > 5 | código que ninguém chama |
 | ●○○○○ | fecho (mediana) | C5 | ≤ 10k | 10k–25k | > 25k | o quanto se lê para mudar um arquivo típico |
 | | fecho (p90) | C5 | ≤ 25k | 25k–50k | > 50k | o mesmo, para os arquivos mais caros |

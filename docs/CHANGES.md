@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.10.0 | F51, F52, F53, F49, T49, F59 | before a feature reaches `dev`, an agent that did not write it tries to break it: it gets the files and one angle, never the plan, and a bug counts only with a test that fails; `/hostile <files>` does the same on any code and changes nothing. It is on by default: `/flow config --no-hostile` turns it off in a project, and `/flow config` shows the flags it keeps on (`--subagents`, `--verify`, `--hostile`; `--dont-ask` in `manual`). The satisfaction knows three kinds of note: 🟢 approval, 🔵 expansion (a new idea) and 🔴 correction; only a correction lowers it and holds a release. The score line of the canon shows the two numbers it compares. `/hostile` is a new skill: run the installer again |
 | 0.9.7 | T47 | nothing changes in what you see: what a project is (its folder, its workspace, its plan) moved from `flow.py` to `plan.py` |
 | 0.9.6 | F55 | in the canon block, "fecho" is now called "massa": how much is read to change a file, the name the theory already gives it; the numbers and the limits are the same |
 | 0.9.5 | T46 | nothing changes in what you see: each command of `flow.py` is a function of its own, called by a table |

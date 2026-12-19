@@ -172,16 +172,17 @@ def measured(*summaries: dict | None) -> set:
 
 def score_line(q: float | None, before: float | None, same: tuple | None = None, new: list | None = None) -> str:
     """The score in one line, with its trend since the release before; never a goal of the agent. `same`:
-    the two scores over the measures both lines have, which the trend compares; `new`: the measures the
-    line before lacked, named, so a measure added since is no trend (T36)."""
+    the two scores over the measures both lines have, which are the two it shows and compares (F59); `new`:
+    the measures the line before lacked, named with the score that counts them, so a measure added since is
+    no trend (T36)."""
     if q is None:
         return "nota do canon: —"
-    out = f"nota do canon **{q:.0%}**"
     if before is None:
-        return out
+        return f"nota do canon **{q:.0%}**"
     a, b = same if same and None not in same else (q, before)
     trend = "=" if abs(a - b) < CANON_EPS else "▲ melhor" if a > b else "▼ pior"
-    return out + f" · antes {before:.0%} · {trend}" + (f" · sem comparar: {', '.join(new)}" if new else "")
+    return (f"nota do canon **{a:.0%}** · antes {b:.0%} · {trend}"
+            + (f" · sem comparar: {', '.join(new)} (com tudo na conta, {q:.0%})" if new else ""))
 
 
 def canon_block(what: str, version: str, summary: dict, prev: dict | None) -> list[str]:

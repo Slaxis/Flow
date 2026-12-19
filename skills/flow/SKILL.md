@@ -97,6 +97,7 @@ With no argument, show this table:
 | `/release` | `dev → done` | where the release stands; `--plan` composes one, `--close` checks the gate | `--plan`, `--close` |
 | `/test-notes <notes>` | notes → `todo` | triages the notes of your hand test; builds nothing | |
 | `/checklist [x]` | — | a release, pack, feature or batch, read-only | |
+| `/hostile <files or id>` | — | a fresh agent tries to break up to 3 files; shows what it found and stops | an angle of `angles.md` |
 | `/canon` | — | the engineering review of the repo | |
 | `/f` | — | short for `/flow`; alone it is `/flow yes`: go on | |
 

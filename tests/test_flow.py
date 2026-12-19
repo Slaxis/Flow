@@ -432,6 +432,20 @@ class FlowTest(unittest.TestCase):
         # T47: everything depends on plan.py, so it depends on nothing of Flow but the adapter of git
         self.assertEqual(self.own_modules("plan.py"), {"gitwatch"})
 
+    def test_the_layers_of_flow_point_one_way(self):
+        # T47: .flow/layers.toml says the direction, and every script of Flow has its layer
+        sys.path.insert(0, str(SCRIPT.parents[2] / "canon" / "scripts"))
+        import canon_stats
+        root = SCRIPT.parents[3]
+        layers = root / ".flow" / "layers.toml"
+        found = canon_stats.analyze(str(root), str(layers))["layers"]
+        self.assertTrue(found["declared"])
+        self.assertEqual(found["violation_list"], [])
+        order, globs = canon_stats.load_layers(str(layers))
+        for script in SCRIPT.parent.glob("*.py"):
+            rel = script.relative_to(root).as_posix()
+            self.assertIsNotNone(canon_stats.layer_of(rel, order, globs), f"{rel} has no layer")
+
     def test_the_plan_saved_is_the_plan_read(self):
         # T47: Plan is the dict --save keeps and --json prints, so --since compares the two key by key
         sys.path.insert(0, str(SCRIPT.parent))

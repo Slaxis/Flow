@@ -161,6 +161,7 @@ skills/flow/scripts/plan.py  what a project is: Project, Workspace and the Plan 
 skills/flow/scripts/scoreboard.py  the ledger, the canon block and score, the satisfaction, the quadrant, the remedy
 skills/flow/scripts/gitwatch.py  what git and gh prove, for flow.py: it knows nothing of the plan
 skills/canon/scripts/canon_stats.py  the canon's measures; scoreboard.py runs it and reads its JSON, never imports it
+.flow/layers.toml            the one direction the scripts of Flow depend in; a test holds it
 install.ps1, install.sh      links from ~/.claude/skills to skills/ (or copies)
 tests/                       the tests of flow.py and of the build
 scripts/build.py             the package: a clean tree, a green suite, the provenance scan, the zip

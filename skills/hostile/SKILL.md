@@ -44,6 +44,8 @@ Rules:
    it, and read the failure: an import error or a wrong setup proves nothing. No red test, it is a hypothesis.
 2. The test demands something the project promises: its docs, a comment, a name, a test that exists, or the
    behavior of the language. Quote the promise with its file:line. No promise, it is a design question, not a bug.
+   The input is one that a real use could bring: a case that only breaks the letter of a sentence is a
+   design question too.
 3. Never change the code under attack, and never fix it. Only add tests, in one new file per bug.
 4. Finding nothing is a valid result. Do not stretch a doubt into a bug to have something to show.
 5. Stop at 5 bugs, or when the angle is spent. No network, no commit, nothing outside the folder.

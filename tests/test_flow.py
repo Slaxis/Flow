@@ -975,6 +975,18 @@ class FlowTest(unittest.TestCase):
             self.assertNotIn(person, line)
         written = json.loads((self.dir / ".claude" / "flow-ledger.jsonl").read_text(encoding="utf-8").splitlines()[-1])
         self.assertFalse({"author", "user", "operator", "email", "name"} & set(written))
+    def test_every_triage_report_has_one_sharper_instruction(self):
+        """F92: "da feedback de instrução pra aprimorar a instrução continuamente"; about the words, not the person."""
+        skills = SCRIPT.parents[2]
+        for skill in ("test-notes", "roadmap"):
+            text = " ".join((skills / skill / "SKILL.md").read_text(encoding="utf-8").split())
+            self.assertIn("**Afinar**", text, skill)
+            self.assertIn("never about who wrote", text.replace("never of who wrote", "never about who wrote"), skill)
+        notes = " ".join((skills / "test-notes" / "SKILL.md").read_text(encoding="utf-8").split())
+        self.assertIn("in every mode", notes)
+        self.assertIn('no "você", no praise, no grade', notes)
+        rule = " ".join((skills / "flow" / "contract.md").read_text(encoding="utf-8").split())
+        self.assertIn("in every mode and with no flag, shows one instruction beside a sharper way of saying it", rule)
 
     def test_each_quadrant_is_one_word_and_none_blames_the_author(self):
         """F91: "poe apenas um chip do quadrante com uma palavra resumida"."""

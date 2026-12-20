@@ -63,6 +63,16 @@ class TargetsTest(unittest.TestCase):
         self.assertEqual(rows["src/pedido.py"]["attacked"][0]["lines_changed_since"], 2)
         self.assertEqual(rows["src/frete.py"]["attacked"][0]["lines_changed_since"], 0)
 
+    def test_a_name_with_brackets_is_a_name_and_not_a_pattern(self):
+        # found by the hostile review of F60: git read app/[slug]/page.py as app/s/page.py too
+        for folder in ("[slug]", "s"):
+            self.write(f"app/{folder}/page.py", "X = 1\n")
+        self.commit()
+        self.call("--log", "app/[slug]/page.py", "--angle", "promise")
+        self.write("app/s/page.py", "X = 2\n")
+        self.commit()
+        self.assertEqual(self.offered()["app/[slug]/page.py"]["attacked"][0]["lines_changed_since"], 0)
+
     def test_the_record_stays_out_of_the_projects_git(self):
         self.call("--log", "src/pedido.py", "--angle", "promise")
         self.assertTrue((self.dir / ".flow/hostile/log.jsonl").is_file())

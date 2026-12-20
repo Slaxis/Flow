@@ -39,7 +39,7 @@ def past(root: Path) -> list[dict]:
 
 def changed_since(root: Path, commit: str, file: str) -> int | None:
     """The lines added and removed in the file since that commit; None when git no longer has it."""
-    out = git(root, "diff", "--numstat", commit, "--", file)
+    out = git(root, "diff", "--numstat", commit, "--", f":(literal){file}")  # a name with [ ] is no pattern
     if out is None:
         return None
     return sum(int(n) for l in out.splitlines() for n in l.split("\t")[:2] if n.isdigit())

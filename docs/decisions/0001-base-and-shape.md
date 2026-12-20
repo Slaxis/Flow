@@ -23,6 +23,7 @@ in all of them, keeps the plan in his own words, and never acts in his name with
 6. A script, `flow.py`, reads the plan and git for every count and state; a ledger, written by it,
    records each closed batch. `/canon` reviews a repo's engineering.
 7. The repo is `flow`, private, on the author's GitHub, until the process holds in more than one project.
+   (Public since 2026-12-20: decision 0014.)
 
 ## Consequences
 

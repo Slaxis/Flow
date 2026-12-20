@@ -227,5 +227,19 @@ class UpdateTest(FromGitHub):
         self.assertIn("SessionStart", json.loads(self.settings.read_text(encoding="utf-8"))["hooks"])
 
 
+
+class PagesTest(unittest.TestCase):
+    def test_the_pages_a_stranger_opens_start_from_github(self):
+        raw = "https://raw.githubusercontent.com/Slaxis/Flow/main/"
+        for page, heading in (("README.md", "## Install"), ("TESTING.md", "## Instalar")):
+            text = (REPO / page).read_text(encoding="utf-8")
+            install = text[text.index(heading):].split("\n## ")[0]
+            self.assertIn(f"irm {raw}install.ps1 | iex", install, page)
+            self.assertIn(f"curl -fsSL {raw}install.sh | sh", install, page)
+            self.assertNotRegex(text, r"(?i)\bprivad|\bprivate\b", page)
+        for script, line in (("install.ps1", f"irm {raw}install.ps1 | iex"), ("install.sh", f"curl -fsSL {raw}install.sh | sh")):
+            self.assertIn(line, (REPO / script).read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()

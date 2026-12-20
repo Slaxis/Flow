@@ -1,10 +1,10 @@
 ---
 name: hostile
-description: The hostile review of a Flow project - a fresh agent that did not write the code gets only the files (3 at most), one angle and the command of the tests, and tries to break them. A bug needs a test that fails for the reason claimed, against something the project promises; the rest is a hypothesis or a design question. It changes nothing by itself. Use when the user runs /hostile <files or id>, asks for a hostile or adversarial review, to "tenta quebrar isso", to find bugs in old code by attacking it, or when /feature calls it before the merge. For whether the plan was kept, use /feature --verify; for the structure of the repo, /canon.
-argument-hint: "<files | feature id> [angle]"
+description: The hostile review of a Flow project - a fresh agent that did not write the code gets only the files (3 at most), one angle and the command of the tests, and tries to break them. A bug needs a test that fails for the reason claimed, against something the project promises; the rest is a hypothesis or a design question. It changes nothing by itself. With no argument it sweeps the project and offers 5 attacks to choose from. Use when the user runs /hostile, /hostile <files or id>, asks for a hostile or adversarial review, to "tenta quebrar isso", to find bugs in old code by attacking it, or when /feature calls it before the merge. For whether the plan was kept, use /feature --verify; for the structure of the repo, /canon.
+argument-hint: "[files | feature id | numbers of the offer] [angle]"
 ---
 
-# /hostile <files | id> [angle]
+# /hostile [files | id | numbers] [angle]
 
 Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then the project's `.claude/flow.md`.
 
@@ -14,6 +14,30 @@ your opinion out of it, and check what comes back.
 
 Called by `/feature` (its gate G2h), do sections 1 to 3 and go back to it with the result: what becomes of each
 finding is said there.
+
+## 0. Bare: five attacks to choose from
+
+With no argument, sweep the project, offer 5 attacks and stop. No agent is opened before the author chooses.
+
+1. `python "${CLAUDE_SKILL_DIR}/scripts/targets.py"`, from the project: the files that pay most, the riskiest first
+   (`core`, changes, complexity, reached by tests or not), what one agent costs there (`cost_k`, thousands of
+   tokens, rough), and what was already tried on each (`attacked`: the angle, the bugs, the lines changed since).
+2. Read the candidates far enough to say which angle each one calls for (section 1). An attack is one file (or up
+   to 3 that only make sense together) and one angle. Leave out an angle already spent on a file whose code did not
+   change since; one that changed a lot may come back, and the row says so. No file takes more than 2 of the 5.
+3. Show them, the one you would run first on top, in the author's language:
+
+   | # | File | Angle | Why here | Cost |
+   |:-:|---|---|---|--:|
+
+   **Why** is one line the author recognizes: what the file does that this angle may break, and the fact that put
+   it here (never attacked, changes the most, no test reaches it). It tells the author, never the agent: the brief
+   of section 2 stays without it. Fewer than 5 worth it → show fewer and say so.
+4. End with `/hostile <numbers>` and the cost of the ones you recommend. Then stop.
+
+`/hostile 1 4` runs the rows with those numbers of the offer shown last in this conversation (none → offer again):
+each row is a review of its own, sections 1 to 4, its own agent and worktree, at most 3 at the same time. More than
+3 numbers → say the cost of them all and ask before opening any. One report for all, the bugs numbered in a row.
 
 ## 1. Choose
 
@@ -68,8 +92,15 @@ failure against the claim; open the promise. The test is green, fails for anothe
 say that → it goes down to a hypothesis or a design question, and you say why. `git status` there: a change to a
 file that existed is discarded, with the bug that needed it.
 
-Copy the red tests to the scratchpad and remove the worktree (`git worktree remove --force`). The project's
-folder is as it was.
+Copy the red tests to `.flow/hostile/<date>/` of the project and remove the worktree
+(`git worktree remove --force`). Then record the round, also when it found nothing, so that the next offer does not
+repeat it (`.flow/hostile/` stays out of git):
+
+```bash
+python "${CLAUDE_SKILL_DIR}/scripts/targets.py" --log <files, by comma> --angle <name> --commit <commit> --found bugs=<n>,old=<n>,hypotheses=<n>,questions=<n>,tokens=<n>
+```
+
+`bugs` are those the check confirmed; `old`, only for `/feature`, those that were there before it.
 
 ## 4. Show, and stop
 

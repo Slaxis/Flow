@@ -1,9 +1,10 @@
 # The direction of Flow's scripts, from the bottom up: a file may depend on its own layer and on those before
 # it, never on one after. /canon counts each import that breaks it (layer_violations), and a test holds it at 0.
-order = ["git", "plan", "scoreboard", "commands"]
+order = ["git", "plan", "scoreboard", "commands", "hostile"]
 
 [layers]
 git = ["skills/flow/scripts/gitwatch.py"]
 plan = ["skills/flow/scripts/plan.py"]
 scoreboard = ["skills/flow/scripts/scoreboard.py"]
 commands = ["skills/flow/scripts/flow.py"]
+hostile = ["skills/hostile/scripts/targets.py"]

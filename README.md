@@ -65,7 +65,7 @@ stopped and where you are in the cycle; `/flow help off` takes it out. `/flow co
 | `/release` | plans and closes a release, after the hand test |
 | `/test-notes` | turns the notes of a hand test into the plan |
 | `/checklist` | a release, pack, feature or batch, read-only |
-| `/hostile` | a fresh agent that did not write the code tries to break up to 3 files, one angle at a time; a bug comes with a test that fails |
+| `/hostile` | alone, it sweeps the project and offers 5 attacks to choose from; with files, a fresh agent that did not write the code tries to break up to 3 of them, one angle at a time; a bug comes with a test that fails |
 | `/canon` | an engineering review of a repo's canon, ending with the `/roadmap` that turns its findings into items; `/canon <remedy>` (modularizar, simplificar, testar, apagar) proposes the items that bring a measure back |
 
 ## Install
@@ -91,6 +91,7 @@ skills/flow/scripts/plan.py   what a project is: its folder, its workspace, its 
 skills/flow/scripts/scoreboard.py   the ledger, the canon's block and score, the satisfaction, the quadrant, the remedy
 skills/flow/scripts/gitwatch.py   what git and gh prove of the plan, for --sync
 skills/hostile/angles.md      the angles of the hostile review
+skills/hostile/scripts/targets.py   where an attack pays most, and what was already attacked
 skills/canon/remedies/        the recipes of the four remedies the canon's scoreboard calls
 flow-cheat-sheet.html         the cheat sheet, one landscape page in Portuguese: how to start, the flow, two examples
 TESTING.md                    for the people trying it before it opens

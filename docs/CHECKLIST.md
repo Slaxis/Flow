@@ -108,6 +108,13 @@
 | T55 | the history carries nothing private | T53, T54 | todo | the scan finds nothing in any object, author, committer or tag; the files of `dev` are the same before and after |
 | T56 | the build stops on private data | T55 | todo | a private term in a tag, a committer or a file stops the build, each with a test |
 | T57 | public again, checked from outside | T52, T55, T56 | todo | a clone of what GitHub serves passes the scan; the one line installs from the real address |
+| T58 | the carousel elsewhere, and the decision | | todo | a decision file with the sources, and what Flow takes or leaves of each |
+| F78 | the workspace says who leads and who needs whom | T58 | todo | the Vila has a core and two addons; a cycle or an unknown name is warned |
+| F79 | one priority list over the projects led | F78 | todo | on the Vila, an addon's item asked by two projects comes before a core's item nobody waits for |
+| F80 | the turn: no addon stands still | F79, F10 | todo | on the Vila, an addon with open work and still for the set rounds is first in the list |
+| F81 | a release of the core reaches each addon | F78 | todo | closing a release of the core shows the item in each addon that needs it, once |
+| F82 | one round builds in several projects | F79 | todo | one `/flow` leaves a feature in `dev` of two projects, each with its green suite |
+| F83 | one hand test for the round | F78 | todo | one paste of notes writes the test of each project it names |
 | F44 | o "Próximo" do `--workspace` segue o modo | | done | `fa63d37` em dev (0.8.4): `next_line`, a mesma frase do `--next`, cortada nos dois pontos (`auto`, `semi`) ou no ` · ` (`manual`); na Vila mudaram só as linhas da `app` e da `lib` do `workspace.txt`; na Arcade, 4 dos 8 projetos mudaram, 1,30 s contra 1,32 s; `test_the_workspace_says_next_what_next_says_in_each_project`, `test_a_manual_project_keeps_the_short_suggestion` |
 | F45 | um projeto sem pasta é dito sem pasta | | done | `cd8e79e` em dev (0.8.3): `why_missing`; a Vila ganhou o `blog` (pasta sem Flow) e o pedido R7, e o diff gravado mudou só as linhas do R5 e do R7; `test_a_request_to_a_named_project_with_no_folder_says_the_folder_is_missing`, `test_a_request_to_a_folder_with_no_flow_says_to_start_flow_there` |
 | T38 | o `/canon` grava `.flow/` fora do git | | done | `36088dc` em dev (0.7.1): 4 testes de `CanonOutOfGitTest`, 3 falham sem a mudança; `.flow/canon/` e o histórico no `.git/info/exclude`, o `layers.toml` visível |

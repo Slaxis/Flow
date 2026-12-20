@@ -1,6 +1,6 @@
 # 0016: Flow cares for the instruction
 
-Status: accepted · 2026-12-20 · F21 built 2026-12-20; F92, F57 to be built
+Status: accepted · 2026-12-20 · F21 and F92 built 2026-12-20 (0.11.6); F57 to be built
 
 ## The author's words
 

@@ -279,6 +279,15 @@ class Python310Test(unittest.TestCase):
         self.assertNotRegex(text, r"(?m)^import tomllib")
 
 
+def link_folder(link, target):
+    """A folder that is a link to another; on Windows a junction, which needs no permission."""
+    if os.name == "nt":
+        import _winapi
+        _winapi.CreateJunction(str(target), str(link))
+    else:
+        link.symlink_to(target, target_is_directory=True)
+
+
 class CanonOutOfGitTest(unittest.TestCase):
     """T38: what /canon writes under .flow/ stays out of git; what the author writes there does not."""
 
@@ -319,6 +328,32 @@ class CanonOutOfGitTest(unittest.TestCase):
         self.canon()
         self.assertEqual(self.exclude().count("/.flow/canon/\n"), 1)
         self.assertEqual(self.exclude().count("/.flow/canon-history.jsonl\n"), 1)
+
+    def test_a_repo_reached_through_a_link_stays_out_of_git_too(self):
+        # the temporary folder of a Mac is one: /var is a link to /private/var, and git answers with the second
+        with tempfile.TemporaryDirectory() as d:
+            real, link = self.root, Path(d) / "link"
+            link_folder(link, real)
+            self.root = link
+            try:
+                self.canon()
+                self.canon()
+                self.assertNotIn(".flow", self.status())
+                self.assertEqual(self.exclude().count("/.flow/canon/\n"), 1)
+            finally:
+                self.root = real
+                os.rmdir(link) if os.name == "nt" else link.unlink()
+
+    def test_a_repo_with_an_accent_in_its_path_stays_out_of_git_too(self):
+        # H17: on Windows the path git answered was read in the code page of the machine
+        root, self.root = self.root, self.root / "Área José"
+        self.root.mkdir()
+        git(self.root, "init", "-q")
+        try:
+            self.canon()
+            self.assertNotIn(".flow", self.status())
+        finally:
+            self.root = root
 
     def test_outside_a_repo_writes_nothing(self):
         with tempfile.TemporaryDirectory() as bare:
@@ -417,16 +452,15 @@ def build_example(root):
         g("commit", "-qm", f"c{i}")
 
 
-def analyze_example():
+def analyze_example(seed="0"):
     """analyze over the example, without what changes from run to run (the folder, the time). It runs in
-    its own process with a fixed hash seed: analyze breaks some ties by the order of a set, which Python
-    draws anew in each process."""
+    its own process, with the hash seed given: the order of a set follows it, and the version of Python."""
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
         build_example(root)
         out = subprocess.run([sys.executable, str(ROOT / "skills" / "canon" / "scripts" / "canon_stats.py"),
                               str(root), "--layers", str(root / ".flow" / "layers.toml")],
-                             capture_output=True, check=True, env=dict(os.environ, PYTHONHASHSEED="0"))
+                             capture_output=True, check=True, env=dict(os.environ, PYTHONHASHSEED=seed))
     data = json.loads(out.stdout.decode("utf-8"))
     for key in ("root", "name", "generated_at"):
         data.pop(key)
@@ -449,6 +483,19 @@ class AnalyzeCharacterizationTest(unittest.TestCase):
             with self.subTest(section=section):
                 self.assertEqual(self.data.get(section), recorded.get(section),
                                  f"analyze mudou em '{section}': {golden.HOW}")
+
+    def test_the_output_does_not_change_with_the_hash_seed(self):
+        # a tie broken by the order of a set gave one output on Python 3.10 and another on 3.13
+        for seed in ("1", "2", "3"):
+            with self.subTest(seed=seed):
+                self.assertEqual(analyze_example(seed), self.data)
+
+    def test_the_cycles_come_in_the_same_order_whatever_the_hash_seed(self):
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import canon_stats as c; "
+                "e = {'a': set('bdfh'), **{x: {y} for x, y in zip('bcdefghi', 'cbedgfih')}}; print(c.tarjan(list('abcdefghi'), e))")
+        said = {subprocess.run([sys.executable, "-c", code, str(ROOT / "skills" / "canon" / "scripts")], capture_output=True,
+                               check=True, text=True, env=dict(os.environ, PYTHONHASHSEED=str(s))).stdout for s in range(6)}
+        self.assertEqual(len(said), 1, said)
 
     def test_the_example_repo_reaches_every_section(self):
         s = self.data["summary"]

@@ -533,7 +533,7 @@
    {
     "changes": 1,
     "churn_lines": 0,
-    "file": "app/util/__init__.py",
+    "file": "app/__init__.py",
     "max_complexity": null,
     "score": 0,
     "tokens": 0
@@ -541,7 +541,7 @@
    {
     "changes": 1,
     "churn_lines": 0,
-    "file": "app/__init__.py",
+    "file": "app/core/__init__.py",
     "max_complexity": null,
     "score": 0,
     "tokens": 0

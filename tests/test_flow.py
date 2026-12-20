@@ -1298,6 +1298,19 @@ class DocsTest(unittest.TestCase):
         self.assertIn("is counted in `known` and goes no further", part[3])
         self.assertNotIn("the second always", (skills / "feature" / "SKILL.md").read_text(encoding="utf-8"))
 
+    def test_a_feature_moves_the_last_digit_and_a_release_opens_the_next(self):
+        """Decision 0015: "vamos incrementando o ultimo digito e so depois do release close abre"."""
+        skills = SCRIPT.parents[2]
+        rule = " ".join((skills / "flow" / "contract.md").read_text(encoding="utf-8").split())
+        for said in ("every feature or batch merged into the integration branch moves `z`, in every mode",
+                     "The first merge after a release closed opens the next one: it moves `y` and zeroes `z`",
+                     "the version the author tested"):
+            self.assertIn(said, rule)
+        pr = " ".join((skills / "pr" / "SKILL.md").read_text(encoding="utf-8").split())
+        self.assertIn("each PR moves `z`", pr)
+        self.assertIn("only then is the hand test asked", pr)
+        self.assertNotIn("move `y` once", pr)
+
     def test_the_changes_name_the_current_version(self):
         # "atualize o flow" reads what changed from docs/CHANGES.md: a version with no line there says nothing.
         repo = SCRIPT.parents[3]

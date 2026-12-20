@@ -97,8 +97,8 @@ says in everyday words why it exists, for an author who is not a developer: the 
   of `dev`, writes `/test-notes`, and a release goes to `main` only after it.
 - **Approval:** the PR is opened from the user's account, and the user's merge
   is the approval. A project may require an approving review from someone else in `flow.json`.
-- **Versions:** a batch merged into `dev` moves `y`; one feature alone, or a feature redone after its
-  test, moves `z`. A closed release is the tag on `main` of the version `dev` is at.
+- **Versions** (decision 0015): every feature or batch merged into `dev` moves `z`; the first after a release closed
+  moves `y` and zeroes `z`. A closed release is the tag on `main` of the version the author tested.
 - **PR size:** only where `flow.json` sets `size` (the `client`, `team` and `corporate` presets): up to
   1000 lines changed is fine, 1000 to 1500 needs a yes, above 1500 is split before the build. The `indie`
   preset has none: a feature is cut by the idea (decision 0003).

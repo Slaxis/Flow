@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.11.4 | F88 | the hostile review stops finding the same bugs: the agent is told what is already known of the files it attacks, spends nothing on it, and its 5 places go to what is new. The list is your plan: what the review found stays on it until its item is fixed, so it works at once in projects that already have findings. It also takes an angle not yet spent on those files, and does not ask the same question of design twice |
 | 0.11.3 | F84, T62 | the reports of `/canon` stay out of git also when the project is reached through a link (the `/tmp` of a Mac, a junction on Windows) or has an accent in its path; and the canon lists what is tied (the files that change most, the layer violations, the cycles) in the same order on every system and version of Python |
 | 0.11.2 | T52, T53, T54, T55, T56 | Flow has a license, MIT: use it, change it and share it, keeping the notice. Nothing else changes in what you see. The history was written again before the repo opened: a clone made earlier cannot follow it, so delete it and install again with the line of `README.md` |
 | 0.11.1 | F75 | the hostile review no longer asks which findings count: in every mode, a bug of the feature being built is fixed before `dev`, and everything else it confirms enters the plan by itself, as items in the priority list. `/hostile` alone does the same. Questions of design stay in the report and wait for nobody |

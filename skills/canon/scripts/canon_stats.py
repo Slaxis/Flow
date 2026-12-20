@@ -420,7 +420,7 @@ def tarjan(nodes, edges):
         counter[0] += 1
         stack.append(v)
         on.add(v)
-        for w in edges.get(v, ()):
+        for w in sorted(edges.get(v, ())):
             if w not in index:
                 strong(w)
                 low[v] = min(low[v], low[w])
@@ -821,7 +821,7 @@ def analyze(root, layers_path=None, top=10, use_git=True):
         lay = {v: layer_of(v, order, globs) for v in src_graph}
         viol = []
         for v, ws in sedges.items():
-            for w in ws:
+            for w in sorted(ws):
                 if lay[v] and lay[w] and rank[lay[w]] > rank[lay[v]]:
                     viol.append({"from": v, "from_layer": lay[v], "to": w, "to_layer": lay[w]})
         counts = Counter(lay[v] or "(fora das camadas)" for v in src_graph)
@@ -889,7 +889,7 @@ def analyze(root, layers_path=None, top=10, use_git=True):
                 hotspots.append({"file": f, "changes": changes[f], "churn_lines": churn[f],
                                  "tokens": info[f]["tokens"], "max_complexity": maxc.get(f),
                                  "score": changes[f] * info[f]["tokens"]})
-        hotspots.sort(key=lambda h: -h["score"])
+        hotspots.sort(key=lambda h: (-h["score"], h["file"]))
         hist["files_changed_ever"] = sum(1 for f in files if changes[f])
         hist["hotspots"] = hotspots[:top]
     else:
@@ -991,17 +991,18 @@ def keep_out_of_git(path):
     """What /canon writes under .flow/ (its reports, its history) is regenerated with one command: it stays
     out of git, through the clone's .git/info/exclude, so no tracked file changes. What the author writes
     there (layers.toml) stays in git. Returns the line excluded, if one was."""
-    d = os.path.dirname(os.path.abspath(path))
-    top = subprocess.run(["git", "-C", d, "rev-parse", "--show-toplevel"], capture_output=True, text=True)
-    if top.returncode != 0:
+    d, name = os.path.split(os.path.abspath(path))
+    # git itself says where d is in the repo: its top has the links resolved and d may not (/tmp on a Mac)
+    prefix = subprocess.run(["git", "-C", d, "rev-parse", "--show-prefix"], capture_output=True, encoding="utf-8")
+    if prefix.returncode != 0:
         return None
-    rel = os.path.relpath(os.path.abspath(path), top.stdout.strip()).replace(os.sep, "/").split("/")
+    rel = (prefix.stdout.strip() + name).split("/")
     if len(rel) < 2 or rel[0] != ".flow":
         return None
     line = "/.flow/" + rel[1] + ("/" if len(rel) > 2 else "")
-    if subprocess.run(["git", "-C", d, "check-ignore", "-q", os.path.abspath(path)]).returncode == 0:
+    if subprocess.run(["git", "-C", d, "check-ignore", "-q", name]).returncode == 0:
         return None
-    gp = subprocess.run(["git", "-C", d, "rev-parse", "--git-path", "info/exclude"], capture_output=True, text=True)
+    gp = subprocess.run(["git", "-C", d, "rev-parse", "--git-path", "info/exclude"], capture_output=True, encoding="utf-8")
     exclude = os.path.join(d, gp.stdout.strip())
     os.makedirs(os.path.dirname(exclude), exist_ok=True)
     text = open(exclude, encoding="utf-8").read() if os.path.isfile(exclude) else ""

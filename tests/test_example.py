@@ -114,8 +114,9 @@ def run(root: Path, folder: str, args: list[str], seed: str = "0") -> str:
 
 
 def clean(text: str, root: Path) -> str:
-    """The output without the folder it ran in: every spelling of the temporary root becomes <vila>."""
-    for r in {str(root), str(root.resolve())}:
+    """The output without the folder it ran in: every spelling of the temporary root becomes <vila>.
+    The longest goes first: on a Mac the root is /var/x and, resolved, /private/var/x."""
+    for r in sorted({str(root), str(root.resolve())}, key=len, reverse=True):
         for spelling in (json.dumps(r)[1:-1], r, r.replace("\\", "/")):
             text = text.replace(spelling, "<vila>")
     return text.replace("\r\n", "\n")
@@ -194,6 +195,15 @@ class ExampleTest(unittest.TestCase):
             with self.subTest(f):
                 said = self.out[name_of(f, ["--next"])].strip().removeprefix("👉 ")
                 self.assertTrue(rows[f] and said.startswith(rows[f]), (rows[f], said))
+
+    def test_a_root_inside_the_resolved_one_leaves_nothing_behind(self):
+        class MacRoot:
+            def __str__(self):
+                return "/var/x"
+
+            def resolve(self):
+                return "/private/var/x"
+        self.assertEqual(clean('"home": "/private/var/x/app", "/var/x/lib"', MacRoot()), '"home": "<vila>/app", "<vila>/lib"')
 
     def test_the_example_holds_no_folder_of_the_machine(self):
         for name, text in self.out.items():

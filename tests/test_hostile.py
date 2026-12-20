@@ -126,6 +126,19 @@ class TargetsTest(unittest.TestCase):
                    + "| F5 | hostile review: `src/frete.py` charges Sunday | |\n")
         self.assertEqual(self.known("./src/frete.py")["items"][0]["id"], "F5")
 
+    def test_a_file_of_the_same_name_in_another_folder_is_not_the_one_named(self):
+        # found by the hostile review of F88
+        for folder in ("admin", "loja", "[slug]"):
+            self.write(f"src/{folder}/views.py", "X = 1\n")
+        rows = {"F1": "`src/admin/views.py` shows every order", "F2": "in loja/views.py:12, a price of zero",
+                "F3": "the price of views.py.", "F4": "`src\\loja\\views.py` again", "F5": "loja/views.py.map is empty",
+                "F6": "`src/[slug]/views.py`"}
+        self.write("docs/ROADMAP.md", "| Id | Item | Release |\n|---|---|---|\n"
+                   + "".join(f"| {i} | hostile review: {what} | |\n" for i, what in rows.items()))
+        named = lambda f: [i["id"] for i in self.known(f)["items"] if i["names_file"]]
+        self.assertEqual(named("src/loja/views.py"), ["F2", "F3", "F4"])
+        self.assertEqual(named("src/[slug]/views.py"), ["F3", "F6"])
+
     def test_a_question_already_asked_and_an_angle_already_spent_are_known(self):
         self.call("--log", "src/pedido.py", "--angle", "promise", "--question", "paid twice, or refused?",
                   "--question", "há um teto?", "--found", "known=2,questions=2")

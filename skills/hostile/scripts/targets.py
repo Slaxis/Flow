@@ -110,6 +110,13 @@ def in_repo(root: Path, file: str) -> str:
         return posixpath.normpath(file)
 
 
+def names(text: str, file: str) -> bool:
+    """Whether the text gives the file by its name or the end of its path: test_frete.py is not frete.py, and
+    admin/views.py is not shop/views.py."""
+    words = (w.replace("\\", "/").rstrip(".").removeprefix("./") for w in re.findall(r"[\w./\\\[\]@-]+", text))
+    return any(w and (f"/{file}".endswith(f"/{w}") or w.endswith(f"/{file}")) for w in words)
+
+
 def known(p: Project, files: list[str]) -> dict:
     """What is already known of these files. The plan is the list: an item leaves it when it is fixed."""
     files = [in_repo(p.root, f) for f in files]
@@ -117,13 +124,11 @@ def known(p: Project, files: list[str]) -> dict:
     if gone or not files:
         sys.exit(f"targets: no such file: {', '.join(gone) or 'none given'}")
     plan, proof, log = Plan.load(p), proofs(p), past(p.root)
-    # the whole name: test_frete.py is not frete.py
-    name = re.compile(r"(?<![\w.-])(?:" + "|".join(re.escape(posixpath.basename(f)) for f in files) + r")(?!\w)")
     items = []
     for i in plan["features"]:
         text = f"{plan['titles'].get(i, '')} {proof.get(i, '')}"
         if plan["state"].get(i) not in FIXED and BY_REVIEW.search(text):
-            items.append({"id": i, "names_file": bool(name.search(text)), "what": plan["titles"].get(i, ""), "proof": proof.get(i, "")})
+            items.append({"id": i, "names_file": any(names(text, f) for f in files), "what": plan["titles"].get(i, ""), "proof": proof.get(i, "")})
     items.sort(key=lambda x: not x["names_file"])
     asked = [q for a in log if set(files) & set(a["files"]) for q in a.get("asked", [])]
     return {"items": items, "asked": list(dict.fromkeys(asked)), "angles": {f: spent(p.root, log, f) for f in files}}

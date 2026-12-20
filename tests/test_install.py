@@ -302,6 +302,22 @@ class UpdateTest(FromGitHub):
         self.update()
         self.assertEqual(self.version(), "1.1.0")
 
+    def test_a_tag_out_of_main_does_not_hide_the_release_on_main(self):
+        self.link_all()
+        self.git(self.remote, "switch", "-qc", "dev")
+        self.release("2.0.0")
+        self.git(self.remote, "switch", "-q", "main")
+        self.release("1.1.0")
+        self.assertIn("1.0.0 → 1.1.0", json.loads(self.update())["systemMessage"])
+        self.assertEqual(self.version(), "1.1.0")
+
+    def test_an_update_whose_new_skill_could_not_be_linked_says_so(self):
+        for name in ("install.ps1", "install.sh"):
+            (self.remote / name).write_text("exit 1\n", encoding="utf-8", newline="\n")
+        self.release("1.1.0")
+        self.assertIn("run the installer", json.loads(self.update())["systemMessage"])
+        self.assertEqual(self.version(), "1.1.0")
+
 
 class PagesTest(unittest.TestCase):
     def test_the_pages_a_stranger_opens_start_from_github(self):

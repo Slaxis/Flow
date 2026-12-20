@@ -79,10 +79,21 @@ def write(path: Path, data: dict) -> None:
 
 # ---------------------------------------------------------------------------------------------- the check
 
-def newest_release() -> str | None:
-    out = git("ls-remote", "--tags", "--refs", "origin", "v*", wait=8) or ""
-    tags = [line.rpartition("refs/tags/")[2] for line in out.splitlines()]
-    return max((t for t in tags if number(t)), key=number, default=None)
+def newer(listing: str | None, have: str) -> list[str]:
+    """The version tags of a listing above the installed one, the newest first."""
+    tags = [line.rpartition("refs/tags/")[2] for line in (listing or "").splitlines()]
+    return sorted((t for t in tags if (number(t) or (0,)) > (number(have) or (0,))), key=number, reverse=True)
+
+
+def newest_release(have: str) -> str | None:
+    """The newest tag of `main` above the installed version. A tag somewhere else is no release, and hides none."""
+    if not newer(git("ls-remote", "--tags", "--refs", "origin", "v*", wait=8), have):
+        return None
+    if git("fetch", "-q", "origin", f"+refs/heads/{BRANCH}:refs/remotes/origin/{BRANCH}",
+           "+refs/tags/v*:refs/tags/v*") is None:
+        return None
+    merged = newer(git("tag", "--list", "v*", "--merged", f"refs/remotes/origin/{BRANCH}"), have)
+    return merged[0] if merged else None
 
 
 def why_not(tag: str) -> str | None:
@@ -96,13 +107,18 @@ def why_not(tag: str) -> str | None:
     return None
 
 
-def relink() -> None:
-    """A release may bring a skill this machine has no link to: the installer makes it."""
-    if all((CLAUDE / "skills" / s.name).exists() for s in (REPO / "skills").iterdir() if s.is_dir()):
-        return
+def relink() -> bool:
+    """A release may bring a skill this machine has no link to: the installer makes it. False when it could not."""
+    linked = lambda: all((CLAUDE / "skills" / s.name).exists() for s in (REPO / "skills").iterdir() if s.is_dir())
+    if linked():
+        return True
     command = (["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(REPO / "install.ps1")]
                if sys.platform == "win32" else ["sh", str(REPO / "install.sh")])
-    subprocess.run(command, capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
+    try:
+        subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return linked()
 
 
 def check(today: str) -> dict | None:
@@ -122,13 +138,9 @@ def check(today: str) -> dict | None:
     if not (REPO / ".git").exists():
         return once("zip", f"Flow {installed()} came from a zip and cannot update itself. "
                            f"To follow new releases, install it from GitHub: {ONE_LINE}")
-    tag, have = newest_release(), installed()
-    if not tag or number(tag) <= (number(have) or (0,)):
-        return None
-    if git("fetch", "-q", "origin", f"+refs/heads/{BRANCH}:refs/remotes/origin/{BRANCH}",
-           f"refs/tags/{tag}:refs/tags/{tag}") is None:
-        return None
-    if git("merge-base", "--is-ancestor", tag, f"refs/remotes/origin/{BRANCH}") is None:
+    have = installed()
+    tag = newest_release(have)
+    if not tag:
         return None
     why = why_not(tag)
     if not why and git("merge", "-q", "--ff-only", tag) is None:
@@ -136,8 +148,9 @@ def check(today: str) -> dict | None:
     if why:
         return once(tag, f"Flow {tag[1:]} is out (here: {have}). {REPO} did not update itself: {why}. "
                          "Open Claude Code there and say \"update flow\".")
-    relink()
-    return {"systemMessage": f"Flow updated itself: {have} → {tag[1:]}. What changed: {REPO / 'docs' / 'CHANGES.md'}",
+    missing = "" if relink() else " A new skill has no link yet: run the installer of that folder."
+    return {"systemMessage": f"Flow updated itself: {have} → {tag[1:]}. What changed: "
+                             f"{REPO / 'docs' / 'CHANGES.md'}.{missing}",
             "hookSpecificOutput": {"hookEventName": "SessionStart", "reloadSkills": True}}
 
 

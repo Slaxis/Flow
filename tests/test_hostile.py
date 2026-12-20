@@ -113,7 +113,7 @@ class TargetsTest(unittest.TestCase):
         # F88: "os itens já foram colocados no roadmap mas se ainda não estão prontos, continuam la"
         self.plan()
         items = self.known("src/pedido.py")["items"]
-        self.assertEqual([i["id"] for i in items], ["F1", "F2", "F3"], "by its words or by its red test, and no other item")
+        self.assertEqual([i["id"] for i in items], ["F1", "F2", "F3"], "by its words or by its red test")
         self.assertEqual([i["names_file"] for i in items], [True, False, False])
         self.assertIn("an empty order is paid", items[0]["what"])
         self.plan(F1="built", F2="dev", F3="done")

@@ -47,7 +47,8 @@ each row is a review of its own, sections 1 to 4, its own agent and worktree, at
   files are not the target.
 - **What is already known there** (F88), before the angle:
   `python "${CLAUDE_SKILL_DIR}/scripts/targets.py" --known <files, by comma>`. `items` are the open items of the plan
-  the review found, those that name one of the files first (an item leaves when it is fixed, and its test is then in
+  that speak of the review, those that name one of the files first: leave out the ones that are about the review and
+  not found by it (an item leaves when it is fixed, and its test is then in
   the suite); `asked`, the design questions of earlier rounds; `angles`, what was already spent on each file. What an
   earlier round of this same batch found, and is not in the plan yet, is known too.
 - **The angle: one.** Of `angles.md` beside this file, and of the project's `.claude/hostile-angles.md` when it

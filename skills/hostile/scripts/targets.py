@@ -1,8 +1,8 @@
 """Where an attack pays most (F60): what bare /hostile reads before it offers its five.
 
   targets.py                      the files worth attacking, as JSON, the riskiest first
-  targets.py --known FILE[,FILE]  what the review already knows there (F88), as JSON: the open items of the plan it
-                                  found, the design questions it already asked, the angles already spent
+  targets.py --known FILE[,FILE]  what the review already knows there (F88), as JSON: the open items of the plan that
+                                  speak of it, the design questions it already asked, the angles already spent
   targets.py --log FILE[,FILE] --angle NAME --commit REV [--found bugs=1,hypotheses=0,questions=2,tokens=90000]
              [--question TEXT]... one line in .flow/hostile/log.jsonl: what was attacked, with what, and what came
 
@@ -25,7 +25,8 @@ sys.path.insert(0, str(SKILLS / "flow" / "scripts"))
 from plan import Plan, Project, cells, state_column  # noqa: E402
 
 FOUND = ("bugs", "old", "known", "hypotheses", "questions", "tokens")
-# An item the review found says so in its row, or names its red test.
+# An item the review found says so in its row, or names its red test. One about the review itself comes too: no word
+# tells them apart in every project, and one line too many costs less than a bug found again.
 BY_REVIEW = re.compile(r"revis[ãa]o hostil|hostile review|\.flow/hostile/", re.IGNORECASE)
 FIXED = ("dev", "done")  # from here on its test runs in the suite: the bug is no longer in the code
 

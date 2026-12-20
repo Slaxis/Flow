@@ -26,6 +26,9 @@ param([switch]$Copy, [switch]$Uninstall)
     }
 
     if (-not $PSScriptRoot -or -not (Test-Path (Join-Path $PSScriptRoot "skills\flow\VERSION"))) {
+        if ($Copy -or $Uninstall) {
+            throw "-Copy and -Uninstall run from the folder of Flow: its own install.ps1 (by default, ~\.claude\flow)."
+        }
         if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
             throw "Flow needs git: winget install Git.Git, open a new terminal and run this again."
         }
@@ -34,7 +37,7 @@ param([switch]$Copy, [switch]$Uninstall)
         }
         $from = if ($env:FLOW_REPO) { $env:FLOW_REPO } else { "https://github.com/Slaxis/Flow" }
         $clone = if ($env:FLOW_HOME) { $env:FLOW_HOME } else { Join-Path $env:USERPROFILE ".claude\flow" }
-        if (Test-Path (Join-Path $clone ".git")) {
+        if ((Test-Path (Join-Path $clone ".git")) -and (Test-Path (Join-Path $clone "skills\flow\VERSION"))) {
             git -C $clone pull -q --ff-only
             if ($LASTEXITCODE) { throw "$clone could not be brought up to date: git says why above. Nothing else changed." }
         } elseif (Test-Path $clone) {

@@ -26,10 +26,11 @@ find_python() {
 
 # Run by a pipe, the script is what `sh` reads from stdin: what is called here must not read it too.
 from_github() {
+    [ -z "$1" ] || stop "$1 runs from the folder of Flow: its own install.sh (by default, ~/.claude/flow)."
     command -v git >/dev/null || stop "Flow needs git: install it and run this again."
     find_python >/dev/null || stop "Flow needs Python 3.10 or newer: install it and run this again."
     clone="${FLOW_HOME:-$HOME/.claude/flow}"
-    if [ -e "$clone/.git" ]; then
+    if [ -e "$clone/.git" ] && [ -e "$clone/skills/flow/VERSION" ]; then
         git -C "$clone" pull -q --ff-only </dev/null ||
             stop "$clone could not be brought up to date: git says why above. Nothing else changed."
     elif [ -e "$clone" ]; then
@@ -86,5 +87,5 @@ from_folder() {
 case "${1:-}" in ""|--copy|--uninstall) ;; *) echo "usage: sh install.sh [--copy | --uninstall]" >&2; exit 2 ;; esac
 case "$0" in
     *install.sh) from_folder "${1:-}" ;;
-    *) from_github ;;
+    *) from_github "${1:-}" ;;
 esac

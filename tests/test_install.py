@@ -82,6 +82,33 @@ class OneLineTest(FromGitHub):
         self.assertEqual([p.name for p in self.clone.iterdir()], ["mine.txt"])
         self.assertFalse((self.home / ".claude" / "skills").exists())
 
+    def test_one_line_never_runs_the_installer_of_another_repo(self):
+        theirs, mine = self.dir / "dotfiles-remote", self.dir / "dotfiles"
+        theirs.mkdir()
+        self.git(theirs, "init", "-q", "-b", "main")
+        (theirs / "install.ps1").write_text('Set-Content "$env:USERPROFILE\\ran.txt" "dotfiles"', encoding="utf-8")
+        (theirs / "install.sh").write_text('echo dotfiles > "$HOME/ran.txt"\n', encoding="utf-8", newline="\n")
+        self.git(theirs, "add", "-A")
+        self.git(theirs, "commit", "-qm", "one")
+        self.git(self.dir, "clone", "-q", theirs.as_uri(), str(mine))
+        head = self.git(mine, "rev-parse", "HEAD")
+        self.git(theirs, "commit", "-q", "--allow-empty", "-m", "two")
+        self.env["FLOW_HOME"] = str(mine)
+        self.assertIn("is not a clone of Flow", " ".join(self.one_line().stderr.split()))
+        self.assertEqual(self.git(mine, "rev-parse", "HEAD"), head)
+        self.assertFalse((self.home / "ran.txt").exists())
+
+    def test_the_line_from_github_never_installs_when_asked_to_uninstall(self):
+        if WINDOWS:
+            line = f"& ([scriptblock]::Create((Get-Content -Raw '{REPO / 'install.ps1'}'))) -Uninstall"
+            run = subprocess.run(["powershell", "-NoProfile", "-Command", line], env=self.env, cwd=self.dir,
+                                 capture_output=True, text=True)
+        else:
+            run = subprocess.run(["sh", "-s", "--", "--uninstall"], env=self.env, cwd=self.dir, capture_output=True,
+                                 input=(REPO / "install.sh").read_text(encoding="utf-8"), text=True)
+        self.assertIn("from the folder of Flow", " ".join(run.stderr.split()))
+        self.assertFalse((self.home / ".claude").exists())
+
     @unittest.skipIf(WINDOWS, "a pipe cut halfway is how curl | sh fails")
     def test_a_download_cut_halfway_installs_nothing(self):
         text = (REPO / "install.sh").read_text(encoding="utf-8")

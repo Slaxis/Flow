@@ -119,8 +119,8 @@ On by default, per feature, after its commits and its green suite, before `built
 for a feature that changes only text or the plan, or with `hostile` off (`FLOW --config`).
 
 - Follow `${CLAUDE_SKILL_DIR}/../hostile/SKILL.md`, sections 1 to 3, with the feature's id: 3 files at most, one
-  angle, one fresh agent. When the diff touches a file of `core` (`flow.json`), two angles, the second always
-  `promise`, each with its own agent, at the same time.
+  angle, one fresh agent. When the diff touches a file of `core` (`flow.json`), two angles, each with its own agent,
+  at the same time: one of them is `promise` until it was spent on that file.
 - **Old or new.** Run each red test on the commit the feature started from too. Red there → the bug was there
   before: it becomes an item of the plan, never fixed inside this feature. Green or without meaning there → it is of
   this feature.
@@ -129,7 +129,7 @@ for a feature that changes only text or the plan, or with `hostile` off (`FLOW -
 - **The old bugs and the hypotheses** enter the plan by themselves, as section 4 of `/hostile` says, at the close of
   the batch: never ask the author which ones count (F75). A hypothesis you can settle by writing its red test is a
   bug: treat it as one. The design questions go in the report, beside the **Teste** steps, and wait for nobody.
-- Keep the counts for the ledger: `bugs` (of this feature), `old`, `hypotheses`, `questions`, `tokens` (what the
+- Keep the counts for the ledger: `bugs` (of this feature), `old`, `known` (already on the list), `hypotheses`, `questions`, `tokens` (what the
   agents spent, when the harness says it).
 
 ### `--verify` (gate G2)
@@ -159,7 +159,7 @@ docs. Launch only what the dependencies allow.
         project with no integration branch); move the version (contract, section 5) in every version
         file of `flow.md`; build with the project's build command and test the build.
 16. **The ledger:** `FLOW --ledger <base> --ids <ids> --model <model of this session> --tests <p/f/s>`,
-    with `--hostile bugs=<n>,old=<n>,hypotheses=<n>,questions=<n>,tokens=<n>` when the batch was
+    with `--hostile bugs=<n>,old=<n>,known=<n>,hypotheses=<n>,questions=<n>,tokens=<n>` when the batch was
     reviewed (the sum of its features).
     Under its JSON line it prints the canon block of the batch (F32), against the last release's canon.
 17. **The report,** for someone about to try it, in the author's language, 40 lines at most, in the

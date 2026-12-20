@@ -94,6 +94,52 @@ class TargetsTest(unittest.TestCase):
             self.assertIn("nothing written", out.stderr)
         self.assertFalse((self.dir / ".flow").exists())
 
+    def plan(self, **states):
+        rows = {"F1": ("found by the hostile review of F9: in `src/pedido.py`, an empty order is paid", "red test"),
+                "F2": ("O troco sai negativo (revisão hostil, 2026-12-20)", ""),
+                "F3": ("the freight is drawn twice", "`.flow/hostile/2026-12-20/test_frete.py`"),
+                "F4": ("no hostile customer in the queue", "")}
+        self.write("docs/ROADMAP.md", "| Id | Item | Release |\n|---|---|---|\n"
+                   + "".join(f"| {i} | {what} | |\n" for i, (what, _) in rows.items()))
+        self.write("docs/CHECKLIST.md", "| Id | Feature | Estado | Prova |\n|---|---|---|---|\n"
+                   + "".join(f"| {i} | x | {states.get(i, 'todo')} | {proof} |\n" for i, (_, proof) in rows.items()))
+
+    def known(self, files):
+        out = self.call("--known", files)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        return json.loads(out.stdout)
+
+    def test_what_the_review_found_is_known_until_its_item_is_fixed(self):
+        # F88: "os itens já foram colocados no roadmap mas se ainda não estão prontos, continuam la"
+        self.plan()
+        items = self.known("src/pedido.py")["items"]
+        self.assertEqual([i["id"] for i in items], ["F1", "F2", "F3"], "by its words or by its red test, and no other item")
+        self.assertEqual([i["names_file"] for i in items], [True, False, False])
+        self.assertIn("an empty order is paid", items[0]["what"])
+        self.plan(F1="built", F2="dev", F3="done")
+        self.assertEqual([i["id"] for i in self.known("src/pedido.py")["items"]], ["F1"], "built is not in dev yet")
+
+    def test_the_item_that_names_the_file_comes_first(self):
+        self.plan()
+        self.assertEqual([i["id"] for i in self.known("src/frete.py")["items"]], ["F1", "F2", "F3"])
+        self.write("docs/ROADMAP.md", (self.dir / "docs/ROADMAP.md").read_text(encoding="utf-8")
+                   + "| F5 | hostile review: `src/frete.py` charges Sunday | |\n")
+        self.assertEqual(self.known("./src/frete.py")["items"][0]["id"], "F5")
+
+    def test_a_question_already_asked_and_an_angle_already_spent_are_known(self):
+        self.call("--log", "src/pedido.py", "--angle", "promise", "--question", "paid twice, or refused?",
+                  "--question", "há um teto?", "--found", "known=2,questions=2")
+        self.call("--log", "src/pedido.py,src/frete.py", "--angle", "stale", "--question", "há um teto?")
+        seen = self.known("src/pedido.py")
+        self.assertEqual(seen["asked"], ["paid twice, or refused?", "há um teto?"])
+        self.assertEqual([a["angle"] for a in seen["angles"]["src/pedido.py"]], ["promise", "stale"])
+        self.assertEqual(self.known("src/frete.py")["asked"], ["há um teto?"])
+        nothing = self.known("src/caixa.py")
+        self.assertEqual((nothing["items"], nothing["asked"], nothing["angles"]), ([], [], {"src/caixa.py": []}))
+
+    def test_a_file_that_does_not_exist_is_refused_and_not_said_to_have_nothing_known(self):
+        self.assertIn("no such file", self.call("--known", "src/nada.py").stderr)
+
     def test_the_bare_call_offers_and_opens_no_agent(self):
         skill = (SKILLS / "hostile" / "SKILL.md").read_text(encoding="utf-8")
         bare = " ".join(skill[skill.index("## 0. Bare"):skill.index("## 1. Choose")].split())

@@ -201,7 +201,7 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
 | G0 plan | before the build | the author answers the plan | yes; `--dont-ask` skips the stop, not the plan |
 | G1 builder | before `built` | the builder: suite, the validation of `flow.md`, size (when set), lint of new code | yes |
 | G2 verifier | before `built` | a fresh agent that gets the plan and the diff, not the builder's report, and tries to refute | with `--verify` |
-| G2h hostile review | the feature committed and green, before `built` (or the merge into `dev`) | a fresh agent that gets the files and one angle, never the plan, and tries to break them (`/hostile`) | yes, in a feature that changes code; off with `--no-hostile` |
+| G2h hostile review | the feature committed and green, before `built` (or the merge into `dev`) | a fresh agent that gets the files, one angle and what is already known of those files, never the plan, and tries to break them (`/hostile`) | yes, in a feature that changes code; off with `--no-hostile` |
 | G3 review | in `review` | the PR: CI, reviewers, or the user's merge | when `ship` is `pr` |
 | G4 hand test | from `dev` to `main` | the author, by hand: an approval and no correction left; an expansion goes to the next plan | yes |
 

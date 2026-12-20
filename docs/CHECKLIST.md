@@ -111,7 +111,7 @@
 | T58 | the carousel elsewhere, and the decision | | todo | a decision file with the sources, and what Flow takes or leaves of each |
 | F78 | the workspace says who leads and who needs whom | T58 | todo | the Vila has a core and two addons; a cycle or an unknown name is warned |
 | F79 | one priority list over the projects led | F78 | todo | on the Vila, an addon's item asked by two projects comes before a core's item nobody waits for |
-| F80 | the turn: no addon stands still | F79, F10 | todo | on the Vila, an addon with open work and still for the set rounds is first in the list |
+| F80 | the turn: no addon stands still | F79, F10 | todo | on the Vila, the list shows how long each project has been still, and of two items of the same weight the still project's comes first |
 | F81 | a release of the core reaches each addon | F78 | todo | closing a release of the core shows the item in each addon that needs it, once |
 | F82 | one round builds in several projects | F79 | todo | one `/flow` leaves a feature in `dev` of two projects, each with its green suite |
 | F83 | one hand test for the round | F78 | todo | one paste of notes writes the test of each project it names |

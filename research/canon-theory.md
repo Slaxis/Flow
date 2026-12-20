@@ -734,8 +734,9 @@ flowchart LR
 - **H4** A satisfação converge: $c_t \downarrow$ (não $d_t$: a expansão pode continuar) e $S_t$ sobe e satura, como uma curva de crescimento de
   confiabilidade. Rodar em círculos é a mesma área voltando nas notas de releases seguidos. *Mede:* $S_t$ e
   $d_t$ por release (F20), as áreas das notas.
-- **H5** O operador aprende: $q_t \uparrow$ com o uso, e $I_t - i_t \to 0$. *Mede:* $q_t$ (F21) por
-  período, por operador.
+- **H5** As instruções de um repo melhoram com o uso: $q_t \uparrow$, e $I_t - i_t \to 0$. *Mede:* $q_t$ (F21) por
+  período, por repo. [D] 2026-12-20 · "é a linguagem do repo que o operador pode ser mais ou menos familiar": nunca
+  por operador; uma variável do operador dentro de um repo fica para depois.
 - **H6** A máquina se comprime: dá para encurtar $s_i$ sem perder $\eta$, até o comprimento mínimo de
   descrição. [D] "O $s_i$ quem anda somos nós (que publicamos o flow)": $s_i \to s_{i+1}$ é decisão de quem
   mantém o Flow, medida no banco de provas com o canon e a instrução parados. *Mede:* o tamanho das skills

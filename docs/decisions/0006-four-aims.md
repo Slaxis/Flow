@@ -26,4 +26,5 @@ path for beginners.
 
 [D] "as pessoas que tem me dado mais feedback do flow são os criadores que não tem a formação em software [...] Então o flow é principalmente para os nao-software skills"; "embora eu seja um deles e veja um valor enorme no flow, pros profissionais eu entendo que o cara vai dar
 valor a propria custom skill dele". Who uses Flow most is a creator without software training: the fourth aim is
-its main user. How it changes the order of the plan waits for the author's answer.
+its main user. [D] 2026-12-20 · "vamos focar no education com flow": the path for beginners comes first now, before the
+carousel; decision 0016 says how.

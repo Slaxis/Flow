@@ -16,7 +16,7 @@ exemplos calculados, não um achado sobre uma hipótese.
 - **O puxão** de uma medida é o quanto ela derruba a nota: peso × (1 − $z$). O primeiro remédio é o da
   medida de maior puxão.
 - **Os três releases do Flow** foram medidos de novo, cada um no seu commit, com a régua de hoje (o
-  `canon_stats` do commit `9ffd478`, depois do F40 e do F41). Por isso os números diferem dos que o
+  `canon_stats` do commit `5c30c56`, depois do F40 e do F41). Por isso os números diferem dos que o
   ledger guardou na época: a régua antiga contava `research/` como produto e não via os testes que rodam
   um script pelo caminho.
 - **Os nove projetos** vêm da linha de base de 2026-12-14
@@ -27,9 +27,9 @@ exemplos calculados, não um achado sobre uma hipótese.
 
 | Release | Commit | $Q$ | $\Delta Q$ | Os testes do release | $\bar S$ |
 |---|---|:-:|:-:|---|:-:|
-| 0.3.3 Base | `05e1e2e` | 0,720 | — | nenhum registrado no ledger | — |
-| 0.3.22 O canon em todos os repos (medido na 0.3.19) | `de7edbe` | 0,791 | +0,071 | 0.3.19: 0 aprovações, 5 demandas; 0.3.19: 1 e 2; 0.3.22: 1 e 0 | 2 / 9 = 0,22 |
-| Flow .4 Release (0.4.0) | `9ffd478` | 0,787 | −0,004 | os três últimos: 0.3.19 (1 e 2), 0.3.22 (1 e 0), 0.3.27 (1 e 0); o teste da 0.4.0 ainda não veio | 3 / 5 = 0,60 |
+| 0.3.3 Base | `4261ccc` | 0,720 | — | nenhum registrado no ledger | — |
+| 0.3.22 O canon em todos os repos (medido na 0.3.19) | `69c8c35` | 0,791 | +0,071 | 0.3.19: 0 aprovações, 5 demandas; 0.3.19: 1 e 2; 0.3.22: 1 e 0 | 2 / 9 = 0,22 |
+| Flow .4 Release (0.4.0) | `5c30c56` | 0,787 | −0,004 | os três últimos: 0.3.19 (1 e 2), 0.3.22 (1 e 0), 0.3.27 (1 e 0); o teste da 0.4.0 ainda não veio | 3 / 5 = 0,60 |
 
 A queda de 0,004 na 0.4.0 está dentro da faixa morta ($|\Delta Q| < 0{,}01$): o canon ficou parado.
 

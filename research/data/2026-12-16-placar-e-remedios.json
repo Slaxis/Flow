@@ -1,7 +1,7 @@
 {
  "collected": "2026-12-16",
  "flow": "0.4.0",
- "ruler": "canon_stats at 9ffd478 (after F40 and F41), run over each release's commit",
+ "ruler": "canon_stats at 5c30c56 (after F40 and F41), run over each release's commit",
  "weights": {
   "rule": "w = a solidez da medida, de 1 a 5 (●●●●● 5 … ●○○○○ 1)",
   "by_measure": {
@@ -22,7 +22,7 @@
   {
    "release": "0.3.3 Base",
    "version": "0.3.3",
-   "head": "05e1e2e",
+   "head": "4261ccc",
    "Q": 0.72,
    "measures": [
     {
@@ -140,7 +140,7 @@
   {
    "release": "O canon em todos os repos",
    "version": "0.3.19",
-   "head": "de7edbe",
+   "head": "69c8c35",
    "Q": 0.791,
    "measures": [
     {
@@ -258,7 +258,7 @@
   {
    "release": "Flow .4 Release",
    "version": "0.4.0",
-   "head": "9ffd478",
+   "head": "5c30c56",
    "Q": 0.787,
    "measures": [
     {

@@ -155,8 +155,9 @@ anything in the tracker; deploy to production.
 - **The hand test is the gate from `dev` to `main`.** The author tries the build of `dev` and writes
   `/test-notes`; a release goes to `main` only after that.
 - **Approval:** the user's merge is the approval, unless `flow.json` requires a review from someone else.
-- **Versions** `x.y.z`: a batch `[A1, ..., An]` merged moves `y` once and zeroes `z`; one feature alone,
-  or a feature redone after its test, moves `z`. A closed release is the tag on `stable`.
+- **Versions** `x.y.z` (decision 0015): every feature or batch merged into the integration branch moves `z`, in
+  every mode, and so does a fix after a test. The first merge after a release closed opens the next one: it moves
+  `y` and zeroes `z`. A closed release is the tag on `stable` of the version the author tested.
 - **Size.** A feature is cut by the idea, never by its lines. Only a project whose `flow.json` sets `size`
   (a reviewer reads its PRs, or a process imposes a PR size) caps it: insertions plus deletions against its
   base, up to `size.ok` (1000) fine; up to `size.max` (1500) needs a yes; above, split **before** building,

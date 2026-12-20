@@ -27,6 +27,8 @@ Status: accepted · 2026-12-19 · built 2026-12-19 (F49)
 4. **The hostile review (0012).** A finding the author accepts is a correction, kept with its origin
    (`hostile`), so the corrections the author met alone can be counted apart: their fall is what the review is
    worth. One it fixed by itself, in `auto` and `semi`, is shown in the report and is no correction.
+   [P] 2026-12-20, F75: the findings enter the plan with no yes, so there is nothing to accept. Alone they are no note
+   and do not move the satisfaction; a note of the author on one of them does.
 5. **The past.** The seven tests of Flow are read again and get their kinds. In other projects, a line with no
    kind counts as it did until it leaves the window of three tests.
 

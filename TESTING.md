@@ -46,7 +46,7 @@ Atalho: `/f` é o mesmo que `/flow`, e `/f` sozinho quer dizer "segue" (o `/flow
 
 **O que mais queremos ver testado:** antes de te entregar, outro agente, que não escreveu o código, tenta quebrar o
 que foi feito. É a revisão hostil. Ela já vem ligada, e `/hostile` sozinho sugere 5 pontos do seu projeto para
-atacar e espera você escolher. Cada ataque gasta bastante do seu limite do Claude.
+atacar e espera você escolher. O que ele acha entra sozinho no seu plano, já com prioridade. Cada ataque gasta bastante do seu limite do Claude.
 
 🔒 Ele nunca publica nada em seu nome (GitHub, PR, tag) e nunca fecha uma versão sem o seu teste.
 

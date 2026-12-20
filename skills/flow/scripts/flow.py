@@ -827,7 +827,7 @@ def cmd_notes(args, now: Plan) -> None:
     sat = satisfaction_line(satisfaction(p))
     if sat:
         print(sat)
-    if flags_on(p)["tips"]:  # off: no word on the prompt (F95); q is still worked out from the ledger
+    if flags_on(p, flag_words(args.flags))["tips"]:  # off: no word on the prompt (F95); q is still worked out from the ledger
         print(quality_line(instruction_quality(p)))
 
 

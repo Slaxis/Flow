@@ -328,6 +328,13 @@ class FlowTest(unittest.TestCase):
             text = " ".join((SCRIPT.parents[2] / skill / "SKILL.md").read_text(encoding="utf-8").split())
             self.assertIn("unless", text[text.index("💡 Dica de instrução"):][:200], skill)
 
+    def test_no_tips_typed_holds_for_that_call_only(self):
+        """Found by the hostile review of F95: the contract, "Typed in the call wins ... for that call only"."""
+        self.assertNotIn("💬", self.run_flow("--notes", "0.1.0", "--fates", "aprovou=1", "--flags", "no-tips"))
+        self.assertIn("💬", self.run_flow("--notes", "0.1.0", "--fates", "aprovou=1"))
+        notes = " ".join((SCRIPT.parents[2] / "test-notes" / "SKILL.md").read_text(encoding="utf-8").split())
+        self.assertIn("`--no-tips` typed in the call", notes)
+
     def test_a_flag_is_kept_in_the_project_and_the_rest_of_the_file_stays_as_it_was(self):
         path = self.dir / ".claude" / "flow.json"
         path.write_text('{\n  "mode": "auto",\n  "ship": "direct",  "branches": {"integration": "dev"}\n}\n', encoding="utf-8")

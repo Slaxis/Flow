@@ -75,7 +75,7 @@ instead of counting by hand.
 | `flow.py --sync [--fix]` | the states against git and the provider; `--fix` writes them |
 | `flow.py --ledger REV --ids A,B --model M --tests P/F/S [--hostile bugs=1,old=2,...]` | one line of the ledger; with the counts of the batch's hostile reviews |
 | `flow.py --canon RELEASE` | the canon of a release: one `kind: canon` line of the ledger, and what changed since the one before |
-| `flow.py --notes VERSION --fates ... --kinds ... --conflicts N` | the hand test of a version: one `kind: notes` line with the fates of its triage, the kind of each note that became work (`correção`, `expansão`, `hostil`) and the satisfaction `S = (a+x)/(a+x+c)`, which only a correction lowers (decision 0013), and how it moved since the test before |
+| `flow.py --notes VERSION --fates ... --kinds ... --conflicts N` | the hand test of a version (`1.2.0` or `v1.2.0`; text that names no version, or more than one, is refused): one `kind: notes` line with the fates of its triage, the kind of each note that became work (`correção`, `expansão`, `hostil`) and the satisfaction `S = (a+x)/(a+x+c)`, which only a correction lowers (decision 0013), and how it moved since the test before |
 | `flow.py --config [subagents,no-hostile]` | the flags that hold in this project and where each comes from; with flags, keeps them in `flow.json` (`/flow config`) |
 | `flow.py --preset NAME` | a `flow.json` to start from |
 | `flow.py --workspace` | one row per project of the workspace |

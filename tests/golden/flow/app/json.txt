@@ -249,7 +249,7 @@
    "F3"
   ]
  },
- "next": "👉 teste a build de `dev` e mande `/test-notes`, depois `/release --close` · fecha A feira no bolso.",
+ "next": "👉 `/feature [T2]` · o teste da v0.2.3 pediu correção; A feira no bolso espera o teste seguinte.",
  "inbox": [],
  "asked": [
   {

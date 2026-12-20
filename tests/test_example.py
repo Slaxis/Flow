@@ -33,6 +33,20 @@ COMMANDS = {
 }
 
 
+# The same folder driven in another mode: the app has a release ready and a test that asked a correction (F61).
+IN_MANUAL = {"flow/app/manual-next.txt": ("app", ["--next"])}
+
+
+def in_manual(root: Path, folder: str, args: list[str]) -> str:
+    path = root / folder / ".claude" / "flow.json"
+    was = path.read_bytes()
+    path.write_text(json.dumps({**json.loads(was), "mode": "manual"}), encoding="utf-8")
+    try:
+        return run(root, folder, args)
+    finally:
+        path.write_bytes(was)
+
+
 def name_of(folder: str, args: list[str]) -> str:
     """The file of a command's output: flow/<folder>/<its flags>.txt, a value kept when it says which."""
     words = [a.lstrip("-") for a in args]
@@ -121,6 +135,7 @@ class ExampleTest(unittest.TestCase):
         cls.root = Path(cls.tmp.name)
         build_vila(cls.root)
         cls.out = {name_of(f, a): run(cls.root, f, a) for f, cmds in COMMANDS.items() for a in cmds}
+        cls.out.update({name: in_manual(cls.root, f, a) for name, (f, a) in IN_MANUAL.items()})
         if golden.REGOLD:
             for stale in recorded_names() - set(cls.out):
                 golden.path(stale).unlink()
@@ -137,7 +152,7 @@ class ExampleTest(unittest.TestCase):
                 golden.check(self, name, text)
 
     def test_every_command_of_the_example_is_recorded(self):
-        self.assertEqual(len(self.out), sum(map(len, COMMANDS.values())), "two commands share one file")
+        self.assertEqual(len(self.out), sum(map(len, COMMANDS.values())) + len(IN_MANUAL), "two commands share one file")
         self.assertEqual(recorded_names(), set(self.out), "an output recorded with no command, or the reverse")
 
     def test_the_output_does_not_change_with_the_hash_seed(self):

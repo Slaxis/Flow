@@ -124,6 +124,24 @@ class FlowTest(unittest.TestCase):
         self.assertIn("/test-notes", out)
         self.assertIn("fecha Second", out)
 
+    def test_next_in_manual_follows_what_the_last_test_said(self):
+        self.set_states(F2="dev", F3="dev", F4="dev", F5="todo")
+        self.run_flow("--notes", "0.2.0", "--fates", "entrou=1", "--kinds", "correção=1")
+        self.assertTrue(self.run_flow("--next").startswith("👉 `/feature` ·"), "the correction comes first")
+        self.set_states(F2="dev", F3="dev", F4="dev", F5="doing")
+        self.assertTrue(self.run_flow("--next").startswith("👉 `/feature [F5]` ·"), "the one underway is finished")
+        self.set_states(F2="dev", F3="dev", F4="dev", F5="dev")
+        self.assertIn("teste de novo", self.run_flow("--next"), "nothing left to build")
+        self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1")
+        out = self.run_flow("--next")
+        self.assertTrue(out.startswith("👉 `/release --close` ·"), out)
+        self.assertNotIn("/test-notes", out)
+
+    def test_manual_asks_for_the_yes_a_test_did_not_say(self):
+        self.set_states(F2="dev", F3="dev", F4="dev", F5="todo")
+        self.run_flow("--notes", "0.2.0", "--fates", "respondido=1")
+        self.assertTrue(self.run_flow("--next").startswith("👉 `/test-notes 0.2.0: tá bom` ·"))
+
     def test_with_nothing_left_to_build_the_next_step_is_to_compose_the_release(self):
         road = self.dir / "docs" / "ROADMAP.md"
         text = road.read_text().replace("| P2 | More | F2, F3, F4 | Second |", "| P2 | More | F2, F3, F4 | |")

@@ -373,11 +373,25 @@ def _dev_hint(now: Plan, pl: dict, doing: list[str], todo: list[str]) -> tuple[s
         return None, ""
     ready = [r["name"] for r in now.ready_releases()]
     if ready:
-        return (f"👉 teste a build de `{p.integration or 'dev'}` e mande `/test-notes`, depois `/release --close`"
-                f" · fecha {', '.join(ready)}."), ""
+        return _ready_hint(now, ", ".join(ready), doing, todo), ""
     if not doing and not todo:
         return f"👉 `/feature --release` · {len(pl['dev'])} em dev: monta o release e pede o teste na mão.", ""
     return None, f" · 🧪 {len(pl['dev'])} em dev; `/feature --release` quando quiser testar"
+
+
+def _ready_hint(now: Plan, names: str, doing: list[str], todo: list[str]) -> str:
+    """What a release that waits only for its test asks of the author, after what the last test said (F61)."""
+    dev, v = now.project.integration or "dev", now["version"]
+    build = f" [{', '.join(doing)}]" if doing else ""
+    return {
+        "close": f"👉 `/release --close` · o teste da v{v} aprovou: fecha {names}.",
+        "test": f"👉 teste a build de `{dev}` e mande `/test-notes`, depois `/release --close` · fecha {names}.",
+        "yes": f"👉 `/test-notes {v}: tá bom` · o teste da v{v} não trouxe correção, nem disse se aprova {names}.",
+        "retest": f"👉 teste de novo a build de `{dev}` e mande `/test-notes` · o teste da v{v} não aprovou {names}"
+                  " e não há nada a construir.",
+        "fix": f"👉 `/feature{build}` · o teste da v{v} pediu correção;"
+               f" {names} espera o teste seguinte.",
+    }[test_stage(now, doing + todo)]
 
 
 def _publish_hint(p: Project, pl: dict) -> str | None:
@@ -594,21 +608,35 @@ def _step(run, stop, why, ids=None, brief=None, kind=None) -> dict:
     return {"run": run, "stop": stop, "why": why, "ids": ids, "brief": brief, "kind": kind}
 
 
+def test_stage(now: Plan, work: list[str]) -> str:
+    """Where a release ready to close stands, after what the hand test of this version said: `close` when it
+    approved, `test` when there was none, `yes` when it asked no correction and did not say it approves, then
+    `fix` while there is work to build and `retest` when there is none."""
+    if approved(now):
+        return "close"
+    if not tested(now):
+        return "test"
+    lines = hand_tests(now.project, now["version"])
+    if lines and to_correct(lines[-1]) == 0:
+        return "yes"
+    return "fix" if work else "retest"
+
+
 def _release_step(now: Plan, ready: list[dict], todo: list[str]) -> dict:
     """A release is ready: close it when approved, else ask for the test, else build the corrections the test asked."""
     p = now.project
     v = now["version"]
-    if approved(now):
+    stage = test_stage(now, todo)
+    if stage == "close":
         return _step("/release --close", True, f"fecha {ready[0]['name']}; o PR e a tag são seus (`--act`)",
                      kind="publish")
-    if not tested(now):
+    if stage == "test":
         return _step(None, True, f"teste a build de `{p.integration or 'dev'}` e me mande as notas: `/flow <notas>`",
                      kind="test")
-    lines = hand_tests(p, v)
-    if lines and to_correct(lines[-1]) == 0:
+    if stage == "yes":
         return _step(None, True, f"o teste da v{v} não trouxe correção, nem disse se aprova: `/flow tá bom` fecha "
                                  f"{ready[0]['name']}", kind="test")
-    if not todo:
+    if stage == "retest":
         return _step(None, True, f"o teste da v{v} não aprovou e não há nada a construir: teste de novo e "
                                  "me mande as notas, `/flow <notas>`", kind="retest")
     return _step("/feature <o pack do 1º da lista> --dont-ask", False,

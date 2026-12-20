@@ -216,7 +216,9 @@ $$
 q_{t+1} = q_t + \alpha_t\,(y_t - q_t), \qquad \alpha_t = \frac{n_t}{n_t + 5}, \qquad q_0 = 0{,}3
 $$
 
-começa baixa, e uma triagem de muitas notas move mais que uma de uma nota só.
+começa baixa, e uma triagem de muitas notas move mais que uma de uma nota só. [D] 2026-12-20 · "estamos medindo o q como um filtro dinamico numa
+variavel latente do repo (qualidade da instrução)": $q$ não é observado; cada triagem é uma medida ruidosa dele, e
+o ganho $\alpha_t$ é o de um filtro que confia mais numa medida de muitas notas.
 
 **A satisfação sai dos destinos da triagem.** [D] Aprovação $a_t$: notas com destino *aprovou* ("tudo ok",
 elogio). Demanda $d_t$: notas que viram trabalho (*entrou*, *alterado*, *adaptado*). Fora da

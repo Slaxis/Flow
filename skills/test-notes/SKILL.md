@@ -41,6 +41,17 @@ Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then `${CLAUDE_SKILL_DIR}/
    | aprovou | it approves what was tested: "tudo ok", praise, "ficou bom" | recorded, dated, under the hand-test item |
    | decisão | it answers an open question or a proposal | recorded, dated, in the doc of decisions or the item it unlocks |
 
+   **The kind (decision 0013).** Each note that became work (entrou, alterado, adaptado) also gets one:
+
+   | Kind | When |
+   |---|---|
+   | 🔴 correção | what was delivered is wrong, broken, or bothers: "quebrou", "não entendi", "ficou estranho", "está alto demais" |
+   | 🔵 expansão | it works, and the author wants it different or wants more: an idea the test opened, a preference, an experiment |
+   | 🔴 hostil | a note of the author on a bug the hostile review had found: a correction, counted apart. The findings enter the plan by themselves and, alone, are no note |
+
+   In doubt, a correction. The size of the change says nothing: a one-word fix is a correction, a whole new pack
+   may be an expansion. The author reads the kind in the report and may change it.
+
    A note of the canon (C1, C2...) takes a fate like any other: usually entrou (an item to bring the
    measure back, naming the principle and the numbers before and after) or já estava.
 
@@ -49,7 +60,7 @@ Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then `${CLAUDE_SKILL_DIR}/
    A bug in an item already done is a new item that names it. Done items are not reopened. A bug in a feature still in `review` sets its PR on hold: say so, because it should not merge before the fix.
 6. **Sweep the whole plan once:** redundant items, items whose reason the notes took away, broken dependencies, packs that lost their sense. Merge the redundancies. An idea of the author that is not redundant, and that no note drops, leaves only after a yes.
 7. **Name the conflicts** between notes, or of a note with the docs or an item, and ask instead of picking one quietly.
-8. **Write it:** the Backlog and the Packs of the roadmap, the checklist where an open item changed, and the test under the hand-test item (`hand_proof` of `flow.json`): date, version, what was used, what was felt, in the author's words. Then run `flow.py --since` and fix what it warns about. Then record the satisfaction: `flow.py --notes <version> --fates "aprovou=1,entrou=2,..." --conflicts <n>`, with the count of each fate of the author's notes (the canon's notes stay out) and the conflicts named in step 7; it writes one `kind: notes` line of the ledger and prints `Sₜ`. Commit the docs only if `flow.md` says they are in git. With `--tracker`, move the tracker's items the notes close or open; without it, list them under **Tracker (você aplica)**.
+8. **Write it:** the Backlog and the Packs of the roadmap, the checklist where an open item changed, and the test under the hand-test item (`hand_proof` of `flow.json`): date, version, what was used, what was felt, in the author's words. Then run `flow.py --since` and fix what it warns about. Then record the satisfaction: `flow.py --notes <version> --fates "aprovou=1,entrou=2,..." --kinds "correção=1,expansão=1" --conflicts <n>`, with the count of each fate of the author's notes (the canon's notes stay out), the kinds adding up to the notes that became work, and the conflicts named in step 7; it writes one `kind: notes` line of the ledger and prints `Sₜ`. Commit the docs only if `flow.md` says they are in git. With `--tracker`, move the tracker's items the notes close or open; without it, list them under **Tracker (você aplica)**.
 
 ## The report
 
@@ -58,6 +69,8 @@ In the author's language, short, in this order:
 1. The header of `flow.py --since`.
 2. The two lines `flow.py --notes` printed (`Sₜ` of this test, `S̄` of the last three, F35), then one line: how many notes, and how many of each fate.
 3. **O que mudou:** one table, one row per item touched (the canon's notes with their C number), grouped by entrou, saiu, alterado, adaptado. A merge shows as saiu, naming the id that stayed.
+
+   The first column is the color of the kind, 🔴 or 🔵.
 
    | | Id | O quê | Antes → agora | Nota |
    |---|---|---|---|---|

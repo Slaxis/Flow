@@ -1,6 +1,6 @@
 # Testando o Flow
 
-Obrigado por testar! O Flow ainda é privado, e o que você achar aqui decide o que muda antes de ele abrir.
+Obrigado por testar! O que você achar aqui decide o que muda no próximo release.
 
 ## O que é
 
@@ -14,11 +14,22 @@ ordem, um exemplo de projeto novo e um de projeto que já existe, e o que quer d
 
 Você precisa do [Claude Code](https://code.claude.com), do Python (3.10 ou mais novo) e do git.
 
-1. Descompacte o zip numa pasta que vai ficar onde está: o Flow passa a usar essa pasta.
-2. Abra o Claude Code nessa pasta e escreva: **instale o flow**.
+1. Cole uma linha no terminal. No Windows, no PowerShell:
 
-Ele confere se falta algo, instala e te diz o próximo passo. Se você já tinha um comando com o mesmo nome,
-ele é guardado numa pasta de backup; nada é apagado.
+   ```powershell
+   irm https://raw.githubusercontent.com/Slaxis/Flow/main/install.ps1 | iex
+   ```
+
+   No Mac ou no Linux:
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/Slaxis/Flow/main/install.sh | sh
+   ```
+
+2. No Claude Code, escreva `/reload-skills`, ou abra uma sessão nova.
+
+O instalador confere se falta algo e diz o quê. Se você já tinha um comando com o mesmo nome, ele é guardado
+numa pasta de backup; nada é apagado.
 
 ## O teste (20 minutos)
 
@@ -33,6 +44,10 @@ Use um projeto seu, com git. Se tiver medo de estragar, faça uma cópia antes.
 
 Atalho: `/f` é o mesmo que `/flow`, e `/f` sozinho quer dizer "segue" (o `/flow yes`).
 
+**O que mais queremos ver testado:** antes de te entregar, outro agente, que não escreveu o código, tenta quebrar o
+que foi feito. É a revisão hostil. Ela já vem ligada, e `/hostile` sozinho sugere 5 pontos do seu projeto para
+atacar e espera você escolher. O que ele acha entra sozinho no seu plano, já com prioridade. Cada ataque gasta bastante do seu limite do Claude.
+
 🔒 Ele nunca publica nada em seu nome (GitHub, PR, tag) e nunca fecha uma versão sem o seu teste.
 
 Se travar: `/flow --manual` mostra onde você está. Se o `/flow` não aparecer, escreva `/reload-skills`
@@ -43,16 +58,21 @@ ou abra uma sessão nova.
 - **Onde você travou?** Cole a mensagem que apareceu.
 - **O que sobrou?** Pergunta demais, texto longo demais, passo que não fazia sentido?
 - **O que faltou?** Algo do seu jeito de trabalhar que não coube?
+- **A revisão hostil achou algo?** Era um bug de verdade, ou alarme falso?
 - **A cheat sheet ajudou?** Você entendeu o que fazer só com ela?
 - Seu sistema (Windows, Mac, Linux) e o modo que você escolheu.
 
-Manda do jeito que sair: em tópicos, num áudio, num print.
+Manda do jeito que sair: em tópicos, num áudio, num print, ou numa
+[issue do GitHub](https://github.com/Slaxis/Flow/issues).
 
 ## Atualizar e desinstalar
 
-- **Versão nova:** descompacte o zip novo numa pasta **nova**, abra o Claude Code nela e escreva
-  **atualize o flow**. Ele mostra o que mudou. Depois a pasta antiga pode ir para o lixo.
-- **Tirar o Flow:** na mesma pasta, escreva **desinstale o flow**.
+- **Versão nova:** o Flow procura uma vez por dia, quando você abre uma sessão, e se atualiza sozinho. Ele avisa
+  quando fez. Se você mexeu nos arquivos dele, ele só avisa que saiu uma versão.
+- **Tinha instalado pelo zip?** Cole a linha de instalar. Os comandos passam a usar a cópia do GitHub, e a pasta
+  antiga pode ir para o lixo.
+- **Tirar o Flow:** abra o Claude Code na pasta `.claude/flow`, dentro da sua pasta de usuário, e escreva
+  **desinstale o flow**.
 
 ## Para quem quer mais
 

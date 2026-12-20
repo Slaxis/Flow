@@ -1,0 +1,123 @@
+---
+name: hostile
+description: The hostile review of a Flow project - a fresh agent that did not write the code gets only the files (3 at most), one angle and the command of the tests, and tries to break them. A bug needs a test that fails for the reason claimed, against something the project promises; the rest is a hypothesis or a design question. It never changes the code: what it confirms enters the plan as items, already prioritized, with no question. With no argument it sweeps the project and offers 5 attacks to choose from. Use when the user runs /hostile, /hostile <files or id>, asks for a hostile or adversarial review, to "tenta quebrar isso", to find bugs in old code by attacking it, or when /feature calls it before the merge. For whether the plan was kept, use /feature --verify; for the structure of the repo, /canon.
+argument-hint: "[files | feature id | numbers of the offer] [angle]"
+---
+
+# /hostile [files | id | numbers] [angle]
+
+Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then the project's `.claude/flow.md`.
+
+Who writes the code is not a good reviewer of it: they carry their own premises and read what they meant to
+write. So the review belongs to another context (decision 0012). Your job here is to choose what to hand over, keep
+your opinion out of it, and check what comes back.
+
+Called by `/feature` (its gate G2h), do sections 1 to 3 and go back to it with the result: what becomes of each
+finding is said there.
+
+## 0. Bare: five attacks to choose from
+
+With no argument, sweep the project, offer 5 attacks and stop. No agent is opened before the author chooses.
+
+1. `python "${CLAUDE_SKILL_DIR}/scripts/targets.py"`, from the project: the files that pay most, the riskiest first
+   (`core`, changes, complexity, reached by tests or not), what one agent costs there (`cost_k`, thousands of
+   tokens, rough), and what was already tried on each (`attacked`: the angle, the bugs, the lines changed since).
+2. Read the candidates far enough to say which angle each one calls for (section 1). An attack is one file (or up
+   to 3 that only make sense together) and one angle. Leave out an angle already spent on a file whose code did not
+   change since; one that changed a lot may come back, and the row says so. No file takes more than 2 of the 5.
+3. Show them, the one you would run first on top, in the author's language:
+
+   | # | File | Angle | Why here | Cost |
+   |:-:|---|---|---|--:|
+
+   **Why** is one line the author recognizes: what the file does that this angle may break, and the fact that put
+   it here (never attacked, changes the most, no test reaches it). It tells the author, never the agent: the brief
+   of section 2 stays without it. Fewer than 5 worth it → show fewer and say so.
+4. End with `/hostile <numbers>` and the cost of the ones you recommend. Then stop.
+
+`/hostile 1 4` runs the rows with those numbers of the offer shown last in this conversation (none → offer again):
+each row is a review of its own, sections 1 to 4, its own agent and worktree, at most 3 at the same time. More than
+3 numbers → say the cost of them all and ask before opening any. One report for all, the bugs numbered in a row.
+
+## 1. Choose
+
+- **The files: 3 at most.** Files typed by the author are taken as they are; more than 3 → ask which. With a
+  feature's id, the source files of its diff (`git diff --name-only <integration>...<branch>`), the ones where a
+  mistake costs most first: shared state, what others depend on, what writes. Tests, text, data and generated
+  files are not the target.
+- **The angle: one.** Of `angles.md` beside this file, and of the project's `.claude/hostile-angles.md` when it
+  exists. The author's word wins; without it, the first row whose "when" the files meet. Read the files only as
+  far as that choice asks.
+- **The command of the tests,** from `flow.md`. None → say so: without it no bug can be confirmed, only
+  hypotheses.
+
+## 2. Hand over
+
+The code must be committed. Make a worktree of that commit, outside the repo
+(`git worktree add --detach <scratchpad>/hostile-<n> <commit>`), and give it to **one fresh agent** (never a
+fork: a fork carries this conversation). Its brief is this text with the four blanks filled, and nothing else.
+Do not explain the implementation, the plan or the change, and do not tell your suspicions: it contaminates the
+reading.
+
+```
+Break this code. You are not asked whether it is good.
+
+Folder: <worktree>. Work only there. Files under attack: <files>. Read whatever else you need.
+Angle, the only one: <name>: <its "what to try">
+Tests: <command>
+
+Rules:
+1. A bug needs a test that fails, and for the reason you claim. Write it in the style of the project's tests, run
+   it, and read the failure: an import error or a wrong setup proves nothing. No red test, it is a hypothesis.
+2. The test demands something the project promises: its docs, a comment, a name, a test that exists, or the
+   behavior of the language. Quote the promise with its file:line. No promise, it is a design question, not a bug.
+   The input is one that a real use could bring: a case that only breaks the letter of a sentence is a
+   design question too.
+3. Never change the code under attack, and never fix it. Only add tests, in one new file per bug.
+4. Finding nothing is a valid result. Do not stretch a doubt into a bug to have something to show.
+5. Stop at 5 bugs, or when the angle is spent. No network, no commit, nothing outside the folder.
+
+Return, and nothing more:
+BUGS: for each, `file:line`, the claim in one line, the promise quoted with its file:line, the path of the test,
+the line of the failure.
+HYPOTHESES: one line each, with what it would take to prove it.
+DESIGN QUESTIONS: one line each.
+TRIED: what you attacked that held, one line.
+```
+
+## 3. Check what comes back
+
+You check, you do not defend. For each bug, in the worktree: run its test alone and see it fail; read the
+failure against the claim; open the promise. The test is green, fails for another reason, or the promise does not
+say that → it goes down to a hypothesis or a design question, and you say why. `git status` there: a change to a
+file that existed is discarded, with the bug that needed it.
+
+Copy the red tests to `.flow/hostile/<date>/` of the project and remove the worktree
+(`git worktree remove --force`). Then record the round, also when it found nothing, so that the next offer does not
+repeat it (`.flow/hostile/` stays out of git):
+
+```bash
+python "${CLAUDE_SKILL_DIR}/scripts/targets.py" --log <files, by comma> --angle <name> --commit <commit> --found bugs=<n>,old=<n>,hypotheses=<n>,questions=<n>,tokens=<n>
+```
+
+`bugs` are those the check confirmed; `old`, only for `/feature`, those that were there before it.
+
+## 4. Into the plan, with no question
+
+The review is on to feed the plan (F75): never ask which findings count, in any mode. Your check of section 3 is
+the filter.
+
+1. **Bugs** become items, as `/roadmap` collects them: an id, a pack, the files, what happens in the words of someone
+   who uses it, the promise, and the red test as its proof. Bugs of one cause are one item; one that an open item
+   already covers goes into that item.
+2. **Hypotheses** of the round become one item, to be settled by a red test each.
+3. **Design questions** are not work until the author says so: one line each in the report, waiting for nobody.
+4. They enter with no release and hold none. Commit the plan when `flow.md` says the docs are in git.
+
+Then the report, short, in the author's language: one line with the files, the angle, the commit and the count
+(`N bugs · N hipóteses · N perguntas`); one line per item that entered, with its id and its pack; the questions; what
+was attacked and held, one line (nothing found is a result: say it plainly). End with the priority list of `/roadmap`,
+where these items compete like any the author sends. The fix is built when its turn comes (`/feature`), one commit per
+bug with its test. The author drops one the way any item is dropped, and only if they want to.
+
+Another round on the same files takes another angle and another agent, only when the author asks.

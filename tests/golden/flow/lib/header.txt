@@ -9,3 +9,4 @@
 
 - 📨 pedidos de outros projetos sem adotar: app:R4
 - ⚪ difere do preset `client`: `provider` (o preset diz "github")
+- ⚪ `flags`: `--dont-ask` só fica ligada em `manual`: em `auto` já é sempre assim

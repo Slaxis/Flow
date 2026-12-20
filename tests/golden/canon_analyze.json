@@ -533,7 +533,7 @@
    {
     "changes": 1,
     "churn_lines": 0,
-    "file": "app/util/__init__.py",
+    "file": "app/__init__.py",
     "max_complexity": null,
     "score": 0,
     "tokens": 0
@@ -541,7 +541,7 @@
    {
     "changes": 1,
     "churn_lines": 0,
-    "file": "app/__init__.py",
+    "file": "app/core/__init__.py",
     "max_complexity": null,
     "score": 0,
     "tokens": 0
@@ -710,6 +710,7 @@
   "cross_package_commit_ratio": 0.64,
   "dead_candidates": 2,
   "duplication_ratio": 0.0,
+  "file_excess_over_4k_tokens": 0,
   "file_tokens_max": 96,
   "file_tokens_p90": 55,
   "files_over_4k_tokens": 0,
@@ -750,11 +751,11 @@
     "tokens": 9
    },
    {
-    "file": "app/util/__init__.py",
+    "file": "app/__init__.py",
     "tokens": 0
    },
    {
-    "file": "app/__init__.py",
+    "file": "app/core/__init__.py",
     "tokens": 0
    },
    {
@@ -762,7 +763,7 @@
     "tokens": 0
    },
    {
-    "file": "app/core/__init__.py",
+    "file": "app/util/__init__.py",
     "tokens": 0
    }
   ],

@@ -90,6 +90,25 @@ class BuildTest(unittest.TestCase):
         self.commit("notes.md", "fine\n", message="port the secretco skills")
         self.assert_stopped(self.build(), "message or author")
 
+    def test_the_build_stops_when_a_term_is_in_a_path_an_old_file_had(self):
+        (self.repo / "docs").mkdir()
+        self.commit("docs/secretco.md", "fine\n")
+        sh(self.repo, "git", "mv", "docs/secretco.md", "docs/plain.md")
+        sh(self.repo, "git", "commit", "-qm", "renamed")
+        self.assert_stopped(self.build(), "path docs/secretco.md")
+
+    def test_the_build_stops_when_a_term_is_in_the_committer(self):
+        sh(self.repo, "git", "config", "user.email", "me@secretco.com")
+        sh(self.repo, "git", "commit", "-q", "--allow-empty", "-m", "fine", "--author", "t <t@t>")
+        self.assert_stopped(self.build(), "message or author")
+
+    def test_the_build_stops_when_a_term_is_in_a_tag_or_in_the_name_of_a_branch(self):
+        sh(self.repo, "git", "tag", "-a", "v1", "-m", "for secretco")
+        self.assert_stopped(self.build(), "ref v1 ")
+        sh(self.repo, "git", "tag", "-d", "v1")
+        sh(self.repo, "git", "branch", "for-secretco")
+        self.assert_stopped(self.build(), "ref for-secretco ")
+
     def test_the_build_stops_on_a_dirty_tree(self):
         (self.repo / "README.md").write_text("changed, not committed\n")
         self.assert_stopped(self.build(), "not committed")

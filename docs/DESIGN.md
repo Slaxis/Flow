@@ -116,6 +116,7 @@ says in everyday words why it exists, for an author who is not a developer: the 
 | `/release` | `dev → done` | `--plan` composes a release; `--close` checks the gate and prepares the PR to `main` |
 | `/test-notes` | notes → `todo` | triages the notes of a hand test into the plan; never builds |
 | `/checklist` | nothing | one release, pack, feature or batch, read-only |
+| `/hostile` | nothing | bare, it offers 5 attacks (`targets.py`: the core, the hotspots of the canon, what was already tried) and opens no agent; with files, a fresh agent gets up to 3 files and one angle, and tries to break them; the bugs (each with a red test) and the hypotheses enter the plan as items, with no question, and the design questions go in the report (decision 0012) |
 | `/canon` | nothing | the engineering review of a repo's canon |
 
 ### Later
@@ -131,10 +132,12 @@ A review of a peer's PR and a cleanup of merged branches (when there is a peer),
 | `--release` | `/feature` only: composes the release from what is in `dev` and asks for its hand test; bare, the batch waits in `dev` (decision 0008) |
 | `--subagents` | parallel agents, one writer per checkout |
 | `--verify` | an independent agent that gets the plan and the diff, not the builder's report, and tries to refute |
+| `--no-hostile` | no hostile review for this call (it is on by default in a feature that changes code) |
 | `--act` | push, open PRs, merge a PR the user names |
 | `--tracker` | writes to the tracker; without it the changes are listed for the user to apply |
 
-A flag holds only for the invocation that carries it. Never, with any flag: force-push, delete a
+A flag typed holds only for that call; `/flow config` keeps `--subagents`, `--verify` and `--hostile` on or off in
+the project, and `--dont-ask` only in `manual` (decision 0012). `--act` and `--tracker` are typed each time. Never, with any flag: force-push, delete a
 branch, skip hooks, approve or vote in the user's name, post text as the user.
 
 ### Gates
@@ -144,6 +147,7 @@ branch, skip hooks, approve or vote in the user's name, post text as the user.
 | G0 plan | before the build | the author answers the plan |
 | G1 builder | before `built` | the builder: suite, the project's validation, size (when set) |
 | G2 verifier | before `built`, with `--verify` | an independent agent |
+| G2h hostile review | the feature green, before `dev` | a fresh agent with the files and one angle, never the plan |
 | G3 review | in `review` | the PR: reviewers and CI, or the user's merge |
 | G4 hand test | from `dev` to `main` | the author, by hand |
 
@@ -154,15 +158,25 @@ branch, skip hooks, approve or vote in the user's name, post text as the user.
 ```
 skills/<skill>/SKILL.md      the skills, in English; reports in the user's language
 skills/flow/contract.md      what every skill reads first: sections 2 to 6 of this file, as rules
-skills/flow/scripts/flow.py  the plan's size, the piles, --next, --sync, the workspace, the ledger
-install.ps1, install.sh      links from ~/.claude/skills to skills/ (or copies)
+skills/flow/scripts/flow.py  the plan's size, the piles, --next, --sync, the workspace; a command is a
+                             function cmd_* and a row of COMMANDS, whose order says which runs first
+skills/flow/scripts/plan.py  what a project is: Project, Workspace and the Plan read from its files; it knows
+                             only gitwatch.py, and every other file may depend on it
+skills/flow/scripts/scoreboard.py  the ledger, the canon block and score, the satisfaction, the quadrant, the remedy
+skills/flow/scripts/gitwatch.py  what git and gh prove, for flow.py: it knows nothing of the plan
+skills/flow/scripts/update.py  the hook that follows the releases of this repo (decision 0014); it knows no other
+                             file of Flow
+skills/canon/scripts/canon_stats.py  the canon's measures; scoreboard.py runs it and reads its JSON, never imports it
+.flow/layers.toml            the one direction the scripts of Flow depend in; a test holds it
+install.ps1, install.sh      from GitHub, a clone in ~/.claude/flow; from a folder, links from ~/.claude/skills to
+                             skills/ (or copies), and the hook of update.py
 tests/                       the tests of flow.py and of the build
 scripts/build.py             the package: a clean tree, a green suite, the provenance scan, the zip
 docs/DESIGN.md               this file
 docs/decisions/              one file per decision
 docs/CHANGES.md              what changed, one line per version
 research/                    the research: the question, the method, the findings; canon-theory.md, the theory
-TESTING.md                   for the people trying it before it opens
+TESTING.md                   for the people trying it
 ```
 
 The package for testers (`.gitattributes`, `export-ignore`) carries only the skills, the installers,
@@ -220,8 +234,7 @@ freelance/<project>/         a client project, with no level between; a workspac
 
 - What belongs to a company or a client (tracker ids, reviewers' names, the steps of its process)
   stays in that project's `flow.md`.
-- The repo is `flow`, on the author's GitHub account, private until the process holds in more than
-  one project.
+- The repo is public, on the author's GitHub account; people install `main` (decision 0014).
 
 ## 10. Open
 

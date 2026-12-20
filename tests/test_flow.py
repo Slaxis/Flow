@@ -1,4 +1,5 @@
 """flow.py on a throwaway project: the plan, the piles, the releases, --next, --sync --fix, the ledger."""
+import ast
 import json
 import os
 import re
@@ -123,6 +124,24 @@ class FlowTest(unittest.TestCase):
         self.assertIn("/test-notes", out)
         self.assertIn("fecha Second", out)
 
+    def test_next_in_manual_follows_what_the_last_test_said(self):
+        self.set_states(F2="dev", F3="dev", F4="dev", F5="todo")
+        self.run_flow("--notes", "0.2.0", "--fates", "entrou=1", "--kinds", "correção=1")
+        self.assertTrue(self.run_flow("--next").startswith("👉 `/feature` ·"), "the correction comes first")
+        self.set_states(F2="dev", F3="dev", F4="dev", F5="doing")
+        self.assertTrue(self.run_flow("--next").startswith("👉 `/feature [F5]` ·"), "the one underway is finished")
+        self.set_states(F2="dev", F3="dev", F4="dev", F5="dev")
+        self.assertIn("teste de novo", self.run_flow("--next"), "nothing left to build")
+        self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1")
+        out = self.run_flow("--next")
+        self.assertTrue(out.startswith("👉 `/release --close` ·"), out)
+        self.assertNotIn("/test-notes", out)
+
+    def test_manual_asks_for_the_yes_a_test_did_not_say(self):
+        self.set_states(F2="dev", F3="dev", F4="dev", F5="todo")
+        self.run_flow("--notes", "0.2.0", "--fates", "respondido=1")
+        self.assertTrue(self.run_flow("--next").startswith("👉 `/test-notes 0.2.0: tá bom` ·"))
+
     def test_with_nothing_left_to_build_the_next_step_is_to_compose_the_release(self):
         road = self.dir / "docs" / "ROADMAP.md"
         text = road.read_text().replace("| P2 | More | F2, F3, F4 | Second |", "| P2 | More | F2, F3, F4 | |")
@@ -192,6 +211,56 @@ class FlowTest(unittest.TestCase):
             f.write("| T1 | teste na mão | | doing | 2026-12-14 · 0.2.01 · tudo ok |\n")
         self.assertIsNone(self.auto()["run"])
 
+    def proof(self, text):
+        """The automatic step when the proof of T1 is this text and the release waits only for its test."""
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        with (self.dir / "docs" / "CHECKLIST.md").open("a", encoding="utf-8") as f:
+            f.write(f"| T1 | teste na mão | | doing | {text} |\n")
+        return self.auto()["run"]
+
+    def test_the_version_tested_is_read_as_a_person_writes_it(self):
+        for text in ("testei a 0.2.0, tudo ok", "testei a 0.2.0. Tudo ok", "testei a v0.2.0", "a 0.1.9 não, a 0.2.0."):
+            with self.subTest(text):
+                self.assertEqual(self.proof(text), "/release --close")
+
+    def test_a_longer_number_is_another_version(self):
+        for text in ("0.2.0.1 · tudo ok", "1.0.2.0 · tudo ok", "10.2.0 · tudo ok", "0.2.01 · tudo ok"):
+            with self.subTest(text):
+                self.assertIsNone(self.proof(text))
+
+    def test_notes_name_the_version_with_a_v_or_without(self):
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        self.run_flow("--notes", "v0.2.0", "--fates", "aprovou=1")
+        path = self.dir / ".claude" / "flow-ledger.jsonl"
+        line = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(line["version"], "0.2.0")
+        path.write_text(json.dumps({**line, "version": "v0.2.0"}) + "\n", encoding="utf-8")
+        self.assertEqual(self.auto()["run"], "/release --close", "a line written before, with its v")
+
+    def test_the_test_of_v1_is_not_a_test_before_0_9(self):
+        (self.dir / "version.txt").write_text('version = "1.0.0"\n')
+        lines = [{"kind": "canon", "release": "Nove", "version": "0.9.0", "summary": {"module_cycles": 0}},
+                 {"kind": "notes", "version": "0.9.0", "approve": 1, "expand": 0, "correct": 0},
+                 {"kind": "notes", "version": "v1.0.0", "approve": 0, "expand": 0, "correct": 3}]
+        (self.dir / ".claude" / "flow-ledger.jsonl").write_text("".join(json.dumps(l) + "\n" for l in lines))
+        self.assertEqual(json.loads(self.run_flow("--quadrant", "--json"))["releases"][0]["S"], 1.0)
+
+    def test_notes_without_a_version_are_refused_and_nothing_is_written(self):
+        for said in ("ontem", "0.2", "0.1.0 e 0.2.0", "0.2.0.1"):
+            with self.subTest(said):
+                out = subprocess.run([sys.executable, str(SCRIPT), "--notes", said, "--fates", "aprovou=1"],
+                                     cwd=self.dir, capture_output=True, text=True, encoding="utf-8")
+                self.assertNotEqual(out.returncode, 0)
+                self.assertIn("nothing written", out.stderr)
+                self.assertFalse((self.dir / ".claude" / "flow-ledger.jsonl").exists())
+
+    def test_a_first_test_with_only_questions_prints_no_satisfaction(self):
+        out = self.run_flow("--notes", "0.2.0", "--fates", "respondido=2")
+        self.assertIn("nenhuma nota conta", out)
+        self.assertNotIn("None", out)
+
     def test_auto_stops_before_publishing_a_pr(self):
         self.set_states(F2="built", F3="todo")
         st = self.auto()
@@ -216,7 +285,7 @@ class FlowTest(unittest.TestCase):
     def test_notes_that_ask_for_changes_do_not_close_the_release(self):
         self.direct()
         self.set_states(F2="dev", F3="dev", F4="dev", F5="dev")
-        self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=1")
+        self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=1", "--kinds", "correção=1")
         st = self.auto()
         self.assertIsNone(st["run"])
         self.assertIn("não aprovou", st["why"])
@@ -224,7 +293,7 @@ class FlowTest(unittest.TestCase):
     def test_notes_that_ask_for_changes_build_them_before_the_next_test(self):
         self.direct()
         self.set_states(F2="dev", F3="dev", F4="dev", F5="todo")
-        self.run_flow("--notes", "0.2.0", "--fates", "entrou=1")
+        self.run_flow("--notes", "0.2.0", "--fates", "entrou=1", "--kinds", "correção=1")
         st = self.auto()
         self.assertEqual(st["run"], "/feature <o pack do 1º da lista> --dont-ask")
         self.assertEqual(st["brief"], "pack")
@@ -232,7 +301,7 @@ class FlowTest(unittest.TestCase):
     def test_notes_that_only_approve_close_the_release(self):
         self.direct()
         self.set_states(F2="dev", F3="dev", F4="dev")
-        self.run_flow("--notes", "0.2.0", "--fates", "entrou=1")
+        self.run_flow("--notes", "0.2.0", "--fates", "entrou=1", "--kinds", "correção=1")
         self.run_flow("--notes", "0.2.0", "--fates", "aprovou=2,decisão=1")
         self.assertEqual(self.auto()["run"], "/release --close")
 
@@ -244,6 +313,112 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(st["ignored"], ["--act"])
         one = json.loads(self.run_flow("--auto", "--flags", "subagents"))
         self.assertTrue(one["run"].endswith("--release --subagents"))
+
+    def test_a_flag_is_kept_in_the_project_and_the_rest_of_the_file_stays_as_it_was(self):
+        path = self.dir / ".claude" / "flow.json"
+        path.write_text('{\n  "mode": "auto",\n  "ship": "direct",  "branches": {"integration": "dev"}\n}\n', encoding="utf-8")
+        out = self.run_flow("--config", "subagents")
+        self.assertIn("| `--subagents` | ✅ ligada | guardada no projeto |", out)
+        self.assertEqual(path.read_text(encoding="utf-8"), '{\n  "mode": "auto",\n  "ship": "direct",  '
+                         '"branches": {"integration": "dev"},\n  "flags": {"subagents": true}\n}\n')
+        self.run_flow("--config", "--no-subagents --verify")
+        self.assertIn('"flags": {"verify": true}\n}', path.read_text(encoding="utf-8"), "only what differs from the default")
+
+    def test_a_kept_flag_goes_to_every_build_and_the_one_typed_wins_for_that_call(self):
+        self.direct()
+        self.set_states(F2="dev", F3="todo", F4="todo")
+        self.run_flow("--config", "subagents,verify")
+        self.assertTrue(self.auto()["run"].endswith("--release --subagents --verify"))
+        one = json.loads(self.run_flow("--auto", "--flags", "no-verify"))
+        self.assertTrue(one["run"].endswith("--release --subagents --no-verify"), "/feature reads the kept one: it must hear the no")
+        self.assertTrue(self.auto()["run"].endswith("--subagents --verify"), "typed for one call, it writes nothing")
+
+    def test_publishing_is_never_kept_nor_a_yes_taken_from_semi(self):
+        path = self.dir / ".claude" / "flow.json"
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+        for mode, flags in (("manual", "act"), ("auto", "tracker"), ("semi", "dont-ask"), ("auto", "dont-ask"),
+                            ("manual", "subagents,nope")):
+            path.write_text(json.dumps({**cfg, "mode": mode}), encoding="utf-8")
+            before = path.read_bytes()
+            out = subprocess.run([sys.executable, str(SCRIPT), "--config", flags], cwd=self.dir, capture_output=True,
+                                 text=True, encoding="utf-8")
+            self.assertEqual((out.returncode, path.read_bytes()), (1, before), f"{mode} {flags}")
+            self.assertIn("nada foi gravado", out.stderr)
+        path.write_text(json.dumps({**cfg, "mode": "manual"}), encoding="utf-8")
+        self.assertIn("| `--dont-ask` | ✅ ligada |", self.run_flow("--config", "dont-ask"))
+
+    def test_the_hostile_review_is_on_until_the_project_or_the_call_turns_it_off(self):
+        self.direct()
+        self.set_states(F2="dev", F3="todo", F4="todo")
+        self.assertIn("| `--hostile` | ✅ ligada | padrão |", self.run_flow("--config"))
+        self.assertNotIn("hostile", self.auto()["run"], "the default needs no flag")
+        self.assertTrue(json.loads(self.run_flow("--auto", "--flags", "no-hostile"))["run"].endswith("--no-hostile"))
+        self.run_flow("--config", "no-hostile")
+        self.assertTrue(self.auto()["run"].endswith("--no-hostile"))
+        self.assertTrue(json.loads(self.run_flow("--auto", "--flags", "hostile"))["run"].endswith(" --hostile"))
+
+    def test_the_ledger_keeps_what_the_hostile_review_found(self):
+        base = subprocess.run(["git", "-C", str(self.dir), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        self.run_flow("--ledger", base, "--ids", "F3", "--hostile", "bugs=1,old=2,tokens=90000")
+        path = self.dir / ".claude" / "flow-ledger.jsonl"
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["hostile"], {"bugs": 1, "old": 2, "tokens": 90000})
+        self.run_flow("--ledger", base, "--ids", "F4")
+        self.assertNotIn("hostile", json.loads(path.read_text(encoding="utf-8").splitlines()[1]), "no review, no count")
+        out = subprocess.run([sys.executable, str(SCRIPT), "--ledger", base, "--hostile", "achados=1"], cwd=self.dir,
+                             capture_output=True, text=True, encoding="utf-8")
+        self.assertNotEqual(out.returncode, 0)
+        self.assertEqual(len(path.read_text(encoding="utf-8").splitlines()), 2)
+
+    def test_the_hostile_review_comes_before_dev_and_an_old_bug_is_not_fixed_inside_the_feature(self):
+        skills = SCRIPT.parents[2]
+        feature = (skills / "feature" / "SKILL.md").read_text(encoding="utf-8")
+        gate = " ".join(feature[feature.index("### The hostile review (gate G2h"):feature.index("### `--verify`")].split())
+        for rule in ("before `built` or the merge into `dev`", "None for a feature that changes only text or the plan",
+                     "3 files at most, one angle, one fresh agent", "never fixed inside this feature",
+                     "one commit per bug with its test", "in every mode: fix each one",
+                     "enter the plan by themselves", "never ask the author which ones count"):
+            self.assertIn(rule, gate)
+        self.assertIn("G2h", (skills / "flow" / "contract.md").read_text(encoding="utf-8"))
+
+    def test_what_the_hostile_review_confirms_enters_the_plan_and_nobody_is_asked(self):
+        # F75, "se ta ligado em hostile é pra alimentar de achados, ponto"
+        skill = (SCRIPT.parents[2] / "hostile" / "SKILL.md").read_text(encoding="utf-8")
+        end = " ".join(skill[skill.index("## 4."):].split())
+        for rule in ("never ask which findings count, in any mode", "**Bugs** become items, as `/roadmap` collects them",
+                     "become one item", "They enter with no release and hold none", "End with the priority list"):
+            self.assertIn(rule, end)
+        for old in ("Then stop.", "The author says which are bugs", "H1 sim"):
+            self.assertNotIn(old, end)
+
+    def test_one_flag_with_its_dashes_is_read_as_typed(self):
+        # found by the hostile review of F53: argparse took the value for an option
+        self.direct()
+        self.set_states(F2="dev", F3="todo", F4="todo")
+        self.assertTrue(json.loads(self.run_flow("--auto", "--flags", "--verify"))["run"].endswith("--verify"))
+        self.assertIn("| `--subagents` | ✅ ligada |", self.run_flow("--config", "--subagents"))
+        self.assertTrue(json.loads(self.run_flow("--config", "--json"))["subagents"])
+
+    def test_a_leftover_of_another_mode_can_be_turned_off_and_a_broken_field_is_replaced(self):
+        # found by the hostile review of F53
+        path = self.dir / ".claude" / "flow.json"
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+        path.write_text(json.dumps({**cfg, "mode": "semi", "flags": {"dont-ask": True}}), encoding="utf-8")
+        self.run_flow("--config", "no-dont-ask")
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["flags"], {})
+        path.write_text(json.dumps({**cfg, "flags": []}), encoding="utf-8")
+        self.run_flow("--config", "verify")
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["flags"], {"verify": True})
+
+    def test_a_flag_typed_in_the_file_that_flow_cannot_follow_is_warned(self):
+        path = self.dir / ".claude" / "flow.json"
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+        path.write_text(json.dumps({**cfg, "mode": "semi", "flags": {"act": True, "dont-ask": True, "verify": "yes"}}),
+                        encoding="utf-8")
+        out = self.run_flow()
+        self.assertIn("🔴 `flags`: `--act`", out)
+        self.assertIn("⚪ `flags`: `--dont-ask`", out)
+        self.assertIn('🔴 `flags.verify: "yes"`', out)
+        self.assertNotIn("guardada no projeto", self.run_flow("--config"))
 
     def test_the_briefing_shows_the_packs_and_features_of_a_release(self):
         out = self.run_flow("--brief", "Second")
@@ -394,11 +569,11 @@ class FlowTest(unittest.TestCase):
     def test_each_table_of_the_roadmap_has_one_reader(self):
         # T25: the readers are data, one per table; the first whose header matches reads it
         sys.path.insert(0, str(SCRIPT.parent))
-        import flow
+        import plan
         heads = {"items": ["Id", "Item", "Release"], "requests": ["Id", "Para", "Pedido", "Espera", "Estado"],
                  "packs": ["Id", "Pack", "Features", "Release"], "releases": ["Release", "Packs", "O que o autor vê"]}
         for name, h in heads.items():
-            readers = [read.__name__ for match, read in flow.READERS if match(h)]
+            readers = [read.__name__ for match, read in plan.READERS if match(h)]
             self.assertEqual(readers[:1], [f"_read_{name}"], h)
 
     def test_ready_releases_are_those_whose_features_are_all_in_dev(self):
@@ -408,30 +583,117 @@ class FlowTest(unittest.TestCase):
         rel = lambda name, n, dev, done: {"name": name, "features": n, "dev": dev, "done": done}
         now = {"releases": [rel("all in dev", 3, 3, 0), rel("one missing", 3, 2, 0), rel("closed", 2, 2, 2),
                             rel("empty", 0, 0, 0)]}
-        self.assertEqual([r["name"] for r in flow.ready_releases(now)], ["all in dev"])
+        self.assertEqual([r["name"] for r in flow.Plan(None, now).ready_releases()], ["all in dev"])
 
     def observe_with_gh(self, open_prs, merged_prs):
-        # T31: a fake gh inside the test, since subprocess without a shell finds no gh.cmd on Windows;
-        # git still runs for real
+        # T31, T44: the provider has one door, gitwatch.gh, and the test stands in it; git runs for real
         sys.path.insert(0, str(SCRIPT.parent))
         import flow
+        import gitwatch
         from unittest import mock
         cfg = json.loads((self.dir / ".claude" / "flow.json").read_text())
         (self.dir / ".claude" / "flow.json").write_text(json.dumps({**cfg, "provider": "github"}))
-        real = subprocess.run
-
-        def run(args, *a, **kw):
-            if args[0] != "gh":
-                return real(args, *a, **kw)
-            rows = open_prs if "open" in args else merged_prs
-            if rows is None:
-                return subprocess.CompletedProcess(args, 1, "", "gh: not logged in")
-            return subprocess.CompletedProcess(args, 0, json.dumps(rows), "")
-
-        with mock.patch.object(flow.shutil, "which", return_value="gh"), \
-                mock.patch.object(flow.subprocess, "run", side_effect=run):
+        with mock.patch.object(gitwatch.shutil, "which", return_value="gh"), \
+                mock.patch.object(gitwatch, "gh", lambda repo, *a: open_prs if "open" in a else merged_prs):
             p = flow.Project.find(self.dir, None)
-            return flow.observe(p, flow.plan(p))
+            return gitwatch.observe(p, flow.Plan.load(p)["state"], flow.STATES)
+
+    def test_gitwatch_knows_nothing_of_the_plan(self):
+        # T44: one way only, flow.py → gitwatch.py → git, gh
+        self.assertEqual(self.own_modules("gitwatch.py"), set())
+
+    def test_the_plan_knows_only_git(self):
+        # T47: everything depends on plan.py, so it depends on nothing of Flow but the adapter of git
+        self.assertEqual(self.own_modules("plan.py"), {"gitwatch"})
+
+    def test_the_layers_of_flow_point_one_way(self):
+        # T47: .flow/layers.toml says the direction, and every script of Flow has its layer
+        sys.path.insert(0, str(SCRIPT.parents[2] / "canon" / "scripts"))
+        import canon_stats
+        root = SCRIPT.parents[3]
+        layers = root / ".flow" / "layers.toml"
+        found = canon_stats.analyze(str(root), str(layers))["layers"]
+        self.assertTrue(found["declared"])
+        self.assertEqual(found["violation_list"], [])
+        order, globs = canon_stats.load_layers(str(layers))
+        for script in SCRIPT.parent.glob("*.py"):
+            rel = script.relative_to(root).as_posix()
+            self.assertIsNotNone(canon_stats.layer_of(rel, order, globs), f"{rel} has no layer")
+
+    def test_the_plan_saved_is_the_plan_read(self):
+        # T47: Plan is the dict --save keeps and --json prints, so --since compares the two key by key
+        sys.path.insert(0, str(SCRIPT.parent))
+        from plan import Plan, Project
+        now = Plan.load(Project.at(self.dir))
+        self.run_flow("--save", "kept.json")
+        kept = json.loads((self.dir / "kept.json").read_text(encoding="utf-8"))
+        self.assertEqual(json.loads(json.dumps(now)), kept)
+        self.assertLessEqual(set(kept), set(self.data()), "--json has all of it")
+        self.assertNotIn("andaram", self.run_flow("--since", "kept.json"))
+        self.set_states(F2="built", F3="doing")
+        self.assertIn("andaram: F3 todo→doing", self.run_flow("--since", "kept.json"))
+
+    def test_a_plan_of_a_revision_is_the_plan_of_that_commit(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        from plan import Plan, Project
+        p = Project.at(self.dir)
+        committed = Plan.load(p)
+        self.set_states(F2="built", F3="dev")
+        self.assertEqual(Plan.load(p, "HEAD"), committed)
+        self.assertEqual((Plan.load(p, "HEAD")["state"]["F3"], Plan.load(p)["state"]["F3"]), ("todo", "dev"))
+        self.assertEqual(Plan.load(p).piles()["dev"], ["F3"])
+
+    def test_the_scoreboard_never_asks_flow_for_anything(self):
+        # T45: flow.py → scoreboard.py → gitwatch.py, one way only
+        self.assertEqual(self.own_modules("scoreboard.py"), {"gitwatch"})
+
+    def test_every_command_of_the_table_is_an_option(self):
+        # T46: a name of the table that no option sets would never run, or would break every call
+        sys.path.insert(0, str(SCRIPT.parent))
+        import flow
+        names = set(vars(flow.options().parse_args([])))
+        self.assertLessEqual(set(flow.ANYWHERE) | set(flow.COMMANDS), names)
+        called = {f.__name__ for f in (*flow.ANYWHERE.values(), *flow.COMMANDS.values())} | {"cmd_header"}
+        self.assertEqual(called, {n for n in vars(flow) if n.startswith("cmd_")}, "a command no option calls")
+
+    def test_the_first_command_of_the_table_wins(self):
+        self.assertEqual(self.run_flow("--next", "--top", "10"), self.run_flow("--top", "10"))
+        self.assertEqual(self.run_flow("--next", "--json"), self.run_flow("--json"))
+        self.assertIn('"releases"', self.run_flow("--json", "--quadrant"), "--json is the format of --quadrant")
+        self.assertIn('"debt_streak"', self.run_flow("--json", "--quadrant"))
+
+    def test_sync_with_json_prints_both_and_the_json_has_what_fix_wrote(self):
+        sh(self.dir, "git", "switch", "-qc", "feature/F3-third")
+        sh(self.dir, "git", "commit", "-q", "--allow-empty", "-m", "F3: work")
+        sh(self.dir, "git", "switch", "-q", "dev")
+        sh(self.dir, "git", "merge", "-q", "--no-ff", "-m", "Merge feature/F3-third", "feature/F3-third")
+        out = self.run_flow("--sync", "--fix", "--json")
+        self.assertIn("F3: todo -> dev", out)
+        self.assertEqual(json.loads(out[out.index("{"):])["state"]["F3"], "dev")
+
+    def test_main_decides_nothing_by_itself(self):
+        # T46: a new command is a function and a row of the table, never a branch of main
+        sys.path.insert(0, str(SCRIPT.parents[2] / "canon" / "scripts"))
+        import canon_stats
+        paths = {f["name"]: f["complexity"] for f in canon_stats.analyze(str(SCRIPT.parent), use_git=False, top=999)["functions"]["worst"]}
+        self.assertLessEqual(paths["main"], 10)
+
+    def own_modules(self, script):
+        """What a script imports beyond the standard library."""
+        tree = ast.parse((SCRIPT.parent / script).read_text(encoding="utf-8"))
+        names = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+        names |= {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
+        return {n for n in names if n.split(".")[0] not in sys.stdlib_module_names}
+
+    def test_gh_answers_the_prs_and_nothing_when_it_fails(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        import gitwatch
+        from unittest import mock
+        for code, text, want in ((0, '[{"number": 7, "headRefName": "feature/F3-third"}]', 7), (0, "", []), (1, "", None)):
+            with mock.patch.object(gitwatch.subprocess, "run",
+                                   return_value=subprocess.CompletedProcess([], code, text, "")):
+                prs = gitwatch.gh(self.dir, "--state", "open")
+            self.assertEqual(prs[0]["number"] if prs else prs, want)
 
     def branch_with_a_commit(self, name):
         sh(self.dir, "git", "checkout", "-qb", name)
@@ -474,7 +736,7 @@ class FlowTest(unittest.TestCase):
         return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if '"notes"' in l]
 
     def test_notes_writes_the_satisfaction_from_the_fates(self):
-        out = self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=1", "--conflicts", "2")
+        out = self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=1", "--kinds", "correção=1", "--conflicts", "2")
         line = self.notes_lines()[0]
         self.assertEqual((line["version"], line["satisfaction"], line["conflicts"]), ("0.2.0", 0.5, 2))
         self.assertIn("Sₜ = 0.50", out)
@@ -485,9 +747,9 @@ class FlowTest(unittest.TestCase):
 
     def test_neutral_fates_stay_out_of_the_satisfaction(self):
         self.run_flow("--notes", "0.2.0", "--fates",
-                      "aprovou=1,alterado=1,decisão=3,respondido=2,já estava=1,fundido=1,saiu=1,já existe=1")
+                      "aprovou=1,alterado=1,decisão=3,respondido=2,já estava=1,fundido=1,saiu=1,já existe=1", "--kinds", "correção=1")
         line = self.notes_lines()[0]
-        self.assertEqual((line["approve"], line["demand"], line["satisfaction"], line["notes"]), (1, 1, 0.5, 11))
+        self.assertEqual((line["approve"], line["correct"], line["satisfaction"], line["notes"]), (1, 1, 0.5, 11))
 
     def test_notes_with_no_approval_or_demand_have_no_satisfaction(self):
         out = self.run_flow("--notes", "0.2.0", "--fates", "respondido=2")
@@ -496,7 +758,7 @@ class FlowTest(unittest.TestCase):
 
     def test_notes_compare_with_the_previous_hand_test(self):
         self.run_flow("--notes", "0.1.0", "--fates", "aprovou=1")
-        out = self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=3")
+        out = self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=3", "--kinds", "correção=3")
         self.assertIn("Sₜ = 0.25", out)
         self.assertIn("antes 1.00 (v0.1.0) ▼", out)
 
@@ -504,8 +766,57 @@ class FlowTest(unittest.TestCase):
         faces = {"entrou=1": "😞 Sₜ = 0.00", "aprovou=1,entrou=3": "🙁 Sₜ = 0.25",
                  "aprovou=1,entrou=1": "😐 Sₜ = 0.50", "aprovou=3,entrou=1": "🙂 Sₜ = 0.75", "aprovou=1": "😄 Sₜ = 1.00"}
         for fates, head in faces.items():
-            self.assertTrue(self.run_flow("--notes", "0.2.0", "--fates", fates).startswith(head), fates)
+            bad = re.search(r"entrou=(\d)", fates)
+            out = self.run_flow("--notes", "0.2.0", "--fates", fates, "--kinds", f"correção={bad[1]}" if bad else "")
+            self.assertTrue(out.startswith(head), fates)
         self.assertTrue(self.run_flow("--notes", "0.2.0", "--fates", "respondido=1").startswith("Sₜ: nenhuma"))
+
+    def test_only_a_correction_lowers_the_satisfaction(self):
+        # F49, decision 0013: an expansion is an idea the test opened, not something wrong
+        out = self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=3", "--kinds", "expansão=2,correção=1")
+        self.assertIn("🙂 Sₜ = 0.75 · 🟢 1 aprovação · 🔵 2 expansão · 🔴 1 correção · o alvo andou 50%", out)
+        out = self.run_flow("--notes", "0.2.1", "--fates", "entrou=2", "--kinds", "expansão=2")
+        self.assertIn("Sₜ = 1.00", out)
+
+    def test_a_note_that_became_work_with_no_kind_stops_and_writes_nothing(self):
+        for kinds in ("", "correção=1", "correção=2,expansão=1", "ideia=2"):
+            out = subprocess.run([sys.executable, str(SCRIPT), "--notes", "0.2.0", "--fates", "entrou=2", "--kinds", kinds],
+                                 cwd=self.dir, capture_output=True, text=True, encoding="utf-8")
+            self.assertNotEqual(out.returncode, 0, kinds)
+            self.assertIn("nothing written", out.stderr)
+        self.assertFalse((self.dir / ".claude" / "flow-ledger.jsonl").exists())
+
+    def test_an_expansion_goes_to_the_next_plan_and_does_not_hold_the_release(self):
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev", F5="todo")
+        self.run_flow("--notes", "0.2.0", "--fates", "entrou=1", "--kinds", "expansão=1")
+        st = self.auto()
+        self.assertEqual((st["run"], st["kind"]), (None, "test"), "ideas alone do not say the test approves")
+        self.assertIn("nem disse se aprova", st["why"])
+        self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=1", "--kinds", "expansão=1")
+        self.assertEqual(self.auto()["run"], "/release --close")
+
+    def test_a_test_written_before_the_kinds_counts_as_it_did(self):
+        path = self.dir / ".claude" / "flow-ledger.jsonl"
+        path.write_text(json.dumps({"kind": "notes", "version": "0.1.0", "approve": 1, "demand": 1}) + "\n", encoding="utf-8")
+        self.assertIn("S̄ = 0.50 · o último teste: 🟢 1 aprovação · 🔵 0 expansão · 🔴 0 correção · ⚪ 1 sem tipo", self.run_flow())
+        out = self.run_flow("--notes", "0.2.0", "--fates", "entrou=2", "--kinds", "expansão=2")
+        self.assertIn("S̄ = 0.75 · os 2 últimos testes", out)
+
+    def test_a_finding_accepted_while_building_is_a_correction_that_holds_nothing(self):
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        path = self.dir / ".claude" / "flow-ledger.jsonl"
+        line = {"kind": "feature", "ids": ["F3"], "hostile": {"bugs": 2, "accepted": 1}}
+        path.write_text(json.dumps(line) + "\n", encoding="utf-8")
+        self.assertIn("Sₜ = 0.50", self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1"))
+        first = self.notes_lines()[0]
+        self.assertEqual((first["correct"], first["hostile"], first["fixed"]), (1, 1, 1))
+        self.assertEqual(self.auto()["run"], "/release --close")
+        self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1,entrou=1", "--kinds", "hostil=1")
+        again = self.notes_lines()[1]
+        self.assertEqual((again["correct"], again["hostile"], again["fixed"]), (1, 1, 0), "counted once, at the first test")
+        self.assertNotEqual(self.auto()["run"], "/release --close", "this one is still to fix")
 
     def test_an_unknown_fate_stops_and_writes_nothing(self):
         out = subprocess.run([sys.executable, str(SCRIPT), "--notes", "0.2.0", "--fates", "gostei=1"],
@@ -524,6 +835,25 @@ class FlowTest(unittest.TestCase):
                                 text=True).stdout
         self.assertNotIn("flow-ledger", status)
 
+    def test_flow_reads_the_canon_by_its_json_and_never_imports_it(self):
+        for script in ("flow.py", "scoreboard.py"):
+            self.assertNotIn("canon_stats", self.own_modules(script))
+        stats = SCRIPT.parents[2] / "canon" / "scripts" / "canon_stats.py"
+        out = subprocess.run([sys.executable, str(stats), str(self.dir)], capture_output=True, encoding="utf-8")
+        self.run_flow("--canon", "Second")
+        self.assertEqual(self.canon_lines()[0]["summary"], json.loads(out.stdout)["summary"])
+
+    def test_a_canon_that_fails_says_why_and_does_not_stop_the_batch(self):
+        broken = self.dir / ".claude" / "canon" / "languages" / "broken.json"
+        broken.parent.mkdir(parents=True)
+        broken.write_text("{", encoding="utf-8")
+        base = subprocess.run(["git", "-C", str(self.dir), "rev-parse", "HEAD"], capture_output=True,
+                              text=True).stdout.strip()
+        out = self.run_flow("--ledger", base, "--ids", "F2")
+        self.assertEqual(json.loads(out.splitlines()[0])["ids"], ["F2"])
+        why = next(l for l in out.splitlines() if "não medido" in l)
+        self.assertRegex(why, r"não medido: \S*Error: ")
+
     def test_the_first_canon_of_a_project_has_nothing_to_compare(self):
         out = self.run_flow("--canon", "Second")
         self.assertIn("primeiro canon do projeto", out)
@@ -540,48 +870,66 @@ class FlowTest(unittest.TestCase):
     def test_the_score_weighs_each_measure_by_its_solidity_and_counts_a_cycle_once(self):
         # F34: Q is the mean of the healths z, weighed by the solidity; a change under 0.01 is the same score
         sys.path.insert(0, str(SCRIPT.parent))
-        import flow
+        import scoreboard
         clean = {"module_cycles": 0, "modules_in_cycles": 0, "propagation_cost": 0.05, "complexity_excess_over_10": 0,
-                 "dead_candidates": 0, "reached_by_tests_ratio": 1.0, "files_over_4k_tokens": 0,
+                 "dead_candidates": 0, "reached_by_tests_ratio": 1.0, "file_excess_over_4k_tokens": 0,
                  "closure_tokens_median": 5000, "closure_tokens_p90": 10000}
-        self.assertEqual(flow.canon_score(clean), 1.0)
+        self.assertEqual(scoreboard.canon_score(clean), 1.0)
         one_cycle = {**clean, "module_cycles": 1, "modules_in_cycles": 2}
-        self.assertAlmostEqual(flow.canon_score(one_cycle), 1 - 5 / 20, msg="a cycle costs its 5 once, of the 20 with a value")
+        self.assertAlmostEqual(scoreboard.canon_score(one_cycle), 1 - 5 / 20, msg="a cycle costs its 5 once, of the 20 with a value")
         half = {**clean, "propagation_cost": 0.20}
-        self.assertAlmostEqual(flow.canon_score(half), 1 - 4 * 0.5 / 20)
-        self.assertIsNone(flow.canon_score({}))
-        self.assertIn("· =", flow.score_line(0.795, 0.80))
-        self.assertIn("▼ pior", flow.score_line(0.78, 0.80))
-        self.assertIn("▲ melhor", flow.score_line(0.82, 0.80))
+        self.assertAlmostEqual(scoreboard.canon_score(half), 1 - 4 * 0.5 / 20)
+        self.assertIsNone(scoreboard.canon_score({}))
+        self.assertIn("· =", scoreboard.score_line(0.795, 0.80))
+        self.assertIn("▼ pior", scoreboard.score_line(0.78, 0.80))
+        self.assertIn("▲ melhor", scoreboard.score_line(0.82, 0.80))
 
     def test_a_measure_added_since_the_release_before_is_no_trend_of_the_score(self):
         # T36: a release line written before a measure existed lacks it; the trend compares what both have
         sys.path.insert(0, str(SCRIPT.parent))
-        import flow
+        import scoreboard
         before = {"module_cycles": 0, "propagation_cost": 0.05, "reached_by_tests_ratio": 1.0}
         now = {**before, "complexity_excess_over_10": 232}
-        line = flow._score_line(now, before)
+        line = scoreboard._score_line(now, before)
         self.assertIn("· = · sem comparar: excesso de complexidade", line)
         self.assertNotIn("pior", line)
-        self.assertIn("▼ pior", flow._score_line({**now, "propagation_cost": 0.40}, before))
+        self.assertIn("▼ pior", scoreboard._score_line({**now, "propagation_cost": 0.40}, before))
+
+    def test_the_score_line_shows_the_two_numbers_it_compares(self):
+        # F59: it read "84% · antes 85% · ▲ melhor": the trend over the common measures, the numbers over all
+        sys.path.insert(0, str(SCRIPT.parent))
+        import scoreboard
+        before = {"module_cycles": 0, "propagation_cost": 0.20}
+        now = {"module_cycles": 0, "propagation_cost": 0.10, "complexity_excess_over_10": 300}
+        self.assertEqual(scoreboard._score_line(now, before), "nota do canon **100%** · antes 78% · ▲ melhor · "
+                         "sem comparar: excesso de complexidade (com tudo na conta, 75%)")
+
+    def test_a_line_before_the_file_excess_is_no_trend(self):
+        # F54: a release measured by the count of large files has no sum to compare with
+        sys.path.insert(0, str(SCRIPT.parent))
+        import scoreboard
+        base = {"module_cycles": 0, "propagation_cost": 0.05}
+        line = scoreboard._score_line({**base, "file_excess_over_4k_tokens": 18000}, {**base, "files_over_4k_tokens": 2})
+        self.assertIn("· = · sem comparar: arquivos grandes", line)
 
     def test_the_satisfaction_pools_the_notes_of_the_last_three_tests(self):
         # F35: approvals and demands summed over the last three tests, so a test of one note weighs one note
         for version, fates in (("0.1.0", "entrou=9"), ("0.1.1", "entrou=5"), ("0.1.2", "aprovou=1,entrou=2"),
                                ("0.1.3", "aprovou=1"), ("0.1.4", "aprovou=1")):
-            out = self.run_flow("--notes", version, "--fates", fates)
-        self.assertIn("S̄ = 0.60 · os 3 últimos testes: 3 aprovação, 2 demanda", out)
+            bad = re.search(r"entrou=(\d)", fates)
+            out = self.run_flow("--notes", version, "--fates", fates, "--kinds", f"correção={bad[1]}" if bad else "")
+        self.assertIn("S̄ = 0.60 · os 3 últimos testes: 🟢 3 aprovação · 🔵 0 expansão · 🔴 2 correção", out)
         self.assertIn("S̄ = 0.60", self.run_flow())
 
     def test_the_quadrant_places_each_release_and_reserves_then_brakes_on_debt(self):
         # F36: S̄ × where the score went; one release in the debt reserves a pack, two in a row need a yes
         sys.path.insert(0, str(SCRIPT.parent))
-        import flow
+        import scoreboard
         row = lambda q, s: {"Q": q, "S": s, "dQ": None, "quadrant": None}
-        rows = [{"release": "A", "quadrant": "✅ saudável"}, {"release": "B", "quadrant": flow.DEBT}]
-        self.assertEqual(flow.debt_streak(rows), 1)
-        self.assertEqual(flow.debt_streak(rows + [{"release": "C", "quadrant": flow.DEBT}]), 2)
-        self.assertEqual(flow.debt_streak(rows + [{"release": "C", "quadrant": "✅ saudável"}]), 0)
+        rows = [{"release": "A", "quadrant": "✅ saudável"}, {"release": "B", "quadrant": scoreboard.DEBT}]
+        self.assertEqual(scoreboard.debt_streak(rows), 1)
+        self.assertEqual(scoreboard.debt_streak(rows + [{"release": "C", "quadrant": scoreboard.DEBT}]), 2)
+        self.assertEqual(scoreboard.debt_streak(rows + [{"release": "C", "quadrant": "✅ saudável"}]), 0)
         clean = {"module_cycles": 0, "propagation_cost": 0.05, "complexity_excess_over_10": 0}
         ledger = self.dir / ".claude" / "flow-ledger.jsonl"
         lines = [{"kind": "canon", "release": "Um", "version": "0.1.0", "summary": clean},
@@ -599,7 +947,7 @@ class FlowTest(unittest.TestCase):
     def test_the_remedy_is_the_heaviest_pull_among_the_bad_and_tests_come_first(self):
         # F42, F43: 🔴, or 🟡 and worse, by solidity × distance from green; a 🔴 reach of the tests goes first
         clean = {"module_cycles": 0, "propagation_cost": 0.05, "complexity_excess_over_10": 0,
-                 "reached_by_tests_ratio": 0.9, "files_over_4k_tokens": 0}
+                 "reached_by_tests_ratio": 0.9, "file_excess_over_4k_tokens": 0}
         ledger = self.dir / ".claude" / "flow-ledger.jsonl"
         ledger.parent.mkdir(exist_ok=True)
         def canon(*summaries):
@@ -610,8 +958,8 @@ class FlowTest(unittest.TestCase):
         self.assertIn("nenhum remédio depois de R1", canon({}, {}))
         out = canon({}, {"complexity_excess_over_10": 400, "propagation_cost": 0.40})
         self.assertIn("**modularizar** · propagação 40% 🔴 · puxão 4.00 · `/canon modularizar`", out)
-        self.assertIn("**simplificar**", canon({}, {"complexity_excess_over_10": 400, "files_over_4k_tokens": 1}))
-        self.assertIn("nenhum remédio", canon({"files_over_4k_tokens": 1}, {"files_over_4k_tokens": 1}),
+        self.assertIn("**simplificar**", canon({}, {"complexity_excess_over_10": 400, "file_excess_over_4k_tokens": 9000}))
+        self.assertIn("nenhum remédio", canon({"file_excess_over_4k_tokens": 9000}, {"file_excess_over_4k_tokens": 9000}),
                       "a 🟡 that did not get worse calls no remedy")
         out = canon({}, {"module_cycles": 2, "reached_by_tests_ratio": 0.4})
         self.assertIn("**testar o que existe**", out)
@@ -651,39 +999,56 @@ class FlowTest(unittest.TestCase):
 
     def test_the_canon_block_reads_its_numbers_as_people_write_them(self):
         sys.path.insert(0, str(SCRIPT.parent))
-        import flow
-        self.assertEqual([flow._measure(*x) for x in ((17950.0, "k"), (26390, "k"), (0.1875, "%"), (0.5, "%"),
+        import scoreboard
+        self.assertEqual([scoreboard._measure(*x) for x in ((17950.0, "k"), (26390, "k"), (0.1875, "%"), (0.5, "%"),
                                                       (1.0, "%"), (22,), (None, "%"))],
                          ["18.0k", "26.4k", "19%", "50%", "100%", "22", "—"])
 
     def test_the_block_reads_the_measures_of_principles_from_the_most_solid_to_the_softest(self):
         # F33: the zones and the solidity live in one table of the canon's principles; flow.py follows it.
         sys.path.insert(0, str(SCRIPT.parent))
-        import flow
+        import scoreboard
         text = (SCRIPT.parents[2] / "canon" / "references" / "principles.md").read_text(encoding="utf-8")
         table = text[text.index("## Solidez e zonas das medidas"):]
         rows = [[c.strip() for c in l.split("|")[1:-1]] for l in table.splitlines() if re.match(r"\| \d+ \|", l)]
         self.assertEqual([(r[1], r[2], r[3].strip("`"), r[4]) for r in rows],
-                         [(m[5], m[1], m[0], m[2]) for m in flow.CANON_MEASURES])
-        solidity = [m[5] for m in flow.CANON_MEASURES]
+                         [(m[5], m[1], m[0], m[2]) for m in scoreboard.CANON_MEASURES])
+        solidity = [m[5] for m in scoreboard.CANON_MEASURES]
         self.assertEqual(solidity, sorted(solidity, key=lambda s: -s.count("●")), "from the most solid down")
         # T29: the solidity, 1 to 5, is the only weight; the principles keep their order, with no number
         heads = re.findall(r"^## (C\d)\. (.+)$", text, re.M)
         self.assertEqual([h[0] for h in heads], [f"C{i}" for i in range(1, 9)])
         self.assertFalse([h for h in heads if "peso" in h[1]], "a principle carries no weight of its own")
         table_w = [int(r[5]) for r in rows]
-        self.assertEqual(table_w, [m[5].count("●") for m in flow.CANON_MEASURES])
-        self.assertTrue(all(len(m[5]) == 5 for m in flow.CANON_MEASURES), "five dots: the solidity from 1 to 5")
-        for m in flow.CANON_MEASURES:
+        self.assertEqual(table_w, [m[5].count("●") for m in scoreboard.CANON_MEASURES])
+        self.assertTrue(all(len(m[5]) == 5 for m in scoreboard.CANON_MEASURES), "five dots: the solidity from 1 to 5")
+        for m in scoreboard.CANON_MEASURES:
             self.assertLessEqual(len(m[1].split()), 3, f"{m[1]}: a name of three words at most")
-        zones = {k: (good, green, red) for k, _, _, good, _, _, green, red in flow.CANON_MEASURES}
+        zones = {k: (good, green, red) for k, _, _, good, _, _, green, red in scoreboard.CANON_MEASURES}
         for k, x, z in (("propagation_cost", 0.1875, "🟡"), ("propagation_cost", 0.05, "🟢"),
                         ("propagation_cost", 0.31, "🔴"), ("module_cycles", 1, "🔴"), ("module_cycles", 0, "🟢"),
                         ("reached_by_tests_ratio", 0.5, "🔴"), ("reached_by_tests_ratio", 0.7, "🟡"),
                         ("reached_by_tests_ratio", 0.8, "🟢"), ("closure_tokens_median", 17950, "🟡"),
                         ("complexity_excess_over_10", 50, "🟢"), ("complexity_excess_over_10", 51, "🟡"),
                         ("complexity_excess_over_10", 300, "🟡"), ("complexity_excess_over_10", 301, "🔴")):
-            self.assertEqual(flow.zone(x, *zones[k]), z, (k, x))
+            self.assertEqual(scoreboard.zone(x, *zones[k]), z, (k, x))
+
+    def test_the_measure_of_what_is_read_is_called_mass_as_in_the_theory(self):
+        # F55: M_t is "massa" in the theory; the fields keep their names, so the ledger's series goes on
+        sys.path.insert(0, str(SCRIPT.parent))
+        import scoreboard
+        names = {m[0]: m[1] for m in scoreboard.CANON_MEASURES}
+        self.assertEqual((names["closure_tokens_median"], names["closure_tokens_p90"]), ("massa (mediana)", "massa (p90)"))
+        for name in ("SKILL.md", "references/principles.md", "remedies/modularizar.md"):
+            self.assertNotIn("fecho", (SCRIPT.parents[2] / "canon" / name).read_text(encoding="utf-8"), name)
+
+    def test_the_bands_of_large_files(self):
+        # F54: the sum past 4k tokens, in k: up to 5k 🟢, up to 30k 🟡, above it 🔴
+        sys.path.insert(0, str(SCRIPT.parent))
+        import scoreboard
+        _, name, _, good, unit, _, green, red = next(m for m in scoreboard.CANON_MEASURES if m[0] == "file_excess_over_4k_tokens")
+        self.assertEqual((name, unit), ("arquivos grandes", "k"))
+        self.assertEqual([scoreboard.zone(x, good, green, red) for x in (0, 5000, 5001, 30000, 30001)], list("🟢🟢🟡🟡🔴"))
 
     def test_a_batch_prints_its_canon_block_against_the_last_release(self):
         self.run_flow("--canon", "First")
@@ -699,6 +1064,7 @@ class FlowTest(unittest.TestCase):
         line = [json.loads(l) for l in (self.dir / ".claude" / "flow-ledger.jsonl").read_text(encoding="utf-8").splitlines()][1]
         self.assertEqual((line["kind"], line["canon"]["complexity_excess_over_10"], line["canon"]["funcs_complexity_over_10"]),
                          ("feature", 3, 1), "the sum of T36, and the count it replaced, for the series")
+        self.assertEqual((line["canon"]["file_excess_over_4k_tokens"], line["canon"]["files_over_4k_tokens"]), (0, 0), "F54, the same")
         self.assertNotIn("block", line)
         self.assertEqual(len(self.canon_lines()), 2, "a batch keeps its canon in its own line, never a kind: canon")
 
@@ -711,11 +1077,11 @@ class FlowTest(unittest.TestCase):
         self.assertIn("|  | excesso de complexidade | 0 → 3 🟢 | ▲ pior |", again)
 
     def test_two_numbers_the_block_shows_the_same_are_the_same(self):
-        import flow
+        import scoreboard
         prev = {"release": "A", "version": "0.1.0", "summary": {"closure_tokens_median": 18400, "closure_tokens_p90": 26900}}
-        block = "\n".join(flow.canon_block("B", "0.2.0", {"closure_tokens_median": 18420, "closure_tokens_p90": 26960}, prev))
-        self.assertIn("| fecho (mediana) | 18.4k → 18.4k 🟡 | = |", block, "F39")
-        self.assertIn("| fecho (p90) | 26.9k → 27.0k 🟡 | ▲ pior |", block)
+        block = "\n".join(scoreboard.canon_block("B", "0.2.0", {"closure_tokens_median": 18420, "closure_tokens_p90": 26960}, prev))
+        self.assertIn("| massa (mediana) | 18.4k → 18.4k 🟡 | = |", block, "F39")
+        self.assertIn("| massa (p90) | 26.9k → 27.0k 🟡 | ▲ pior |", block)
 
     def test_canon_compares_with_the_previous_canon_line_by_the_direction_of_each_principle(self):
         self.run_flow("--canon", "First")
@@ -903,6 +1269,22 @@ class DocsTest(unittest.TestCase):
         self.assertIn("/test-notes <version> with --release", feature)
         self.assertIn("`--release`", (root / "skills/flow/contract.md").read_text(encoding="utf-8"))
 
+    def test_the_hostile_reviewer_gets_the_files_and_one_angle_and_never_the_story(self):
+        """Decision 0012: who tries to break the code reads what is written, not what was meant."""
+        hostile = SCRIPT.parents[2] / "hostile"
+        skill = (hostile / "SKILL.md").read_text(encoding="utf-8")
+        brief = skill.split("```")[1]
+        self.assertEqual(set(re.findall(r"<([^<>\n]+)>", brief)),
+                         {"worktree", "files", "name", "its \"what to try\"", "command"}, "a blank more tells the story")
+        for rule in ("a test that fails, and for the reason you claim", "something the project promises",
+                     "Finding nothing is a valid result", "Never change the code under attack"):
+            self.assertIn(rule, " ".join(brief.split()))
+        self.assertIn("3 at most", skill)
+        self.assertIn("never a\nfork", skill)
+        self.assertIn("Then stop.", skill)
+        rows = re.findall(r"^\| `(\w+)` \| ([^|]+) \| ([^|]+) \|$", (hostile / "angles.md").read_text(encoding="utf-8"), re.M)
+        self.assertEqual([r[0] for r in rows], ["stale", "reentry", "lifetime", "collision", "frozen", "promise"])
+
     def test_the_changes_name_the_current_version(self):
         # "atualize o flow" reads what changed from docs/CHANGES.md: a version with no line there says nothing.
         repo = SCRIPT.parents[3]
@@ -982,13 +1364,13 @@ class DocsTest(unittest.TestCase):
 
     def test_the_theory_of_0_5_holds_its_three_instruments_to_the_measures_of_the_block(self):
         sys.path.insert(0, str(SCRIPT.parent))
-        import flow
+        import scoreboard
         text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
         section = lambda name: text.split(f"\n## {name}\n", 1)[1].split("\n## ", 1)[0]
         core = section("O núcleo")
         for anchor in ("(#o-placar)", "(#a-escada)", "(#os-remédios)"):
             self.assertIn(anchor, core, "the core points to each instrument of 0.5")
-        names = [m[1] for m in flow.CANON_MEASURES]
+        names = [m[1] for m in scoreboard.CANON_MEASURES]
         solid = re.findall(r"^\| (?:●+○*)? ?\| ([^|]+?) \| C\d \|", section("Postulados"), re.M)
         self.assertEqual(solid, names, "the measures of the theory are the block's, from the most solid to the softest")
         ladder = re.findall(r"^\| (\d) \| ", section("A escada"), re.M)
@@ -996,7 +1378,7 @@ class DocsTest(unittest.TestCase):
         remedies = section("Os remédios")
         table = remedies.split("| | Medida | O que a zona ruim diz | O remédio |", 1)[1].split("\n\n", 1)[0]
         for name in names:
-            self.assertIn(name.replace("fecho (mediana)", "fecho").replace("fecho (p90)", "fecho"), table,
+            self.assertIn(name.replace("massa (mediana)", "massa").replace("massa (p90)", "massa"), table,
                           f"{name} has no remedy")
         cures = set(re.findall(r"\*\*(testar o que existe|apagar|simplificar|modularizar)", table))
         self.assertEqual(cures, {"testar o que existe", "apagar", "simplificar", "modularizar"})
@@ -1034,15 +1416,16 @@ class DocsTest(unittest.TestCase):
 
     def test_the_baseline_holds_every_measure_of_the_canon_and_no_path_of_the_machine(self):
         sys.path.insert(0, str(SCRIPT.parent))
-        import flow
+        import scoreboard
         data = SCRIPT.parents[3] / "research" / "data"
         files = sorted(data.glob("*-canon-baseline.json"))
         self.assertTrue(files)
         text = files[-1].read_text(encoding="utf-8")
         self.assertNotRegex(text, r"[A-Za-z]:[\\/]|/home/|/Users/")
-        after = {"complexity_excess_over_10": "funcs_complexity_over_10"}  # T36: a measure the baseline predates
+        after = {"complexity_excess_over_10": "funcs_complexity_over_10",  # T36, F54: measures the baseline predates
+                 "file_excess_over_4k_tokens": "files_over_4k_tokens"}
         for row in json.loads(text)["projects"]:
-            for k, *_ in flow.CANON_MEASURES:
+            for k, *_ in scoreboard.CANON_MEASURES:
                 self.assertIn(after.get(k, k) if k not in row["summary"] else k, row["summary"], row["project"])
             self.assertTrue(row["head"], row["project"])
 
@@ -1132,7 +1515,7 @@ class DocsTest(unittest.TestCase):
                             "HEAD"], capture_output=True, check=True)
             with zipfile.ZipFile(out) as z:
                 packed = {n for n in z.namelist() if not n.endswith("/")}
-        allowed = re.compile(r"(skills/.+|install\.(ps1|sh)|CLAUDE\.md|README\.md|TESTING\.md|flow-cheat-sheet\.html|docs/CHANGES\.md)$")
+        allowed = re.compile(r"(skills/.+|LICENSE|install\.(ps1|sh)|CLAUDE\.md|README\.md|TESTING\.md|flow-cheat-sheet\.html|docs/CHANGES\.md)$")
         self.assertEqual(sorted(f for f in packed if not allowed.match(f)), [])
         self.assertIn("skills/flow/scripts/flow.py", packed)
         self.assertIn("docs/CHANGES.md", packed)

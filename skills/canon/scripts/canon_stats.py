@@ -420,7 +420,7 @@ def tarjan(nodes, edges):
         counter[0] += 1
         stack.append(v)
         on.add(v)
-        for w in edges.get(v, ()):
+        for w in sorted(edges.get(v, ())):
             if w not in index:
                 strong(w)
                 low[v] = min(low[v], low[w])
@@ -690,6 +690,12 @@ def complexity_excess(funcs):
     return sum(max(0, f["complexity"] - 10) for f in funcs)
 
 
+def file_excess(tokens):
+    """C5 (F54): how far the source files go past 4k tokens, summed. Splitting a file of 19k into 14k and 5k
+    takes 4k off it, where the count of the files over 4k went up by one."""
+    return sum(max(0, t - 4000) for t in tokens)
+
+
 def analyze(root, layers_path=None, top=10, use_git=True):
     root = os.path.abspath(root)
     files = list_files(root, use_git)
@@ -815,7 +821,7 @@ def analyze(root, layers_path=None, top=10, use_git=True):
         lay = {v: layer_of(v, order, globs) for v in src_graph}
         viol = []
         for v, ws in sedges.items():
-            for w in ws:
+            for w in sorted(ws):
                 if lay[v] and lay[w] and rank[lay[w]] > rank[lay[v]]:
                     viol.append({"from": v, "from_layer": lay[v], "to": w, "to_layer": lay[w]})
         counts = Counter(lay[v] or "(fora das camadas)" for v in src_graph)
@@ -836,7 +842,7 @@ def analyze(root, layers_path=None, top=10, use_git=True):
             reached |= {f} | reach(f, sedges)
     direct &= src_set
     reached &= src_set
-    untested = sorted(src_set - reached, key=lambda f: -info[f]["tokens"])
+    untested = sorted(src_set - reached, key=lambda f: (-info[f]["tokens"], f))
     n_tests = sum(py_meta[t]["tests"] for t in test_graph if t in py_meta)
     n_asserts = sum(py_meta[t]["asserts"] for t in test_graph if t in py_meta)
     js_tests = lang_cases.get("javascript", 0)
@@ -883,7 +889,7 @@ def analyze(root, layers_path=None, top=10, use_git=True):
                 hotspots.append({"file": f, "changes": changes[f], "churn_lines": churn[f],
                                  "tokens": info[f]["tokens"], "max_complexity": maxc.get(f),
                                  "score": changes[f] * info[f]["tokens"]})
-        hotspots.sort(key=lambda h: -h["score"])
+        hotspots.sort(key=lambda h: (-h["score"], h["file"]))
         hist["files_changed_ever"] = sum(1 for f in files if changes[f])
         hist["hotspots"] = hotspots[:top]
     else:
@@ -906,6 +912,7 @@ def analyze(root, layers_path=None, top=10, use_git=True):
         "file_tokens_p90": pct(src_tokens, 0.9),
         "file_tokens_max": max(src_tokens, default=0),
         "files_over_4k_tokens": sum(t > 4000 for t in src_tokens),
+        "file_excess_over_4k_tokens": file_excess(src_tokens),
         "funcs_over_50_lines": sum(f["lines"] > 50 for f in src_funcs),
         "funcs_complexity_over_10": sum(f["complexity"] > 10 for f in src_funcs),
         "complexity_excess_over_10": complexity_excess(src_funcs),
@@ -984,17 +991,18 @@ def keep_out_of_git(path):
     """What /canon writes under .flow/ (its reports, its history) is regenerated with one command: it stays
     out of git, through the clone's .git/info/exclude, so no tracked file changes. What the author writes
     there (layers.toml) stays in git. Returns the line excluded, if one was."""
-    d = os.path.dirname(os.path.abspath(path))
-    top = subprocess.run(["git", "-C", d, "rev-parse", "--show-toplevel"], capture_output=True, text=True)
-    if top.returncode != 0:
+    d, name = os.path.split(os.path.abspath(path))
+    # git itself says where d is in the repo: its top has the links resolved and d may not (/tmp on a Mac)
+    prefix = subprocess.run(["git", "-C", d, "rev-parse", "--show-prefix"], capture_output=True, encoding="utf-8")
+    if prefix.returncode != 0:
         return None
-    rel = os.path.relpath(os.path.abspath(path), top.stdout.strip()).replace(os.sep, "/").split("/")
+    rel = (prefix.stdout.strip() + name).split("/")
     if len(rel) < 2 or rel[0] != ".flow":
         return None
     line = "/.flow/" + rel[1] + ("/" if len(rel) > 2 else "")
-    if subprocess.run(["git", "-C", d, "check-ignore", "-q", os.path.abspath(path)]).returncode == 0:
+    if subprocess.run(["git", "-C", d, "check-ignore", "-q", name]).returncode == 0:
         return None
-    gp = subprocess.run(["git", "-C", d, "rev-parse", "--git-path", "info/exclude"], capture_output=True, text=True)
+    gp = subprocess.run(["git", "-C", d, "rev-parse", "--git-path", "info/exclude"], capture_output=True, encoding="utf-8")
     exclude = os.path.join(d, gp.stdout.strip())
     os.makedirs(os.path.dirname(exclude), exist_ok=True)
     text = open(exclude, encoding="utf-8").read() if os.path.isfile(exclude) else ""

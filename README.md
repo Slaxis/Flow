@@ -24,7 +24,8 @@ a new project and an existing one. Testing it? `TESTING.md` says what to do and 
 test. `/flow semi`: it stops for your yes on the plan of each release before building it. `/flow manual`:
 it shows where you are and you run each skill. Move between them as the project moves: auto to prototype
 fast, semi and manual to work the details. `/flow help` makes every stop say, in plain words, why it
-stopped and where you are in the cycle; `/flow help off` takes it out.
+stopped and where you are in the cycle; `/flow help off` takes it out. `/flow config
+--subagents` keeps a flag on in the project, in any level; `/flow config` shows what is on.
 
 ## The cycle
 
@@ -59,37 +60,55 @@ stopped and where you are in the cycle; `/flow help off` takes it out.
 | `/flow` | runs the next step (auto, semi) or shows where the plan stands (manual); help; `/flow init` |
 | `/f` | short for `/flow`; alone, `/flow yes`: go on |
 | `/roadmap` | collects ideas into the backlog, or unfolds a release; ends with the next 10 |
-| `/feature` | plans, then builds, a feature or a batch |
+| `/feature` | plans, then builds, a feature or a batch; a feature that changes code goes through the hostile review before `dev` |
 | `/pr` | opens, follows and merges the PRs into the integration branch |
 | `/release` | plans and closes a release, after the hand test |
 | `/test-notes` | turns the notes of a hand test into the plan |
 | `/checklist` | a release, pack, feature or batch, read-only |
+| `/hostile` | alone, it sweeps the project and offers 5 attacks to choose from; with files, a fresh agent that did not write the code tries to break up to 3 of them, one angle at a time; a bug comes with a test that fails, and enters the plan by itself, prioritized |
 | `/canon` | an engineering review of a repo's canon, ending with the `/roadmap` that turns its findings into items; `/canon <remedy>` (modularizar, simplificar, testar, apagar) proposes the items that bring a measure back |
 
 ## Install
 
-```sh
-git clone https://github.com/Slaxis/Flow
-powershell -ExecutionPolicy Bypass -File Flow\install.ps1    # Windows: junctions in ~\.claude\skills
-sh Flow/install.sh                                         # macOS, Linux: symlinks in ~/.claude/skills
+```powershell
+irm https://raw.githubusercontent.com/Slaxis/Flow/main/install.ps1 | iex
 ```
 
-Or unzip the package, open Claude Code in the folder and say "install flow": `CLAUDE.md` tells the agent
-how (and "update flow", later). Then, in a repo or an empty folder, `/flow init`. Requires Python 3.10+
-and git; `gh` lets `/pr` open and merge PRs itself. A skill of the same name already installed is moved
-to `~/.claude/skills-backup-<date>` first.
+```sh
+curl -fsSL https://raw.githubusercontent.com/Slaxis/Flow/main/install.sh | sh
+```
+
+The first is for Windows, in PowerShell; the second for macOS and Linux. It clones this repo into
+`~/.claude/flow` and links its skills into `~/.claude/skills`; a skill of the same name already there is moved to
+`~/.claude/skills-backup-<date>` first. Then `/reload-skills` in Claude Code and, in a repo or an empty folder,
+`/flow init`. Requires Python 3.10+ and git; `gh` lets `/pr` open and merge PRs itself.
+
+**It updates itself.** Once a day, when a session starts, Flow looks for a new release and follows it, if your
+clone is on `main` and you changed nothing in it; otherwise it only tells you. The installer adds that as a hook in
+`~/.claude/settings.json`. To stop it: `python ~/.claude/skills/flow/scripts/update.py --off`.
+
+To install from a folder of your own, clone the repo there and run its `install.ps1` or `install.sh`; with
+`-Uninstall` or `--uninstall`, they take out the links and the hook. Or open Claude Code in the clone and say
+"install flow", "update flow" or "uninstall flow".
 
 ## Layout
 
 ```
 skills/<skill>/SKILL.md       the skills
 skills/flow/contract.md       the rules every skill reads first
-skills/flow/scripts/flow.py   the plan, the piles, --next, --auto, --sync, the ledger, the canon
+skills/flow/scripts/flow.py   the commands: the piles, --next, --auto, --sync
+skills/flow/scripts/plan.py   what a project is: its folder, its workspace, its plan
+skills/flow/scripts/scoreboard.py   the ledger, the canon's block and score, the satisfaction, the quadrant, the remedy
+skills/flow/scripts/gitwatch.py   what git and gh prove of the plan, for --sync
+skills/flow/scripts/update.py   the daily check for a new release, run by a hook
+skills/hostile/angles.md      the angles of the hostile review
+skills/hostile/scripts/targets.py   where an attack pays most, and what was already attacked
 skills/canon/remedies/        the recipes of the four remedies the canon's scoreboard calls
 flow-cheat-sheet.html         the cheat sheet, one landscape page in Portuguese: how to start, the flow, two examples
-TESTING.md                    for the people trying it before it opens
+TESTING.md                    for the people trying it: what to do, what to send back
 CLAUDE.md                     what the agent does when asked to install or update Flow
 docs/CHANGES.md               what changed, one line per version
+LICENSE                       MIT
 ```
 
 Only these travel in the package for testers. The repo also keeps:
@@ -106,5 +125,7 @@ research/canon-theory.md      the canon theory; canon-theory-folha.html is the s
 
 ## Status
 
-Private, in use by its author and a few testers; the version is in `skills/flow/VERSION`, and
-`docs/CHANGES.md` says what each one brought. It opens when the process holds in more than one project.
+In use by its author and a few testers; the version is in `skills/flow/VERSION`, and `docs/CHANGES.md` says what
+each one brought. Something broke, or got in your way? Open an issue, in any language.
+
+MIT: use it, change it and share it, keeping the notice of `LICENSE`.

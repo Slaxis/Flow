@@ -108,7 +108,7 @@ O canon diz o necessário com o mínimo de tokens.
 - **Por que aqui:** YAGNI (Fowler 2015) e o design simples de Beck; o código morto atrapalha a leitura (Romano et
   al.); as medições da escada são de blog e do autor da skill, não revisadas.
 - **Aplica-se:** sempre ao código; aos documentos, quando eles forem parte do contexto operativo.
-- **Indícios:** `files_over_4k_tokens` (arquivo > ~4k tokens costuma ter mais de uma razão para mudar);
+- **Indícios:** `file_excess_over_4k_tokens` e `files_over_4k_tokens` (arquivo > ~4k tokens costuma ter mais de uma razão para mudar);
   `funcs_over_50_lines`; `duplication_ratio` (> 5% investigar, < 2% saudável); `dead_code_candidates`
   (confirmar com Grep: plugins, entry points e imports dinâmicos não aparecem no grafo); material de arquivo
   (pesquisa, rascunhos, versões antigas) misturado ao canon operativo.
@@ -142,10 +142,10 @@ anterior (▲ pior, ▼ melhor, = igual). `flow.py` lê as mesmas medidas, nesta
 | 4 | ●●●○○ | commits cruzados | `cross_package_commit_ratio` | C1 | 3 | ≤ 20% | 20–50% | > 50% | acoplamento lógico: Gall et al. 1998; Zimmermann et al. 2005 | nossas; com menos de 10 commits que mexem em 2+ arquivos de código, "—" |
 | 5 | ●●●○○ | excesso de complexidade | `complexity_excess_over_10` | C4 | 3 | ≤ 50 | 50–300 | > 300 | McCabe 1976, a métrica mais citada da área | o 10 de McCabe e do NIST; a soma de quanto cada função passa de 10, Σ(c − 10), e as faixas, nossas, dos 9 projetos do autor em 2026-12-17 (`research/data/2026-12-17-complexidade-excesso.json`) |
 | 6 | ●●○○○ | cobertura de testes | `reached_by_tests_ratio` | C2 | 2 | ≥ 80% | 60–80% | < 60% | a cobertura prediz mal a eficácia (Inozemtseva e Holmes 2014) | nosso; conta arquivos alcançados, não linhas: pelos imports, ou pelo caminho que o teste roda; `research/`, `experiments/`, `notebooks/` e `scratch/` não são produto |
-| 7 | ●●○○○ | arquivos grandes | `files_over_4k_tokens` | C5 | 2 | 0 | 1–2 | ≥ 3 | "god class": Lanza e Marinescu 2006 | os 4k tokens, nossos |
+| 7 | ●●○○○ | arquivos grandes | `file_excess_over_4k_tokens` | C5 | 2 | ≤ 5k | 5k–30k | > 30k | "god class": Lanza e Marinescu 2006 | os 4k tokens, a soma de quanto cada arquivo de código passa deles, Σ(t − 4k), e as faixas, nossos, de 12 projetos do autor em 2026-12-19 (`research/data/2026-12-19-arquivos-excesso.json`); antes, a contagem dos arquivos, que chamava de piora a divisão de um deles |
 | 8 | ●●○○○ | código morto | `dead_candidates` | C8 | 2 | 0 | 1–5 | > 5 | Romano et al.: o código morto atrapalha a leitura | nossas; a detecção é heurística |
-| 9 | ●○○○○ | fecho (mediana) | `closure_tokens_median` | C5 | 1 | ≤ 10k | 10k–25k | > 25k | medida do Flow (a teoria do canon) | nosso |
-| 10 | ●○○○○ | fecho (p90) | `closure_tokens_p90` | C5 | 1 | ≤ 25k | 25k–50k | > 50k | idem | nosso |
+| 9 | ●○○○○ | massa (mediana) | `closure_tokens_median` | C5 | 1 | ≤ 10k | 10k–25k | > 25k | medida do Flow (a teoria do canon) | nosso |
+| 10 | ●○○○○ | massa (p90) | `closure_tokens_p90` | C5 | 1 | ≤ 25k | 25k–50k | > 50k | idem | nosso |
 
 A solidez é a leitura do autor da literatura, a verificar referência por referência; um limiar nosso que
 os dados contradigam muda aqui, com a data e o porquê.
@@ -157,8 +157,8 @@ os dados contradigam muda aqui, com a data e o porquê.
 | Média | Encarece as mudanças numa região que muda com frequência |
 | Baixa | Desvio localizado, ou numa região que quase não muda |
 
-Prioridade = severidade × frequência de mudança da região × alcance (fecho, Ca).
+Prioridade = severidade × frequência de mudança da região × alcance (massa, Ca).
 
 ## Métrica não é meta
 Uma recomendação corrige uma causa; o número só confirma. Ex.: "separar cálculo, persistência e e-mail em
-`billing.py`", confirmado por "`files_over_4k_tokens` 3 → 2, sem ciclo novo". Nunca recomende "baixar o número".
+`billing.py`", confirmado por "`file_excess_over_4k_tokens` 18k → 12k, sem ciclo novo". Nunca recomende "baixar o número".

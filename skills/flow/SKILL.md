@@ -1,7 +1,7 @@
 ---
 name: flow
 description: The head of the Flow skills. Three levels of automation, set by mode in flow.json. auto - bare /flow runs the process itself (builds, composes the release, triages the notes the author sends with it) until a step that is the author's (the hand test, publishing, the ideas). semi - the same, but it stops for the author's yes on the plan of each release or round of fixes before building. manual, or --manual - it shows where the project's plan stands (the piles, the open releases), the cycle, and the one skill to run next; in a workspace, every project at once and the requests between them; explains any Flow skill on request; and starts Flow in a project or a workspace that has none (`/flow init`). Use when the user types /flow, or asks "e agora?", "o que eu faço", "por onde sigo", "me situa", "como funciona o ciclo", "quais skills eu tenho", "help", or wants to set up Flow in a repo, even if they don't name the skill.
-argument-hint: "[notes or ideas | sim | --manual | --subagents | --verify | auto | semi | manual | skill | init [indie|client|team|corporate|workspace] | --all]"
+argument-hint: "[notes or ideas | sim | --manual | --subagents | --verify | auto | semi | manual | config [flags] | skill | init [indie|client|team|corporate|workspace] | --all]"
 ---
 
 # /flow
@@ -36,12 +36,13 @@ each round of fixes, and then builds it all.
    the priority list (`brief: pack`), pasted as it prints, then one line of what the author will be
    able to try. In `auto` go on; in `semi` it is the stop (`run` is null, `then` is what the yes runs):
    end with `/flow yes` to build it and `/flow <o que mudar>` to change it.
-4. **Flags.** `--subagents` and `--verify` typed after `/flow` go to every `/feature` of the loop
-   (`--flags subagents,verify`). Never add a flag the author did not type. `--act` and `--tracker` do
+4. **Flags.** `--subagents`, `--verify`, `--hostile`, or their `--no-`, typed after `/flow` go to every
+   `/feature` of the loop (`--flags subagents,no-hostile`); those the project keeps come in `run` by
+   themselves. Never add a flag the author neither typed nor keeps. `--act` and `--tracker` do
    not pass (`ignored`): say that publishing is `/release --close --act`, run by the author. One release
    per `/flow` at most: the loop always meets the hand test, and a release closes only when the last
-   test of its version approves it (no demand), never on notes that ask for changes (F27): those are
-   built first, and the next version waits for its own test.
+   test of its version approves it with no correction left (F27, F49): corrections are built first, and the
+   next version waits for its own test; expansions hold nothing, they go to the next plan.
 5. **Report:** one line per step run (the skill, what it did, the version), then the report of the last
    skill as it is, then the 🔒 line: what the author does now, in their words (`why`), and how to come
    back (`/f` is short for each, and `/f` alone is `/flow yes`): `/flow <notas>` after a test, `/flow <ideias>` on an empty plan, `/flow yes` on a plan in
@@ -97,11 +98,12 @@ With no argument, show this table:
 | `/release` | `dev → done` | where the release stands; `--plan` composes one, `--close` checks the gate | `--plan`, `--close` |
 | `/test-notes <notes>` | notes → `todo` | triages the notes of your hand test; builds nothing | |
 | `/checklist [x]` | — | a release, pack, feature or batch, read-only | |
+| `/hostile [files or id]` | — | bare, sweeps the project and offers 5 attacks to choose from (`/hostile 1 4`); with files, a fresh agent tries to break up to 3 of them, and what it confirms enters the plan, prioritized | an angle of `angles.md` |
 | `/canon` | — | the engineering review of the repo | |
 | `/f` | — | short for `/flow`; alone it is `/flow yes`: go on | |
 
 Then the general flags, one line each: `--dont-ask` (no stop for a yes), `--release` (`/feature` only: composes
-the release from what is in `dev` and asks for its hand test), `--subagents` (parallel, more tokens), `--verify` (an independent verifier), `--act` (push, PRs, merge what you name, tag), `--tracker`
+the release from what is in `dev` and asks for its hand test), `--subagents` (parallel, more tokens), `--verify` (an independent verifier), `--no-hostile` (without the hostile review, on by default), `--act` (push, PRs, merge what you name, tag), `--tracker`
 (writes to the tracker), `--manual` (`/flow` only: shows instead of running). State once: **🔒 never
 without you** (publishing, closing a release without your test); a skill run alone stops for your yes, the
 automatic `/flow` does not.
@@ -120,7 +122,10 @@ automatic `/flow` does not.
 - `/flow semi`: the same checks and the same yes, then `"mode": "semi"`.
 - `/flow help`: writes `"explain": "plain"` in `flow.json` (contract, section 9), so every stop says why
   it exists; `/flow help off` takes it out. Nothing to check. The arguments of `/flow` are English words
-  (`init`, `auto`, `semi`, `manual`, `help`, `yes`); what the author writes after them, in any language.
+  (`init`, `auto`, `semi`, `manual`, `help`, `config`, `yes`); what the author writes after them, in any language.
+- `/flow config`: the flags this project keeps (contract, section 3): `flow.py --config`, pasted as it prints.
+  `/flow config --subagents --no-hostile` → `flow.py --config subagents,no-hostile`, which writes them in
+  `flow.json` and prints the same table; the author typing it is the yes. A refusal is relayed as it prints.
 - `/flow manual`: writes `"mode": "manual"`; nothing to check. The author moves between the three as
   the project moves (decision 0009): `auto` to prototype fast, `semi` and `manual` to work the details.
 

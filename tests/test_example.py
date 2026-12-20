@@ -25,12 +25,26 @@ STATES = ["todo", "doing", "built", "review", "dev", "done"]
 # The commands that only read, per folder of the example. The ones that write (--ledger, --canon, --notes,
 # --sync --fix) stay out: they would change the example itself.
 READS = [[], ["--json"], ["--next"], ["--auto"], ["--auto", "--go"], ["--top", "10"], ["--sync"],
-         ["--quadrant"], ["--remedy"], ["--prepare-auto"]]
+         ["--quadrant"], ["--remedy"], ["--prepare-auto"], ["--config"]]
 COMMANDS = {
     "app": READS + [["--brief", "A feira no bolso"], ["--brief", "P4"], ["--requests"]],
     "lib": READS + [["--brief", "Moedas"], ["--inbox"]],
     ".": [["--workspace"], ["--project", "lib", "--next"]],
 }
+
+
+# The same folder driven in another mode: the app has a release ready and a test that asked a correction (F61).
+IN_MANUAL = {"flow/app/manual-next.txt": ("app", ["--next"])}
+
+
+def in_manual(root: Path, folder: str, args: list[str]) -> str:
+    path = root / folder / ".claude" / "flow.json"
+    was = path.read_bytes()
+    path.write_text(json.dumps({**json.loads(was), "mode": "manual"}), encoding="utf-8")
+    try:
+        return run(root, folder, args)
+    finally:
+        path.write_bytes(was)
 
 
 def name_of(folder: str, args: list[str]) -> str:
@@ -100,8 +114,9 @@ def run(root: Path, folder: str, args: list[str], seed: str = "0") -> str:
 
 
 def clean(text: str, root: Path) -> str:
-    """The output without the folder it ran in: every spelling of the temporary root becomes <vila>."""
-    for r in {str(root), str(root.resolve())}:
+    """The output without the folder it ran in: every spelling of the temporary root becomes <vila>.
+    The longest goes first: on a Mac the root is /var/x and, resolved, /private/var/x."""
+    for r in sorted({str(root), str(root.resolve())}, key=len, reverse=True):
         for spelling in (json.dumps(r)[1:-1], r, r.replace("\\", "/")):
             text = text.replace(spelling, "<vila>")
     return text.replace("\r\n", "\n")
@@ -121,6 +136,7 @@ class ExampleTest(unittest.TestCase):
         cls.root = Path(cls.tmp.name)
         build_vila(cls.root)
         cls.out = {name_of(f, a): run(cls.root, f, a) for f, cmds in COMMANDS.items() for a in cmds}
+        cls.out.update({name: in_manual(cls.root, f, a) for name, (f, a) in IN_MANUAL.items()})
         if golden.REGOLD:
             for stale in recorded_names() - set(cls.out):
                 golden.path(stale).unlink()
@@ -137,7 +153,7 @@ class ExampleTest(unittest.TestCase):
                 golden.check(self, name, text)
 
     def test_every_command_of_the_example_is_recorded(self):
-        self.assertEqual(len(self.out), sum(map(len, COMMANDS.values())), "two commands share one file")
+        self.assertEqual(len(self.out), sum(map(len, COMMANDS.values())) + len(IN_MANUAL), "two commands share one file")
         self.assertEqual(recorded_names(), set(self.out), "an output recorded with no command, or the reverse")
 
     def test_the_output_does_not_change_with_the_hash_seed(self):
@@ -179,6 +195,15 @@ class ExampleTest(unittest.TestCase):
             with self.subTest(f):
                 said = self.out[name_of(f, ["--next"])].strip().removeprefix("👉 ")
                 self.assertTrue(rows[f] and said.startswith(rows[f]), (rows[f], said))
+
+    def test_a_root_inside_the_resolved_one_leaves_nothing_behind(self):
+        class MacRoot:
+            def __str__(self):
+                return "/var/x"
+
+            def resolve(self):
+                return "/private/var/x"
+        self.assertEqual(clean('"home": "/private/var/x/app", "/var/x/lib"', MacRoot()), '"home": "<vila>/app", "<vila>/lib"')
 
     def test_the_example_holds_no_folder_of_the_machine(self):
         for name, text in self.out.items():

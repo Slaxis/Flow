@@ -108,6 +108,7 @@ flow-cheat-sheet.html         the cheat sheet, one landscape page in Portuguese:
 TESTING.md                    for the people trying it: what to do, what to send back
 CLAUDE.md                     what the agent does when asked to install or update Flow
 docs/CHANGES.md               what changed, one line per version
+LICENSE                       MIT
 ```
 
 Only these travel in the package for testers. The repo also keeps:
@@ -126,3 +127,5 @@ research/canon-theory.md      the canon theory; canon-theory-folha.html is the s
 
 In use by its author and a few testers; the version is in `skills/flow/VERSION`, and `docs/CHANGES.md` says what
 each one brought. Something broke, or got in your way? Open an issue, in any language.
+
+MIT: use it, change it and share it, keeping the notice of `LICENSE`.

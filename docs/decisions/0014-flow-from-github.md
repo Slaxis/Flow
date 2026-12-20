@@ -26,6 +26,12 @@ Status: accepted · 2026-12-20 · built 2026-12-20 (F73, F50, T50)
    nothing is touched, and the user is told once for each release. A failure is silent.
 5. **It can be turned off** (`update.py --off`), and an install does not turn it back on [P].
 
+6. **What is private stays out** (P46): the address of the author, the names of testers and of the author's other
+   projects, and their folders. The history was written again without them on 2026-12-20, before the repo opened for
+   good: the ids of the commits changed, and the names of the projects in `research/` and in the plan are invented.
+   The numbers are the ones measured. `scripts/build.py` holds it.
+7. **The license is MIT** ([D] "1 sim").
+
 ## What follows
 
 - Whoever can push a tag to `main` of this repo changes what runs on the machine of everyone who installed it. The

@@ -99,14 +99,14 @@
 | T50 | the pages of a public repo | F73 | dev | `f06add8` in dev (0.11.0): `README.md`, `TESTING.md`, `CLAUDE.md`, `docs/DESIGN.md`, decision 0014; `test_the_pages_a_stranger_opens_start_from_github` |
 | T51 | the canon's remedy: simplificar | | todo | the next canon shows the excess of complexity under 198 |
 | F74 | uninstalling touches only the links of its own folder | | todo | the red test of `.flow/hostile/2026-12-20/from-github/` passes in `tests/` |
-| T52 | the license of the repo | | todo | the license the author chose is in `LICENSE` |
+| T52 | the license of the repo | | dev | in dev (0.11.2): `LICENSE`, MIT, in the package too |
 | F75 | the findings of the hostile review feed the plan, with no question | | dev | in dev (0.11.1): section 4 of `/hostile`, gate G2h of `/feature`, decisions 0012 and 0013; `test_what_the_hostile_review_confirms_enters_the_plan_and_nobody_is_asked` |
 | F76 | the hook never names the Python of a venv | | todo | installed from a 3.10 venv on Linux, the hook names the Python outside it |
 | F77 | a version mentioned in passing is no hand test | | todo | a row that says "built in X" leaves X waiting for its test, in the three modes |
-| T53 | the files of today carry nothing private | | todo | the list of private terms finds nothing in the tree, and the suite is green |
-| T54 | commits with the noreply address | | todo | `git log -1` shows the noreply address |
-| T55 | the history carries nothing private | T53, T54 | todo | the scan finds nothing in any object, author, committer or tag; the files of `dev` are the same before and after |
-| T56 | the build stops on private data | T55 | todo | a private term in a tag, a committer or a file stops the build, each with a test |
+| T53 | the files of today carry nothing private | | dev | in dev (0.11.2): the private terms are in the local `.claude/scan-terms.txt` and the scan finds none in the tree |
+| T54 | commits with the noreply address | | dev | in dev (0.11.2): `user.email` of this repo is the noreply address; the scan stops on any other of the author's |
+| T55 | the history carries nothing private | T53, T54 | dev | in dev (0.11.2): every commit of `main`, `dev` and the two tags written again, none lost; the scan finds nothing in objects, paths, authors, committers and refs; the two tips are the old ones with the names changed, and nothing else |
+| T56 | the build stops on private data | T55 | dev | in dev (0.11.2): `scan` reads paths, committers and refs; 3 tests, red without the change |
 | T57 | public again, checked from outside | T52, T55, T56 | todo | a clone of what GitHub serves passes the scan; the one line installs from the real address |
 | T58 | the carousel elsewhere, and the decision | | todo | a decision file with the sources, and what Flow takes or leaves of each |
 | F78 | the workspace says who leads and who needs whom | T58 | todo | the Vila has a core and two addons; a cycle or an unknown name is warned |

@@ -33,8 +33,9 @@ The skills of Flow, developed with Flow. The skills and the contract win where t
    (`FLOW_REGOLD=1 python -m unittest tests.test_example`). The diff of `tests/golden/flow/` is part of the
    change and is read before the commit. A case seen in a real project enters the Vila invented, never copied.
 3. A change that bends a rule of the contract or a past decision gets a new decision file.
-4. The repo will be public: it tells no story of where Flow came from. The terms that must never appear
-   are in `.claude/scan-terms.txt`, local and never committed; `scripts/build.py` scans every commit
+4. The repo is made to be public: it tells no story of where Flow came from, and carries nothing private of
+   its author: no address, no folder of their machine, no name of a tester, a client or a project of theirs. A case
+   seen in one of those enters with an invented name. The terms that must never appear are in `.claude/scan-terms.txt`, local and never committed; `scripts/build.py` scans every commit
    with them, and a commit is checked against them before it is made.
 
 ## Validation
@@ -59,6 +60,8 @@ project). Its notes, and the notes of testers, come in through `/test-notes`.
 ## Commits
 
 In English, starting with the ids (`F3: ...`), ending with the attribution line the session gives.
+The author of a commit is the `noreply` address of GitHub
+(`git config user.email`, in this repo).
 Pushes, tags and PRs only with `--act`, or when the author runs them himself.
 
 ## Subagents

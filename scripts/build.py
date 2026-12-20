@@ -8,8 +8,9 @@ A package leaves only when, in this order:
 1. the tree is clean: `git archive` packs the last commit, so a change not committed would be left out
    of the zip without a word;
 2. the suite is green (`python -m unittest discover -s tests`);
-3. the provenance scan finds none of the terms of `.claude/scan-terms.txt` in the tree of any commit, in
-   any commit message or author. The terms are regular expressions, one per line, matched without case;
+3. the scan finds none of the terms of `.claude/scan-terms.txt` (where Flow came from, and what is private
+   to its author) in the tree or the path of any file of any commit, in any commit message, author or
+   committer, nor in the name, the message or the tagger of any tag. The terms are regular expressions, one per line, matched without case;
    the file is local and never committed. With no file, nothing is built: a package is never unscanned.
 
 The zip is `dist/flow-<version>.zip`, the version read from `skills/flow/VERSION`; older zips in `dist/`
@@ -87,7 +88,8 @@ def terms(repo: Path) -> list[re.Pattern]:
 
 
 def scan(repo: Path, found_terms: list[re.Pattern]) -> int:
-    """Every blob of every commit, and every message and author. Returns how many blobs were read."""
+    """Every blob of every commit and its path, every message, author and committer, and every ref with what a tag
+    says. Returns how many blobs were read."""
     hits: list[str] = []
     names: dict[str, str] = {}
     for line in git(repo, "rev-list", "--all", "--objects").splitlines():
@@ -111,17 +113,22 @@ def scan(repo: Path, found_terms: list[re.Pattern]) -> int:
             if m:
                 ln = text.count("\n", 0, m.start()) + 1
                 hits.append(f"{names[sha]}:{ln} (blob {sha[:7]}) matches `{t.pattern}`")
-    seen = names
-    for entry in git(repo, "log", "--all", "--format=%H%x00%an <%ae>%x00%B%x01").split("\x01"):
-        if not entry.strip():
-            continue
-        sha, who, body = (entry.strip().split("\x00") + ["", ""])[:3]
-        for t in found_terms:
-            if t.search(who) or t.search(body):
-                hits.append(f"commit {sha[:7]} (message or author) matches `{t.pattern}`")
+    # A path by itself, not from `names`: a file moved with the same content is one object with two paths.
+    paths = set(git(repo, "-c", "core.quotePath=false", "log", "--all", "-m", "--root", "--no-renames", "--name-only",
+                    "--format=").splitlines())
+    said = [(f"path {p}", p) for p in paths if p]
+    for what, where, form, command in (
+            ("commit", "message or author", "%H%x00%an <%ae> %cn <%ce>%n%B%x01", ("log", "--all")),
+            ("ref", "name, message or tagger", "%(refname:short)%00%(refname) %(taggername) %(taggeremail) %(contents)%01",
+             ("for-each-ref",))):
+        for entry in git(repo, *command, f"--format={form}").split("\x01"):
+            key, _, text = entry.strip().partition("\x00")
+            if key:
+                said.append((f"{what} {key[:7] if what == 'commit' else key} ({where})", text))
+    hits += [f"{where} matches `{t.pattern}`" for where, text in said for t in found_terms if t.search(text)]
     if hits:
         raise Stop("the provenance scan found:\n  " + "\n  ".join(sorted(set(hits))[:20]))
-    return len(seen)
+    return len(names)
 
 
 def package(repo: Path) -> Path:

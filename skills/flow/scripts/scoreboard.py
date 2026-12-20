@@ -16,8 +16,9 @@ HERE = Path(__file__).resolve().parent
 
 
 # What a batch keeps of its hostile reviews (F52): the bugs with a red test in what the batch wrote, those that were
-# there before it, the hypotheses, the design questions, the findings the author accepted, and what they cost.
-REVIEWED = ("bugs", "old", "hypotheses", "questions", "accepted", "tokens")
+# there before it, those already on the list that came back (F88), the hypotheses, the design questions, the findings
+# the author accepted, and what they cost.
+REVIEWED = ("bugs", "old", "known", "hypotheses", "questions", "accepted", "tokens")
 
 
 def ledger(p, now: dict, base: str, ids: list[str], model: str, tests: str, kind: str,

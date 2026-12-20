@@ -359,9 +359,9 @@ class FlowTest(unittest.TestCase):
 
     def test_the_ledger_keeps_what_the_hostile_review_found(self):
         base = subprocess.run(["git", "-C", str(self.dir), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-        self.run_flow("--ledger", base, "--ids", "F3", "--hostile", "bugs=1,old=2,tokens=90000")
+        self.run_flow("--ledger", base, "--ids", "F3", "--hostile", "bugs=1,old=2,known=1,tokens=90000")
         path = self.dir / ".claude" / "flow-ledger.jsonl"
-        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["hostile"], {"bugs": 1, "old": 2, "tokens": 90000})
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["hostile"], {"bugs": 1, "old": 2, "known": 1, "tokens": 90000})
         self.run_flow("--ledger", base, "--ids", "F4")
         self.assertNotIn("hostile", json.loads(path.read_text(encoding="utf-8").splitlines()[1]), "no review, no count")
         out = subprocess.run([sys.executable, str(SCRIPT), "--ledger", base, "--hostile", "achados=1"], cwd=self.dir,
@@ -1275,7 +1275,7 @@ class DocsTest(unittest.TestCase):
         skill = (hostile / "SKILL.md").read_text(encoding="utf-8")
         brief = skill.split("```")[1]
         self.assertEqual(set(re.findall(r"<([^<>\n]+)>", brief)),
-                         {"worktree", "files", "name", "its \"what to try\"", "command"}, "a blank more tells the story")
+                         {"worktree", "files", "name", "its \"what to try\"", "command", "known"}, "a blank more tells the story")
         for rule in ("a test that fails, and for the reason you claim", "something the project promises",
                      "Finding nothing is a valid result", "Never change the code under attack"):
             self.assertIn(rule, " ".join(brief.split()))
@@ -1284,6 +1284,19 @@ class DocsTest(unittest.TestCase):
         self.assertIn("Then stop.", skill)
         rows = re.findall(r"^\| `(\w+)` \| ([^|]+) \| ([^|]+) \|$", (hostile / "angles.md").read_text(encoding="utf-8"), re.M)
         self.assertEqual([r[0] for r in rows], ["stale", "reentry", "lifetime", "collision", "frozen", "promise"])
+
+    def test_the_hostile_reviewer_is_told_what_is_already_known_and_nothing_else(self):
+        """F88, "ja ignorar oq eu ja sei destruir": facts of the files under attack, never a suspicion or the plan."""
+        skills = SCRIPT.parents[2]
+        skill = (skills / "hostile" / "SKILL.md").read_text(encoding="utf-8")
+        part = {n: " ".join(skill[skill.index(f"## {n}."):].split("\n## ", 1)[0].split()) for n in (1, 2, 3)}
+        self.assertIn("--known <files", part[1])
+        self.assertIn("not spent on them yet", part[1], "a spent angle finds the same")
+        for rule in ("holds facts only", "Nothing known → the block leaves the brief",
+                     "Do not look for it, test it or report it", "the same cause by another path is the same finding"):
+            self.assertIn(rule, part[2])
+        self.assertIn("is counted in `known` and goes no further", part[3])
+        self.assertNotIn("the second always", (skills / "feature" / "SKILL.md").read_text(encoding="utf-8"))
 
     def test_the_changes_name_the_current_version(self):
         # "atualize o flow" reads what changed from docs/CHANGES.md: a version with no line there says nothing.

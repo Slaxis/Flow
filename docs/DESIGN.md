@@ -116,7 +116,7 @@ says in everyday words why it exists, for an author who is not a developer: the 
 | `/release` | `dev → done` | `--plan` composes a release; `--close` checks the gate and prepares the PR to `main` |
 | `/test-notes` | notes → `todo` | triages the notes of a hand test into the plan; never builds |
 | `/checklist` | nothing | one release, pack, feature or batch, read-only |
-| `/hostile` | nothing | bare, it offers 5 attacks (`targets.py`: the core, the hotspots of the canon, what was already tried) and opens no agent; with files, a fresh agent gets up to 3 files and one angle, and tries to break them; the bugs (each with a red test) and the hypotheses enter the plan as items, with no question, and the design questions go in the report (decision 0012) |
+| `/hostile` | nothing | bare, it offers 5 attacks (`targets.py`: the core, the hotspots of the canon, what was already tried) and opens no agent; with files, a fresh agent gets up to 3 files, one angle and the findings still open there (`targets.py --known`, read from the plan), and tries to break them; the bugs (each with a red test) and the hypotheses enter the plan as items, with no question, and the design questions go in the report (decision 0012) |
 | `/canon` | nothing | the engineering review of a repo's canon |
 
 ### Later
@@ -147,7 +147,7 @@ branch, skip hooks, approve or vote in the user's name, post text as the user.
 | G0 plan | before the build | the author answers the plan |
 | G1 builder | before `built` | the builder: suite, the project's validation, size (when set) |
 | G2 verifier | before `built`, with `--verify` | an independent agent |
-| G2h hostile review | the feature green, before `dev` | a fresh agent with the files and one angle, never the plan |
+| G2h hostile review | the feature green, before `dev` | a fresh agent with the files, one angle and what is already known there, never the plan |
 | G3 review | in `review` | the PR: reviewers and CI, or the user's merge |
 | G4 hand test | from `dev` to `main` | the author, by hand |
 

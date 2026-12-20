@@ -921,6 +921,28 @@ class FlowTest(unittest.TestCase):
         self.assertIn("S̄ = 0.60 · os 3 últimos testes: 🟢 3 aprovação · 🔵 0 expansão · 🔴 2 correção", out)
         self.assertIn("S̄ = 0.60", self.run_flow())
 
+    def test_each_quadrant_is_one_word_and_none_blames_the_author(self):
+        """F91: "poe apenas um chip do quadrante com uma palavra resumida"."""
+        sys.path.insert(0, str(SCRIPT.parent))
+        import scoreboard
+        chips = list(scoreboard.QUADRANTS.values())
+        self.assertEqual(len(set(chips)), 6)
+        for chip in chips:
+            emoji, *words = chip.split()
+            self.assertEqual(len(words), 1, chip)
+        self.assertIn(scoreboard.DEBT, chips)
+        self.assertNotIn("instrução", " ".join(chips))
+
+    def test_the_legend_explains_every_chip(self):
+        """F91: "o entendimento do que o quadrante representa é acionando o /flow e vendo a documentação"."""
+        sys.path.insert(0, str(SCRIPT.parent))
+        import scoreboard
+        legend = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")
+        sheet = (SCRIPT.parents[3] / "flow-cheat-sheet.html").read_text(encoding="utf-8")
+        for chip in scoreboard.QUADRANTS.values():
+            self.assertIn(f"| {chip} |", legend)
+            self.assertIn(f'<td class="k">{chip}</td>', sheet)
+
     def test_the_quadrant_places_each_release_and_reserves_then_brakes_on_debt(self):
         # F36: S̄ × where the score went; one release in the debt reserves a pack, two in a row need a yes
         sys.path.insert(0, str(SCRIPT.parent))
@@ -940,7 +962,7 @@ class FlowTest(unittest.TestCase):
         ledger.parent.mkdir(exist_ok=True)
         ledger.write_text("".join(json.dumps(l) + "\n" for l in lines), encoding="utf-8")
         out = self.run_flow("--quadrant")
-        self.assertIn("| v0.2.0 Dois | 75% | -25.0 pt | 😄 1.00 | 82% | ⚠️ a dívida |", out)
+        self.assertIn("| v0.2.0 Dois | 75% | -25.0 pt | 😄 1.00 | 82% | ⚠️ dívida |", out)
         self.assertIn("**Reserva:**", out)
         self.assertNotIn("**Freio:**", out)
 

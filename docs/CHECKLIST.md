@@ -65,7 +65,7 @@
 | F47 | `flow.py` prints English |  | todo | |
 | F48 | `/canon` in English |  | todo | |
 | F49 | approval, correction, expansion: the three kinds of a note | | dev | `f58a06f` in dev (0.10.0): `--kinds`, `S = (a + x) / (a + x + c)`, a release held only by a correction; the tests of before count as they did; the 8 of Flow read again |
-| F50 | Flow updates itself from its repo | F73 | todo | a clean clone on `main` follows a new `v*` tag by itself, at most once a day; any other case only tells |
+| F50 | Flow updates itself from its repo | F73 | dev | `f06add8` in dev (0.11.0): `update.py` and its hook; 16 tests of `UpdateTest`, 18 mutations caught; the hostile review found 4 bugs, fixed, and an old one (F74) |
 | T43 | `flow.py` reads the canon by its JSON | | done | `e0b7e04` in dev (0.9.1): `measure_canon` runs `canon_stats.py` and reads its JSON; 2 tests, both fail without the change; the same summary by import and by JSON in 8 projects of a real workspace; closure p90 31.0k → 20.0k, propagation 11.1% → 0% |
 | T44 | git and gh in `gitwatch.py` | | done | `cfe3e01` in dev (0.9.2): `gh` is the only door to the provider and the tests stand in it; `test_gitwatch_knows_nothing_of_the_plan` fails when it imports `flow`; `--sync`, `--prepare-auto`, `--next` and `--workspace` the same as before in 8 projects of a real workspace (25 of 25); `write_states` stays in `flow.py` until T47: it writes the plan, not git |
 | T45 | the scoreboard in `scoreboard.py` | | done | `31ebb2c` in dev (0.9.3): `flow.py` 18.9k → 13.7k tokens, `scoreboard.py` 5.4k; `test_the_scoreboard_never_asks_flow_for_anything` fails when it imports `flow`; the same output as before in 33 readings of 8 projects and in 6 commands that write, the ledger file included; the score goes 79% → 77%: a third file over 4k and propagation 6% → 12% |
@@ -95,9 +95,11 @@
 | F70 | the next step sees everything underway | | todo | H20, H21, H25: their red tests of `.flow/hostile/2026-12-20/` pass in `tests/` |
 | F71 | `--sync --fix` keeps the whole row | | todo | H23: its red test passes in `tests/` |
 | F72 | the project's version, not a dependency's | | todo | H24: its two red tests pass in `tests/`; the other two files get a red test first |
-| F73 | one line installs Flow from GitHub | | todo | the line runs on a machine with no Flow and `/flow` answers; CI runs both installers on the three systems |
-| T50 | the pages of a public repo | F73 | todo | no page says private or asks for a zip first; the license the author chose is in the repo |
+| F73 | one line installs Flow from GitHub | | dev | `f06add8` in dev (0.11.0): `install.ps1` and `install.sh` clone `main` into `~/.claude/flow` when no folder of Flow is around them; `test_one_line_installs_flow_from_github_and_the_same_line_brings_the_next_version`; run end to end on Windows, `install.sh` waits for the CI |
+| T50 | the pages of a public repo | F73 | dev | `f06add8` in dev (0.11.0): `README.md`, `TESTING.md`, `CLAUDE.md`, `docs/DESIGN.md`, decision 0014; `test_the_pages_a_stranger_opens_start_from_github` |
 | T51 | the canon's remedy: simplificar | | todo | the next canon shows the excess of complexity under 198 |
+| F74 | uninstalling touches only the links of its own folder | | todo | the red test of `.flow/hostile/2026-12-20/from-github/` passes in `tests/` |
+| T52 | the license of the repo | | todo | the license the author chose is in `LICENSE` |
 | F44 | o "Próximo" do `--workspace` segue o modo | | done | `fa63d37` em dev (0.8.4): `next_line`, a mesma frase do `--next`, cortada nos dois pontos (`auto`, `semi`) ou no ` · ` (`manual`); na Vila mudaram só as linhas da `app` e da `lib` do `workspace.txt`; na Arcade, 4 dos 8 projetos mudaram, 1,30 s contra 1,32 s; `test_the_workspace_says_next_what_next_says_in_each_project`, `test_a_manual_project_keeps_the_short_suggestion` |
 | F45 | um projeto sem pasta é dito sem pasta | | done | `cd8e79e` em dev (0.8.3): `why_missing`; a Vila ganhou o `blog` (pasta sem Flow) e o pedido R7, e o diff gravado mudou só as linhas do R5 e do R7; `test_a_request_to_a_named_project_with_no_folder_says_the_folder_is_missing`, `test_a_request_to_a_folder_with_no_flow_says_to_start_flow_there` |
 | T38 | o `/canon` grava `.flow/` fora do git | | done | `36088dc` em dev (0.7.1): 4 testes de `CanonOutOfGitTest`, 3 falham sem a mudança; `.flow/canon/` e o histórico no `.git/info/exclude`, o `layers.toml` visível |

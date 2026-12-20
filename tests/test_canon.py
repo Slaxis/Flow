@@ -344,6 +344,17 @@ class CanonOutOfGitTest(unittest.TestCase):
                 self.root = real
                 os.rmdir(link) if os.name == "nt" else link.unlink()
 
+    def test_a_repo_with_an_accent_in_its_path_stays_out_of_git_too(self):
+        # H17: on Windows the path git answered was read in the code page of the machine
+        root, self.root = self.root, self.root / "Área José"
+        self.root.mkdir()
+        git(self.root, "init", "-q")
+        try:
+            self.canon()
+            self.assertNotIn(".flow", self.status())
+        finally:
+            self.root = root
+
     def test_outside_a_repo_writes_nothing(self):
         with tempfile.TemporaryDirectory() as bare:
             out = Path(bare) / ".flow" / "canon" / "x.json"

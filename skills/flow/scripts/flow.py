@@ -99,7 +99,7 @@ from gitwatch import git, observe
 from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order, version, versions_in,
                   write_states)
 from scoreboard import (REVIEWED, _vkey, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
-                        quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line, to_correct)
+                        instruction_quality, quality_line, quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line, to_correct)
 
 HERE = Path(__file__).resolve().parent
 ICON = {"todo": "📋", "doing": "🔨", "built": "📦", "review": "👀", "dev": "🧪", "done": "✅"}
@@ -486,7 +486,7 @@ def where(kind: str, run: "str | None") -> str:
 # when nobody says. What a build takes, `/flow --<flag>` also passes to it (F26); publishing is typed each time.
 EVERY_MODE = ("manual", "semi", "auto")
 KEPT_FLAGS = {"subagents": (EVERY_MODE, False), "verify": (EVERY_MODE, False), "hostile": (EVERY_MODE, True),
-              "dont-ask": (("manual",), False)}
+              "dont-ask": (("manual",), False), "tips": (EVERY_MODE, True)}  # tips: the 💡 and the 💬 of a triage (F95)
 PASS_FLAGS = ("subagents", "verify", "hostile")
 TYPED_ONLY = ("act", "tracker")
 
@@ -818,6 +818,8 @@ def cmd_notes(args, now: Plan) -> None:
         if args.notes and len(named) != 1:
             raise ValueError(f"{args.notes!r}: say the one version tested, as {now['version']}")
         fates, kinds = parse_notes(args.fates, args.kinds)
+        if args.conflicts < 0:
+            raise ValueError(f"--conflicts {args.conflicts}: a count is 0 or more")
     except ValueError as e:
         sys.exit(f"flow: --notes {e}; nothing written")
     tested_version = ".".join(map(str, named.pop())) if named else now["version"]
@@ -825,6 +827,8 @@ def cmd_notes(args, now: Plan) -> None:
     sat = satisfaction_line(satisfaction(p))
     if sat:
         print(sat)
+    if flags_on(p, flag_words(args.flags))["tips"]:  # off: no word on the prompt (F95); q is still worked out from the ledger
+        print(quality_line(instruction_quality(p)))
 
 
 def cmd_canon(args, now: Plan) -> None:

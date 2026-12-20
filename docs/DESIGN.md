@@ -97,8 +97,8 @@ says in everyday words why it exists, for an author who is not a developer: the 
   of `dev`, writes `/test-notes`, and a release goes to `main` only after it.
 - **Approval:** the PR is opened from the user's account, and the user's merge
   is the approval. A project may require an approving review from someone else in `flow.json`.
-- **Versions:** a batch merged into `dev` moves `y`; one feature alone, or a feature redone after its
-  test, moves `z`. A closed release is the tag on `main` of the version `dev` is at.
+- **Versions** (decision 0015): every feature or batch merged into `dev` moves `z`; the first after a release closed
+  moves `y` and zeroes `z`. A closed release is the tag on `main` of the version the author tested.
 - **PR size:** only where `flow.json` sets `size` (the `client`, `team` and `corporate` presets): up to
   1000 lines changed is fine, 1000 to 1500 needs a yes, above 1500 is split before the build. The `indie`
   preset has none: a feature is cut by the idea (decision 0003).
@@ -116,7 +116,7 @@ says in everyday words why it exists, for an author who is not a developer: the 
 | `/release` | `dev → done` | `--plan` composes a release; `--close` checks the gate and prepares the PR to `main` |
 | `/test-notes` | notes → `todo` | triages the notes of a hand test into the plan; never builds |
 | `/checklist` | nothing | one release, pack, feature or batch, read-only |
-| `/hostile` | nothing | bare, it offers 5 attacks (`targets.py`: the core, the hotspots of the canon, what was already tried) and opens no agent; with files, a fresh agent gets up to 3 files and one angle, and tries to break them; the bugs (each with a red test) and the hypotheses enter the plan as items, with no question, and the design questions go in the report (decision 0012) |
+| `/hostile` | nothing | bare, it offers 5 attacks (`targets.py`: the core, the hotspots of the canon, what was already tried) and opens no agent; with files, a fresh agent gets up to 3 files, one angle and the findings still open there (`targets.py --known`, read from the plan), and tries to break them; the bugs (each with a red test) and the hypotheses enter the plan as items, with no question, and the design questions go in the report (decision 0012) |
 | `/canon` | nothing | the engineering review of a repo's canon |
 
 ### Later
@@ -147,7 +147,7 @@ branch, skip hooks, approve or vote in the user's name, post text as the user.
 | G0 plan | before the build | the author answers the plan |
 | G1 builder | before `built` | the builder: suite, the project's validation, size (when set) |
 | G2 verifier | before `built`, with `--verify` | an independent agent |
-| G2h hostile review | the feature green, before `dev` | a fresh agent with the files and one angle, never the plan |
+| G2h hostile review | the feature green, before `dev` | a fresh agent with the files, one angle and what is already known there, never the plan |
 | G3 review | in `review` | the PR: reviewers and CI, or the user's merge |
 | G4 hand test | from `dev` to `main` | the author, by hand |
 
@@ -162,7 +162,7 @@ skills/flow/scripts/flow.py  the plan's size, the piles, --next, --sync, the wor
                              function cmd_* and a row of COMMANDS, whose order says which runs first
 skills/flow/scripts/plan.py  what a project is: Project, Workspace and the Plan read from its files; it knows
                              only gitwatch.py, and every other file may depend on it
-skills/flow/scripts/scoreboard.py  the ledger, the canon block and score, the satisfaction, the quadrant, the remedy
+skills/flow/scripts/scoreboard.py  the ledger, the canon block and score, the satisfaction, the quality of the instructions, the quadrant, the remedy
 skills/flow/scripts/gitwatch.py  what git and gh prove, for flow.py: it knows nothing of the plan
 skills/flow/scripts/update.py  the hook that follows the releases of this repo (decision 0014); it knows no other
                              file of Flow

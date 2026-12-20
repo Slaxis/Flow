@@ -75,7 +75,7 @@ instead of counting by hand.
 | `flow.py --sync [--fix]` | the states against git and the provider; `--fix` writes them |
 | `flow.py --ledger REV --ids A,B --model M --tests P/F/S [--hostile bugs=1,old=2,...]` | one line of the ledger; with the counts of the batch's hostile reviews |
 | `flow.py --canon RELEASE` | the canon of a release: one `kind: canon` line of the ledger, and what changed since the one before |
-| `flow.py --notes VERSION --fates ... --kinds ... --conflicts N` | the hand test of a version (`1.2.0` or `v1.2.0`; text that names no version, or more than one, is refused): one `kind: notes` line with the fates of its triage, the kind of each note that became work (`correção`, `expansão`, `hostil`) and the satisfaction `S = (a+x)/(a+x+c)`, which only a correction lowers (decision 0013), and how it moved since the test before |
+| `flow.py --notes VERSION --fates ... --kinds ... --conflicts N [--flags no-tips]` | the hand test of a version (`1.2.0` or `v1.2.0`; text that names no version, or more than one, is refused): one `kind: notes` line with the fates of its triage, the kind of each note that became work (`correção`, `expansão`, `hostil`) and the satisfaction `S = (a+x)/(a+x+c)`, which only a correction lowers (decision 0013), and how it moved since the test before Under it, the quality of the instructions of this repo (F21, decision 0016): `q ← q + α (y − q)`, from 0.3, `y` the share of the triage's notes with no noise (`já estava`, `fundido`, a conflict), `α = n/(n+5)`; it belongs to the repo and names no one |
 | `flow.py --config [subagents,no-hostile]` | the flags that hold in this project and where each comes from; with flags, keeps them in `flow.json` (`/flow config`) |
 | `flow.py --preset NAME` | a `flow.json` to start from |
 | `flow.py --workspace` | one row per project of the workspace |
@@ -117,6 +117,7 @@ only), then what the project keeps, then the default.
 |---|---|---|---|
 | `--subagents`, `--verify`, `--hostile` | can be kept | can be kept | can be kept |
 | `--dont-ask` | always so | no: it would take the author's yes away | can be kept |
+| `--tips` (on by default; `--no-tips` keeps it off, F95) | can be kept | can be kept | can be kept |
 | `--act`, `--tracker` | typed each time | typed each time | typed each time |
 
 A flag typed holds only for the invocation that carries it. A subagent never gets a flag the user neither
@@ -155,8 +156,9 @@ anything in the tracker; deploy to production.
 - **The hand test is the gate from `dev` to `main`.** The author tries the build of `dev` and writes
   `/test-notes`; a release goes to `main` only after that.
 - **Approval:** the user's merge is the approval, unless `flow.json` requires a review from someone else.
-- **Versions** `x.y.z`: a batch `[A1, ..., An]` merged moves `y` once and zeroes `z`; one feature alone,
-  or a feature redone after its test, moves `z`. A closed release is the tag on `stable`.
+- **Versions** `x.y.z` (decision 0015): every feature or batch merged into the integration branch moves `z`, in
+  every mode, and so does a fix after a test. The first merge after a release closed opens the next one: it moves
+  `y` and zeroes `z`. A closed release is the tag on `stable` of the version the author tested.
 - **Size.** A feature is cut by the idea, never by its lines. Only a project whose `flow.json` sets `size`
   (a reviewer reads its PRs, or a process imposes a PR size) caps it: insertions plus deletions against its
   base, up to `size.ok` (1000) fine; up to `size.max` (1500) needs a yes; above, split **before** building,
@@ -201,7 +203,7 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
 | G0 plan | before the build | the author answers the plan | yes; `--dont-ask` skips the stop, not the plan |
 | G1 builder | before `built` | the builder: suite, the validation of `flow.md`, size (when set), lint of new code | yes |
 | G2 verifier | before `built` | a fresh agent that gets the plan and the diff, not the builder's report, and tries to refute | with `--verify` |
-| G2h hostile review | the feature committed and green, before `built` (or the merge into `dev`) | a fresh agent that gets the files and one angle, never the plan, and tries to break them (`/hostile`) | yes, in a feature that changes code; off with `--no-hostile` |
+| G2h hostile review | the feature committed and green, before `built` (or the merge into `dev`) | a fresh agent that gets the files, one angle and what is already known of those files, never the plan, and tries to break them (`/hostile`) | yes, in a feature that changes code; off with `--no-hostile` |
 | G3 review | in `review` | the PR: CI, reviewers, or the user's merge | when `ship` is `pr` |
 | G4 hand test | from `dev` to `main` | the author, by hand: an approval and no correction left; an expansion goes to the next plan | yes |
 
@@ -235,6 +237,11 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   the report as it prints, right above the 🔒 line (or the next command), never cut, reordered or retold
   between the explanations. What the agent has to say about it comes after the block: one line per
   measure that got worse (▲ pior), its likely cause, and nothing else.
+
+- **The instruction** (decision 0016): Flow cares for what it is asked as it cares for the canon. Every triage
+  (`/test-notes`, `/roadmap`), in every mode, shows one instruction beside a sharper way of saying
+  it (**💡 Dica de instrução**, F92, F94), about the words, never the person; and its quality is the repo's (F21), never anyone's. Both are on until the project keeps
+  `--no-tips` (F95: "pode ser q tenha algum pro que nao queira dicas"): then neither the 💡 section nor the 💬 line.
 
 - **`explain: plain`** (F17): the same skills, for someone who is not a developer. Every stop says, in one
   line of everyday words, why it exists (`flow.py --auto` gives that line as `explain`; a skill run alone

@@ -65,7 +65,7 @@ stopped and where you are in the cycle; `/flow help off` takes it out. `/flow co
 | `/release` | plans and closes a release, after the hand test |
 | `/test-notes` | turns the notes of a hand test into the plan |
 | `/checklist` | a release, pack, feature or batch, read-only |
-| `/hostile` | alone, it sweeps the project and offers 5 attacks to choose from; with files, a fresh agent that did not write the code tries to break up to 3 of them, one angle at a time; a bug comes with a test that fails, and enters the plan by itself, prioritized |
+| `/hostile` | alone, it sweeps the project and offers 5 attacks to choose from; with files, a fresh agent that did not write the code tries to break up to 3 of them, one angle at a time, skipping what it already found; a bug comes with a test that fails, and enters the plan by itself, prioritized |
 | `/canon` | an engineering review of a repo's canon, ending with the `/roadmap` that turns its findings into items; `/canon <remedy>` (modularizar, simplificar, testar, apagar) proposes the items that bring a measure back |
 
 ## Install
@@ -98,11 +98,11 @@ skills/<skill>/SKILL.md       the skills
 skills/flow/contract.md       the rules every skill reads first
 skills/flow/scripts/flow.py   the commands: the piles, --next, --auto, --sync
 skills/flow/scripts/plan.py   what a project is: its folder, its workspace, its plan
-skills/flow/scripts/scoreboard.py   the ledger, the canon's block and score, the satisfaction, the quadrant, the remedy
+skills/flow/scripts/scoreboard.py   the ledger, the canon's block and score, the satisfaction, the quality of the instructions, the quadrant, the remedy
 skills/flow/scripts/gitwatch.py   what git and gh prove of the plan, for --sync
 skills/flow/scripts/update.py   the daily check for a new release, run by a hook
 skills/hostile/angles.md      the angles of the hostile review
-skills/hostile/scripts/targets.py   where an attack pays most, and what was already attacked
+skills/hostile/scripts/targets.py   where an attack pays most, what was already attacked, and what is already known
 skills/canon/remedies/        the recipes of the four remedies the canon's scoreboard calls
 flow-cheat-sheet.html         the cheat sheet, one landscape page in Portuguese: how to start, the flow, two examples
 TESTING.md                    for the people trying it: what to do, what to send back

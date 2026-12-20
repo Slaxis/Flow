@@ -314,6 +314,27 @@ class FlowTest(unittest.TestCase):
         one = json.loads(self.run_flow("--auto", "--flags", "subagents"))
         self.assertTrue(one["run"].endswith("--release --subagents"))
 
+    def test_the_tips_are_on_until_the_project_keeps_them_off(self):
+        """F95: "torna a dica uma config ligavel / desligavel do flow"."""
+        self.assertIn("| `--tips` | ✅ ligada | padrão |", self.run_flow("--config"))
+        self.assertIn("💬 as instruções deste repo", self.run_flow("--notes", "0.1.0", "--fates", "aprovou=1"))
+        path = self.dir / ".claude" / "flow.json"
+        self.assertIn("| `--tips` | — desligada | guardada no projeto |", self.run_flow("--config", "no-tips"))
+        self.assertIn('"tips": false', path.read_text(encoding="utf-8"))
+        out = self.run_flow("--notes", "0.1.0", "--fates", "aprovou=1")
+        self.assertIn("Sₜ", out)
+        self.assertNotIn("💬", out, "off, no word on the prompt")
+        for skill in ("test-notes", "roadmap"):
+            text = " ".join((SCRIPT.parents[2] / skill / "SKILL.md").read_text(encoding="utf-8").split())
+            self.assertIn("unless", text[text.index("💡 Dica de instrução"):][:200], skill)
+
+    def test_no_tips_typed_holds_for_that_call_only(self):
+        """Found by the hostile review of F95: the contract, "Typed in the call wins ... for that call only"."""
+        self.assertNotIn("💬", self.run_flow("--notes", "0.1.0", "--fates", "aprovou=1", "--flags", "no-tips"))
+        self.assertIn("💬", self.run_flow("--notes", "0.1.0", "--fates", "aprovou=1"))
+        notes = " ".join((SCRIPT.parents[2] / "test-notes" / "SKILL.md").read_text(encoding="utf-8").split())
+        self.assertIn("`--no-tips` typed in the call", notes)
+
     def test_a_flag_is_kept_in_the_project_and_the_rest_of_the_file_stays_as_it_was(self):
         path = self.dir / ".claude" / "flow.json"
         path.write_text('{\n  "mode": "auto",\n  "ship": "direct",  "branches": {"integration": "dev"}\n}\n', encoding="utf-8")
@@ -359,9 +380,9 @@ class FlowTest(unittest.TestCase):
 
     def test_the_ledger_keeps_what_the_hostile_review_found(self):
         base = subprocess.run(["git", "-C", str(self.dir), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-        self.run_flow("--ledger", base, "--ids", "F3", "--hostile", "bugs=1,old=2,tokens=90000")
+        self.run_flow("--ledger", base, "--ids", "F3", "--hostile", "bugs=1,old=2,known=1,tokens=90000")
         path = self.dir / ".claude" / "flow-ledger.jsonl"
-        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["hostile"], {"bugs": 1, "old": 2, "tokens": 90000})
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["hostile"], {"bugs": 1, "old": 2, "known": 1, "tokens": 90000})
         self.run_flow("--ledger", base, "--ids", "F4")
         self.assertNotIn("hostile", json.loads(path.read_text(encoding="utf-8").splitlines()[1]), "no review, no count")
         out = subprocess.run([sys.executable, str(SCRIPT), "--ledger", base, "--hostile", "achados=1"], cwd=self.dir,
@@ -921,6 +942,97 @@ class FlowTest(unittest.TestCase):
         self.assertIn("S̄ = 0.60 · os 3 últimos testes: 🟢 3 aprovação · 🔵 0 expansão · 🔴 2 correção", out)
         self.assertIn("S̄ = 0.60", self.run_flow())
 
+    def quality(self, *triages):
+        ledger = self.dir / ".claude" / "flow-ledger.jsonl"
+        ledger.parent.mkdir(exist_ok=True)
+        ledger.write_text("".join(json.dumps({"kind": "notes", "version": "0.1.0", "notes": sum(f.values()), "fates": f,
+                                              "conflicts": c}) + "\n" for f, c in triages), encoding="utf-8")
+        sys.path.insert(0, str(SCRIPT.parent))
+        import scoreboard
+        return scoreboard
+
+    def test_the_quality_belongs_to_the_repo_and_starts_low(self):
+        """F21: "qualidade das instruções desse repo"; "assumir baixa qualidade de instrução de todos, de inicio"."""
+        sb = self.quality()
+        project = type("P", (), {"home": self.dir, "cfg": {}})()
+        self.assertEqual(sb.instruction_quality(project)["q"], sb.Q_START)
+        self.assertLess(sb.Q_START, 0.5)
+        sb = self.quality(({"entrou": 3}, 0))
+        once = sb.instruction_quality(project)["q"]
+        self.assertAlmostEqual(once, 0.3 + 3 / 8 * 0.7)
+        sb = self.quality(({"entrou": 3}, 0), ({"aprovou": 6}, 0))
+        self.assertGreater(sb.instruction_quality(project)["q"], once, "clean triages raise it, step by step")
+        self.assertLess(sb.instruction_quality(project)["q"], 1)
+
+    def test_a_note_already_in_the_plan_and_a_conflict_are_noise(self):
+        project = type("P", (), {"home": self.dir, "cfg": {}})()
+        sb = self.quality(({"entrou": 2, "já estava": 1, "fundido": 1}, 1))
+        r = sb.instruction_quality(project)
+        self.assertEqual((r["notes"], r["noisy"]), (4, 3))
+        sb = self.quality(({"entrou": 2, "já existe": 2}, 0))
+        self.assertEqual(sb.instruction_quality(project)["notes"], 2, "what Flow did not show is not noise")
+        sb = self.quality(({"entrou": 1}, 5))
+        self.assertGreaterEqual(sb.instruction_quality(project)["q"], 0, "noise never passes the notes")
+
+    def test_a_negative_count_of_conflicts_is_refused_and_q_stays_within_0_and_1(self):
+        """Found by the hostile review of F21: `--conflicts -5` gave q above 1 (the theory: q_t ∈ [0, 1])."""
+        self.quality()
+        out = subprocess.run([sys.executable, str(SCRIPT), "--notes", "0.1.0", "--fates", "entrou=1", "--conflicts=-5"],
+                             cwd=self.dir, capture_output=True, text=True, encoding="utf-8")
+        self.assertNotEqual(out.returncode, 0)
+        self.assertIn("nothing written", out.stderr)
+        self.assertFalse((self.dir / ".claude" / "flow-ledger.jsonl").read_text(encoding="utf-8").strip())
+        project = type("P", (), {"home": self.dir, "cfg": {}})()
+        sb = self.quality(({"aprovou": 9}, -9))
+        self.assertLessEqual(sb.instruction_quality(project)["q"], 1, "a line written by hand still counts in [0, 1]")
+
+    def test_no_line_of_the_quality_names_a_person(self):
+        """F21: "não se coloca num lugar de estar medindo a qualidade do usuario"."""
+        self.quality(({"entrou": 2}, 1))
+        out = self.run_flow("--notes", "0.1.0", "--fates", "aprovou=1")
+        line = next(l for l in out.splitlines() if l.startswith("💬"))
+        self.assertIn("as instruções deste repo: q = ", line)
+        for person in ("autor", "usuário", "operador", "você", "seu"):
+            self.assertNotIn(person, line)
+        written = json.loads((self.dir / ".claude" / "flow-ledger.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+        self.assertFalse({"author", "user", "operator", "email", "name"} & set(written))
+    def test_every_triage_report_has_one_sharper_instruction(self):
+        """F92: "da feedback de instrução pra aprimorar a instrução continuamente"; about the words, not the person."""
+        skills = SCRIPT.parents[2]
+        for skill in ("test-notes", "roadmap"):
+            text = " ".join((skills / skill / "SKILL.md").read_text(encoding="utf-8").split())
+            self.assertIn("**💡 Dica de instrução**", text, skill)
+            self.assertNotIn("Afinar", text, f"{skill}: F94, \"acho que Afinar ta muito ruim\"")
+            self.assertIn("never about who wrote", text.replace("never of who wrote", "never about who wrote"), skill)
+        notes = " ".join((skills / "test-notes" / "SKILL.md").read_text(encoding="utf-8").split())
+        self.assertIn("in every mode", notes)
+        self.assertIn('"um jeito mais claro de pedir a mesma coisa"', notes, "F94: it says what it is for")
+        self.assertIn('no "você", no praise, no grade', notes)
+        rule = " ".join((skills / "flow" / "contract.md").read_text(encoding="utf-8").split())
+        self.assertIn("in every mode, shows one instruction beside a sharper way of saying it", rule)
+
+    def test_each_quadrant_is_one_word_and_none_blames_the_author(self):
+        """F91: "poe apenas um chip do quadrante com uma palavra resumida"."""
+        sys.path.insert(0, str(SCRIPT.parent))
+        import scoreboard
+        chips = list(scoreboard.QUADRANTS.values())
+        self.assertEqual(len(set(chips)), 6)
+        for chip in chips:
+            emoji, *words = chip.split()
+            self.assertEqual(len(words), 1, chip)
+        self.assertIn(scoreboard.DEBT, chips)
+        self.assertNotIn("instrução", " ".join(chips))
+
+    def test_the_legend_explains_every_chip(self):
+        """F91: "o entendimento do que o quadrante representa é acionando o /flow e vendo a documentação"."""
+        sys.path.insert(0, str(SCRIPT.parent))
+        import scoreboard
+        legend = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")
+        sheet = (SCRIPT.parents[3] / "flow-cheat-sheet.html").read_text(encoding="utf-8")
+        for chip in scoreboard.QUADRANTS.values():
+            self.assertIn(f"| {chip} |", legend)
+            self.assertIn(f'<td class="k">{chip}</td>', sheet)
+
     def test_the_quadrant_places_each_release_and_reserves_then_brakes_on_debt(self):
         # F36: S̄ × where the score went; one release in the debt reserves a pack, two in a row need a yes
         sys.path.insert(0, str(SCRIPT.parent))
@@ -940,7 +1052,7 @@ class FlowTest(unittest.TestCase):
         ledger.parent.mkdir(exist_ok=True)
         ledger.write_text("".join(json.dumps(l) + "\n" for l in lines), encoding="utf-8")
         out = self.run_flow("--quadrant")
-        self.assertIn("| v0.2.0 Dois | 75% | -25.0 pt | 😄 1.00 | 82% | ⚠️ a dívida |", out)
+        self.assertIn("| v0.2.0 Dois | 75% | -25.0 pt | 😄 1.00 | 82% | ⚠️ dívida |", out)
         self.assertIn("**Reserva:**", out)
         self.assertNotIn("**Freio:**", out)
 
@@ -1275,7 +1387,7 @@ class DocsTest(unittest.TestCase):
         skill = (hostile / "SKILL.md").read_text(encoding="utf-8")
         brief = skill.split("```")[1]
         self.assertEqual(set(re.findall(r"<([^<>\n]+)>", brief)),
-                         {"worktree", "files", "name", "its \"what to try\"", "command"}, "a blank more tells the story")
+                         {"worktree", "files", "name", "its \"what to try\"", "command", "known"}, "a blank more tells the story")
         for rule in ("a test that fails, and for the reason you claim", "something the project promises",
                      "Finding nothing is a valid result", "Never change the code under attack"):
             self.assertIn(rule, " ".join(brief.split()))
@@ -1284,6 +1396,32 @@ class DocsTest(unittest.TestCase):
         self.assertIn("Then stop.", skill)
         rows = re.findall(r"^\| `(\w+)` \| ([^|]+) \| ([^|]+) \|$", (hostile / "angles.md").read_text(encoding="utf-8"), re.M)
         self.assertEqual([r[0] for r in rows], ["stale", "reentry", "lifetime", "collision", "frozen", "promise"])
+
+    def test_the_hostile_reviewer_is_told_what_is_already_known_and_nothing_else(self):
+        """F88, "ja ignorar oq eu ja sei destruir": facts of the files under attack, never a suspicion or the plan."""
+        skills = SCRIPT.parents[2]
+        skill = (skills / "hostile" / "SKILL.md").read_text(encoding="utf-8")
+        part = {n: " ".join(skill[skill.index(f"## {n}."):].split("\n## ", 1)[0].split()) for n in (1, 2, 3)}
+        self.assertIn("--known <files", part[1])
+        self.assertIn("not spent on them yet", part[1], "a spent angle finds the same")
+        for rule in ("holds facts only", "Nothing known → the block leaves the brief",
+                     "Do not look for it, test it or report it", "the same cause by another path is the same finding"):
+            self.assertIn(rule, part[2])
+        self.assertIn("is counted in `known` and goes no further", part[3])
+        self.assertNotIn("the second always", (skills / "feature" / "SKILL.md").read_text(encoding="utf-8"))
+
+    def test_a_feature_moves_the_last_digit_and_a_release_opens_the_next(self):
+        """Decision 0015: "vamos incrementando o ultimo digito e so depois do release close abre"."""
+        skills = SCRIPT.parents[2]
+        rule = " ".join((skills / "flow" / "contract.md").read_text(encoding="utf-8").split())
+        for said in ("every feature or batch merged into the integration branch moves `z`, in every mode",
+                     "The first merge after a release closed opens the next one: it moves `y` and zeroes `z`",
+                     "the version the author tested"):
+            self.assertIn(said, rule)
+        pr = " ".join((skills / "pr" / "SKILL.md").read_text(encoding="utf-8").split())
+        self.assertIn("each PR moves `z`", pr)
+        self.assertIn("only then is the hand test asked", pr)
+        self.assertNotIn("move `y` once", pr)
 
     def test_the_changes_name_the_current_version(self):
         # "atualize o flow" reads what changed from docs/CHANGES.md: a version with no line there says nothing.

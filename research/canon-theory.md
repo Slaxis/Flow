@@ -209,6 +209,17 @@ $$
 I_t = i_t + \text{ruído}, \qquad q_t = 1 - r_t - c_t \in [0, 1]
 $$
 
+[D] 2026-12-20 · "um estimador dinamico do tipo q_t+1 = q_t com alguma correção": medido por repo (F21), cada
+triagem é uma observação $y_t$ (a fração das notas sem ruído: já estava, fundido, conflito) e
+
+$$
+q_{t+1} = q_t + \alpha_t\,(y_t - q_t), \qquad \alpha_t = \frac{n_t}{n_t + 5}, \qquad q_0 = 0{,}3
+$$
+
+começa baixa, e uma triagem de muitas notas move mais que uma de uma nota só. [D] 2026-12-20 · "estamos medindo o q como um filtro dinamico numa
+variavel latente do repo (qualidade da instrução)": $q$ não é observado; cada triagem é uma medida ruidosa dele, e
+o ganho $\alpha_t$ é o de um filtro que confia mais numa medida de muitas notas.
+
 **A satisfação sai dos destinos da triagem.** [D] Aprovação $a_t$: notas com destino *aprovou* ("tudo ok",
 elogio). Demanda $d_t$: notas que viram trabalho (*entrou*, *alterado*, *adaptado*). Fora da
 conta: *respondido*, *já estava*, *já existe*, *fundido*, *saiu*.
@@ -734,8 +745,9 @@ flowchart LR
 - **H4** A satisfação converge: $c_t \downarrow$ (não $d_t$: a expansão pode continuar) e $S_t$ sobe e satura, como uma curva de crescimento de
   confiabilidade. Rodar em círculos é a mesma área voltando nas notas de releases seguidos. *Mede:* $S_t$ e
   $d_t$ por release (F20), as áreas das notas.
-- **H5** O operador aprende: $q_t \uparrow$ com o uso, e $I_t - i_t \to 0$. *Mede:* $q_t$ (F21) por
-  período, por operador.
+- **H5** As instruções de um repo melhoram com o uso: $q_t \uparrow$, e $I_t - i_t \to 0$. *Mede:* $q_t$ (F21) por
+  período, por repo. [D] 2026-12-20 · "é a linguagem do repo que o operador pode ser mais ou menos familiar": nunca
+  por operador; uma variável do operador dentro de um repo fica para depois.
 - **H6** A máquina se comprime: dá para encurtar $s_i$ sem perder $\eta$, até o comprimento mínimo de
   descrição. [D] "O $s_i$ quem anda somos nós (que publicamos o flow)": $s_i \to s_{i+1}$ é decisão de quem
   mantém o Flow, medida no banco de provas com o canon e a instrução parados. *Mede:* o tamanho das skills

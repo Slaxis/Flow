@@ -67,7 +67,14 @@ Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then `${CLAUDE_SKILL_DIR}/
 In the author's language, short, in this order:
 
 1. The header of `flow.py --since`.
-2. The two lines `flow.py --notes` printed (`Sₜ` of this test, `S̄` of the last three, F35), then one line: how many notes, and how many of each fate.
+2. The lines `flow.py --notes` printed (`Sₜ` of this test, `S̄` of the last three, F35, and 💬 the quality of the instructions of this repo, F21), then one line: how many notes, and how many of each fate.
+   Then **💡 Dica de instrução** (F92, F94, decision 0016), in every mode, unless `--tips` is off: `--no-tips` typed in the
+   call (passed on as `flow.py --notes ... --flags no-tips`), or kept, as `flow.py --config` shows (F95): then neither this section nor the 💬 line, and nothing says they are missing. When on: under the title, the fixed line "um jeito
+   mais claro de pedir a mesma coisa", then one note of this triage beside a sharper way of saying it, as two quoted
+   lines, "escrito" and "mais claro", and one line of what changed (one subject per sentence, a
+   case instead of a wish, the word of the domain for a vague one, the version or the place it was seen). It speaks
+   of the note, never of who wrote it: no "você", no praise, no grade. Pick the note whose sharper form would have
+   saved the most reading. Notes already sharp → one line saying so.
 3. **O que mudou:** one table, one row per item touched (the canon's notes with their C number), grouped by entrou, saiu, alterado, adaptado. A merge shows as saiu, naming the id that stayed.
 
    The first column is the color of the kind, 🔴 or 🔵.

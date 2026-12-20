@@ -60,10 +60,12 @@ Only the PRs the user names in this request (`/pr merge A5 A6`, or `merge #12`),
 2. `gh pr merge <n> --merge` (a merge commit, so `flow.py --sync` can see it; never delete the branch
    here). Mark the features `dev`.
 3. **The version and the build,** once per `/pr merge`: on the integration branch, move the version
-   (one PR moves `z`; several in one call move `y` once), commit it, build with the project's build
+   (each PR moves `z`; the first after a closed release moves `y` and zeroes `z`; contract, section 5), commit it, build with the project's build
    command and test the build, push.
 4. **The ledger:** `FLOW --ledger <the integration branch before the merge> --ids <ids> --model <model>`.
-5. **The report** for the hand test, in the template of `flow.md`, ending with `/test-notes <version>`.
+5. **The report,** in the template of `flow.md`, with its **Teste** steps: they are gathered when the release is
+   composed, and only then is the hand test asked. It ends with `/pr` while there are PRs to follow, else
+   `/release --plan`.
 
 Bare `merge`: say exactly what `--act` would do, and stop.
 

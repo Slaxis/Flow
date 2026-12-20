@@ -16,8 +16,9 @@ HERE = Path(__file__).resolve().parent
 
 
 # What a batch keeps of its hostile reviews (F52): the bugs with a red test in what the batch wrote, those that were
-# there before it, the hypotheses, the design questions, the findings the author accepted, and what they cost.
-REVIEWED = ("bugs", "old", "hypotheses", "questions", "accepted", "tokens")
+# there before it, those already on the list that came back (F88), the hypotheses, the design questions, the findings
+# the author accepted, and what they cost.
+REVIEWED = ("bugs", "old", "known", "hypotheses", "questions", "accepted", "tokens")
 
 
 def ledger(p, now: dict, base: str, ids: list[str], model: str, tests: str, kind: str,
@@ -368,14 +369,48 @@ def satisfaction_line(sat: dict | None) -> str | None:
             f"{tally_line(sat)}")
 
 
+# The quality of the instructions of a repo (F21, decision 0016): never of a person. Each triage is one look y_t,
+# the share of its notes with no noise (one the plan already had, one merged into another, a conflict); the
+# estimate follows it, q ← q + α (y − q), with a gain α = n / (n + Q_GAIN) that grows with the notes of the
+# triage. It starts low, at Q_START: Flow takes every instruction as one to sharpen until the triages show
+# otherwise. A note on something that already works and was not seen ("já existe") is Flow's, not noise.
+Q_START, Q_GAIN = 0.3, 5
+NOISE = ("já estava", "fundido")
+
+
+def instruction_quality(p) -> dict:
+    q, prev, tests, notes, noisy = Q_START, None, 0, 0, 0
+    for l in ledger_lines(p):
+        if l.get("kind") != "notes":
+            continue
+        fates = l.get("fates") or {}
+        n = l.get("notes", sum(fates.values())) - fates.get("já existe", 0)
+        if n <= 0:
+            continue
+        bad = max(0, min(n, sum(fates.get(f, 0) for f in NOISE) + l.get("conflicts", 0)))
+        prev, q = q, q + n / (n + Q_GAIN) * ((n - bad) / n - q)
+        tests, notes, noisy = tests + 1, notes + n, noisy + bad
+    return {"q": q, "before": prev, "triages": tests, "notes": notes, "noisy": noisy}
+
+
+def quality_line(r: dict) -> str:
+    if not r["triages"]:
+        return f"💬 as instruções deste repo: q = {r['q']:.2f}, o ponto de partida · nenhuma triagem ainda"
+    b = r["before"]
+    arrow = "=" if abs(r["q"] - b) < 0.005 else "▲" if r["q"] > b else "▼"
+    return (f"💬 as instruções deste repo: q = {r['q']:.2f} {arrow} · {r['triages']} triage{'ns' if r['triages'] != 1 else 'm'}, "
+            f"{r['notes']} notas, {r['noisy']} com ruído")
+
+
 # The quadrant of a release (F36): the satisfaction of its tests (high from SAT_HIGH) against where the score
 # of the canon went since the release before (a change under CANON_EPS stayed). The goal is the corner (1, 1);
 # ρ = 1 − D is how close the release got (the theory, "O estado do projeto").
 SAT_HIGH = 0.5
-QUADRANTS = {("high", "up"): "✅ saudável", ("high", "same"): "saudável, vigiando", ("high", "down"): "⚠️ a dívida",
-             ("low", "up"): "arrumando a coisa errada", ("low", "same"): "o problema está na instrução",
-             ("low", "down"): "🔴 tudo mal"}
-DEBT = "⚠️ a dívida"
+# One chip each, an emoji and a word that blames nobody (F91); what each means is the legend of /flow and of the
+# cheat sheet, never the table.
+QUADRANTS = {("high", "up"): "✅ saudável", ("high", "same"): "🟢 estável", ("high", "down"): "⚠️ dívida",
+             ("low", "up"): "🔵 ruído", ("low", "same"): "💬 alinhar", ("low", "down"): "🔴 crítico"}
+DEBT = "⚠️ dívida"
 
 
 def quadrants(p, last: int = 3) -> list[dict]:

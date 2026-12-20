@@ -45,9 +45,15 @@ each row is a review of its own, sections 1 to 4, its own agent and worktree, at
   feature's id, the source files of its diff (`git diff --name-only <integration>...<branch>`), the ones where a
   mistake costs most first: shared state, what others depend on, what writes. Tests, text, data and generated
   files are not the target.
+- **What is already known there** (F88), before the angle:
+  `python "${CLAUDE_SKILL_DIR}/scripts/targets.py" --known <files, by comma>`. `items` are the open items of the plan
+  that speak of the review, those that name one of the files first: leave out the ones that are about the review and
+  not found by it (an item leaves when it is fixed, and its test is then in
+  the suite); `asked`, the design questions of earlier rounds; `angles`, what was already spent on each file. What an
+  earlier round of this same batch found, and is not in the plan yet, is known too.
 - **The angle: one.** Of `angles.md` beside this file, and of the project's `.claude/hostile-angles.md` when it
-  exists. The author's word wins; without it, the first row whose "when" the files meet. Read the files only as
-  far as that choice asks.
+  exists. The author's word wins; without it, the first row whose "when" the files meet and that was not spent on
+  them yet; all spent, the one with the most lines changed since. Read the files only as far as that choice asks.
 - **The command of the tests,** from `flow.md`. None → say so: without it no bug can be confirmed, only
   hypotheses.
 
@@ -55,9 +61,11 @@ each row is a review of its own, sections 1 to 4, its own agent and worktree, at
 
 The code must be committed. Make a worktree of that commit, outside the repo
 (`git worktree add --detach <scratchpad>/hostile-<n> <commit>`), and give it to **one fresh agent** (never a
-fork: a fork carries this conversation). Its brief is this text with the four blanks filled, and nothing else.
+fork: a fork carries this conversation). Its brief is this text with the blanks filled, and nothing else.
 Do not explain the implementation, the plan or the change, and do not tell your suspicions: it contaminates the
-reading.
+reading. The KNOWN block is the one exception, and holds facts only: of `--known`, what touches these files, one line
+each, `file: what happens` and the input that shows it; never an id, the author's words, a fix or where to look next.
+Nothing known → the block leaves the brief.
 
 ```
 Break this code. You are not asked whether it is good.
@@ -65,6 +73,10 @@ Break this code. You are not asked whether it is good.
 Folder: <worktree>. Work only there. Files under attack: <files>. Read whatever else you need.
 Angle, the only one: <name>: <its "what to try">
 Tests: <command>
+
+KNOWN. This is already on the list. Do not look for it, test it or report it, and the same cause by another path is
+the same finding. It says nothing about where the rest is.
+- <known>
 
 Rules:
 1. A bug needs a test that fails, and for the reason you claim. Write it in the style of the project's tests, run
@@ -87,7 +99,9 @@ TRIED: what you attacked that held, one line.
 
 ## 3. Check what comes back
 
-You check, you do not defend. For each bug, in the worktree: run its test alone and see it fail; read the
+You check, you do not defend. First, what was already known: a finding with the cause of an open item, or of another
+bug of this round, is counted in `known` and goes no further: no test run, no new item. A new input of that cause goes
+in the item, in one line. For each bug left, in the worktree: run its test alone and see it fail; read the
 failure against the claim; open the promise. The test is green, fails for another reason, or the promise does not
 say that → it goes down to a hypothesis or a design question, and you say why. `git status` there: a change to a
 file that existed is discarded, with the bug that needed it.
@@ -97,17 +111,19 @@ Copy the red tests to `.flow/hostile/<date>/` of the project and remove the work
 repeat it (`.flow/hostile/` stays out of git):
 
 ```bash
-python "${CLAUDE_SKILL_DIR}/scripts/targets.py" --log <files, by comma> --angle <name> --commit <commit> --found bugs=<n>,old=<n>,hypotheses=<n>,questions=<n>,tokens=<n>
+python "${CLAUDE_SKILL_DIR}/scripts/targets.py" --log <files, by comma> --angle <name> --commit <commit> --found bugs=<n>,old=<n>,known=<n>,hypotheses=<n>,questions=<n>,tokens=<n> --question "<one line>"
 ```
 
-`bugs` are those the check confirmed; `old`, only for `/feature`, those that were there before it.
+`bugs` are those the check confirmed; `old`, only for `/feature`, those that were there before it; `known`, those that
+came back though already on the list. One `--question` for each design question, so it is not asked again.
 
 ## 4. Into the plan, with no question
 
 The review is on to feed the plan (F75): never ask which findings count, in any mode. Your check of section 3 is
 the filter.
 
-1. **Bugs** become items, as `/roadmap` collects them: an id, a pack, the files, what happens in the words of someone
+1. **Bugs** become items, as `/roadmap` collects them: "found by the hostile review" (by it `--known` finds them), an
+   id, a pack, the files by their path, what happens in the words of someone
    who uses it, the promise, and the red test as its proof. Bugs of one cause are one item; one that an open item
    already covers goes into that item.
 2. **Hypotheses** of the round become one item, to be settled by a red test each.
@@ -120,4 +136,5 @@ was attacked and held, one line (nothing found is a result: say it plainly). End
 where these items compete like any the author sends. The fix is built when its turn comes (`/feature`), one commit per
 bug with its test. The author drops one the way any item is dropped, and only if they want to.
 
-Another round on the same files takes another angle and another agent, only when the author asks.
+Another round on the same files takes another angle and another agent, only when the author asks. An item the author
+drops from the plan is no longer on the list, and the review may bring it again.

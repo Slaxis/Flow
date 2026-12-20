@@ -30,6 +30,14 @@ Status: accepted · 2026-12-18 · built 2026-12-19 (F51, F53, F52)
    the old bugs, and the hypotheses as one item, enter the plan by themselves and compete in the priority list. Nobody
    is asked. [P] The design questions are lines of the report: an opinion is no finding. The filter is the check of
    section 3 of `/hostile`: a red test, for the reason claimed, against something the project promises.
+   **Changed on 2026-12-20 (F88).** [D] "a revisão hostil em todos os repos está toda hora encontrando os mesmos bugs
+   [...] ja ignorar oq eu ja sei destruir"; "é o destruction list, os itens já foram colocados no roadmap mas se ainda
+   não estão prontos, continuam la"; "2 muda". The agent also gets what is already known of the files it attacks: the
+   open items of the plan the review found, as proven facts, one line each. The plan is the list: an item leaves it
+   when it is fixed. Suspicions, the plan and the reason of the change stay out of the brief, as before. [P] The angle
+   is one not spent on those files yet, also in the core, where `promise` came every time; and the design questions
+   already asked are kept, so they are not asked again. The cost accepted: knowing what was found may lead the reading
+   a little. The ledger counts what still comes back (`known`), to judge it by numbers.
 4. **It comes before the merge into the integration branch:** the feature is committed and green on its own
    branch, and its bugs are fixed there.
 5. **A project keeps flags on:** `/flow config --subagents --hostile` writes them; `/flow --hostile` and

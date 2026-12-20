@@ -45,8 +45,8 @@ again with the provenance scan.
 
 ## Version and build
 
-- The version is `skills/flow/VERSION`. A batch moves `y`; one feature alone, or a fix after a test,
-  moves `z` (contract, section 5). The same commit adds the version's row on top of `docs/CHANGES.md`:
+- The version is `skills/flow/VERSION`. Each feature or batch moves `z`; the first after a release
+  closed moves `y` (contract, section 5). The same commit adds the version's row on top of `docs/CHANGES.md`:
   the ids and what someone using Flow sees, in Portuguese (a test fails without it).
 - The build: `python scripts/build.py`, from a clean tree. It stops on a change not committed, a red
   suite or a term of the scan; otherwise it writes `dist/flow-<version>.zip` and removes the older zips.

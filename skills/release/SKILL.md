@@ -56,7 +56,8 @@ Composes the next release, as a proposal the author accepts or cuts.
    named the merge in this request (`/release --close --act merge`), with a merge commit.
 5. **The tag:** with `--act`, `git tag -a v<version> -m "<release name>"` on the merge in `stable`, and
    push the tag. Bare: print the commands.
-6. **Write:** the version at the start of the release's row; the features `done`, each with the version
+6. **Write:** the version at the start of the release's row (the next merge into the integration branch opens the
+   next release: it moves `y` and zeroes `z`); the features `done`, each with the version
    in the last column of its row in the backlog; the hand-test line closed;
    `FLOW --ledger <the stable branch before the merge> --kind release --ids <ids> --model <model>`.
 7. **Who was waiting.** In a workspace, `FLOW --inbox`: for each request this release delivered, one

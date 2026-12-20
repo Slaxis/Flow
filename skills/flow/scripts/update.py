@@ -33,8 +33,10 @@ ONE_LINE = "https://github.com/Slaxis/Flow#install"
 
 
 def git(*args: str, wait: int = 30) -> str | None:
-    """What git answers, or None when it fails or takes too long. It never asks for a password."""
-    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
+    """What git answers, or None when it fails or takes too long. It never asks for a password, in the terminal
+    or in a window, and it reads this repo only: a GIT_DIR left in the environment would name another."""
+    env = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")}
+    env.update(GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never", GIT_ASKPASS="", GIT_SSH_COMMAND="ssh -oBatchMode=yes")
     try:
         # To a file, not a pipe: git leaves a child holding the pipe, and the time limit would wait for it too.
         with tempfile.TemporaryFile() as out:

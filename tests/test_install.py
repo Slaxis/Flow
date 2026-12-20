@@ -244,6 +244,37 @@ class UpdateTest(FromGitHub):
         self.assertTrue(held, "git reached the server")
         self.assertLess(time.monotonic() - start, 20)
 
+    def test_a_remote_that_wants_a_login_never_asks_the_user(self):
+        class Login(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(401)
+                self.send_header("WWW-Authenticate", 'Basic realm="GitHub"')
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Login)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.git(self.clone, "remote", "set-url", "origin", f"http://127.0.0.1:{server.server_port}/Flow")
+        self.git(self.clone, "config", "credential.helper", "")
+        asked, window = self.dir / "asked.txt", self.dir / "askpass.sh"  # what the terminal of an editor sets
+        window.write_text(f'#!/bin/sh\necho "$1" >> "{asked.as_posix()}"\necho x\n', encoding="utf-8", newline="\n")
+        window.chmod(0o755)
+        self.env["GIT_ASKPASS"] = window.as_posix()
+        self.assertEqual(self.update(), "")
+        self.assertFalse(asked.exists(), "the user was asked for a password")
+
+    def test_a_git_dir_left_in_the_environment_does_not_send_the_update_elsewhere(self):
+        self.link_all()
+        self.release("1.1.0")
+        self.env["GIT_DIR"] = str(self.remote / ".git")
+        self.update()
+        self.assertEqual(self.version(), "1.1.0")
+
 
 class PagesTest(unittest.TestCase):
     def test_the_pages_a_stranger_opens_start_from_github(self):

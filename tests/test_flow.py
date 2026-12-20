@@ -314,6 +314,20 @@ class FlowTest(unittest.TestCase):
         one = json.loads(self.run_flow("--auto", "--flags", "subagents"))
         self.assertTrue(one["run"].endswith("--release --subagents"))
 
+    def test_the_tips_are_on_until_the_project_keeps_them_off(self):
+        """F95: "torna a dica uma config ligavel / desligavel do flow"."""
+        self.assertIn("| `--tips` | ✅ ligada | padrão |", self.run_flow("--config"))
+        self.assertIn("💬 as instruções deste repo", self.run_flow("--notes", "0.1.0", "--fates", "aprovou=1"))
+        path = self.dir / ".claude" / "flow.json"
+        self.assertIn("| `--tips` | — desligada | guardada no projeto |", self.run_flow("--config", "no-tips"))
+        self.assertIn('"tips": false', path.read_text(encoding="utf-8"))
+        out = self.run_flow("--notes", "0.1.0", "--fates", "aprovou=1")
+        self.assertIn("Sₜ", out)
+        self.assertNotIn("💬", out, "off, no word on the prompt")
+        for skill in ("test-notes", "roadmap"):
+            text = " ".join((SCRIPT.parents[2] / skill / "SKILL.md").read_text(encoding="utf-8").split())
+            self.assertIn("unless", text[text.index("💡 Dica de instrução"):][:200], skill)
+
     def test_a_flag_is_kept_in_the_project_and_the_rest_of_the_file_stays_as_it_was(self):
         path = self.dir / ".claude" / "flow.json"
         path.write_text('{\n  "mode": "auto",\n  "ship": "direct",  "branches": {"integration": "dev"}\n}\n', encoding="utf-8")
@@ -988,7 +1002,7 @@ class FlowTest(unittest.TestCase):
         self.assertIn('"um jeito mais claro de pedir a mesma coisa"', notes, "F94: it says what it is for")
         self.assertIn('no "você", no praise, no grade', notes)
         rule = " ".join((skills / "flow" / "contract.md").read_text(encoding="utf-8").split())
-        self.assertIn("in every mode and with no flag, shows one instruction beside a sharper way of saying it", rule)
+        self.assertIn("in every mode, shows one instruction beside a sharper way of saying it", rule)
 
     def test_each_quadrant_is_one_word_and_none_blames_the_author(self):
         """F91: "poe apenas um chip do quadrante com uma palavra resumida"."""

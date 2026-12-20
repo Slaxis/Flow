@@ -164,16 +164,19 @@ skills/flow/scripts/plan.py  what a project is: Project, Workspace and the Plan 
                              only gitwatch.py, and every other file may depend on it
 skills/flow/scripts/scoreboard.py  the ledger, the canon block and score, the satisfaction, the quadrant, the remedy
 skills/flow/scripts/gitwatch.py  what git and gh prove, for flow.py: it knows nothing of the plan
+skills/flow/scripts/update.py  the hook that follows the releases of this repo (decision 0014); it knows no other
+                             file of Flow
 skills/canon/scripts/canon_stats.py  the canon's measures; scoreboard.py runs it and reads its JSON, never imports it
 .flow/layers.toml            the one direction the scripts of Flow depend in; a test holds it
-install.ps1, install.sh      links from ~/.claude/skills to skills/ (or copies)
+install.ps1, install.sh      from GitHub, a clone in ~/.claude/flow; from a folder, links from ~/.claude/skills to
+                             skills/ (or copies), and the hook of update.py
 tests/                       the tests of flow.py and of the build
 scripts/build.py             the package: a clean tree, a green suite, the provenance scan, the zip
 docs/DESIGN.md               this file
 docs/decisions/              one file per decision
 docs/CHANGES.md              what changed, one line per version
 research/                    the research: the question, the method, the findings; canon-theory.md, the theory
-TESTING.md                   for the people trying it before it opens
+TESTING.md                   for the people trying it
 ```
 
 The package for testers (`.gitattributes`, `export-ignore`) carries only the skills, the installers,
@@ -231,8 +234,7 @@ freelance/<project>/         a client project, with no level between; a workspac
 
 - What belongs to a company or a client (tracker ids, reviewers' names, the steps of its process)
   stays in that project's `flow.md`.
-- The repo is `flow`, on the author's GitHub account, private until the process holds in more than
-  one project.
+- The repo is public, on the author's GitHub account; people install `main` (decision 0014).
 
 ## 10. Open
 

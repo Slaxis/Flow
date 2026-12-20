@@ -47,7 +47,7 @@ out of every pack, a pack naming an id the backlog lacks) before replying.
 5. **Name conflicts** with the doc of decisions, the roadmap or another item, and ask instead of picking
    one quietly.
 6. **Report a delta:** the header, then a short table of what entered, moved and left.
-7. **💡 Dica de instrução** (F92, F94), as `/test-notes` writes it: one part of the prompt beside a sharper way of saying it, about the
+7. **💡 Dica de instrução** (F92, F94), unless `--tips` is off (F95), as `/test-notes` writes it: one part of the prompt beside a sharper way of saying it, about the
    words and never about who wrote them.
 
 ## Adopt: what the other projects ask

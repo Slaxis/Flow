@@ -486,7 +486,7 @@ def where(kind: str, run: "str | None") -> str:
 # when nobody says. What a build takes, `/flow --<flag>` also passes to it (F26); publishing is typed each time.
 EVERY_MODE = ("manual", "semi", "auto")
 KEPT_FLAGS = {"subagents": (EVERY_MODE, False), "verify": (EVERY_MODE, False), "hostile": (EVERY_MODE, True),
-              "dont-ask": (("manual",), False)}
+              "dont-ask": (("manual",), False), "tips": (EVERY_MODE, True)}  # tips: the 💡 and the 💬 of a triage (F95)
 PASS_FLAGS = ("subagents", "verify", "hostile")
 TYPED_ONLY = ("act", "tracker")
 
@@ -827,7 +827,8 @@ def cmd_notes(args, now: Plan) -> None:
     sat = satisfaction_line(satisfaction(p))
     if sat:
         print(sat)
-    print(quality_line(instruction_quality(p)))
+    if flags_on(p, flag_words(args.flags))["tips"]:  # off: no word on the prompt (F95); q is still worked out from the ledger
+        print(quality_line(instruction_quality(p)))
 
 
 def cmd_canon(args, now: Plan) -> None:

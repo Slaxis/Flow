@@ -75,7 +75,7 @@ instead of counting by hand.
 | `flow.py --sync [--fix]` | the states against git and the provider; `--fix` writes them |
 | `flow.py --ledger REV --ids A,B --model M --tests P/F/S [--hostile bugs=1,old=2,...]` | one line of the ledger; with the counts of the batch's hostile reviews |
 | `flow.py --canon RELEASE` | the canon of a release: one `kind: canon` line of the ledger, and what changed since the one before |
-| `flow.py --notes VERSION --fates ... --kinds ... --conflicts N` | the hand test of a version (`1.2.0` or `v1.2.0`; text that names no version, or more than one, is refused): one `kind: notes` line with the fates of its triage, the kind of each note that became work (`correção`, `expansão`, `hostil`) and the satisfaction `S = (a+x)/(a+x+c)`, which only a correction lowers (decision 0013), and how it moved since the test before Under it, the quality of the instructions of this repo (F21, decision 0016): `q ← q + α (y − q)`, from 0.3, `y` the share of the triage's notes with no noise (`já estava`, `fundido`, a conflict), `α = n/(n+5)`; it belongs to the repo and names no one |
+| `flow.py --notes VERSION --fates ... --kinds ... --conflicts N [--flags no-tips]` | the hand test of a version (`1.2.0` or `v1.2.0`; text that names no version, or more than one, is refused): one `kind: notes` line with the fates of its triage, the kind of each note that became work (`correção`, `expansão`, `hostil`) and the satisfaction `S = (a+x)/(a+x+c)`, which only a correction lowers (decision 0013), and how it moved since the test before Under it, the quality of the instructions of this repo (F21, decision 0016): `q ← q + α (y − q)`, from 0.3, `y` the share of the triage's notes with no noise (`já estava`, `fundido`, a conflict), `α = n/(n+5)`; it belongs to the repo and names no one |
 | `flow.py --config [subagents,no-hostile]` | the flags that hold in this project and where each comes from; with flags, keeps them in `flow.json` (`/flow config`) |
 | `flow.py --preset NAME` | a `flow.json` to start from |
 | `flow.py --workspace` | one row per project of the workspace |
@@ -117,6 +117,7 @@ only), then what the project keeps, then the default.
 |---|---|---|---|
 | `--subagents`, `--verify`, `--hostile` | can be kept | can be kept | can be kept |
 | `--dont-ask` | always so | no: it would take the author's yes away | can be kept |
+| `--tips` (on by default; `--no-tips` keeps it off, F95) | can be kept | can be kept | can be kept |
 | `--act`, `--tracker` | typed each time | typed each time | typed each time |
 
 A flag typed holds only for the invocation that carries it. A subagent never gets a flag the user neither
@@ -238,8 +239,9 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   measure that got worse (▲ pior), its likely cause, and nothing else.
 
 - **The instruction** (decision 0016): Flow cares for what it is asked as it cares for the canon. Every triage
-  (`/test-notes`, `/roadmap`), in every mode and with no flag, shows one instruction beside a sharper way of saying
-  it (**💡 Dica de instrução**, F92, F94), about the words, never the person; and its quality is the repo's (F21), never anyone's.
+  (`/test-notes`, `/roadmap`), in every mode, shows one instruction beside a sharper way of saying
+  it (**💡 Dica de instrução**, F92, F94), about the words, never the person; and its quality is the repo's (F21), never anyone's. Both are on until the project keeps
+  `--no-tips` (F95: "pode ser q tenha algum pro que nao queira dicas"): then neither the 💡 section nor the 💬 line.
 
 - **`explain: plain`** (F17): the same skills, for someone who is not a developer. Every stop says, in one
   line of everyday words, why it exists (`flow.py --auto` gives that line as `explain`; a skill run alone

@@ -6,5 +6,6 @@
 | `--verify` | ✅ ligada | guardada no projeto |
 | `--hostile` | — desligada | guardada no projeto |
 | `--dont-ask` | — desligada | padrão |
+| `--tips` | ✅ ligada | padrão |
 
 Guardar: `/flow config --subagents --no-hostile`. Digitada numa chamada, a flag vale só ali. `--act` e `--tracker` se digitam a cada vez.

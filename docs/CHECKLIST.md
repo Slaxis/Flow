@@ -107,7 +107,8 @@
 | T54 | commits with the noreply address | | dev | in dev (0.11.2): `user.email` of this repo is the noreply address; the scan stops on any other of the author's |
 | T55 | the history carries nothing private | T53, T54 | dev | in dev (0.11.2): every commit of `main`, `dev` and the two tags written again, none lost; the scan finds nothing in objects, paths, authors, committers and refs; the two tips are the old ones with the names changed, and nothing else |
 | T56 | the build stops on private data | T55 | dev | in dev (0.11.2): `scan` reads paths, committers and refs; 3 tests, red without the change |
-| T57 | public again, checked from outside | T52, T55, T56 | todo | a clone of what GitHub serves passes the scan; the one line installs from the real address |
+| T57 | the new repo, checked from outside | T52, T55, T56 | dev | 2026-12-20: GitHub did not serve the old commits asked by id; `main`, `dev` and the two tags cloned and scanned, 1713 objects, no match; the CI of `dev` green on Windows, macOS and Linux with Python 3.10 and 3.13 (`e9beb54`, seen by the author) |
+| T63 | the repo opens, and the one line works from the real address | T57 | todo | the line installs Flow from the public address on the three systems |
 | T58 | the carousel elsewhere, and the decision | | todo | a decision file with the sources, and what Flow takes or leaves of each |
 | F78 | the workspace says who leads and who needs whom | T58 | todo | the Vila has a core and two addons; a cycle or an unknown name is warned |
 | F79 | one priority list over the projects led | F78 | todo | on the Vila, an addon's item asked by two projects comes before a core's item nobody waits for |
@@ -119,7 +120,7 @@
 | T60 | the build says why it stopped, and leaves no old picture | | todo | the two red tests of `.flow/hostile/2026-12-20/build/` pass in `tests/` |
 | T61 | three doubts about the build, settled | | todo | each one has a red test and its fix, or is dropped with the reason |
 | F84 | `/canon` stays out of git in a folder reached through a link | | dev | 0.11.3: `test_a_repo_reached_through_a_link_stays_out_of_git_too` and `test_a_repo_with_an_accent_in_its_path_stays_out_of_git_too`, red without the change; the suite green with the temporary folder behind a link |
-| T62 | the same output on every system and version of Python | | dev | 0.11.3: `test_the_output_does_not_change_with_the_hash_seed`, `test_the_cycles_come_in_the_same_order_whatever_the_hash_seed`, `test_a_root_inside_the_resolved_one_leaves_nothing_behind`, red without the change; the CI of `dev` on the three systems still has to show green |
+| T62 | the same output on every system and version of Python | | dev | 0.11.3: `test_the_output_does_not_change_with_the_hash_seed`, `test_the_cycles_come_in_the_same_order_whatever_the_hash_seed`, `test_a_root_inside_the_resolved_one_leaves_nothing_behind`, red without the change; the CI of `dev` green on the three systems (`e9beb54`, seen by the author) |
 | F85 | the reports of `/canon` out of git in a monorepo, and once | | todo | the two red tests of `.flow/hostile/2026-12-20/canon/` pass in `tests/` |
 | F86 | two modules with the same name: the nearest folder | | todo | the two red tests of `.flow/hostile/2026-12-20/canon/` pass in `tests/` |
 | F87 | the canon's JavaScript: comments and `.test(` | | todo | the two red tests of `.flow/hostile/2026-12-20/canon/` pass in `tests/` |

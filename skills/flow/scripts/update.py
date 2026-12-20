@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Flow keeps itself up to date (F50): a hook of Claude Code runs this at the start of a session.
+
+    update.py              what the hook runs: at most once a day, asks the remote for its newest release tag
+    update.py --install    adds the hook to ~/.claude/settings.json (the installers call it)
+    update.py --remove     takes the hook out (the uninstallers call it)
+    update.py --off | --on stops and starts the daily check; an install does not turn it back on
+
+It changes the clone by itself only when that is safe: on `main`, with no change of the user, and the new
+release straight ahead of it. In any other case it says once, for each release, that there is one. A failure
+(no network, no git) is silent: a session never waits long, nor stops, because of an update.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from datetime import date
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[3]
+CLAUDE = Path.home() / ".claude"
+STATE = CLAUDE / "flow-update.json"
+SETTINGS = CLAUDE / "settings.json"
+HOOK = "skills/flow/scripts/update.py"
+BRANCH = "main"
+ONE_LINE = "https://github.com/Slaxis/Flow#install"
+
+
+def git(*args: str, wait: int = 30) -> str | None:
+    """What git answers, or None when it fails or takes too long. It never asks for a password."""
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
+    try:
+        run = subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True, encoding="utf-8",
+                             env=env, stdin=subprocess.DEVNULL, timeout=wait)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return run.stdout.strip() if run.returncode == 0 else None
+
+
+def number(text: str) -> tuple[int, ...] | None:
+    m = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)", text.strip())
+    return tuple(int(x) for x in m.groups()) if m else None
+
+
+def installed() -> str:
+    return (REPO / "skills" / "flow" / "VERSION").read_text(encoding="utf-8").strip()
+
+
+def read_state() -> dict:
+    try:
+        state = json.loads(STATE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return state if isinstance(state, dict) else {}
+
+
+def write(path: Path, data: dict) -> None:
+    """Whole or not at all: a settings file cut halfway would lose what the user keeps there."""
+    path = path.resolve()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    new = path.with_name(path.name + ".flow-new")
+    new.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if path.exists():
+        shutil.copymode(path, new)
+    os.replace(new, path)
+
+
+# ---------------------------------------------------------------------------------------------- the check
+
+def newest_release() -> str | None:
+    out = git("ls-remote", "--tags", "--refs", "origin", "v*", wait=8) or ""
+    tags = [line.rpartition("refs/tags/")[2] for line in out.splitlines()]
+    return max((t for t in tags if number(t)), key=number, default=None)
+
+
+def why_not(tag: str) -> str | None:
+    """Why this clone cannot follow the release by itself; None when it can."""
+    if git("symbolic-ref", "--short", "HEAD") != BRANCH:
+        return f"it is not on `{BRANCH}`"
+    if git("status", "--porcelain", "--untracked-files=no") != "":
+        return "it has changes not committed"
+    if git("merge-base", "--is-ancestor", "HEAD", tag) is None:
+        return "it has commits the release does not"
+    return None
+
+
+def relink() -> None:
+    """A release may bring a skill this machine has no link to: the installer makes it."""
+    if all((CLAUDE / "skills" / s.name).exists() for s in (REPO / "skills").iterdir() if s.is_dir()):
+        return
+    command = (["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(REPO / "install.ps1")]
+               if sys.platform == "win32" else ["sh", str(REPO / "install.sh")])
+    subprocess.run(command, capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
+
+
+def check(today: str) -> dict | None:
+    """What the hook answers to Claude Code, or None for nothing to say."""
+    state = read_state()
+    if state.get("off") or state.get("checked") == today:
+        return None
+    state["checked"] = today
+    write(STATE, state)
+
+    def once(key: str, text: str) -> dict | None:
+        if state.get("told") == key:
+            return None
+        write(STATE, {**state, "told": key})
+        return {"systemMessage": text}
+
+    if not (REPO / ".git").exists():
+        return once("zip", f"Flow {installed()} came from a zip and cannot update itself. "
+                           f"To follow new releases, install it from GitHub: {ONE_LINE}")
+    tag, have = newest_release(), installed()
+    if not tag or number(tag) <= (number(have) or (0,)):
+        return None
+    if git("fetch", "-q", "origin", f"+refs/heads/{BRANCH}:refs/remotes/origin/{BRANCH}",
+           f"refs/tags/{tag}:refs/tags/{tag}") is None:
+        return None
+    if git("merge-base", "--is-ancestor", tag, f"refs/remotes/origin/{BRANCH}") is None:
+        return None
+    why = why_not(tag)
+    if not why and git("merge", "-q", "--ff-only", tag) is None:
+        why = "git refused the merge"
+    if why:
+        return once(tag, f"Flow {tag[1:]} is out (here: {have}). {REPO} did not update itself: {why}. "
+                         "Open Claude Code there and say \"update flow\".")
+    relink()
+    return {"systemMessage": f"Flow updated itself: {have} → {tag[1:]}. What changed: {REPO / 'docs' / 'CHANGES.md'}",
+            "hookSpecificOutput": {"hookEventName": "SessionStart", "reloadSkills": True}}
+
+
+# ----------------------------------------------------------------------------------------------- the hook
+
+def is_ours(hook) -> bool:
+    words = [hook.get("command"), *(hook.get("args") or [])] if isinstance(hook, dict) else []
+    return any(isinstance(w, str) and w.replace("\\", "/").endswith(HOOK) for w in words)
+
+
+def set_hook(on: bool) -> str:
+    """The hook in the user's settings, added or taken out; everything else there stays as it was."""
+    try:
+        text = SETTINGS.read_text(encoding="utf-8-sig") if SETTINGS.exists() else ""
+        settings = json.loads(text) if text.strip() else {}
+        groups = settings.get("hooks", {}).get("SessionStart", [])
+        kept = [{**g, "hooks": [h for h in g["hooks"] if not is_ours(h)]} for g in groups]
+    except (OSError, ValueError, AttributeError, TypeError, KeyError) as e:
+        return f"updates  off: {SETTINGS} could not be read ({type(e).__name__}), so it was not touched"
+    kept = [new for new, old in zip(kept, groups) if new["hooks"] or not old["hooks"]]
+    if on:
+        python = getattr(sys, "_base_executable", None) or sys.executable  # not the one of a venv, which goes away
+        kept.append({"matcher": "startup", "hooks": [
+            {"type": "command", "command": python, "args": [(CLAUDE / HOOK).as_posix()], "timeout": 90}]})
+    if kept != groups:
+        hooks = {**settings.get("hooks", {}), "SessionStart": kept}
+        if not kept:
+            del hooks["SessionStart"]
+        settings["hooks"] = hooks
+        if not hooks:
+            del settings["hooks"]
+        write(SETTINGS, settings)
+    return "updates  once a day, by itself (update.py --off stops it)" if on else "updates  off"
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="update.py", description=__doc__.splitlines()[0])
+    for name in ("install", "remove", "on", "off"):
+        ap.add_argument(f"--{name}", action="store_true")
+    a = ap.parse_args(argv)
+    if a.on or a.off:
+        write(STATE, {**read_state(), "off": a.off})
+    if a.install and read_state().get("off"):
+        print("updates  off, as you left it (update.py --on starts it)")
+    elif a.install or a.on:
+        print(set_hook(True))
+    elif a.remove or a.off:
+        print(set_hook(False))
+    else:
+        try:
+            answer = check(date.today().isoformat())
+        except (OSError, ValueError, subprocess.SubprocessError):
+            answer = None
+        if answer:
+            print(json.dumps(answer))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -87,5 +87,145 @@ class OneLineTest(FromGitHub):
         self.assertFalse((self.home / ".claude").exists())
 
 
+
+class UpdateTest(FromGitHub):
+    """The hook, run as Claude Code runs it: the link in ~/.claude/skills, from any folder."""
+
+    def setUp(self):
+        super().setUp()
+        self.git(self.dir, "clone", "-q", self.env["FLOW_REPO"], str(self.clone))
+        self.settings = self.home / ".claude" / "settings.json"
+        self.state = self.home / ".claude" / "flow-update.json"
+        self.script = self.clone / "skills" / "flow" / "scripts" / "update.py"
+
+    def update(self, *args):
+        out = subprocess.run([sys.executable, str(self.script), *args], env=self.env, cwd=self.dir,
+                             capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual((out.returncode, out.stderr), (0, ""))
+        return out.stdout
+
+    def another_day(self):
+        state = json.loads(self.state.read_text(encoding="utf-8"))
+        self.state.write_text(json.dumps({**state, "checked": "2000-01-01"}), encoding="utf-8")
+
+    def version(self):
+        return (self.clone / "skills" / "flow" / "VERSION").read_text(encoding="utf-8").strip()
+
+    def link_all(self):
+        for s in (self.clone / "skills").iterdir():
+            (self.home / ".claude" / "skills" / s.name).mkdir(parents=True)
+
+    def test_a_clean_clone_on_main_follows_a_new_release_and_the_session_loads_it(self):
+        self.link_all()
+        self.assertEqual(self.update(), "", "nothing new, nothing said")
+        self.release("1.10.0")
+        self.another_day()
+        said = json.loads(self.update())
+        self.assertEqual(self.version(), "1.10.0")
+        self.assertIn("1.0.0 → 1.10.0", said["systemMessage"])
+        self.assertIs(said["hookSpecificOutput"]["reloadSkills"], True)
+
+    def test_it_asks_the_remote_once_a_day(self):
+        self.link_all()
+        self.update()
+        self.release("1.1.0")
+        self.assertEqual(self.update(), "")
+        self.assertEqual(self.version(), "1.0.0")
+        self.assertEqual(json.loads(self.state.read_text(encoding="utf-8"))["checked"], date.today().isoformat())
+
+    def test_main_without_a_new_tag_is_no_release(self):
+        self.release("1.1.0", tag=False)
+        self.assertEqual(self.update(), "")
+        self.assertEqual(self.version(), "1.0.0")
+
+    def test_a_tag_out_of_main_is_no_release(self):
+        self.git(self.remote, "switch", "-qc", "dev")
+        self.release("2.0.0")
+        self.git(self.remote, "switch", "-q", "main")
+        self.assertEqual(self.update(), "")
+        self.assertEqual(self.version(), "1.0.0")
+
+    def test_a_clone_the_user_changed_is_left_alone_and_told_once(self):
+        def changed():
+            (self.clone / "install.sh").write_text("mine", encoding="utf-8")
+
+        def ahead():
+            self.git(self.clone, "commit", "-qam", "mine")
+
+        def elsewhere():
+            self.git(self.clone, "switch", "-qc", "dev")
+
+        for n, (case, why) in enumerate(((changed, "changes not committed"), (ahead, "commits the release does not"),
+                                         (elsewhere, "not on `main`")), 1):
+            with self.subTest(why):
+                case()
+                head = self.git(self.clone, "rev-parse", "HEAD")
+                self.release(f"1.{n}.0")
+                if self.state.exists():
+                    self.another_day()
+                self.assertIn(why, json.loads(self.update())["systemMessage"])
+                self.another_day()
+                self.assertEqual(self.update(), "", "told once for each release")
+                self.assertEqual(self.git(self.clone, "rev-parse", "HEAD"), head)
+        self.assertEqual((self.clone / "install.sh").read_text(encoding="utf-8"), "mine")
+
+    def test_with_no_remote_the_session_starts_in_silence(self):
+        self.git(self.clone, "remote", "set-url", "origin", (self.dir / "gone").as_uri())
+        self.assertEqual(self.update(), "")
+
+    def test_a_zip_says_once_where_to_install_from(self):
+        (self.clone / ".git").rename(self.dir / "elsewhere.git")
+        self.assertIn("https://github.com/Slaxis/Flow", json.loads(self.update())["systemMessage"])
+        self.another_day()
+        self.assertEqual(self.update(), "")
+
+    def test_a_skill_the_release_brings_gets_its_link(self):
+        self.one_line()
+        (self.remote / "skills" / "new").mkdir()
+        (self.remote / "skills" / "new" / "SKILL.md").write_text("new", encoding="utf-8")
+        self.release("1.1.0")
+        self.update()
+        self.assertTrue((self.home / ".claude" / "skills" / "new" / "SKILL.md").is_file())
+
+    def test_the_installer_adds_one_hook_keeps_the_settings_and_the_uninstaller_takes_it_out(self):
+        mine = {"model": "opus", "hooks": {
+            "SessionStart": [{"matcher": "startup", "hooks": [{"type": "command", "command": "echo olá"}]}],
+            "Stop": [{"hooks": [{"type": "command", "command": "beep"}]}]}}
+        self.settings.write_text(json.dumps(mine, ensure_ascii=False), encoding="utf-8")
+        self.one_line()
+        self.one_line()
+        now = json.loads(self.settings.read_text(encoding="utf-8"))
+        ours = now["hooks"]["SessionStart"].pop()
+        self.assertEqual(now, mine, "twice installed, one hook, and the rest as it was")
+        hook, = ours["hooks"]
+        self.assertEqual(ours["matcher"], "startup")
+        run = subprocess.run([hook["command"], *hook["args"]], env=self.env, cwd=self.dir, capture_output=True, text=True)
+        self.assertEqual((run.returncode, run.stderr), (0, ""), "the hook runs as it was written")
+        self.assertTrue(self.state.exists())
+        subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(self.clone / "install.ps1"),
+                        "-Uninstall"] if WINDOWS else ["sh", str(self.clone / "install.sh"), "--uninstall"],
+                       env=self.env, capture_output=True, check=True)
+        self.assertEqual(json.loads(self.settings.read_text(encoding="utf-8")), mine)
+        self.assertEqual(list((self.home / ".claude" / "skills").iterdir()), [])
+
+    def test_settings_that_cannot_be_read_are_not_touched(self):
+        for text in ('{"model": "opus",}', '{"hooks": []}', '{"hooks": {"SessionStart": "x"}}', '[]'):
+            with self.subTest(text):
+                self.settings.write_text(text, encoding="utf-8")
+                self.assertIn("not touched", self.update("--install"))
+                self.assertEqual(self.settings.read_text(encoding="utf-8"), text)
+
+    def test_turned_off_it_stays_off_when_flow_is_installed_again(self):
+        self.update("--install")
+        self.update("--off")
+        self.assertNotIn("hooks", json.loads(self.settings.read_text(encoding="utf-8")))
+        self.assertIn("off, as you left it", self.update("--install"))
+        self.release("1.1.0")
+        self.assertEqual(self.update(), "")
+        self.assertEqual(self.version(), "1.0.0")
+        self.update("--on")
+        self.assertIn("SessionStart", json.loads(self.settings.read_text(encoding="utf-8"))["hooks"])
+
+
 if __name__ == "__main__":
     unittest.main()

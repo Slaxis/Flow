@@ -2,6 +2,7 @@
 # Installs the Flow skills for Claude Code on macOS or Linux: each folder of skills/ becomes a symlink in
 # ~/.claude/skills pointing back at this folder, so an edit here is what the CLI loads. A skill of the
 # same name that is a real folder (not a link) is moved to ~/.claude/skills-backup-<date> first.
+# Linked, Flow checks for a new release once a day (skills/flow/scripts/update.py, a hook in settings.json).
 #
 #   curl -fsSL https://raw.githubusercontent.com/Slaxis/Flow/main/install.sh | sh
 #                               from GitHub: clones Flow into ~/.claude/flow (or brings that clone up to
@@ -71,6 +72,12 @@ from_folder() {
         fi
     done
 
+    if python="$(find_python)"; then
+        case "$mode" in "") hook=--install ;; *) hook=--remove ;; esac
+        "$python" "$repo/flow/scripts/update.py" "$hook"
+    elif [ "$mode" != "--uninstall" ]; then
+        echo "missing  Python 3.10 or newer: Flow needs it. Install it and run this again."
+    fi
     if [ "$mode" = "--uninstall" ]; then return 0; fi
     printf '\nFlow %s in %s. In Claude Code: /reload-skills, then /flow.\n' "$(cat "$repo/flow/VERSION")" "$target"
 }

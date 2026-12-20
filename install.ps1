@@ -1,6 +1,7 @@
 # Installs the Flow skills for Claude Code on this machine: each folder of skills\ becomes a junction in
 # ~\.claude\skills pointing back at this repo, so an edit here is what the CLI loads. A skill of the same
 # name that is a real folder (not a junction) is moved to ~\.claude\skills-backup-<date> first.
+# Linked, Flow checks for a new release once a day (skills\flow\scripts\update.py, a hook in settings.json).
 #
 #   irm https://raw.githubusercontent.com/Slaxis/Flow/main/install.ps1 | iex
 #                     from GitHub: clones Flow into ~\.claude\flow (or brings that clone up to date) and
@@ -51,6 +52,8 @@ param([switch]$Copy, [switch]$Uninstall)
     $target = Join-Path $env:USERPROFILE ".claude\skills"
     $backup = Join-Path $env:USERPROFILE (".claude\skills-backup-" + (Get-Date -Format "yyyy-MM-dd-HHmm"))
     New-Item -ItemType Directory -Force -Path $target | Out-Null
+    $python = Find-Python
+    $update = Join-Path $repo "flow\scripts\update.py"
 
     foreach ($skill in Get-ChildItem -Directory $repo) {
         $dest = Join-Path $target $skill.Name
@@ -73,6 +76,11 @@ param([switch]$Copy, [switch]$Uninstall)
             New-Item -ItemType Junction -Path $dest -Target $skill.FullName | Out-Null
             Write-Host "linked   $($skill.Name) -> $($skill.FullName)"
         }
+    }
+    if ($python) {
+        if ($Copy -or $Uninstall) { & $python $update --remove } else { & $python $update --install }
+    } elseif (-not $Uninstall) {
+        Write-Host "missing  Python 3.10 or newer: Flow needs it. Install it and run this again."
     }
     if ($Uninstall) { return }
     Write-Host "`nFlow $(Get-Content (Join-Path $repo 'flow\VERSION')) in $target. In Claude Code: /reload-skills, then /flow."

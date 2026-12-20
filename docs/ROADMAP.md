@@ -4,7 +4,7 @@
 
 | Release | Packs | O que o autor vê |
 |---|---|---|
-| 0.11.6 The care for the instruction | P50, P52, P53, P54 | harvested · what was in `dev`: the hostile review skips what is already on the list (F88); each feature moves the last digit, and the test is asked once per release (F90); the quadrant is one chip of one word (F91); every triage shows one note said more sharply, and the quality of the instructions of this repo is estimated as it goes (F92, F21) |
+| 0.11.7 The care for the instruction | P50, P52, P53, P54 | harvested · what was in `dev`: the hostile review skips what is already on the list (F88); each feature moves the last digit, and the test is asked once per release (F90); the quadrant is one chip of one word (F91); every triage shows one note said more sharply, and the quality of the instructions of this repo is estimated as it goes (F92, F21) |
 | 0.11.3 The hostile review | P38, P26, P32, P33, P39, P42, P27, P45, P46 | planned · [D] 2026-12-19 · "eu quero q vc prepare o proximo release [...] até a revisão hostil": every feature that changes code is read by an agent that did not write it, before `dev`; each project keeps its own flags; the test tells what was wrong (correction) from what is a new idea (expansion) · [D] 2026-12-20 · "vale a pena fazer um release pra galera, já com o auto-install apontando pro gitub": anyone installs it from GitHub with one line, and it keeps itself up to date |
 | 0.9.7 The first remedy | P31, P34, P35 | harvested · 2026-12-19 · what is in `dev` at 0.9.7: Flow took the remedy of its own canon (modularizar, the reserve of the quadrant) and answers as before, from four files that depend one way; the canon block counts large files by their excess and says "massa" |
 | 0.3.3 Base | — | as skills, o contrato, o flow.py, os presets, o workspace, os instaladores |
@@ -64,11 +64,11 @@
 | P47 | The carousel: a core and its addons move together (the next release, before P40 and P41: [D] 2026-12-20 "2 ok") | T58, F78, F79, F80, F81, F82, F83 | |
 | P48 | The old bugs of the build, fixed | T59, T60, T61 | |
 | P49 | The repo opens | T63 | |
-| P50 | The hostile review finds new things | F88 | 0.11.6 The care for the instruction |
+| P50 | The hostile review finds new things | F88 | 0.11.7 The care for the instruction |
 | P51 | The old bugs of the offer, fixed | F89 | |
-| P52 | One version per step | F90 | 0.11.6 The care for the instruction |
-| P53 | The quadrant in one word | F91 | 0.11.6 The care for the instruction |
-| P54 | The instruction, sharper (the focus, before the carousel: [D] 2026-12-20 "vamos focar no education com flow") | F92, F21, F94 | 0.11.6 The care for the instruction |
+| P52 | One version per step | F90 | 0.11.7 The care for the instruction |
+| P53 | The quadrant in one word | F91 | 0.11.7 The care for the instruction |
+| P54 | The instruction, sharper (the focus, before the carousel: [D] 2026-12-20 "vamos focar no education com flow") | F92, F21, F94 | 0.11.7 The care for the instruction |
 | P55 | The repo's own files, kept as they are | F93 | |
 | P56 | The plans speak the domain's language (split from P54: F57 waits for F56) | F57 | |
 

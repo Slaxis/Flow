@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.11.7 | F94 | the tip of each triage is **💡 Dica de instrução**, and its first line says what it is: "um jeito mais claro de pedir a mesma coisa"; the chip 🔵 afinar is now **🔵 ruído** |
 | 0.11.6 | F91, F21, F92 | the quadrant is one chip of one word (✅ saudável, 🟢 estável, ⚠️ dívida, 🔵 afinar, 💬 alinhar, 🔴 crítico), and `/flow` explains each; under the satisfaction, 💬 the quality of the instructions of this repo, an estimate that starts low and moves with each triage; and every triage shows one of your notes beside a sharper way of saying it (**Afinar**) |
 | 0.11.5 | F90 | the version moves by one step at a time: each feature, or batch, moves the last digit, in every mode; the hand test is asked when the release is put together, not after each feature or PR; the release closes with the number you tested, and the first feature after it opens the next middle number (0.12.0) |
 | 0.11.4 | F88 | the hostile review stops finding the same bugs: the agent is told what is already known of the files it attacks, spends nothing on it, and its 5 places go to what is new. The list is your plan: what the review found stays on it until its item is fixed, so it works at once in projects that already have findings. It also takes an angle not yet spent on those files, and does not ask the same question of design twice |

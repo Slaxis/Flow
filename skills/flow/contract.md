@@ -239,7 +239,7 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
 
 - **The instruction** (decision 0016): Flow cares for what it is asked as it cares for the canon. Every triage
   (`/test-notes`, `/roadmap`), in every mode and with no flag, shows one instruction beside a sharper way of saying
-  it (**Afinar**, F92), about the words, never the person; and its quality is the repo's (F21), never anyone's.
+  it (**💡 Dica de instrução**, F92, F94), about the words, never the person; and its quality is the repo's (F21), never anyone's.
 
 - **`explain: plain`** (F17): the same skills, for someone who is not a developer. Every stop says, in one
   line of everyday words, why it exists (`flow.py --auto` gives that line as `explain`; a skill run alone

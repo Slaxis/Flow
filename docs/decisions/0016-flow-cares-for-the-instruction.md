@@ -26,3 +26,10 @@ Status: accepted · 2026-12-20 · F21 and F92 built 2026-12-20 (0.11.6); F57 to 
 5. **The focus:** these come next, before the carousel (P47), which keeps its plan.
 
 An operator variable inside a repo is an idea for later [P].
+
+## Changed on 2026-12-20 (F94)
+
+[D] Test of 0.11.6: "nao ta claro pra mim q isso é uma recomendação pra melhorar minha instrução [...] acho que
+Afinar ta muito ruim"; "acho que Dica de Instrução fica melhor, é tipo um "Dica do Dia" instrumentalizado". The
+section is **💡 Dica de instrução**, under it the line "um jeito mais claro de pedir a mesma coisa". The chip of the
+quadrant that said "afinar" says **🔵 ruído**: "ruido é perfeito", the word of the theory, $I_t = i_t + $ ruído.

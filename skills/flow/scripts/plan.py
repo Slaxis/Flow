@@ -10,6 +10,7 @@ from pathlib import Path
 from gitwatch import git
 
 VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
+VERSION_NAMED = re.compile(r"(?<!\d)(?<!\d\.)" + VERSION.pattern + r"(?!\.?\d)")  # not a piece of 0.2.0.1
 PACK = re.compile(r"^P\d+$")
 STATES = ["todo", "doing", "built", "review", "dev", "done"]
 
@@ -132,6 +133,11 @@ def tables(text: str) -> list[tuple[list[str], list[list[str]]]]:
 def version(text: str) -> tuple[int, int, int] | None:
     m = VERSION.search(text or "")
     return (int(m[1]), int(m[2]), int(m[3])) if m else None
+
+
+def versions_in(text: str) -> set[tuple[int, int, int]]:
+    """Every version a text of the author names, with a `v` or not, also at the end of a sentence (F61)."""
+    return {tuple(map(int, m)) for m in VERSION_NAMED.findall(text or "")}
 
 
 def project_version(text: str) -> str:

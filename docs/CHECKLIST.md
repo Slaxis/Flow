@@ -83,7 +83,7 @@
 | T49 | the untested files in a steady order | | dev | `3477d99` in dev (0.10.0): the same order in two hash seeds |
 | F59 | the score line compares what both releases have | | dev | `3477d99` in dev (0.10.0): the two numbers are the ones compared, and the score with everything beside the new measure |
 | F60 | bare `/hostile` offers 5 attacks to choose from | F51 | dev | `1de1ed9` in dev (0.10.1): `skills/hostile/scripts/targets.py` and 7 tests; its own hostile review found 2 bugs of it, fixed, and 2 old ones in `/canon` |
-| F61 | a hand test counts however its version was written | | todo | H3, H6, H11, H12: their red tests of `.flow/hostile/2026-12-19/` pass in `tests/` |
+| F61 | a hand test counts however its version was written | | dev | `dea7084` in dev (0.10.2): `versions_in` reads the version, `test_stage` says the next step in the three modes; H3, H6, H11 and H12 have their tests in the suite; 280 readings of real projects, where only the refusal of a `--notes` with no version changed; its hostile review found no bug of it and 6 old ones |
 | F62 | the brake counts every release once | | todo | H9, H10, H13: their red tests pass in `tests/` |
 | F63 | a request and its table say what is true | | todo | H1, H2, H5: their red tests pass in `tests/`; the Vila gets the cases |
 | F64 | a wrong value of `flow.json` is always warned about | | todo | H4, H8: their red tests pass in `tests/` |

@@ -96,8 +96,9 @@ import sys
 from pathlib import Path
 
 from gitwatch import git, observe
-from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order, write_states)
-from scoreboard import (REVIEWED, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
+from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order, version, versions_in,
+                  write_states)
+from scoreboard import (REVIEWED, _vkey, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
                         quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line, to_correct)
 
 HERE = Path(__file__).resolve().parent
@@ -372,11 +373,25 @@ def _dev_hint(now: Plan, pl: dict, doing: list[str], todo: list[str]) -> tuple[s
         return None, ""
     ready = [r["name"] for r in now.ready_releases()]
     if ready:
-        return (f"👉 teste a build de `{p.integration or 'dev'}` e mande `/test-notes`, depois `/release --close`"
-                f" · fecha {', '.join(ready)}."), ""
+        return _ready_hint(now, ", ".join(ready), doing, todo), ""
     if not doing and not todo:
         return f"👉 `/feature --release` · {len(pl['dev'])} em dev: monta o release e pede o teste na mão.", ""
     return None, f" · 🧪 {len(pl['dev'])} em dev; `/feature --release` quando quiser testar"
+
+
+def _ready_hint(now: Plan, names: str, doing: list[str], todo: list[str]) -> str:
+    """What a release that waits only for its test asks of the author, after what the last test said (F61)."""
+    dev, v = now.project.integration or "dev", now["version"]
+    build = f" [{', '.join(doing)}]" if doing else ""
+    return {
+        "close": f"👉 `/release --close` · o teste da v{v} aprovou: fecha {names}.",
+        "test": f"👉 teste a build de `{dev}` e mande `/test-notes`, depois `/release --close` · fecha {names}.",
+        "yes": f"👉 `/test-notes {v}: tá bom` · o teste da v{v} não trouxe correção, nem disse se aprova {names}.",
+        "retest": f"👉 teste de novo a build de `{dev}` e mande `/test-notes` · o teste da v{v} não aprovou {names}"
+                  " e não há nada a construir.",
+        "fix": f"👉 `/feature{build}` · o teste da v{v} pediu correção;"
+               f" {names} espera o teste seguinte.",
+    }[test_stage(now, doing + todo)]
 
 
 def _publish_hint(p: Project, pl: dict) -> str | None:
@@ -416,7 +431,8 @@ def suggest(now: Plan) -> str:
 
 
 def hand_tests(p: Project, version: str) -> list[dict]:
-    return [l for l in ledger_lines(p) if l.get("kind") == "notes" and l.get("version") == version]
+    return [l for l in ledger_lines(p) if l.get("kind") == "notes"
+            and _vkey(l.get("version")) == _vkey(version)]
 
 
 def tested(now: Plan) -> bool:
@@ -426,8 +442,7 @@ def tested(now: Plan) -> bool:
     v = now["version"]
     if hand_tests(p, v):
         return True
-    word = re.compile(rf"(?<![\d.]){re.escape(v)}(?![\d.])")
-    return any(word.search(t) for t in now.get("hand_proofs", {}).values())
+    return any(version(v) in versions_in(t) for t in now.get("hand_proofs", {}).values())
 
 
 def approved(now: Plan) -> bool:
@@ -593,21 +608,35 @@ def _step(run, stop, why, ids=None, brief=None, kind=None) -> dict:
     return {"run": run, "stop": stop, "why": why, "ids": ids, "brief": brief, "kind": kind}
 
 
+def test_stage(now: Plan, work: list[str]) -> str:
+    """Where a release ready to close stands, after what the hand test of this version said: `close` when it
+    approved, `test` when there was none, `yes` when it asked no correction and did not say it approves, then
+    `fix` while there is work to build and `retest` when there is none."""
+    if approved(now):
+        return "close"
+    if not tested(now):
+        return "test"
+    lines = hand_tests(now.project, now["version"])
+    if lines and to_correct(lines[-1]) == 0:
+        return "yes"
+    return "fix" if work else "retest"
+
+
 def _release_step(now: Plan, ready: list[dict], todo: list[str]) -> dict:
     """A release is ready: close it when approved, else ask for the test, else build the corrections the test asked."""
     p = now.project
     v = now["version"]
-    if approved(now):
+    stage = test_stage(now, todo)
+    if stage == "close":
         return _step("/release --close", True, f"fecha {ready[0]['name']}; o PR e a tag são seus (`--act`)",
                      kind="publish")
-    if not tested(now):
+    if stage == "test":
         return _step(None, True, f"teste a build de `{p.integration or 'dev'}` e me mande as notas: `/flow <notas>`",
                      kind="test")
-    lines = hand_tests(p, v)
-    if lines and to_correct(lines[-1]) == 0:
+    if stage == "yes":
         return _step(None, True, f"o teste da v{v} não trouxe correção, nem disse se aprova: `/flow tá bom` fecha "
                                  f"{ready[0]['name']}", kind="test")
-    if not todo:
+    if stage == "retest":
         return _step(None, True, f"o teste da v{v} não aprovou e não há nada a construir: teste de novo e "
                                  "me mande as notas, `/flow <notas>`", kind="retest")
     return _step("/feature <o pack do 1º da lista> --dont-ask", False,
@@ -784,12 +813,18 @@ def cmd_top(args, now: Plan) -> None:
 
 def cmd_notes(args, now: Plan) -> None:
     p = now.project
+    named = versions_in(args.notes)
     try:
+        if args.notes and len(named) != 1:
+            raise ValueError(f"{args.notes!r}: say the one version tested, as {now['version']}")
         fates, kinds = parse_notes(args.fates, args.kinds)
     except ValueError as e:
         sys.exit(f"flow: --notes {e}; nothing written")
-    print(notes_line(*hand_test(p, now, args.notes, fates, kinds, args.conflicts)))
-    print(satisfaction_line(satisfaction(p)))
+    tested_version = ".".join(map(str, named.pop())) if named else now["version"]
+    print(notes_line(*hand_test(p, now, tested_version, fates, kinds, args.conflicts)))
+    sat = satisfaction_line(satisfaction(p))
+    if sat:
+        print(sat)
 
 
 def cmd_canon(args, now: Plan) -> None:

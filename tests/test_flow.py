@@ -124,6 +124,24 @@ class FlowTest(unittest.TestCase):
         self.assertIn("/test-notes", out)
         self.assertIn("fecha Second", out)
 
+    def test_next_in_manual_follows_what_the_last_test_said(self):
+        self.set_states(F2="dev", F3="dev", F4="dev", F5="todo")
+        self.run_flow("--notes", "0.2.0", "--fates", "entrou=1", "--kinds", "correção=1")
+        self.assertTrue(self.run_flow("--next").startswith("👉 `/feature` ·"), "the correction comes first")
+        self.set_states(F2="dev", F3="dev", F4="dev", F5="doing")
+        self.assertTrue(self.run_flow("--next").startswith("👉 `/feature [F5]` ·"), "the one underway is finished")
+        self.set_states(F2="dev", F3="dev", F4="dev", F5="dev")
+        self.assertIn("teste de novo", self.run_flow("--next"), "nothing left to build")
+        self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1")
+        out = self.run_flow("--next")
+        self.assertTrue(out.startswith("👉 `/release --close` ·"), out)
+        self.assertNotIn("/test-notes", out)
+
+    def test_manual_asks_for_the_yes_a_test_did_not_say(self):
+        self.set_states(F2="dev", F3="dev", F4="dev", F5="todo")
+        self.run_flow("--notes", "0.2.0", "--fates", "respondido=1")
+        self.assertTrue(self.run_flow("--next").startswith("👉 `/test-notes 0.2.0: tá bom` ·"))
+
     def test_with_nothing_left_to_build_the_next_step_is_to_compose_the_release(self):
         road = self.dir / "docs" / "ROADMAP.md"
         text = road.read_text().replace("| P2 | More | F2, F3, F4 | Second |", "| P2 | More | F2, F3, F4 | |")
@@ -192,6 +210,56 @@ class FlowTest(unittest.TestCase):
         with (self.dir / "docs" / "CHECKLIST.md").open("a", encoding="utf-8") as f:
             f.write("| T1 | teste na mão | | doing | 2026-12-14 · 0.2.01 · tudo ok |\n")
         self.assertIsNone(self.auto()["run"])
+
+    def proof(self, text):
+        """The automatic step when the proof of T1 is this text and the release waits only for its test."""
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        with (self.dir / "docs" / "CHECKLIST.md").open("a", encoding="utf-8") as f:
+            f.write(f"| T1 | teste na mão | | doing | {text} |\n")
+        return self.auto()["run"]
+
+    def test_the_version_tested_is_read_as_a_person_writes_it(self):
+        for text in ("testei a 0.2.0, tudo ok", "testei a 0.2.0. Tudo ok", "testei a v0.2.0", "a 0.1.9 não, a 0.2.0."):
+            with self.subTest(text):
+                self.assertEqual(self.proof(text), "/release --close")
+
+    def test_a_longer_number_is_another_version(self):
+        for text in ("0.2.0.1 · tudo ok", "1.0.2.0 · tudo ok", "10.2.0 · tudo ok", "0.2.01 · tudo ok"):
+            with self.subTest(text):
+                self.assertIsNone(self.proof(text))
+
+    def test_notes_name_the_version_with_a_v_or_without(self):
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        self.run_flow("--notes", "v0.2.0", "--fates", "aprovou=1")
+        path = self.dir / ".claude" / "flow-ledger.jsonl"
+        line = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(line["version"], "0.2.0")
+        path.write_text(json.dumps({**line, "version": "v0.2.0"}) + "\n", encoding="utf-8")
+        self.assertEqual(self.auto()["run"], "/release --close", "a line written before, with its v")
+
+    def test_the_test_of_v1_is_not_a_test_before_0_9(self):
+        (self.dir / "version.txt").write_text('version = "1.0.0"\n')
+        lines = [{"kind": "canon", "release": "Nove", "version": "0.9.0", "summary": {"module_cycles": 0}},
+                 {"kind": "notes", "version": "0.9.0", "approve": 1, "expand": 0, "correct": 0},
+                 {"kind": "notes", "version": "v1.0.0", "approve": 0, "expand": 0, "correct": 3}]
+        (self.dir / ".claude" / "flow-ledger.jsonl").write_text("".join(json.dumps(l) + "\n" for l in lines))
+        self.assertEqual(json.loads(self.run_flow("--quadrant", "--json"))["releases"][0]["S"], 1.0)
+
+    def test_notes_without_a_version_are_refused_and_nothing_is_written(self):
+        for said in ("ontem", "0.2", "0.1.0 e 0.2.0", "0.2.0.1"):
+            with self.subTest(said):
+                out = subprocess.run([sys.executable, str(SCRIPT), "--notes", said, "--fates", "aprovou=1"],
+                                     cwd=self.dir, capture_output=True, text=True, encoding="utf-8")
+                self.assertNotEqual(out.returncode, 0)
+                self.assertIn("nothing written", out.stderr)
+                self.assertFalse((self.dir / ".claude" / "flow-ledger.jsonl").exists())
+
+    def test_a_first_test_with_only_questions_prints_no_satisfaction(self):
+        out = self.run_flow("--notes", "0.2.0", "--fates", "respondido=2")
+        self.assertIn("nenhuma nota conta", out)
+        self.assertNotIn("None", out)
 
     def test_auto_stops_before_publishing_a_pr(self):
         self.set_states(F2="built", F3="todo")

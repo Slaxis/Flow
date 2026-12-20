@@ -21,7 +21,9 @@ Status: accepted · 2026-12-19 · built 2026-12-19 (F49)
    three tests. A second number, `X = x / (a + x + c)`, says how far the test moved the target; it is neither
    good nor bad.
 3. **A release closes** with an approval and no correction. An expansion goes to the next plan. This changes F27,
-   by which the automatic Flow built every demand before closing.
+   by which the automatic Flow built every demand before closing. [P] 2026-12-20, F61: the three modes follow what
+   the test said, `manual` too, and the version tested is read as the author writes it: with a `v` or without, at
+   the end of a sentence or not.
 4. **The hostile review (0012).** A finding the author accepts is a correction, kept with its origin
    (`hostile`), so the corrections the author met alone can be counted apart: their fall is what the review is
    worth. One it fixed by itself, in `auto` and `semi`, is shown in the report and is no correction.

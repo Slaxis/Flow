@@ -348,7 +348,7 @@ SAT_WINDOW = 3
 
 
 def _vkey(v) -> tuple:
-    return tuple(int(x) if x.isdigit() else 0 for x in str(v).split("."))
+    return tuple(int(x) if x.isdigit() else 0 for x in str(v).lstrip("vV").split("."))
 
 
 def satisfaction(p, upto: str | None = None) -> dict | None:

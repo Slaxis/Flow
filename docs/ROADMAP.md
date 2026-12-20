@@ -4,7 +4,7 @@
 
 | Release | Packs | O que o autor vê |
 |---|---|---|
-| The hostile review | P38, P26, P32, P33, P39 | planned · [D] 2026-12-19 · "eu quero q vc prepare o proximo release [...] até a revisão hostil": every feature that changes code is read by an agent that did not write it, before `dev`; each project keeps its own flags; the test tells what was wrong (correction) from what is a new idea (expansion) |
+| The hostile review | P38, P26, P32, P33, P39, P42 | planned · [D] 2026-12-19 · "eu quero q vc prepare o proximo release [...] até a revisão hostil": every feature that changes code is read by an agent that did not write it, before `dev`; each project keeps its own flags; the test tells what was wrong (correction) from what is a new idea (expansion) |
 | 0.9.7 The first remedy | P31, P34, P35 | harvested · 2026-12-19 · what is in `dev` at 0.9.7: Flow took the remedy of its own canon (modularizar, the reserve of the quadrant) and answers as before, from four files that depend one way; the canon block counts large files by their excess and says "massa" |
 | 0.3.3 Base | — | as skills, o contrato, o flow.py, os presets, o workspace, os instaladores |
 | 0.9.0 A régua e a rede | P19, P23, P24, P29, P30 | harvested · [D] 2026-12-18 · "/f": what was in `dev` after the Flow .5 Release, approved by "considera todos os testes completos até a 0.9.0": the same `flow.py` with a net under it (the Vila), the canon fairer (C4 as the excess sum, `Variant.Type` no link), the workspace's "Próximo" by mode, the findings of `/canon` reaching `/roadmap`; the reserve of the remedy (modularizar, closure p90) goes to the next plan |
@@ -54,8 +54,9 @@
 | P37 | The propagation in small repos, studied | T48 | |
 | P38 | The canon's numbers, steady | T49, F59 | The hostile review |
 | P39 | The hostile review, offered | F60 | The hostile review |
-| P40 | The old bugs of the plan, fixed | F61, F62, F63, F64, F65 | |
+| P40 | The old bugs of the plan, fixed | F62, F63, F64, F65 | |
 | P41 | The old bugs of the canon, fixed | F66, F67, F68, F69 | |
+| P42 | A hand test counts | F61 | The hostile review |
 
 ## Backlog
 

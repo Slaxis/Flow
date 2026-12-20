@@ -83,6 +83,15 @@
 | T49 | the untested files in a steady order | | dev | `3477d99` in dev (0.10.0): the same order in two hash seeds |
 | F59 | the score line compares what both releases have | | dev | `3477d99` in dev (0.10.0): the two numbers are the ones compared, and the score with everything beside the new measure |
 | F60 | bare `/hostile` offers 5 attacks to choose from | F51 | dev | `1de1ed9` in dev (0.10.1): `skills/hostile/scripts/targets.py` and 7 tests; its own hostile review found 2 bugs of it, fixed, and 2 old ones in `/canon` |
+| F61 | a hand test counts however its version was written | | todo | H3, H6, H11, H12: their red tests of `.flow/hostile/2026-12-19/` pass in `tests/` |
+| F62 | the brake counts every release once | | todo | H9, H10, H13: their red tests pass in `tests/` |
+| F63 | a request and its table say what is true | | todo | H1, H2, H5: their red tests pass in `tests/`; the Vila gets the cases |
+| F64 | a wrong value of `flow.json` is always warned about | | todo | H4, H8: their red tests pass in `tests/` |
+| F65 | `--since git:` in a project inside a bigger repo | | todo | H7: its red test passes in `tests/` |
+| F66 | the canon reads git in every repo: accents, worktrees, submodules | | todo | H14, H16, H17: their red tests pass in `tests/` |
+| F67 | the canon's Python: what a file depends on and what a test reaches | | todo | H15, H19: their red tests pass in `tests/`; the BOM gets a red test first |
+| F68 | `layers.toml` read on Python 3.10 with quotes in a comment | | todo | H18: its red test passes in `tests/` |
+| F69 | the canon's GDScript, four doubts settled | | todo | hypothesis 5 with a red test and fixed; 3, 4 and 6 with a red test and fixed, or dropped |
 | F44 | o "Próximo" do `--workspace` segue o modo | | done | `fa63d37` em dev (0.8.4): `next_line`, a mesma frase do `--next`, cortada nos dois pontos (`auto`, `semi`) ou no ` · ` (`manual`); na Vila mudaram só as linhas da `app` e da `lib` do `workspace.txt`; na Arcade, 4 dos 8 projetos mudaram, 1,30 s contra 1,32 s; `test_the_workspace_says_next_what_next_says_in_each_project`, `test_a_manual_project_keeps_the_short_suggestion` |
 | F45 | um projeto sem pasta é dito sem pasta | | done | `cd8e79e` em dev (0.8.3): `why_missing`; a Vila ganhou o `blog` (pasta sem Flow) e o pedido R7, e o diff gravado mudou só as linhas do R5 e do R7; `test_a_request_to_a_named_project_with_no_folder_says_the_folder_is_missing`, `test_a_request_to_a_folder_with_no_flow_says_to_start_flow_there` |
 | T38 | o `/canon` grava `.flow/` fora do git | | done | `36088dc` em dev (0.7.1): 4 testes de `CanonOutOfGitTest`, 3 falham sem a mudança; `.flow/canon/` e o histórico no `.git/info/exclude`, o `layers.toml` visível |

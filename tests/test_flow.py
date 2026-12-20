@@ -1515,7 +1515,7 @@ class DocsTest(unittest.TestCase):
                             "HEAD"], capture_output=True, check=True)
             with zipfile.ZipFile(out) as z:
                 packed = {n for n in z.namelist() if not n.endswith("/")}
-        allowed = re.compile(r"(skills/.+|install\.(ps1|sh)|CLAUDE\.md|README\.md|TESTING\.md|flow-cheat-sheet\.html|docs/CHANGES\.md)$")
+        allowed = re.compile(r"(skills/.+|LICENSE|install\.(ps1|sh)|CLAUDE\.md|README\.md|TESTING\.md|flow-cheat-sheet\.html|docs/CHANGES\.md)$")
         self.assertEqual(sorted(f for f in packed if not allowed.match(f)), [])
         self.assertIn("skills/flow/scripts/flow.py", packed)
         self.assertIn("docs/CHANGES.md", packed)

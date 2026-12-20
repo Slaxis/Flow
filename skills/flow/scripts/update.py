@@ -19,6 +19,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from datetime import date
 from pathlib import Path
 
@@ -35,11 +36,15 @@ def git(*args: str, wait: int = 30) -> str | None:
     """What git answers, or None when it fails or takes too long. It never asks for a password."""
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
     try:
-        run = subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True, encoding="utf-8",
-                             env=env, stdin=subprocess.DEVNULL, timeout=wait)
+        # To a file, not a pipe: git leaves a child holding the pipe, and the time limit would wait for it too.
+        with tempfile.TemporaryFile() as out:
+            run = subprocess.run(["git", "-C", str(REPO), *args], stdin=subprocess.DEVNULL, stdout=out,
+                                 stderr=subprocess.DEVNULL, env=env, timeout=wait)
+            out.seek(0)
+            answer = out.read().decode("utf-8", errors="replace").strip()
     except (OSError, subprocess.TimeoutExpired):
         return None
-    return run.stdout.strip() if run.returncode == 0 else None
+    return answer if run.returncode == 0 else None
 
 
 def number(text: str) -> tuple[int, ...] | None:

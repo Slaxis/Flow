@@ -1,10 +1,14 @@
 """Flow from GitHub: one line installs it (F73), and it keeps itself up to date (F50)."""
+import http.server
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from datetime import date
 from pathlib import Path
@@ -226,6 +230,19 @@ class UpdateTest(FromGitHub):
         self.update("--on")
         self.assertIn("SessionStart", json.loads(self.settings.read_text(encoding="utf-8"))["hooks"])
 
+
+    def test_a_remote_that_never_answers_holds_the_session_for_seconds_only(self):
+        server = socket.create_server(("127.0.0.1", 0))  # it takes the connection and says nothing
+        held = []
+        threading.Thread(target=lambda: held.append(server.accept()[0]), daemon=True).start()
+        hang_up = threading.Timer(40, lambda: [c.close() for c in held])
+        hang_up.start()
+        self.addCleanup(lambda: (hang_up.cancel(), [c.close() for c in held], server.close()))
+        self.git(self.clone, "remote", "set-url", "origin", f"http://127.0.0.1:{server.getsockname()[1]}/Flow")
+        start = time.monotonic()
+        self.assertEqual(self.update(), "")
+        self.assertTrue(held, "git reached the server")
+        self.assertLess(time.monotonic() - start, 20)
 
 
 class PagesTest(unittest.TestCase):

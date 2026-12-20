@@ -33,3 +33,10 @@ An operator variable inside a repo is an idea for later [P].
 Afinar ta muito ruim"; "acho que Dica de Instrução fica melhor, é tipo um "Dica do Dia" instrumentalizado". The
 section is **💡 Dica de instrução**, under it the line "um jeito mais claro de pedir a mesma coisa". The chip of the
 quadrant that said "afinar" says **🔵 ruído**: "ruido é perfeito", the word of the theory, $I_t = i_t + $ ruído.
+
+## Changed on 2026-12-20 (F95)
+
+[D] "torna a dica uma config ligavel / desligavel do flow. pode ser q tenha algum pro que nao queira dicas e nem ser
+chamada a atenção sobre seu prompt skills". The tip and the 💬 line are the flag `tips`, on by default (point 1
+stands: everyone a beginner, to start); `/flow config --no-tips` keeps them off in a project, and the quality is
+still worked out from the ledger, ready when they come back.

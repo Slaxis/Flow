@@ -9,6 +9,9 @@ Status: accepted · 2026-12-20 · built 2026-12-20 (F73, F50, T50)
 - [D] 2026-12-20 · "liberei o repo pra public pq vale a pena fazer um release pra galera, já com o auto-install
   apontando pro gitub"
 
+- [D] 2026-12-20, later · "movi o repo pra private ate que a gente tome medidas": point 1 waits for the pack P46. While
+  the repo is private, the one line and the daily check find nothing.
+
 ## What was decided
 
 1. **The repo is public** and `main` is what people install. This ends the private repo of 0001 and the zip as the

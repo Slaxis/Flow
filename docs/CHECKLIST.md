@@ -103,6 +103,11 @@
 | F75 | the findings of the hostile review feed the plan, with no question | | dev | in dev (0.11.1): section 4 of `/hostile`, gate G2h of `/feature`, decisions 0012 and 0013; `test_what_the_hostile_review_confirms_enters_the_plan_and_nobody_is_asked` |
 | F76 | the hook never names the Python of a venv | | todo | installed from a 3.10 venv on Linux, the hook names the Python outside it |
 | F77 | a version mentioned in passing is no hand test | | todo | a row that says "built in X" leaves X waiting for its test, in the three modes |
+| T53 | the files of today carry nothing private | | todo | the list of private terms finds nothing in the tree, and the suite is green |
+| T54 | commits with the noreply address | | todo | `git log -1` shows the noreply address |
+| T55 | the history carries nothing private | T53, T54 | todo | the scan finds nothing in any object, author, committer or tag; the files of `dev` are the same before and after |
+| T56 | the build stops on private data | T55 | todo | a private term in a tag, a committer or a file stops the build, each with a test |
+| T57 | public again, checked from outside | T52, T55, T56 | todo | a clone of what GitHub serves passes the scan; the one line installs from the real address |
 | F44 | o "Próximo" do `--workspace` segue o modo | | done | `fa63d37` em dev (0.8.4): `next_line`, a mesma frase do `--next`, cortada nos dois pontos (`auto`, `semi`) ou no ` · ` (`manual`); na Vila mudaram só as linhas da `app` e da `lib` do `workspace.txt`; na Arcade, 4 dos 8 projetos mudaram, 1,30 s contra 1,32 s; `test_the_workspace_says_next_what_next_says_in_each_project`, `test_a_manual_project_keeps_the_short_suggestion` |
 | F45 | um projeto sem pasta é dito sem pasta | | done | `cd8e79e` em dev (0.8.3): `why_missing`; a Vila ganhou o `blog` (pasta sem Flow) e o pedido R7, e o diff gravado mudou só as linhas do R5 e do R7; `test_a_request_to_a_named_project_with_no_folder_says_the_folder_is_missing`, `test_a_request_to_a_folder_with_no_flow_says_to_start_flow_there` |
 | T38 | o `/canon` grava `.flow/` fora do git | | done | `36088dc` em dev (0.7.1): 4 testes de `CanonOutOfGitTest`, 3 falham sem a mudança; `.flow/canon/` e o histórico no `.git/info/exclude`, o `layers.toml` visível |

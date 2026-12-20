@@ -1,6 +1,6 @@
 # 0016: Flow cares for the instruction
 
-Status: accepted · 2026-12-20 · to be built (F92, F21, F57)
+Status: accepted · 2026-12-20 · F21 built 2026-12-20; F92, F57 to be built
 
 ## The author's words
 
@@ -17,7 +17,10 @@ Status: accepted · 2026-12-20 · to be built (F92, F21, F57)
    saying it (F92), at least one signal in each report of the triage.
 3. **The quality belongs to the repo** (F21): "as instruções deste repo", in its own ledger. No name, no person, no
    comparison between people; one repo may read poorly and another well, by the language of each. It starts low,
-   not neutral, and rises with what the triages show.
+   not neutral, and rises with what the triages show. [D] "e um estimador dinamico do tipo q_t+1 = q_t com alguma
+   correção, nao so um estimador local daquela instrucao": `q ← q + α (y − q)` from `q = 0.3`, where `y` is the share
+   of a triage's notes with no noise (one the plan already had, one merged, a conflict) and `α = n / (n + 5)` grows
+   with its notes. A note on something that works and was not seen is Flow's, not noise.
 4. **The domain is the language** (F57): the plans and reports speak of the things of the domain, and the author
    learns by using them.
 5. **The focus:** these come next, before the carousel (P47), which keeps its plan.

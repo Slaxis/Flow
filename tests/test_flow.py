@@ -921,6 +921,49 @@ class FlowTest(unittest.TestCase):
         self.assertIn("S̄ = 0.60 · os 3 últimos testes: 🟢 3 aprovação · 🔵 0 expansão · 🔴 2 correção", out)
         self.assertIn("S̄ = 0.60", self.run_flow())
 
+    def quality(self, *triages):
+        ledger = self.dir / ".claude" / "flow-ledger.jsonl"
+        ledger.parent.mkdir(exist_ok=True)
+        ledger.write_text("".join(json.dumps({"kind": "notes", "version": "0.1.0", "notes": sum(f.values()), "fates": f,
+                                              "conflicts": c}) + "\n" for f, c in triages), encoding="utf-8")
+        sys.path.insert(0, str(SCRIPT.parent))
+        import scoreboard
+        return scoreboard
+
+    def test_the_quality_belongs_to_the_repo_and_starts_low(self):
+        """F21: "qualidade das instruções desse repo"; "assumir baixa qualidade de instrução de todos, de inicio"."""
+        sb = self.quality()
+        project = type("P", (), {"home": self.dir, "cfg": {}})()
+        self.assertEqual(sb.instruction_quality(project)["q"], sb.Q_START)
+        self.assertLess(sb.Q_START, 0.5)
+        sb = self.quality(({"entrou": 3}, 0))
+        once = sb.instruction_quality(project)["q"]
+        self.assertAlmostEqual(once, 0.3 + 3 / 8 * 0.7)
+        sb = self.quality(({"entrou": 3}, 0), ({"aprovou": 6}, 0))
+        self.assertGreater(sb.instruction_quality(project)["q"], once, "clean triages raise it, step by step")
+        self.assertLess(sb.instruction_quality(project)["q"], 1)
+
+    def test_a_note_already_in_the_plan_and_a_conflict_are_noise(self):
+        project = type("P", (), {"home": self.dir, "cfg": {}})()
+        sb = self.quality(({"entrou": 2, "já estava": 1, "fundido": 1}, 1))
+        r = sb.instruction_quality(project)
+        self.assertEqual((r["notes"], r["noisy"]), (4, 3))
+        sb = self.quality(({"entrou": 2, "já existe": 2}, 0))
+        self.assertEqual(sb.instruction_quality(project)["notes"], 2, "what Flow did not show is not noise")
+        sb = self.quality(({"entrou": 1}, 5))
+        self.assertGreaterEqual(sb.instruction_quality(project)["q"], 0, "noise never passes the notes")
+
+    def test_no_line_of_the_quality_names_a_person(self):
+        """F21: "não se coloca num lugar de estar medindo a qualidade do usuario"."""
+        self.quality(({"entrou": 2}, 1))
+        out = self.run_flow("--notes", "0.1.0", "--fates", "aprovou=1")
+        line = next(l for l in out.splitlines() if l.startswith("💬"))
+        self.assertIn("as instruções deste repo: q = ", line)
+        for person in ("autor", "usuário", "operador", "você", "seu"):
+            self.assertNotIn(person, line)
+        written = json.loads((self.dir / ".claude" / "flow-ledger.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+        self.assertFalse({"author", "user", "operator", "email", "name"} & set(written))
+
     def test_each_quadrant_is_one_word_and_none_blames_the_author(self):
         """F91: "poe apenas um chip do quadrante com uma palavra resumida"."""
         sys.path.insert(0, str(SCRIPT.parent))

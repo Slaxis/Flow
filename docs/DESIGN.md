@@ -162,7 +162,7 @@ skills/flow/scripts/flow.py  the plan's size, the piles, --next, --sync, the wor
                              function cmd_* and a row of COMMANDS, whose order says which runs first
 skills/flow/scripts/plan.py  what a project is: Project, Workspace and the Plan read from its files; it knows
                              only gitwatch.py, and every other file may depend on it
-skills/flow/scripts/scoreboard.py  the ledger, the canon block and score, the satisfaction, the quadrant, the remedy
+skills/flow/scripts/scoreboard.py  the ledger, the canon block and score, the satisfaction, the quality of the instructions, the quadrant, the remedy
 skills/flow/scripts/gitwatch.py  what git and gh prove, for flow.py: it knows nothing of the plan
 skills/flow/scripts/update.py  the hook that follows the releases of this repo (decision 0014); it knows no other
                              file of Flow

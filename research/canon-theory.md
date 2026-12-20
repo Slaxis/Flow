@@ -209,6 +209,15 @@ $$
 I_t = i_t + \text{ruído}, \qquad q_t = 1 - r_t - c_t \in [0, 1]
 $$
 
+[D] 2026-12-20 · "um estimador dinamico do tipo q_t+1 = q_t com alguma correção": medido por repo (F21), cada
+triagem é uma observação $y_t$ (a fração das notas sem ruído: já estava, fundido, conflito) e
+
+$$
+q_{t+1} = q_t + \alpha_t\,(y_t - q_t), \qquad \alpha_t = \frac{n_t}{n_t + 5}, \qquad q_0 = 0{,}3
+$$
+
+começa baixa, e uma triagem de muitas notas move mais que uma de uma nota só.
+
 **A satisfação sai dos destinos da triagem.** [D] Aprovação $a_t$: notas com destino *aprovou* ("tudo ok",
 elogio). Demanda $d_t$: notas que viram trabalho (*entrou*, *alterado*, *adaptado*). Fora da
 conta: *respondido*, *já estava*, *já existe*, *fundido*, *saiu*.

@@ -953,6 +953,18 @@ class FlowTest(unittest.TestCase):
         sb = self.quality(({"entrou": 1}, 5))
         self.assertGreaterEqual(sb.instruction_quality(project)["q"], 0, "noise never passes the notes")
 
+    def test_a_negative_count_of_conflicts_is_refused_and_q_stays_within_0_and_1(self):
+        """Found by the hostile review of F21: `--conflicts -5` gave q above 1 (the theory: q_t ∈ [0, 1])."""
+        self.quality()
+        out = subprocess.run([sys.executable, str(SCRIPT), "--notes", "0.1.0", "--fates", "entrou=1", "--conflicts=-5"],
+                             cwd=self.dir, capture_output=True, text=True, encoding="utf-8")
+        self.assertNotEqual(out.returncode, 0)
+        self.assertIn("nothing written", out.stderr)
+        self.assertFalse((self.dir / ".claude" / "flow-ledger.jsonl").read_text(encoding="utf-8").strip())
+        project = type("P", (), {"home": self.dir, "cfg": {}})()
+        sb = self.quality(({"aprovou": 9}, -9))
+        self.assertLessEqual(sb.instruction_quality(project)["q"], 1, "a line written by hand still counts in [0, 1]")
+
     def test_no_line_of_the_quality_names_a_person(self):
         """F21: "não se coloca num lugar de estar medindo a qualidade do usuario"."""
         self.quality(({"entrou": 2}, 1))

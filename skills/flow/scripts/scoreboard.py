@@ -387,7 +387,7 @@ def instruction_quality(p) -> dict:
         n = l.get("notes", sum(fates.values())) - fates.get("já existe", 0)
         if n <= 0:
             continue
-        bad = min(n, sum(fates.get(f, 0) for f in NOISE) + l.get("conflicts", 0))
+        bad = max(0, min(n, sum(fates.get(f, 0) for f in NOISE) + l.get("conflicts", 0)))
         prev, q = q, q + n / (n + Q_GAIN) * ((n - bad) / n - q)
         tests, notes, noisy = tests + 1, notes + n, noisy + bad
     return {"q": q, "before": prev, "triages": tests, "notes": notes, "noisy": noisy}

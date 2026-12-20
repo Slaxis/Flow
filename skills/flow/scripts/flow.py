@@ -818,6 +818,8 @@ def cmd_notes(args, now: Plan) -> None:
         if args.notes and len(named) != 1:
             raise ValueError(f"{args.notes!r}: say the one version tested, as {now['version']}")
         fates, kinds = parse_notes(args.fates, args.kinds)
+        if args.conflicts < 0:
+            raise ValueError(f"--conflicts {args.conflicts}: a count is 0 or more")
     except ValueError as e:
         sys.exit(f"flow: --notes {e}; nothing written")
     tested_version = ".".join(map(str, named.pop())) if named else now["version"]

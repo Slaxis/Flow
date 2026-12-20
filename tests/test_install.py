@@ -318,6 +318,17 @@ class UpdateTest(FromGitHub):
         self.assertIn("run the installer", json.loads(self.update())["systemMessage"])
         self.assertEqual(self.version(), "1.1.0")
 
+    def test_versions_compare_as_numbers_and_an_older_release_is_never_followed(self):
+        self.link_all()
+        for version in ("1.10.0", "1.9.0"):
+            self.release(version)
+        self.git(self.remote, "tag", "-f", "v1.10.0", "HEAD")
+        self.assertIn("1.0.0 → 1.10.0", json.loads(self.update())["systemMessage"])
+        (self.clone / "skills" / "flow" / "VERSION").write_text("2.0.0\n", encoding="utf-8", newline="\n")
+        self.git(self.clone, "commit", "-qam", "ahead of every release")
+        self.another_day()
+        self.assertEqual(self.update(), "")
+
 
 class PagesTest(unittest.TestCase):
     def test_the_pages_a_stranger_opens_start_from_github(self):

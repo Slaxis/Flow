@@ -98,7 +98,7 @@ skills/<skill>/SKILL.md       the skills
 skills/flow/contract.md       the rules every skill reads first
 skills/flow/scripts/flow.py   the commands: the piles, --next, --auto, --sync
 skills/flow/scripts/plan.py   what a project is: its folder, its workspace, its plan
-skills/flow/scripts/scoreboard.py   the ledger, the canon's block and score, the satisfaction, the quadrant, the remedy
+skills/flow/scripts/scoreboard.py   the ledger, the canon's block and score, the satisfaction, the quality of the instructions, the quadrant, the remedy
 skills/flow/scripts/gitwatch.py   what git and gh prove of the plan, for --sync
 skills/flow/scripts/update.py   the daily check for a new release, run by a hook
 skills/hostile/angles.md      the angles of the hostile review

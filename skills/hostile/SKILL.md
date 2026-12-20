@@ -1,6 +1,6 @@
 ---
 name: hostile
-description: The hostile review of a Flow project - a fresh agent that did not write the code gets only the files (3 at most), one angle and the command of the tests, and tries to break them. A bug needs a test that fails for the reason claimed, against something the project promises; the rest is a hypothesis or a design question. It changes nothing by itself. With no argument it sweeps the project and offers 5 attacks to choose from. Use when the user runs /hostile, /hostile <files or id>, asks for a hostile or adversarial review, to "tenta quebrar isso", to find bugs in old code by attacking it, or when /feature calls it before the merge. For whether the plan was kept, use /feature --verify; for the structure of the repo, /canon.
+description: The hostile review of a Flow project - a fresh agent that did not write the code gets only the files (3 at most), one angle and the command of the tests, and tries to break them. A bug needs a test that fails for the reason claimed, against something the project promises; the rest is a hypothesis or a design question. It never changes the code: what it confirms enters the plan as items, already prioritized, with no question. With no argument it sweeps the project and offers 5 attacks to choose from. Use when the user runs /hostile, /hostile <files or id>, asks for a hostile or adversarial review, to "tenta quebrar isso", to find bugs in old code by attacking it, or when /feature calls it before the merge. For whether the plan was kept, use /feature --verify; for the structure of the repo, /canon.
 argument-hint: "[files | feature id | numbers of the offer] [angle]"
 ---
 
@@ -102,17 +102,22 @@ python "${CLAUDE_SKILL_DIR}/scripts/targets.py" --log <files, by comma> --angle 
 
 `bugs` are those the check confirmed; `old`, only for `/feature`, those that were there before it.
 
-## 4. Show, and stop
+## 4. Into the plan, with no question
 
-In the author's language, short:
+The review is on to feed the plan (F75): never ask which findings count, in any mode. Your check of section 3 is
+the filter.
 
-1. One line: the files, the angle, the commit, and the count: `N bugs · N hipóteses · N perguntas`.
-2. **Bugs**, numbered `H1, H2...`: what happens, in the words of someone who uses it; the promise; the test.
-3. **Hipóteses** and **perguntas de design**, one line each, in the same numbering.
-4. What was attacked and held, one line. Nothing found → say it plainly: it is a result.
+1. **Bugs** become items, as `/roadmap` collects them: an id, a pack, the files, what happens in the words of someone
+   who uses it, the promise, and the red test as its proof. Bugs of one cause are one item; one that an open item
+   already covers goes into that item.
+2. **Hypotheses** of the round become one item, to be settled by a red test each.
+3. **Design questions** are not work until the author says so: one line each in the report, waiting for nobody.
+4. They enter with no release and hold none. Commit the plan when `flow.md` says the docs are in git.
 
-Then stop. The author says which are bugs ("H1 sim, H2 não"). The accepted ones are fixed one at a time: one
-commit per bug, its test in the same commit, the whole suite after it. On code of a closed release, they become
-items (`/roadmap H1: ...`) and follow the plan.
+Then the report, short, in the author's language: one line with the files, the angle, the commit and the count
+(`N bugs · N hipóteses · N perguntas`); one line per item that entered, with its id and its pack; the questions; what
+was attacked and held, one line (nothing found is a result: say it plainly). End with the priority list of `/roadmap`,
+where these items compete like any the author sends. The fix is built when its turn comes (`/feature`), one commit per
+bug with its test. The author drops one the way any item is dropped, and only if they want to.
 
 Another round on the same files takes another angle and another agent, only when the author asks.

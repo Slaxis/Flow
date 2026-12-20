@@ -171,7 +171,8 @@ anything in the tracker; deploy to production.
 - One writer per checkout. Read-only work goes in a `git worktree`.
 - What the author wrote is law; the machine fills only what is blank. A change that bends a decision of
   the author stops that feature and goes back as a question.
-- Ideas and old bugs found on the way go to the report as suggestions, never quietly into the code.
+- Ideas and old bugs found on the way go to the report as suggestions, never quietly into the code. What the hostile
+  review confirms goes further: it enters the plan by itself, as items, and nobody is asked (F75).
 - Commit messages start with the ids (`A5: ...`, or the tags `flow.md` names), end with the attribution
   line the session gives, and never claim a fix to production that was not one.
 - Measure the size as section 5 says. Above `size.max`, when the project sets one → stop and propose the cut.

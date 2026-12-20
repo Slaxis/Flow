@@ -47,7 +47,7 @@ Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then `${CLAUDE_SKILL_DIR}/
    |---|---|
    | 🔴 correção | what was delivered is wrong, broken, or bothers: "quebrou", "não entendi", "ficou estranho", "está alto demais" |
    | 🔵 expansão | it works, and the author wants it different or wants more: an idea the test opened, a preference, an experiment |
-   | 🔴 hostil | a finding of the hostile review (H1, H2...) that the author accepts: a correction, counted apart |
+   | 🔴 hostil | a note of the author on a bug the hostile review had found: a correction, counted apart. The findings enter the plan by themselves and, alone, are no note |
 
    In doubt, a correction. The size of the change says nothing: a one-word fix is a correction, a whole new pack
    may be an expansion. The author reads the kind in the report and may change it.

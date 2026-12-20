@@ -24,6 +24,12 @@ Status: accepted · 2026-12-18 · built 2026-12-19 (F51, F53, F52)
    bug with its test; the hypotheses and the design questions go to the hand test. A finding the author accepts counts as a correction (0013).
    A bug that was there before the feature (its test is red on the commit it started from) is never fixed inside
    it: it goes to the author as a suggestion [P] 2026-12-19, after the first review found 8 of them in `flow.py`.
+   **Changed on 2026-12-20 (F75).** [D] "toda hora ter q ficar aprovando quais achados vão pro roadmap. se ta ligado em
+   hostile é pra alimentar de achados, ponto. então o hostile entrega os itens e eles já são priorizados que nem oq os
+   q eu mando na sequencia". In the three modes, and in `/hostile` alone: a bug of the feature is fixed before `dev`;
+   the old bugs, and the hypotheses as one item, enter the plan by themselves and compete in the priority list. Nobody
+   is asked. [P] The design questions are lines of the report: an opinion is no finding. The filter is the check of
+   section 3 of `/hostile`: a red test, for the reason claimed, against something the project promises.
 4. **It comes before the merge into the integration branch:** the feature is committed and green on its own
    branch, and its bugs are fixed there.
 5. **A project keeps flags on:** `/flow config --subagents --hostile` writes them; `/flow --hostile` and

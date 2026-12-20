@@ -375,9 +375,20 @@ class FlowTest(unittest.TestCase):
         gate = " ".join(feature[feature.index("### The hostile review (gate G2h"):feature.index("### `--verify`")].split())
         for rule in ("before `built` or the merge into `dev`", "None for a feature that changes only text or the plan",
                      "3 files at most, one angle, one fresh agent", "never fixed inside this feature",
-                     "one commit per bug with its test", "In `manual`: show them"):
+                     "one commit per bug with its test", "in every mode: fix each one",
+                     "enter the plan by themselves", "never ask the author which ones count"):
             self.assertIn(rule, gate)
         self.assertIn("G2h", (skills / "flow" / "contract.md").read_text(encoding="utf-8"))
+
+    def test_what_the_hostile_review_confirms_enters_the_plan_and_nobody_is_asked(self):
+        # F75, "se ta ligado em hostile é pra alimentar de achados, ponto"
+        skill = (SCRIPT.parents[2] / "hostile" / "SKILL.md").read_text(encoding="utf-8")
+        end = " ".join(skill[skill.index("## 4."):].split())
+        for rule in ("never ask which findings count, in any mode", "**Bugs** become items, as `/roadmap` collects them",
+                     "become one item", "They enter with no release and hold none", "End with the priority list"):
+            self.assertIn(rule, end)
+        for old in ("Then stop.", "The author says which are bugs", "H1 sim"):
+            self.assertNotIn(old, end)
 
     def test_one_flag_with_its_dashes_is_read_as_typed(self):
         # found by the hostile review of F53: argparse took the value for an option

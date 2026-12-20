@@ -73,6 +73,12 @@ class TargetsTest(unittest.TestCase):
         self.commit()
         self.assertEqual(self.offered()["app/[slug]/page.py"]["attacked"][0]["lines_changed_since"], 0)
 
+    def test_a_file_is_remembered_however_its_path_was_typed(self):
+        # found by the hostile review of F60: ./src/x.py was recorded, and never matched src/x.py
+        for typed in ("./src/pedido.py", "src\\pedido.py"):
+            self.assertEqual(self.call("--log", typed, "--angle", "promise").returncode, 0)
+        self.assertEqual(len(self.offered()["src/pedido.py"]["attacked"]), 2)
+
     def test_the_record_stays_out_of_the_projects_git(self):
         self.call("--log", "src/pedido.py", "--angle", "promise")
         self.assertTrue((self.dir / ".flow/hostile/log.jsonl").is_file())
@@ -80,6 +86,7 @@ class TargetsTest(unittest.TestCase):
 
     def test_a_record_that_makes_no_sense_is_refused_and_writes_nothing(self):
         for args in (("--log", "src/nada.py", "--angle", "promise"), ("--log", "src/pedido.py"),
+                     ("--log", "src", "--angle", "promise"), ("--log", ",", "--angle", "promise"),
                      ("--log", "src/pedido.py", "--angle", "promise", "--commit", "nada"),
                      ("--log", "src/pedido.py", "--angle", "promise", "--found", "achados=1")):
             out = self.call(*args)

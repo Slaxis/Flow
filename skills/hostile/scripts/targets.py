@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import posixpath
 import subprocess
 import sys
 from pathlib import Path
@@ -84,9 +85,11 @@ def record(root: Path, files: list[str], angle: str, commit: str, found: str) ->
     sha = (git(root, "rev-parse", "--verify", "--quiet", f"{commit}^{{commit}}") or "").strip()
     if not sha:
         sys.exit(f"targets: no commit {commit!r} here; nothing written")
-    gone = [f for f in files if git(root, "cat-file", "-e", f"{sha}:./{f}") is None]
-    if gone:
-        sys.exit(f"targets: not in {commit}: {', '.join(gone)}; nothing written")
+    # the name the offer knows the file by: ./src/x.py is src/x.py, and a folder is no file
+    files = [posixpath.normpath(f) for f in files]
+    gone = [f for f in files if (git(root, "cat-file", "-t", f"{sha}:./{f}") or "").strip() != "blob"]
+    if gone or not files:
+        sys.exit(f"targets: no such file in {commit}: {', '.join(gone) or 'none given'}; nothing written")
     counts = {}
     for part in filter(None, found.split(",")):
         name, _, n = part.partition("=")

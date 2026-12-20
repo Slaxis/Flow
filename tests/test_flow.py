@@ -980,10 +980,12 @@ class FlowTest(unittest.TestCase):
         skills = SCRIPT.parents[2]
         for skill in ("test-notes", "roadmap"):
             text = " ".join((skills / skill / "SKILL.md").read_text(encoding="utf-8").split())
-            self.assertIn("**Afinar**", text, skill)
+            self.assertIn("**💡 Dica de instrução**", text, skill)
+            self.assertNotIn("Afinar", text, f"{skill}: F94, \"acho que Afinar ta muito ruim\"")
             self.assertIn("never about who wrote", text.replace("never of who wrote", "never about who wrote"), skill)
         notes = " ".join((skills / "test-notes" / "SKILL.md").read_text(encoding="utf-8").split())
         self.assertIn("in every mode", notes)
+        self.assertIn('"um jeito mais claro de pedir a mesma coisa"', notes, "F94: it says what it is for")
         self.assertIn('no "você", no praise, no grade', notes)
         rule = " ".join((skills / "flow" / "contract.md").read_text(encoding="utf-8").split())
         self.assertIn("in every mode and with no flag, shows one instruction beside a sharper way of saying it", rule)

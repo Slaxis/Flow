@@ -409,7 +409,7 @@ SAT_HIGH = 0.5
 # One chip each, an emoji and a word that blames nobody (F91); what each means is the legend of /flow and of the
 # cheat sheet, never the table.
 QUADRANTS = {("high", "up"): "✅ saudável", ("high", "same"): "🟢 estável", ("high", "down"): "⚠️ dívida",
-             ("low", "up"): "🔵 afinar", ("low", "same"): "💬 alinhar", ("low", "down"): "🔴 crítico"}
+             ("low", "up"): "🔵 ruído", ("low", "same"): "💬 alinhar", ("low", "down"): "🔴 crítico"}
 DEBT = "⚠️ dívida"
 
 

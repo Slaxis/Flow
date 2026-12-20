@@ -118,7 +118,7 @@ automatic `/flow` does not.
   | ✅ saudável | high | rose | pleased, and each round gets cheaper |
   | 🟢 estável | high | stayed | pleased; worth watching |
   | ⚠️ dívida | high | fell | pleased while the code gets worse: the next plan reserves a pack for the remedy |
-  | 🔵 afinar | low | rose | the code got better, but not what was wanted: sharpen what is asked |
+  | 🔵 ruído | low | rose | the code got better, but not what was wanted: the request arrived with noise; the 💡 Dica de instrução of the next triage helps |
   | 💬 alinhar | low | stayed | what is asked and what is built do not meet yet: talk about the request |
   | 🔴 crítico | low | fell | not pleased, and the code gets worse |
 

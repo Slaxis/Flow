@@ -102,10 +102,18 @@ def proofs(p: Project) -> dict[str, str]:
     return out
 
 
+def in_repo(root: Path, file: str) -> str:
+    """The name the log knows the file by, however it was typed: ./src/x.py, the whole path, another case on Windows."""
+    try:
+        return (root / file).resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return posixpath.normpath(file)
+
+
 def known(p: Project, files: list[str]) -> dict:
     """What is already known of these files. The plan is the list: an item leaves it when it is fixed."""
-    files = [posixpath.normpath(f) for f in files]
-    gone = [f for f in files if not (p.root / f).is_file()]
+    files = [in_repo(p.root, f) for f in files]
+    gone = [f for f in files if not (p.root / f).is_file() or Path(f).is_absolute()]
     if gone or not files:
         sys.exit(f"targets: no such file: {', '.join(gone) or 'none given'}")
     plan, proof, log = Plan.load(p), proofs(p), past(p.root)

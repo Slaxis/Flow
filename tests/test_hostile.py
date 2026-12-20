@@ -137,6 +137,13 @@ class TargetsTest(unittest.TestCase):
         nothing = self.known("src/caixa.py")
         self.assertEqual((nothing["items"], nothing["asked"], nothing["angles"]), ([], [], {"src/caixa.py": []}))
 
+    def test_the_whole_path_of_a_file_is_the_same_file(self):
+        # found by the hostile review of F88: it said nothing was known
+        self.call("--log", "src/pedido.py", "--angle", "promise", "--question", "paid twice?")
+        self.assertEqual(self.known(str(self.dir / "src" / "pedido.py"))["asked"], ["paid twice?"])
+        with tempfile.NamedTemporaryFile(suffix=".py") as outside:
+            self.assertIn("no such file", self.call("--known", outside.name).stderr)
+
     def test_a_file_that_does_not_exist_is_refused_and_not_said_to_have_nothing_known(self):
         self.assertIn("no such file", self.call("--known", "src/nada.py").stderr)
 

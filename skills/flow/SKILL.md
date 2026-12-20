@@ -110,6 +110,18 @@ automatic `/flow` does not.
 
 ## 4. Arguments
 
+- **A chip of the quadrant** (F91), asked about ("o que é 💬 alinhar?"): answer from this legend, in the author's
+  words. Each is S̄, the author's satisfaction, against where the canon's score went:
+
+  | Chip | S̄ | The score | What it means |
+  |---|---|---|---|
+  | ✅ saudável | high | rose | pleased, and each round gets cheaper |
+  | 🟢 estável | high | stayed | pleased; worth watching |
+  | ⚠️ dívida | high | fell | pleased while the code gets worse: the next plan reserves a pack for the remedy |
+  | 🔵 afinar | low | rose | the code got better, but not what was wanted: sharpen what is asked |
+  | 💬 alinhar | low | stayed | what is asked and what is built do not meet yet: talk about the request |
+  | 🔴 crítico | low | fell | not pleased, and the code gets worse |
+
 - `/flow <skill>`: that skill only, read from its `SKILL.md`: what it moves, its bare run, its flags,
   one example. Skip sections 2 and 3.
 - `/flow --all`: sections 1 to 3 and the gates of the contract (section 8) as a short table.

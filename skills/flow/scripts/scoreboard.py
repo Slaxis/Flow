@@ -373,10 +373,11 @@ def satisfaction_line(sat: dict | None) -> str | None:
 # of the canon went since the release before (a change under CANON_EPS stayed). The goal is the corner (1, 1);
 # ρ = 1 − D is how close the release got (the theory, "O estado do projeto").
 SAT_HIGH = 0.5
-QUADRANTS = {("high", "up"): "✅ saudável", ("high", "same"): "saudável, vigiando", ("high", "down"): "⚠️ a dívida",
-             ("low", "up"): "arrumando a coisa errada", ("low", "same"): "o problema está na instrução",
-             ("low", "down"): "🔴 tudo mal"}
-DEBT = "⚠️ a dívida"
+# One chip each, an emoji and a word that blames nobody (F91); what each means is the legend of /flow and of the
+# cheat sheet, never the table.
+QUADRANTS = {("high", "up"): "✅ saudável", ("high", "same"): "🟢 estável", ("high", "down"): "⚠️ dívida",
+             ("low", "up"): "🔵 afinar", ("low", "same"): "💬 alinhar", ("low", "down"): "🔴 crítico"}
+DEBT = "⚠️ dívida"
 
 
 def quadrants(p, last: int = 3) -> list[dict]:

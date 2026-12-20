@@ -96,8 +96,9 @@ import sys
 from pathlib import Path
 
 from gitwatch import git, observe
-from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order, write_states)
-from scoreboard import (REVIEWED, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
+from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order, version, versions_in,
+                  write_states)
+from scoreboard import (REVIEWED, _vkey, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
                         quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line, to_correct)
 
 HERE = Path(__file__).resolve().parent
@@ -416,7 +417,8 @@ def suggest(now: Plan) -> str:
 
 
 def hand_tests(p: Project, version: str) -> list[dict]:
-    return [l for l in ledger_lines(p) if l.get("kind") == "notes" and l.get("version") == version]
+    return [l for l in ledger_lines(p) if l.get("kind") == "notes"
+            and _vkey(l.get("version")) == _vkey(version)]
 
 
 def tested(now: Plan) -> bool:
@@ -426,8 +428,7 @@ def tested(now: Plan) -> bool:
     v = now["version"]
     if hand_tests(p, v):
         return True
-    word = re.compile(rf"(?<![\d.]){re.escape(v)}(?![\d.])")
-    return any(word.search(t) for t in now.get("hand_proofs", {}).values())
+    return any(version(v) in versions_in(t) for t in now.get("hand_proofs", {}).values())
 
 
 def approved(now: Plan) -> bool:
@@ -784,12 +785,18 @@ def cmd_top(args, now: Plan) -> None:
 
 def cmd_notes(args, now: Plan) -> None:
     p = now.project
+    named = versions_in(args.notes)
     try:
+        if args.notes and len(named) != 1:
+            raise ValueError(f"{args.notes!r}: say the one version tested, as {now['version']}")
         fates, kinds = parse_notes(args.fates, args.kinds)
     except ValueError as e:
         sys.exit(f"flow: --notes {e}; nothing written")
-    print(notes_line(*hand_test(p, now, args.notes, fates, kinds, args.conflicts)))
-    print(satisfaction_line(satisfaction(p)))
+    tested_version = ".".join(map(str, named.pop())) if named else now["version"]
+    print(notes_line(*hand_test(p, now, tested_version, fates, kinds, args.conflicts)))
+    sat = satisfaction_line(satisfaction(p))
+    if sat:
+        print(sat)
 
 
 def cmd_canon(args, now: Plan) -> None:

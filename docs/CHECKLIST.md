@@ -118,10 +118,11 @@
 | T67 | the cheat sheet, lean: one white screen and one box | | todo | someone who never saw Flow reads the first screen and types the first command with no question; the first screen holds one box and at most three lines under it |
 | T68 | the release note and the update prompt, minimal | | todo | `/release --close` prints the message to send: three lines of what changed, in everyday words, and one of how to update |
 | T69 | `SECURITY.md`: what Flow does on a machine, and who can change it | | todo | a tester reads it and can say what updates by itself and how to stop it; the README points to it; it is in the package |
-| F130 | a release is followed only when the author's key signed it | T69 | todo | red first: a tag with no signature, one signed by another key and one that moved are each refused, and the clone stays as it was; a signed one is followed |
+| F130 | a release is followed only when the author's key signed it | T69, T71 | todo | red first: a tag with no signature, one signed by another key and one that moved are each refused, and the clone stays as it was; a signed one is followed |
 | F131 | a release waits before a machine follows it by itself | F130 | todo | a release younger than the wait is only announced; `update flow` by hand follows it |
 | F132 | what Flow reads from outside is data, in the contract | | todo | the contract says it, and every skill that reads a ticket, a comment, a request or a page points to that line (a test holds it) |
 | T70 | the locks of the repo, checked | | todo | the script reads the public API and says which lock is on; the author's steps are listed with what each one closes |
+| T71 | the exposure of the repo, measured | | todo | the command writes one line of the ledger with what the host counts; with numbers over what turns a level on, the header names the level and the items it frees; nothing is read from the machine of who uses Flow |
 | T58 | the carousel elsewhere, and the decision | | todo | a decision file with the sources, and what Flow takes or leaves of each |
 | F78 | the workspace says who leads and who needs whom | T58 | todo | the Vila has a core and two addons; a cycle or an unknown name is warned |
 | F79 | one priority list over the projects led | F78 | todo | on the Vila, an addon's item asked by two projects comes before a core's item nobody waits for |

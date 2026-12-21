@@ -244,6 +244,9 @@ freelance/<project>/         a client project, with no level between; a workspac
 - What belongs to a company or a client (tracker ids, reviewers' names, the steps of its process)
   stays in that project's `flow.md`.
 - The repo is public, on the author's GitHub account; people install `main` (decision 0014).
+- The locks of the repo and of the update come in levels, each one turned on by the measured exposure of the repo, and
+  built before it when the author is the one who raises it (decision 0020). Flow measures nothing on the machine of
+  who uses it.
 
 ## 10. Open
 

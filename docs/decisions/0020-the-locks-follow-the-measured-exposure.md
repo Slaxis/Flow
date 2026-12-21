@@ -39,4 +39,6 @@ Status: accepted · 2026-12-21 · the levels are the author's; what turns each o
 - The numbers of levels 2 and 3 are guesses [P]: 10 is twice the circle of the testers of today.
 - Whether the daily check of the update (`git ls-remote`) counts as a clone in the host's numbers is not known; T71
   finds out, since it would make every tester count once a day.
+- A check before a prompt (F133) makes a release reach a machine within the hour instead of the day: a bad one
+  spreads as fast. It is one more reason for level 2 to come before Flow is announced.
 - The host keeps its numbers for 14 days: T71 writes them down at each release so that the history stays.

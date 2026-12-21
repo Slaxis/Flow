@@ -1275,6 +1275,27 @@ class FlowTest(unittest.TestCase):
         self.assertNotIn("acima do projeto", run().stdout)
         self.assertEqual(run("--ledger", sha).returncode, 0)
 
+    def test_a_checkout_of_uses_or_a_submodule_below_a_project_in_a_monorepo_is_not_its_repo(self):
+        """F101, found by the hostile review of F96: "a project inside a bigger repo (a monorepo) is fine"."""
+        home = self.dir / "proj"
+        engine, lib = home / "engine", home / "lib"
+        (home / ".claude").mkdir(parents=True)
+        (home / "docs").mkdir()
+        (home / "docs" / "ROADMAP.md").write_text(ROADMAP)
+        (home / ".claude" / "flow.json").write_text(json.dumps({"title": "P", "ids": "F", "uses": {"engine": "engine"}}))
+        engine.mkdir()
+        (engine / "x.txt").write_text("x")
+        for args in (["git", "init", "-q", "-b", "main"], ["git", "config", "user.email", "t@t"],
+                     ["git", "config", "user.name", "t"], ["git", "add", "-A"], ["git", "commit", "-qm", "e"]):
+            sh(engine, *args)
+        lib.mkdir()
+        (lib / ".git").write_text("gitdir: ../../.git/modules/lib\n")  # a submodule's .git is a file
+        run = lambda *a: subprocess.run([sys.executable, str(SCRIPT), *a], cwd=home, capture_output=True,
+                                        text=True, encoding="utf-8")
+        self.assertNotIn("acima do projeto", run().stdout)
+        sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.dir, capture_output=True, text=True).stdout.strip()
+        self.assertEqual(run("--ledger", sha).returncode, 0, run("--ledger", sha).stderr)
+
     def with_cfg(self, **fields):
         cfg = self.dir / ".claude" / "flow.json"
         cfg.write_text(json.dumps({**json.loads(cfg.read_text()), **fields}))

@@ -120,7 +120,9 @@ for a feature that changes only text or the plan, or with `hostile` off (`FLOW -
 
 - Follow `${CLAUDE_SKILL_DIR}/../hostile/SKILL.md`, sections 1 to 3, with the feature's id: 3 files at most, one
   angle, one fresh agent. When the diff touches a file of `core` (`flow.json`), two angles, each with its own agent,
-  at the same time: one of them is `promise` until it was spent on that file.
+  at the same time: one of them is `promise` until it was spent on that file. With `effort` high (typed, or shown by
+  `FLOW --config --json`), two angles on every feature that changes code, and every agent of this skill (the
+  hostile ones, the verifier) opened with `effort: high`.
 - **Old or new.** Run each red test on the commit the feature started from too. Red there → the bug was there
   before: it becomes an item of the plan, never fixed inside this feature. Green or without meaning there → it is of
   this feature.

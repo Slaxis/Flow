@@ -49,6 +49,13 @@ Status: accepted · 2026-12-18 · built 2026-12-19 (F51, F53, F52)
 | `--dont-ask` | always so | no: it would take the author's yes away | can be kept on |
 | `--act`, `--tracker` | typed each time | typed each time | typed each time |
 
+6. **The effort** (F103) [D] 2026-12-20: "eu quero que a gnt tenha tb um /flow --effort low, medium, high. O low
+   desliga todos os extras, hostile, verify, etc. o high liga tudo. o medium é o recomendado." `low` turns off
+   `--hostile`, `--verify`, `--subagents`; `medium` is the default; `high` turns them on, with two hostile angles on
+   every feature that changes code and Flow's agents at `effort: high`. A flag typed or kept wins over the effort;
+   `--tips`, `--dont-ask` and every 🔒 stay out. [P] the kept flags compare with the effort kept, so `--hostile`
+   under `effort: low` is written.
+
 ## What it changes
 
 - The contract, section 3: "a flag holds only for the invocation that carries it" gains the flags the

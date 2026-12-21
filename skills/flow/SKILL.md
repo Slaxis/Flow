@@ -138,6 +138,8 @@ automatic `/flow` does not.
 - `/flow config`: the flags this project keeps (contract, section 3): `flow.py --config`, pasted as it prints.
   `/flow config --subagents --no-hostile` → `flow.py --config subagents,no-hostile`, which writes them in
   `flow.json` and prints the same table; the author typing it is the yes. A refusal is relayed as it prints.
+  `/flow config --effort low` → `flow.py --config --effort low` keeps the effort (low, medium, high: contract,
+  section 3); `/flow --effort high` holds for one call: `flow.py --auto --effort high`, which puts it in `run`.
 - `/flow manual`: writes `"mode": "manual"`; nothing to check. The author moves between the three as
   the project moves (decision 0009): `auto` to prototype fast, `semi` and `manual` to work the details.
 

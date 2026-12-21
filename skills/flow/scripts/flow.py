@@ -442,7 +442,8 @@ def suggest(now: Plan) -> str:
         return publish
     leap = _leap_step(now, one=not flags_on(p)["dont-ask"])
     if leap:
-        return (_starts_new(now, leap) and _request_hint(p)) or f"👉 `{leap['run']}` · {leap['why']}."
+        return (_starts_new(now, leap) and _request_hint(p)) or \
+            (f"👉 `{leap['run']}` · {leap['why']}." if leap["run"] else f"👉 {leap['why']}.")
     doing, todo = now.planned(pl["doing"]), now.planned(pl["todo"])
     step, waiting = _dev_hint(now, pl, doing, todo)
     return step or _work_hint(p, pl, doing, todo, waiting)
@@ -646,7 +647,22 @@ def _leap_step(now: Plan, one: bool = False) -> dict | None:
     if now.piles()["dev"] and not now.ready_releases():
         return _step("/feature --release" + ("" if one else " --dont-ask"), False,
                      f"o ponteiro {to} foi alcançado: monta o release para o seu teste", kind="build")
-    return None
+    return None if now.project.integration else _reached_with_no_dev(now, to, one)
+
+
+def _reached_with_no_dev(now: Plan, to: str, one: bool) -> dict:
+    """The pointer reached in a project with no integration branch: what is built is `done`, never in `dev`, until the
+    release takes a version. It is composed, tested and closed as any other, and nothing after the pointer starts."""
+    ids = now["track"]["ids"]
+    built = [i for i in ids[:ids.index(to) + 1] if now["state"].get(i) == "done" and i not in now["closed_in"]]
+    inside = {i for r in now["releases"] for i in r["ids"]}
+    if any(i not in inside for i in built):
+        return _step("/feature --release" + ("" if one else " --dont-ask"), False,
+                     f"o ponteiro {to} foi alcançado: monta o release para o seu teste", kind="build")
+    if test_stage(now, []) == "close":
+        return _step("/release --close", True, "o teste aprovou: fecha o release do ponteiro", kind="publish")
+    return _step(None, True, f"o ponteiro {to} foi alcançado: teste a v{now['version']} e me mande as notas: "
+                             "`/flow <notas>`", kind="test")
 
 
 def _starts_new(now: Plan, step: dict) -> bool:

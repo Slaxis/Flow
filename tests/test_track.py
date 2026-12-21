@@ -213,6 +213,27 @@ class TrackTest(unittest.TestCase):
         self.plan("F3", "F2, F1, F3, F4, F5", {"F3": "doing"})
         self.assertIn("`/feature F3`", self.flow("--next"))
 
+    def test_with_no_integration_branch_the_pointer_reached_composes_tests_and_closes(self):
+        done = {"F1": "todo", "F2": "todo", "F3": "todo"}
+
+        def at(releases):
+            self.plan("F3", "F2, F1, F3, F4", done, n=4, releases=releases)
+            path = self.dir / "docs" / "CHECKLIST.md"
+            text = path.read_text(encoding="utf-8")
+            for i in done:
+                text = text.replace(f"| {i} | item {i} |  | todo |", f"| {i} | item {i} |  | done |")
+            path.write_text(text, encoding="utf-8")
+            road = self.dir / "docs" / "ROADMAP.md"
+            road.write_text(road.read_text(encoding="utf-8").replace("| F1, F2, F3, F4 |", "| F1, F2, F3 |"), encoding="utf-8")
+            return json.loads(self.flow("--auto"))
+
+        self.config("auto", branches={"stable": "main"})
+        self.assertEqual(at("")["run"], "/feature --release --dont-ask")
+        st = at("| Um | P1 | o primeiro |\n")
+        self.assertEqual((st["run"], st["stop"], st["kind"]), (None, True, "test"))
+        self.flow("--notes", "0.1.0", "--fates", "aprovou=1")
+        self.assertEqual(at("| Um | P1 | o primeiro |\n")["run"], "/release --close")
+
 
 if __name__ == "__main__":
     unittest.main()

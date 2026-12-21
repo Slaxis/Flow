@@ -1,6 +1,6 @@
 ---
 name: flow
-description: The head of the Flow skills. Three levels of automation, set by mode in flow.json. auto - bare /flow runs the process itself (builds, composes the release, triages the notes the author sends with it) until a step that is the author's (the hand test, publishing, the ideas). semi - the same, but it stops for the author's yes on the plan of each release or round of fixes before building. manual, or --manual - it shows where the project's plan stands (the piles, the open releases), the cycle, and the one skill to run next; in a workspace, every project at once and the requests between them; explains any Flow skill on request; and starts Flow in a project or a workspace that has none (`/flow init`). Use when the user types /flow, or asks "e agora?", "o que eu faço", "por onde sigo", "me situa", "como funciona o ciclo", "quais skills eu tenho", "help", or wants to set up Flow in a repo, even if they don't name the skill.
+description: The head of the Flow skills. Three levels of automation, set by mode in flow.json. auto - bare /flow runs the process itself (builds, composes the release, triages the notes the author sends with it) until a step that is the author's (the hand test, publishing, the ideas). semi - the same, but it stops for the author's yes on the plan of each release or round of fixes before building. manual, or --manual - it shows where the project's plan stands (the piles, the open releases), the cycle, and the one skill to run next; in a workspace, every project at once and the requests between them; explains any Flow skill on request; and starts Flow in a project or a workspace that has none (`/flow init`). Use when the user types /flow, or asks "e agora?", "o que eu faço", "por onde sigo", "me situa", "como funciona o ciclo", "quais skills eu tenho", "help", "o flow é seguro?", or wants to set up Flow in a repo, even if they don't name the skill.
 argument-hint: "[notes or ideas | sim | --manual | --subagents | --verify | auto | semi | manual | config [flags] | skill | init [indie|client|team|corporate|workspace] | --all]"
 ---
 
@@ -24,7 +24,8 @@ each round of fixes, and then builds it all.
    worked, what broke) → run `/test-notes <version>: <text>` first. Ideas, wishes, a direction → run
    `/roadmap` with the text first. In `semi`, `/flow yes`, or text that approves the plan shown last in
    any language ("sim", "ok", "vai", "go") → `--go` below; text that changes it → `/roadmap` with it, then the plan again.
-   Nothing → go on.
+   A question about Flow itself (whether it is safe, what a chip means) → answer it from section 4 and stop: it is
+   neither a note nor an idea. Nothing → go on.
 2. **The loop.** Run `flow.py --auto` (with `--go` after the author's yes, and `--flags <flags>` with the
    ones they typed, below). `run` set → invoke that skill as if the author had typed it (`--dont-ask`
    is in the command); `run` is `/feature <o pack do 1º da lista> ...` → make the priority list as
@@ -125,6 +126,12 @@ automatic `/flow` does not.
   | 💬 alinhar | low | stayed | what is asked and what is built do not meet yet: talk about the request |
   | 🔴 crítico | low | fell | not pleased, and the code gets worse |
 
+- **Whether Flow is safe** (T69), asked about in any mode ("o flow é seguro?", "o que o flow faz na minha máquina?",
+  "tem risco de prompt injection?"): answer from `SECURITY.md` of the Flow folder (`../../SECURITY.md` from this
+  file), in the author's language, short, in everyday words: what runs by itself and what it calls on the network;
+  what it keeps outside their projects, and that it sends nothing anywhere; who can change what runs, saying
+  plainly that the release tags are not signed yet; and how to stop the update (`update.py --off` beside
+  `flow.py`: offer to run it). Do not reassure beyond what the page says.
 - `/flow <skill>`: that skill only, read from its `SKILL.md`: what it moves, its bare run, its flags,
   one example. Skip sections 2 and 3.
 - `/flow --all`: sections 1 to 3 and the gates of the contract (section 8) as a short table.

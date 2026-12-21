@@ -71,6 +71,8 @@ Manda do jeito que sair: em tópicos, num áudio, num print, ou numa
   quando fez. Se você mexeu nos arquivos dele, ele só avisa que saiu uma versão.
 - **Tinha instalado pelo zip?** Cole a linha de instalar. Os comandos passam a usar a cópia do GitHub, e a pasta
   antiga pode ir para o lixo.
+- **É seguro?** Pergunte ao Claude Code, em qualquer projeto: **o flow é seguro?** Ele responde a partir do
+  `SECURITY.md`: o que roda sozinho, o que vai para a rede, quem pode mudar isso e como desligar a atualização.
 - **Tirar o Flow:** abra o Claude Code na pasta `.claude/flow`, dentro da sua pasta de usuário, e escreva
   **desinstale o flow**.
 

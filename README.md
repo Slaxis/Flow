@@ -92,6 +92,9 @@ The first is for Windows, in PowerShell; the second for macOS and Linux. It clon
 clone is on `main` and you changed nothing in it; otherwise it only tells you. The installer adds that as a hook in
 `~/.claude/settings.json`. To stop it: `python ~/.claude/skills/flow/scripts/update.py --off`.
 
+**Is it safe?** `SECURITY.md` says what Flow runs, reads, writes and calls on your machine, who can change that,
+and how to turn the update off. Or ask Claude Code, in any language.
+
 To install from a folder of your own, clone the repo there and run its `install.ps1` or `install.sh`; with
 `-Uninstall` or `--uninstall`, they take out the links that folder made, and the hook with them. Or open Claude Code in the clone and say
 "install flow", "update flow" or "uninstall flow".
@@ -115,7 +118,8 @@ skills/hostile/scripts/targets.py   where an attack pays most, what was already 
 skills/canon/remedies/        the recipes of the four remedies the canon's scoreboard calls
 flow-cheat-sheet.html         the cheat sheet, one landscape page in Portuguese: how to start, the flow, two examples
 TESTING.md                    for the people trying it: what to do, what to send back
-CLAUDE.md                     what the agent does when asked to install or update Flow
+SECURITY.md                   what Flow does on a machine, who can change it, how to stop the update
+CLAUDE.md                     what the agent does when asked to install or update Flow, or whether it is safe
 docs/CHANGES.md               what changed, one line per version
 LICENSE                       MIT
 ```

@@ -37,6 +37,7 @@ user's language, without asking them to read anything:
      sozinho" → `<python> ~/.claude/skills/flow/scripts/update.py --off` (`--on` brings it back).
    - `flow-cheat-sheet.html` in this folder is the whole of it on one page (how to start, the commands in
      order, a new project and an existing one): offer to open it.
+   - `SECURITY.md` says what Flow does on the machine and how to stop the update: one line, not the page.
    - If this is a test, `TESTING.md` lists what the author wants to hear back.
 
 ## When the user asks to update Flow
@@ -61,6 +62,20 @@ user's language, without asking them to read anything:
 When the user asks to uninstall: `install.ps1 -Uninstall` or `sh install.sh --uninstall` (the links that
 folder made and the hook go; the links of another folder of Flow stay, with its hook); then say that the folder itself can be deleted, what is
 in the backup folder, if anything, and offer to move it back.
+
+## When the user asks whether Flow is safe
+
+"é seguro?", "o que o flow faz na minha máquina?", "tem risco de prompt injection?", "is it safe" or the like.
+Answer from `SECURITY.md` of this folder, in the user's language, short, in everyday words:
+
+- what runs by itself (only the daily check for a new release) and what it calls on the network;
+- what Flow keeps outside their projects, and that it sends nothing about them anywhere;
+- who can change what runs: whoever publishes a release in the repo. Say it plainly: the release tags are not signed
+  yet, and what protects them today is the author's account;
+- how to stop the update: `<python> ~/.claude/skills/flow/scripts/update.py --off` (offer to run it), and how to
+  update by hand after reading what changed.
+
+Do not reassure beyond what the page says. A doubt the page does not answer goes to an issue of the repo.
 
 ## When working on Flow itself
 

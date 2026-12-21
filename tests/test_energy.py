@@ -182,6 +182,12 @@ class EnergyTest(unittest.TestCase):
         self.assertNotIn("cost", self.ledger())
         self.assertIn("⚡ sem custo", self.printed)
 
+    def test_an_answer_a_forked_agent_repeats_is_of_the_session(self):
+        self.session(said(30, "a", out=10))
+        self.session(said(30, "a", out=10), said(20, "b", out=1), agent="agent-1")
+        cost = self.ledger()["cost"]
+        self.assertEqual((cost["energy"], cost["agents_energy"]), (55, 5))
+
 
 if __name__ == "__main__":
     unittest.main()

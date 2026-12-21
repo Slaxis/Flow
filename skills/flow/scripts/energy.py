@@ -59,7 +59,7 @@ def session_files(folders: list[Path], since: dt.datetime | None) -> list[tuple[
                 others[session] = cwd is not None and _name(cwd) == name and os.path.normcase(cwd) not in own
             if not others[session]:
                 out[path] = "subagents" in parts
-    return sorted(out.items())
+    return sorted(out.items(), key=lambda f: (f[1], f[0]))  # a fork repeats its session: the answer is of the session
 
 
 def _answer(line: str) -> tuple[str, dt.datetime, str, dict[str, int]] | None:

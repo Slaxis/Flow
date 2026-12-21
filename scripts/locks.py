@@ -44,31 +44,36 @@ def ask(api: str, repo: str, path: str):
         return None, f"GitHub did not answer ({type(e).__name__})"
 
 
-def covers(ruleset: dict, ref: str, default: str) -> bool:
+def covers(ruleset: dict, ref: str) -> bool:
     names = (ruleset.get("conditions") or {}).get("ref_name") or {}
-    hit = lambda patterns: any(p == "~ALL" or (p == "~DEFAULT_BRANCH" and ref == default) or fnmatch.fnmatchcase(ref, p)
-                               for p in patterns or [])
+    hit = lambda patterns: any(p == "~ALL" or fnmatch.fnmatchcase(ref, p) for p in patterns or [])
     return hit(names.get("include")) and not hit(names.get("exclude"))
 
 
-def held(rulesets: list, target: str, ref: str, needed: set[str], default: str) -> tuple[str, str]:
+def held(rulesets: list, target: str, ref: str, needed: set[str]) -> tuple[str, str]:
     """`on` when the active rulesets that cover the ref forbid, together, everything needed."""
     mine = [r for r in rulesets if isinstance(r, dict) and r.get("target") == target
-            and r.get("enforcement") == "active" and covers(r, ref, default)]
+            and r.get("enforcement") == "active" and covers(r, ref)]
     rules = {rule.get("type") for r in mine for rule in r.get("rules") or [] if isinstance(rule, dict)}
     names = ", ".join(str(r.get("name")) for r in mine) or "no active ruleset covers it"
     missing = sorted(needed - rules)
     return ("off", f"{names}; missing: {', '.join(missing)}") if missing else ("on", names)
 
 
-def locks(rulesets, reporting, default: str = "refs/heads/main") -> list[tuple[str, str, str]]:
-    """Each lock, its state and why. `rulesets` and `reporting` are GitHub's answers, or the reason there is none."""
+def locks(on_main, rulesets, reporting) -> list[tuple[str, str, str]]:
+    """Each lock, its state and why. The three are GitHub's answers, or the reason there is none: the rules that hold
+    on `main` (GitHub says which branch is the default one, so it is never guessed here), the rulesets, and the
+    private reporting."""
     out = []
-    for name, target, ref, needed in (
-            ("`main` takes no forced push and no deletion", "branch", default, {"non_fast_forward", "deletion"}),
-            ("a release tag `v*` is never moved or deleted", "tag", A_RELEASE, {"update", "deletion"})):
-        out.append((name, *held(rulesets, target, ref, needed, default)) if isinstance(rulesets, list)
-                   else (name, "?", str(rulesets)))
+    name = "`main` takes no forced push and no deletion"
+    if isinstance(on_main, list):
+        missing = sorted({"non_fast_forward", "deletion"} - {r.get("type") for r in on_main if isinstance(r, dict)})
+        out.append((name, "off", f"missing: {', '.join(missing)}") if missing else (name, "on", "the rules GitHub applies to `main`"))
+    else:
+        out.append((name, "?", str(on_main)))
+    name = "a release tag `v*` is never moved or deleted"
+    out.append((name, *held(rulesets, "tag", A_RELEASE, {"update", "deletion"})) if isinstance(rulesets, list)
+               else (name, "?", str(rulesets)))
     private = "a security problem is reported in private"
     if isinstance(reporting, dict) and isinstance(reporting.get("enabled"), bool):
         out.append((private, "on" if reporting["enabled"] else "off", "private vulnerability reporting"))
@@ -78,7 +83,8 @@ def locks(rulesets, reporting, default: str = "refs/heads/main") -> list[tuple[s
 
 
 def read(api: str, repo: str):
-    """The rulesets with their rules (the list may come without them), and the private reporting."""
+    """The rules on `main`, the rulesets with their rules (the list comes without them), and the private reporting."""
+    on_main, why_main = ask(api, repo, "/rules/branches/main?per_page=100")
     rulesets, why = ask(api, repo, "/rulesets?per_page=100")
     if isinstance(rulesets, list):
         for i, r in enumerate(rulesets):
@@ -91,7 +97,8 @@ def read(api: str, repo: str):
     elif rulesets is not None:
         rulesets, why = None, "GitHub answered something that is not a list"
     reporting, why_not = ask(api, repo, "/private-vulnerability-reporting")
-    return (rulesets if rulesets is not None else why), (reporting if reporting is not None else why_not)
+    return ((on_main if on_main is not None else why_main), (rulesets if rulesets is not None else why),
+            (reporting if reporting is not None else why_not))
 
 
 def main(argv: list[str] | None = None) -> int:

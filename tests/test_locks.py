@@ -21,15 +21,20 @@ TAGS = {"id": 2, "name": "releases", "target": "tag", "enforcement": "active",
         "rules": [{"type": "deletion"}, {"type": "update"}]}
 
 
-def states(rulesets, reporting):
-    return [state for _, state, _ in locks.locks(rulesets, reporting)]
+ON_MAIN = [{"type": "deletion", "ruleset_id": 1}, {"type": "non_fast_forward", "ruleset_id": 1}]
+
+
+def states(rulesets, reporting, on_main=ON_MAIN):
+    return [state for _, state, _ in locks.locks(on_main, rulesets, reporting)]
 
 
 class LocksTest(unittest.TestCase):
     def test_locks_says_which_lock_is_on_from_what_github_answers(self):
         self.assertEqual(states([MAIN, TAGS], {"enabled": True}), ["on", "on", "on"])
         self.assertEqual(states([MAIN], {"enabled": False}), ["on", "off", "off"])
-        self.assertEqual(states([], {"enabled": True}), ["off", "off", "on"])
+        self.assertEqual(states([], {"enabled": True}, on_main=[{"type": "deletion"}]), ["off", "off", "on"])
+        self.assertEqual(states([MAIN, TAGS], {"enabled": True}, on_main=[]), ["off", "on", "on"],
+                         "a ruleset is no lock of `main` by its name: GitHub says what holds there")
 
     def test_a_ruleset_that_is_not_enforced_or_covers_something_else_is_no_lock(self):
         for change in ({"enforcement": "disabled"}, {"enforcement": "evaluate"}, {"target": "branch"},
@@ -39,10 +44,9 @@ class LocksTest(unittest.TestCase):
             self.assertEqual(states([MAIN, {**TAGS, **change}], {"enabled": True})[1], "off", change)
         both = [{**TAGS, "rules": [{"type": "deletion"}]}, {**TAGS, "id": 3, "rules": [{"type": "update"}]}]
         self.assertEqual(states([MAIN, *both], {"enabled": True})[1], "on", "two rulesets forbid it together")
-        self.assertEqual(states([{**MAIN, "conditions": {"ref_name": {"include": ["refs/heads/dev"]}}}], {})[0], "off")
 
     def test_locks_says_it_could_not_ask_instead_of_saying_off(self):
-        self.assertEqual(states("GitHub answered 403", "GitHub answered 403"), ["?", "?", "?"])
+        self.assertEqual(states("GitHub answered 403", "GitHub answered 403", on_main="GitHub answered 403"), ["?", "?", "?"])
         self.assertEqual(states([MAIN, TAGS], {"message": "Not Found"}), ["on", "on", "?"])
         self.assertEqual(states([MAIN, TAGS], {"enabled": "yes"})[2], "?", "only true and false are an answer")
 
@@ -82,7 +86,8 @@ class AskedTest(unittest.TestCase):
 
     def test_every_lock_on_ends_with_0_and_sends_no_login(self):
         listed = [{k: v for k, v in r.items() if k != "rules"} for r in (MAIN, TAGS)]  # the list may come without rules
-        api, seen = self.serve({"/repos/o/n/rulesets": (200, listed), "/repos/o/n/rulesets/1": (200, MAIN),
+        api, seen = self.serve({"/repos/o/n/rules/branches/main": (200, ON_MAIN),
+                                "/repos/o/n/rulesets": (200, listed), "/repos/o/n/rulesets/1": (200, MAIN),
                                 "/repos/o/n/rulesets/2": (200, TAGS),
                                 "/repos/o/n/private-vulnerability-reporting": (200, {"enabled": True})})
         out = self.run_locks(api)
@@ -91,7 +96,7 @@ class AskedTest(unittest.TestCase):
         self.assertEqual({login for _, login in seen}, {None})
 
     def test_a_lock_off_ends_with_1_and_an_answer_that_did_not_come_is_a_question_mark(self):
-        api, _ = self.serve({"/repos/o/n/rulesets": (200, [MAIN]),
+        api, _ = self.serve({"/repos/o/n/rules/branches/main": (200, ON_MAIN), "/repos/o/n/rulesets": (200, [MAIN]),
                              "/repos/o/n/private-vulnerability-reporting": (403, {"message": "no"})})
         out = self.run_locks(api)
         self.assertEqual(out.returncode, 1)

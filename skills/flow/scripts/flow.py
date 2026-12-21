@@ -406,10 +406,8 @@ def _ready_hint(now: Plan, names: str, doing: list[str], todo: list[str]) -> str
     wait, pv = proof_wait(now), proved(now)
     if wait and not own_test(now):  # a library that names provers: what its proof waits for (F113)
         return f"👉 {wait} · ou teste aqui e mande `/test-notes`; fecha {names}."
-    by = f"`{pv['tag']}` foi provada por {', '.join(now.project.provers)}" if pv and not own_approval(now) else \
-        f"o teste da v{v} aprovou"
     return {
-        "close": f"👉 `/release --close` · {by}: fecha {names}.",
+        "close": f"👉 `/release --close` · {closed_by(now)}: fecha {names}.",
         "test": f"👉 teste a build de `{dev}` e mande `/test-notes`, depois `/release --close` · fecha {names}.",
         "yes": f"👉 `/test-notes {v}: tá bom` · o teste da v{v} não trouxe correção, nem disse se aprova {names}.",
         "retest": f"👉 teste de novo a build de `{dev}` e mande `/test-notes` · o teste da v{v} não aprovou {names}"
@@ -504,6 +502,14 @@ def tested(now: Plan) -> bool:
 def approved(now: Plan) -> bool:
     """The hand test approves the version: the author's own, or the ok of every prover of its newest rc (F113)."""
     return own_approval(now) or (proved(now) or {}).get("state") == PROVEN
+
+
+def closed_by(now: Plan) -> str:
+    """Whose hand test lets the release close: the author's own, or the provers' (the words `/release` looks for)."""
+    pv = proved(now)
+    if pv and pv["state"] == PROVEN and not own_approval(now):
+        return f"`{pv['tag']}` foi provada por {', '.join(now.project.provers)}"
+    return f"o teste da v{now['version']} aprovou"
 
 
 def proof_wait(now: Plan) -> str | None:
@@ -776,8 +782,8 @@ def _release_step(now: Plan, ready: list[dict], todo: list[str]) -> dict:
     v = now["version"]
     stage = test_stage(now, todo)
     if stage == "close":
-        return _step("/release --close", True, f"fecha {ready[0]['name']}; o PR e a tag são seus (`--act`)",
-                     kind="publish")
+        return _step("/release --close", True, f"{closed_by(now)}, fecha {ready[0]['name']}; o PR e a tag são seus "
+                                               "(`--act`)", kind="publish")
     wait = proof_wait(now)
     if wait and not own_test(now):  # a library that names provers waits for them, not for notes typed here (F113)
         return _step(None, True, f"{wait}; ou teste aqui e me mande as notas: `/flow <notas>`", kind="test")

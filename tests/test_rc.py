@@ -1,0 +1,184 @@
+"""P59: the rc of a library is proven by who uses it. An invented workspace, the Arcade: a library and two games
+that check it out. Flow never cuts an rc: it reads the tags `v<version>-rc<n>` the author cut."""
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPT = ROOT / "skills" / "flow" / "scripts" / "flow.py"
+
+LIB_ROADMAP = """# Roadmap
+
+| Release | Packs | What |
+|---|---|---|
+| Next | P1 | open |
+
+| Id | Pack | Features | Release |
+|---|---|---|---|
+| P1 | Base | F1 | Next |
+
+| Id | Item | Release |
+|---|---|---|
+| T1 | the hand test | |
+| F1 | read a count | |
+"""
+LIB_CHECKLIST = "| Id | Feature | Depends | State | Proof |\n|---|---|---|---|---|\n| T1 | hand test | | todo | |\n| F1 | read | | dev | |\n"
+
+GAME_ROADMAP = """# Roadmap
+
+| Id | Item | Release |
+|---|---|---|
+| G1 | the first screen | |
+
+## Requests
+
+| Id | To | Request | Waits | State |
+|---|---|---|---|---|
+| R1 | lib | the count is wrong past 99 | G1 | |
+| R2 | lib | an old one | | done |
+"""
+
+
+def sh(cwd, *args):
+    return subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+
+
+class Arcade(unittest.TestCase):
+    """The library at 0.3.0 on `dev`, and two games with a checkout of it in `addons/lib`."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name).resolve()
+        self.lib, self.one, self.two = self.dir / "lib", self.dir / "games" / "one", self.dir / "games" / "two"
+        (self.dir / ".claude").mkdir()
+        (self.dir / ".claude" / "flow-workspace.json").write_text(json.dumps(
+            {"title": "Arcade", "home": "lib", "projects": {"lib": "lib", "one": "games/one", "two": "games/two"}}))
+        self.write(self.lib, {"title": "Lib", "ids": "FT", "hand_proof": ["T1"], "ship": "direct",
+                              "branches": {"integration": "dev", "stable": "main", "feature": "feature/"}},
+                   LIB_ROADMAP, LIB_CHECKLIST, "0.3.0")
+        for args in (["init", "-q", "-b", "main"], ["config", "user.email", "t@example.com"],
+                     ["config", "user.name", "t"], ["config", "core.autocrlf", "false"], ["add", "-A"],
+                     ["commit", "-qm", "base"], ["switch", "-qc", "dev"]):
+            sh(self.lib, "git", *args)
+        for game, title in ((self.one, "One"), (self.two, "Two")):
+            self.write(game, {"title": title, "ids": "G", "uses": {"lib": "addons/lib"}}, GAME_ROADMAP,
+                       "| Id | Feature | State |\n|---|---|---|\n", "0.1.0")
+            sh(game, "git", "clone", "-q", str(self.lib), "addons/lib")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def write(self, home, cfg, roadmap, checklist, version):
+        (home / ".claude").mkdir(parents=True)
+        (home / "docs").mkdir()
+        (home / ".claude" / "flow.json").write_text(json.dumps({"version": "VERSION", **cfg}))
+        (home / "docs" / "ROADMAP.md").write_text(roadmap)
+        (home / "docs" / "CHECKLIST.md").write_text(checklist)
+        (home / "VERSION").write_text(version + "\n")
+        (home / ".gitignore").write_text(".claude/flow-ledger.jsonl\n")
+
+    def flow(self, cwd, *args, ok=True):
+        out = subprocess.run([sys.executable, str(SCRIPT), *args], cwd=cwd, capture_output=True, text=True,
+                             encoding="utf-8")
+        if ok:
+            self.assertEqual(out.returncode, 0, out.stderr)
+        return out.stdout if ok else out
+
+    def commit(self, name="x"):
+        (self.lib / f"{name}.txt").write_text(name)
+        sh(self.lib, "git", "add", "-A")
+        sh(self.lib, "git", "commit", "-qm", name)
+        return sh(self.lib, "git", "rev-parse", "HEAD")
+
+    def rc(self, n, version="0.3.0"):
+        """The author cuts an rc on a new commit of the library's dev."""
+        sha = self.commit(f"rc{n}")
+        sh(self.lib, "git", "tag", f"v{version}-rc{n}")
+        return sha
+
+    def move(self, game, ref):
+        sh(game / "addons" / "lib", "git", "fetch", "-q", "--tags", "origin")
+        sh(game / "addons" / "lib", "git", "-c", "advice.detachedHead=false", "checkout", "-q", ref)
+
+    def notes(self, game, *more, ok=True):
+        return self.flow(game, "--notes", "0.1.0", "--fates", "aprovou=1", *more, ok=ok)
+
+    def ledger(self, home):
+        path = home / ".claude" / "flow-ledger.jsonl"
+        return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines()] if path.is_file() else []
+
+
+class VerdictTest(Arcade):
+    """F111: the triage of a project records the verdict of each library it uses at an rc."""
+
+    def test_the_notes_of_a_project_say_ok_for_a_library_at_an_rc(self):
+        sha = self.rc(1)
+        self.move(self.one, "v0.3.0-rc1")
+        out = self.notes(self.one)
+        self.assertEqual(self.ledger(self.one)[-1]["rcs"], {"lib": {"tag": "v0.3.0-rc1", "commit": sha, "ok": True}})
+        self.assertIn("🧪 lib `v0.3.0-rc1`: ok", out)
+
+    def test_a_request_the_triage_opened_is_the_verdict_of_its_library(self):
+        sha = self.rc(1)
+        self.move(self.one, "v0.3.0-rc1")
+        out = self.notes(self.one, "--asked", "R1")
+        self.assertEqual(self.ledger(self.one)[-1]["rcs"],
+                         {"lib": {"tag": "v0.3.0-rc1", "commit": sha, "ok": False, "requests": ["R1"]}})
+        self.assertIn("🧪 lib `v0.3.0-rc1`: pediu R1", out)
+
+    def test_two_rcs_of_one_version_are_told_apart(self):
+        self.rc(1)
+        self.move(self.one, "v0.3.0-rc1")
+        self.notes(self.one)
+        self.rc(2)
+        self.move(self.one, "v0.3.0-rc2")
+        self.notes(self.one)
+        self.assertEqual([l["rcs"]["lib"]["tag"] for l in self.ledger(self.one)], ["v0.3.0-rc1", "v0.3.0-rc2"])
+
+    def test_the_newest_rc_on_a_commit_is_the_one_tested(self):
+        self.rc(9)
+        sh(self.lib, "git", "tag", "v0.3.0-rc10")
+        self.move(self.one, "v0.3.0-rc9")
+        self.notes(self.one)
+        self.assertEqual(self.ledger(self.one)[-1]["rcs"]["lib"]["tag"], "v0.3.0-rc10")
+
+    def test_a_library_at_no_rc_gets_no_verdict(self):
+        self.notes(self.one)
+        self.assertNotIn("rcs", self.ledger(self.one)[-1])
+        self.assertNotIn("🧪", self.notes(self.one))
+
+    def test_a_library_at_its_final_gets_no_verdict(self):
+        self.rc(1)
+        sh(self.lib, "git", "tag", "v0.3.0")
+        self.move(self.one, "v0.3.0")
+        self.notes(self.one)
+        self.assertNotIn("rcs", self.ledger(self.one)[-1])
+
+    def test_a_request_the_plan_does_not_have_open_is_refused_and_nothing_is_written(self):
+        self.rc(1)
+        self.move(self.one, "v0.3.0-rc1")
+        for asked in ("R9", "R2", "R1,R9"):
+            out = self.notes(self.one, "--asked", asked, ok=False)
+            self.assertNotEqual(out.returncode, 0, asked)
+            self.assertIn("nothing written", out.stderr)
+        self.assertEqual(self.ledger(self.one), [])
+
+    def test_a_folder_of_uses_that_is_no_checkout_gets_no_verdict(self):
+        """A copy of the library inside the game's own repo has no tag of its own: the game's tags say nothing of it."""
+        cfg = self.one / ".claude" / "flow.json"
+        cfg.write_text(json.dumps({**json.loads(cfg.read_text()), "uses": {"lib": "vendor/lib"}}))
+        (self.one / "vendor" / "lib").mkdir(parents=True)
+        (self.one / "vendor" / "lib" / "a.txt").write_text("a")
+        for args in (["init", "-q", "-b", "main"], ["config", "user.email", "t@example.com"],
+                     ["config", "user.name", "t"], ["add", "vendor", "docs"], ["commit", "-qm", "base"],
+                     ["tag", "v0.1.0-rc1"]):
+            sh(self.one, "git", *args)
+        self.notes(self.one)
+        self.assertNotIn("rcs", self.ledger(self.one)[-1])
+
+
+if __name__ == "__main__":
+    unittest.main()

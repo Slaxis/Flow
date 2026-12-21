@@ -107,6 +107,7 @@ from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order,
                   write_states)
 from scoreboard import (REVIEWED, _vkey, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
                         instruction_quality, quality_line, quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line, to_correct)
+from rc import verdict_lines, verdicts
 from track import move_pointer, pointer, refusal, stretch, track_header, track_moves, track_problems, track_table
 
 HERE = Path(__file__).resolve().parent
@@ -924,6 +925,17 @@ def cmd_top(args, now: Plan) -> None:
     print(top(now, args.top))
 
 
+def asked_of(now: Plan, typed: str) -> dict[str, list[str]]:
+    """The requests a triage opened (`--asked R7,R8`), by the project asked. Each is an open request of the plan."""
+    open_ = {r["id"]: r["to"] for r in now["requests"] if not r["closed"]}
+    out: dict[str, list[str]] = {}
+    for i in [w.strip() for w in typed.split(",") if w.strip()]:
+        if i not in open_:
+            raise ValueError(f"--asked {i}: no open request of this plan has that id")
+        out.setdefault(open_[i], []).append(i)
+    return out
+
+
 def cmd_notes(args, now: Plan) -> None:
     p = now.project
     named = versions_in(args.notes)
@@ -933,10 +945,13 @@ def cmd_notes(args, now: Plan) -> None:
         fates, kinds = parse_notes(args.fates, args.kinds)
         if args.conflicts < 0:
             raise ValueError(f"--conflicts {args.conflicts}: a count is 0 or more")
+        asked = asked_of(now, args.asked)
     except ValueError as e:
         sys.exit(f"flow: --notes {e}; nothing written")
     tested_version = ".".join(map(str, named.pop())) if named else now["version"]
-    print(notes_line(*hand_test(p, now, tested_version, fates, kinds, args.conflicts)))
+    rcs = verdicts(p, asked)
+    print(notes_line(*hand_test(p, now, tested_version, fates, kinds, args.conflicts, rcs)))
+    print("\n".join(verdict_lines(rcs)), end="\n" if rcs else "")
     sat = satisfaction_line(satisfaction(p))
     if sat:
         print(sat)
@@ -1155,6 +1170,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--fates", default="")
     ap.add_argument("--kinds", default="")
     ap.add_argument("--conflicts", type=int, default=0)
+    ap.add_argument("--asked", default="", metavar="R7,R8")
     ap.add_argument("--ids", default="")
     ap.add_argument("--model", default="")
     ap.add_argument("--tests", default="")

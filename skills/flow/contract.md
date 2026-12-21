@@ -77,7 +77,7 @@ instead of counting by hand.
 | `flow.py --leap [ID] [--flags ...] [--effort X] [--go]` | the track: what is left up to the pointer of the release, and after it, and the command that builds it; with an id, moves the pointer there first (refused, with nothing written, when the id is closed, unknown or out of the track) |
 | `flow.py --energy` | the energy of a feature in this project, by mode × effort |
 | `flow.py --canon RELEASE` | the canon of a release: one `kind: canon` line of the ledger, and what changed since the one before |
-| `flow.py --notes VERSION --fates ... --kinds ... --conflicts N [--flags no-tips]` | the hand test of a version (`1.2.0` or `v1.2.0`; text that names no version, or more than one, is refused): one `kind: notes` line with the fates of its triage, the kind of each note that became work (`correção`, `expansão`, `hostil`) and the satisfaction `S = (a+x)/(a+x+c)`, which only a correction lowers (decision 0013), and how it moved since the test before Under it, the quality of the instructions of this repo (F21, decision 0016): `q ← q + α (y − q)`, from 0.3, `y` the share of the triage's notes with no noise (`já estava`, `fundido`, a conflict), `α = n/(n+5)`; it belongs to the repo and names no one |
+| `flow.py --notes VERSION --fates ... --kinds ... --conflicts N [--asked R7,R8] [--flags no-tips]` | the hand test of a version (`1.2.0` or `v1.2.0`; text that names no version, or more than one, is refused): one `kind: notes` line with the fates of its triage, the kind of each note that became work (`correção`, `expansão`, `hostil`) and the satisfaction `S = (a+x)/(a+x+c)`, which only a correction lowers (decision 0013), and how it moved since the test before Under it, the quality of the instructions of this repo (F21, decision 0016): `q ← q + α (y − q)`, from 0.3, `y` the share of the triage's notes with no noise (`já estava`, `fundido`, a conflict), `α = n/(n+5)`; it belongs to the repo and names no one. `--asked` names the requests this triage opened: with them, the line gets the verdict of each library of `uses` that stands on an rc (`rcs`, section 10), printed as `🧪 lib `v1.2.0-rc2`: ok` or `pediu R7`; an id that is no open request of the plan is refused |
 | `flow.py --config [subagents,no-hostile]` | the flags that hold in this project and where each comes from; with flags, keeps them in `flow.json` (`/flow config`) |
 | `flow.py --preset NAME` | a `flow.json` to start from |
 | `flow.py --workspace` | one row per project of the workspace |
@@ -280,5 +280,10 @@ works on. `flow.py --workspace` shows them all at once, with each project's conf
   delivered (the item is `done`, with the version of its release) → in use (the asker's checkout of
   `uses` has the tag `v<version>`). The asker updates its checkout itself, and closes the row with
   `done`.
+- **An rc is proven by who uses it (P59).** Flow never cuts an rc: it reads the tags `v<version>-rc<n>` the author
+  cut in the library. The hand test of a project (`flow.py --notes`) writes, for each library of `uses` whose checkout
+  stands on an rc, its verdict in the notes line (`rcs`): the tag, the commit, and `ok`, or the requests that triage
+  opened for it (`--asked`). A note whose cause is in the library is already a request, so ok means that no note
+  fell on it.
 - The header of `flow.py` shows the requests nobody adopted yet and the deliveries waiting to be taken;
   `--next` puts an unadopted request before starting anything new.

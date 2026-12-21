@@ -34,6 +34,23 @@ Status: accepted · 2026-12-21 · the levels are the author's; what turns each o
 | 2 · signed | [P] the first of: the author is about to announce Flow outside the circle of the testers; someone the author does not know stars, forks or opens an issue; more than 10 people clone it in 14 days | a release is followed only when the author's key signed it; signed commits on `main` | F130 |
 | 3 · delayed | [P] the first of: more than 100 people clone it in 14 days; a second person can publish | a release waits some days before a machine follows it by itself | F131 |
 
+## The locks of the repo (T70)
+
+What each one closes, and how it is checked. `python scripts/locks.py` asks GitHub, with no login, and says `on`,
+`off` or `?` for the three it can see from outside.
+
+| Lock | What it closes | Checked by | Whose step |
+|---|---|---|---|
+| two-factor on the author's account | a password alone publishes a release | nobody sees it from outside: [D] 2026-12-21, "3 sim" | the author |
+| `main` takes no forced push and no deletion | the history a release stands on is rewritten | `locks.py` | done |
+| a release tag `v*` is never moved or deleted | a tag already published is pointed at other code, under the same name | `locks.py` | the author: Settings, Rulesets, New ruleset, New tag ruleset; Enforcement status Active; target the pattern `v*`; Restrict updates and Restrict deletions; Create |
+| a security problem is reported in private | a hole is told to everyone before it is closed | `locks.py` | the author: Settings, Advanced Security, Private vulnerability reporting, Enable |
+| the token of the CI only reads, and the checkout keeps no credential | a run, or an action it uses, writes to the repo | a test of the suite | done |
+| each action of the CI is fixed by the commit of its release | whoever keeps an action moves `v4` to other code | a test of the suite; to move one forward, the comment in `tests.yml` says how | done |
+| the CI never runs a pull request with what is the repo's | a stranger's pull request reads a secret | a test of the suite | done |
+
+Signed commits on `main` come with the key of level 2 (F130).
+
 ## What it leaves open
 
 - The numbers of levels 2 and 3 are guesses [P]: 10 is twice the circle of the testers of today.

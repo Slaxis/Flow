@@ -48,7 +48,8 @@ Outside your project:
 ## Who can change what runs
 
 Whoever can publish a release here: a tag `v*` on `main`. Today that is the author's GitHub account, behind
-two-factor authentication; `main` refuses a forced push and a deletion.
+two-factor authentication; `main` refuses a forced push and a deletion. `python scripts/locks.py`, in a clone, asks
+GitHub which locks of this repo are on, with no login: anyone can check.
 
 **Release tags are not signed yet.** Someone who took that account could publish a release, and the machines that
 update by themselves would follow it within a day. Releases signed by the author's key, checked on your machine

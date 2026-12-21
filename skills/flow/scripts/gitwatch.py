@@ -49,10 +49,13 @@ def _observed_state(p, names: list[str], prs: dict, merged_prs: set, merge_paren
 def _merge_parents(repo: Path, integ: str | None) -> set[str]:
     """The tips merge commits of the integration branch brought in. A branch is in dev when a merge commit
     brought it (not a fast-forward, which git cannot tell from a branch just cut from dev), or when the
-    provider says its PR was merged."""
+    provider says its PR was merged. Both the local branch and its remote count: a merge not pushed yet is a
+    merge (F97)."""
     if not integ:
         return set()
-    lines = (git(repo, "log", "--merges", "--format=%P", integ) or "").splitlines()
+    name = integ.removeprefix("origin/")
+    heads = [r for r in dict.fromkeys((name, f"origin/{name}")) if git(repo, "rev-parse", "--verify", "--quiet", r)]
+    lines = (git(repo, "log", "--merges", "--format=%P", *heads) or "").splitlines()
     return {sha for line in lines for sha in line.split()[1:]}
 
 

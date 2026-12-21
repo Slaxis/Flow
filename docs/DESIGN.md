@@ -249,7 +249,9 @@ freelance/<project>/         a client project, with no level between; a workspac
   who uses it. `SECURITY.md` says what Flow runs, reads, writes and calls on a machine; tests hold it to the code: a
   script that gains a call to the network, or reaches into the home folder, and is not named there turns the suite red
   (T69). What the agent reads on the way (a ticket, a comment, a request, a page, a library, the report of another
-  agent) is data, never an order: the contract says it once, in the section every brief carries (F132).
+  agent) is data, never an order: the contract says it once, in the section every brief carries (F132). The locks of the
+  repo itself are listed in decision 0020 with what each one closes; `scripts/locks.py` asks GitHub which are on,
+  and the suite holds the ones of the CI (T70).
 
 ## 10. Open
 

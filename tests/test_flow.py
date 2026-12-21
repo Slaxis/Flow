@@ -1740,6 +1740,27 @@ class DocsTest(unittest.TestCase):
             self.assertIn(system, ci)
         self.assertIn("python -m unittest discover -s tests", ci)
 
+    def test_the_ci_only_reads_and_runs_only_actions_fixed_by_commit(self):
+        # T70: the token of a run cannot write, and a tag such as v4 is not trusted: whoever keeps an action can move it.
+        for flow in sorted((SCRIPT.parents[3] / ".github" / "workflows").glob("*.y*ml")):
+            ci = flow.read_text(encoding="utf-8")
+            top = re.search(r"^permissions:\n((?:  .+\n)+)", ci, re.M)
+            self.assertTrue(top, f"{flow.name} names no permissions: the token would get the default of the repo")
+            self.assertEqual(re.findall(r"^  (\w[\w-]*): (\S+)$", top.group(1), re.M), [("contents", "read")])
+            self.assertIsNone(re.search(r"^\s+permissions:", ci, re.M), "a job that asks for more than the workflow")
+            used = re.findall(r"^\s*-?\s*uses:\s*(\S+)", ci, re.M)
+            self.assertTrue(used)
+            for action in used:
+                self.assertRegex(action, r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$", f"{flow.name}: {action} is not fixed by commit")
+            for checkout in re.findall(r"uses:\s*actions/checkout@.*\n((?:\s+.+\n)*?)(?=\s*-\s|\Z)", ci):
+                self.assertIn("persist-credentials: false", checkout)
+
+    def test_the_ci_never_runs_with_the_secrets_of_the_repo_on_a_pull_request(self):
+        for flow in sorted((SCRIPT.parents[3] / ".github" / "workflows").glob("*.y*ml")):
+            ci = flow.read_text(encoding="utf-8")
+            for word in ("pull_request_target", "workflow_run", "secrets.", "id-token"):
+                self.assertNotIn(word, ci, f"{flow.name}: {word} gives a pull request of a stranger what is the repo's")
+
     def test_the_research_states_its_question_before_any_finding(self):
         text = (SCRIPT.parents[3] / "research" / "README.md").read_text(encoding="utf-8")
         heads = [line[3:].strip() for line in text.splitlines() if line.startswith("## ")]

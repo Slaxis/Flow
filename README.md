@@ -129,6 +129,7 @@ Only these travel in the package for testers. The repo also keeps:
 ```
 tests/                        the tests; the CI runs them on Windows, macOS and Linux
 scripts/build.py              the package, the pages to send and a picture of the cheat sheet, in dist/
+scripts/locks.py              which lock of this repo is on, asked of GitHub with no login
 docs/DESIGN.md                the design
 docs/decisions/               one file per decision
 docs/ROADMAP.md               Flow's own plan, kept by Flow

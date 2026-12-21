@@ -11,7 +11,6 @@ author's word for it.
 from __future__ import annotations
 
 import argparse
-import fnmatch
 import json
 import re
 import subprocess
@@ -50,9 +49,21 @@ def ask(api: str, repo: str, path: str):
         return None, f"GitHub did not answer ({type(e).__name__})"
 
 
+def matches(pattern: str, ref: str) -> bool:
+    """A pattern as GitHub reads it, over a path: `*` and `?` stop at a `/`, and `**/` is any number of folders. A
+    class in brackets is not read: it matches nothing, so a lock is said off before it is said on by mistake."""
+    out, i = "", 0
+    while i < len(pattern):
+        if pattern.startswith("**/", i):
+            out, i = out + "(?:[^/]+/)*", i + 3
+        else:
+            out, i = out + {"*": "[^/]*", "?": "[^/]"}.get(pattern[i], re.escape(pattern[i])), i + 1
+    return re.fullmatch(out, ref) is not None
+
+
 def covers(ruleset: dict, ref: str) -> bool:
     names = (ruleset.get("conditions") or {}).get("ref_name") or {}
-    hit = lambda patterns: any(p == "~ALL" or fnmatch.fnmatchcase(ref, p) for p in patterns or [])
+    hit = lambda patterns: any(p == "~ALL" or matches(str(p), ref) for p in patterns or [])
     return hit(names.get("include")) and not hit(names.get("exclude"))
 
 

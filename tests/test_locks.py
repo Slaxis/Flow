@@ -45,6 +45,15 @@ class LocksTest(unittest.TestCase):
         both = [{**TAGS, "rules": [{"type": "deletion"}]}, {**TAGS, "id": 3, "rules": [{"type": "update"}]}]
         self.assertEqual(states([MAIN, *both], {"enabled": True})[1], "on", "two rulesets forbid it together")
 
+    def test_a_star_of_a_pattern_stops_at_a_slash_as_it_does_for_github(self):
+        # GitHub reads a pattern as a path: `*` is no `/`, and `**/` is any number of folders.
+        def tags(*include):
+            return states([MAIN, {**TAGS, "conditions": {"ref_name": {"include": list(include), "exclude": []}}}], {})[1]
+        for pattern in ("refs/tags/v*", "refs/tags/*", "refs/**/*", "refs/tags/v?.*", "~ALL"):
+            self.assertEqual(tags(pattern), "on", pattern)
+        for pattern in ("refs/*", "*", "refs/tags", "refs/heads/*", "refs/tags/v", "refs/tags/v?"):
+            self.assertEqual(tags(pattern), "off", pattern)
+
     def test_locks_says_it_could_not_ask_instead_of_saying_off(self):
         self.assertEqual(states("GitHub answered 403", "GitHub answered 403", on_main="GitHub answered 403"), ["?", "?", "?"])
         self.assertEqual(states([MAIN, TAGS], {"message": "Not Found"}), ["on", "on", "?"])

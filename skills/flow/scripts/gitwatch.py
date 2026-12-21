@@ -97,10 +97,13 @@ def keep_out_of_git(path: Path) -> str | None:
     top = git(path.parent, "rev-parse", "--show-toplevel")
     if top is None:
         return None
-    if subprocess.run(["git", "-C", str(path.parent), "check-ignore", "-q", str(path)]).returncode == 0:
+    # --no-index: a ledger an older Flow committed is tracked, and git never calls a tracked file ignored (F98)
+    if subprocess.run(["git", "-C", str(path.parent), "check-ignore", "--no-index", "-q", str(path)]).returncode == 0:
         return None
     top = Path(top)
     rel = path.resolve().relative_to(top.resolve()).as_posix()
+    tracked = git(top, "ls-files", "--error-unmatch", "--", rel) is not None
+    rel = re.sub(r"([\\\[\]*?!#])", r"\\\1", rel)  # a pattern in .gitignore, so each special character is escaped
     ignore = top / ".gitignore"
     # The file is the repo's (F93): only the two lines are added, in its own line ending, and the rest stays the
     # same bytes, whatever their encoding. A file that cannot be written stops nothing; it is said once.
@@ -113,4 +116,7 @@ def keep_out_of_git(path: Path) -> str | None:
     except OSError as e:
         print(f"⚠️ não consegui pôr o ledger no .gitignore: {e.strerror or e}", file=sys.stderr)
         return None
+    if tracked:
+        print(f'⚠️ o ledger está no git: git rm --cached "{path.resolve().relative_to(top.resolve()).as_posix()}" o tira',
+              file=sys.stderr)
     return str(ignore)

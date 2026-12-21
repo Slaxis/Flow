@@ -1,0 +1,116 @@
+"""The locks of the repo that Flow is published from, read from what GitHub shows of it (T70, decision 0020).
+
+    python scripts/locks.py                  asks GitHub about the repo of `origin`
+    python scripts/locks.py --repo o/name    about another one
+
+For each lock it says `on`, `off`, or `?` when GitHub could not be asked: an answer that did not come is never read
+as a lock that is off. It sends the name of the repo and nothing else: no login, no token. It ends with 0 when every
+lock is on. What nobody sees from outside (two-factor on the author's account) is not here: decision 0020 keeps the
+author's word for it.
+"""
+from __future__ import annotations
+
+import argparse
+import fnmatch
+import json
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+API = "https://api.github.com"
+A_RELEASE = "refs/tags/v1.2.3"
+
+
+def repo_of(url: str | None) -> str | None:
+    """`owner/name` of a GitHub remote, by https or by ssh; None for anything else."""
+    m = re.fullmatch(r"(?:https://github\.com/|git@github\.com:)([\w.-]+/[\w.-]+?)(?:\.git)?/?", (url or "").strip())
+    return m.group(1) if m else None
+
+
+def ask(api: str, repo: str, path: str):
+    """What GitHub answers, and why not when it does not: one of the two is None."""
+    request = urllib.request.Request(f"{api}/repos/{repo}{path}", headers={
+        "Accept": "application/vnd.github+json", "User-Agent": "flow-locks"})
+    try:
+        with urllib.request.urlopen(request, timeout=10) as answer:
+            return json.loads(answer.read().decode("utf-8")), None
+    except urllib.error.HTTPError as e:
+        return None, f"GitHub answered {e.code}"
+    except (OSError, ValueError) as e:
+        return None, f"GitHub did not answer ({type(e).__name__})"
+
+
+def covers(ruleset: dict, ref: str, default: str) -> bool:
+    names = (ruleset.get("conditions") or {}).get("ref_name") or {}
+    hit = lambda patterns: any(p == "~ALL" or (p == "~DEFAULT_BRANCH" and ref == default) or fnmatch.fnmatchcase(ref, p)
+                               for p in patterns or [])
+    return hit(names.get("include")) and not hit(names.get("exclude"))
+
+
+def held(rulesets: list, target: str, ref: str, needed: set[str], default: str) -> tuple[str, str]:
+    """`on` when the active rulesets that cover the ref forbid, together, everything needed."""
+    mine = [r for r in rulesets if isinstance(r, dict) and r.get("target") == target
+            and r.get("enforcement") == "active" and covers(r, ref, default)]
+    rules = {rule.get("type") for r in mine for rule in r.get("rules") or [] if isinstance(rule, dict)}
+    names = ", ".join(str(r.get("name")) for r in mine) or "no active ruleset covers it"
+    missing = sorted(needed - rules)
+    return ("off", f"{names}; missing: {', '.join(missing)}") if missing else ("on", names)
+
+
+def locks(rulesets, reporting, default: str = "refs/heads/main") -> list[tuple[str, str, str]]:
+    """Each lock, its state and why. `rulesets` and `reporting` are GitHub's answers, or the reason there is none."""
+    out = []
+    for name, target, ref, needed in (
+            ("`main` takes no forced push and no deletion", "branch", default, {"non_fast_forward", "deletion"}),
+            ("a release tag `v*` is never moved or deleted", "tag", A_RELEASE, {"update", "deletion"})):
+        out.append((name, *held(rulesets, target, ref, needed, default)) if isinstance(rulesets, list)
+                   else (name, "?", str(rulesets)))
+    private = "a security problem is reported in private"
+    if isinstance(reporting, dict) and isinstance(reporting.get("enabled"), bool):
+        out.append((private, "on" if reporting["enabled"] else "off", "private vulnerability reporting"))
+    else:
+        out.append((private, "?", str(reporting)))
+    return out
+
+
+def read(api: str, repo: str):
+    """The rulesets with their rules (the list may come without them), and the private reporting."""
+    rulesets, why = ask(api, repo, "/rulesets?per_page=100")
+    if isinstance(rulesets, list):
+        for i, r in enumerate(rulesets):
+            if isinstance(r, dict) and "rules" not in r:
+                whole, why = ask(api, repo, f"/rulesets/{r.get('id')}")
+                if whole is None:
+                    rulesets = None
+                    break
+                rulesets[i] = whole
+    elif rulesets is not None:
+        rulesets, why = None, "GitHub answered something that is not a list"
+    reporting, why_not = ask(api, repo, "/private-vulnerability-reporting")
+    return (rulesets if rulesets is not None else why), (reporting if reporting is not None else why_not)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="locks.py", description=__doc__.splitlines()[0])
+    ap.add_argument("--repo", help="owner/name; by default, the one of `origin`")
+    ap.add_argument("--api", default=API, help=argparse.SUPPRESS)
+    a = ap.parse_args(argv)
+    repo = a.repo
+    if not repo:
+        origin = subprocess.run(["git", "-C", str(REPO), "remote", "get-url", "origin"], capture_output=True, text=True)
+        repo = repo_of(origin.stdout)
+    if not repo or not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
+        print("locks: `origin` is not a GitHub repo; name one with --repo owner/name", file=sys.stderr)
+        return 2
+    found = locks(*read(a.api, repo))
+    for name, state, why in found:
+        print(f"{state:<3} {name}: {why}")
+    return 0 if all(state == "on" for _, state, _ in found) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

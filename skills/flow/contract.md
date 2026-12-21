@@ -293,7 +293,8 @@ works on. `flow.py --workspace` shows them all at once, with each project's conf
   `"provers": ["game"]`, by their names in the workspace. The ok of every one of them, for the newest rc of the
   version the library is at, is its hand test (G4), in place of notes typed in the library: it is still the author
   testing by hand, the same commit, through who uses it. It holds while the library's branch is the code of that rc:
-  only the roadmap and the checklist may change after the tag; anything else asks for a new rc. A request opened by
+  only the roadmap, the checklist and Flow's own files (`.claude/`) may change after the tag; anything else asks for
+  a new rc. A request opened by
   a prover's test holds the release; notes typed in the library itself still count as they always did. `--next`
   says what the proof waits for.
 - **One item moves a project to a library (F115).** The item that takes a version of a library carries the mark

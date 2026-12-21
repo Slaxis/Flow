@@ -367,6 +367,14 @@ class ProverTest(Arcade):
         sh(self.lib, "git", "commit", "-qam", "the plan")
         self.assertIn("`/release --close`", self.next())
 
+    def test_the_prover_named_after_the_rc_was_cut_keeps_the_proof(self):
+        """Flow's own files (`.claude/`) are not what a prover tests: naming the prover is no new code."""
+        self.rc(1)
+        self.proven(self.one)
+        self.provers("one")
+        sh(self.lib, "git", "commit", "-qam", "flow.json names the prover")
+        self.assertIn("`v0.3.0-rc1` foi provada por one", self.next())
+
     def test_every_prover_named_has_to_say_ok(self):
         self.provers("one", "two")
         self.rc(1)

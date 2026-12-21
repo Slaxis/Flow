@@ -164,15 +164,27 @@ def _plan_files(lib) -> set[str]:
     return out
 
 
+def _flow_folder(lib) -> str | None:
+    """The folder of Flow's own files (`.claude/`), as git names it, when it is inside the repo."""
+    try:
+        return lib.cfg_path.parent.resolve().relative_to(lib.root.resolve()).as_posix() + "/"
+    except ValueError:
+        return None
+
+
 def moved_on(lib, commit: str) -> bool:
     """The library's branch is no longer what the rc proved: the rc is not in it, or a file outside the plan changed
-    after it. The roadmap and the checklist may move: they are not what a prover tests."""
+    after it. The roadmap, the checklist and Flow's own files (`.claude/`) may move: they are not what a prover
+    tests."""
     name = lib.integration
     ref = f"refs/heads/{name}" if name and git(lib.root, "rev-parse", "-q", "--verify", f"refs/heads/{name}") else "HEAD"
     if git(lib.root, "merge-base", "--is-ancestor", commit, ref) is None:
         return True
     changed = git(lib.root, "-c", "core.quotepath=false", "diff", "--name-only", commit, ref)
-    return changed is None or bool(set(changed.splitlines()) - _plan_files(lib))
+    if changed is None:
+        return True
+    flow = _flow_folder(lib)
+    return any(f not in _plan_files(lib) and not (flow and f.startswith(flow)) for f in changed.splitlines())
 
 
 def prover_test(lib, version: str) -> dict | None:

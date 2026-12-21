@@ -24,7 +24,8 @@ Status: accepted · 2026-12-21 · built 2026-12-21 (F111 to F115)
 4. **The prover** (F113): a library names in `flow.json` the projects whose hand test is its own. The ok of each, for
    the newest rc of its version, is its hand test (G4). It is still the author testing by hand, the same commit,
    through who uses it; it is opt-in, by the library; with two provers, both. It holds while the library's branch is
-   the code of that rc [P]: only the roadmap and the checklist may change after the tag.
+   the code of that rc [P]: only the roadmap, the checklist and Flow's own
+   files (`.claude/`) may change after the tag.
 5. **The final on the commit of the rc is in use where the rc is** (F114): a request reads the commit the tag names in
    the library's own repo, so the game takes no new step.
 6. **One open item moves a project to a library** (F115): the mark `lib@v1.2.0-rc1`; a new rc enters the item that is

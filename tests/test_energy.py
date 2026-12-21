@@ -188,6 +188,13 @@ class EnergyTest(unittest.TestCase):
         cost = self.ledger()["cost"]
         self.assertEqual((cost["energy"], cost["agents_energy"]), (55, 5))
 
+    def test_the_counts_of_the_hostile_review_are_no_flag_whatever_the_order(self):
+        for args in (["--flags", "verify", "--hostile", "bugs=1,old=2"], ["--hostile", "bugs=1,old=2", "--flags", "verify"],
+                     ["--flags", "verify", "--effort", "high", "--hostile", "bugs=1,old=2"]):
+            line = self.ledger(*args)
+            self.assertEqual((line["hostile"]["bugs"], line["hostile"]["old"]), (1, 2), args)
+            self.assertIn("verify", line["flags"])
+
 
 if __name__ == "__main__":
     unittest.main()

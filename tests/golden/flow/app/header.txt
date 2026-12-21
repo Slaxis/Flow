@@ -7,6 +7,7 @@
 📋 4 todo · 🔨 1 doing · 📦 0 built · 👀 0 review · 🧪 3 dev
 🚀 **A feira no bolso** · 0/2 feitas, 2 em dev · ░░░░░░░░ 0%
 🚀 **Contas divididas** · 0/3 feitas, 1 em dev · ░░░░░░░░ 0%
+◆ **F5** · alcançado: nada a construir até ele
 🙂 S̄ = 0.78 · os 3 últimos testes: 🟢 6 aprovação · 🔵 1 expansão · 🔴 1 correção · ⚪ 1 sem tipo
 
 - ⚪ em andamento: T2

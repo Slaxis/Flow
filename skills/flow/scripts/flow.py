@@ -23,6 +23,7 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --quadrant           the last 3 releases in the quadrant: the score, S̄, ρ, and the reserve
                                         or the brake when they fell in the debt
     python flow.py --energy             the energy of a feature, by mode and effort
+    python flow.py --leap               the track: what is left up to the pointer of the release, and after it
     python flow.py --json               everything, as JSON
     python flow.py --preset NAME        a flow.json to start from: indie, client, team or corporate
     python flow.py --workspace          one row per project of the workspace
@@ -104,6 +105,7 @@ from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order,
                   write_states)
 from scoreboard import (REVIEWED, _vkey, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
                         instruction_quality, quality_line, quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line, to_correct)
+from track import stretch, track_header, track_moves, track_problems, track_table
 
 HERE = Path(__file__).resolve().parent
 ICON = {"todo": "📋", "doing": "🔨", "built": "📦", "review": "👀", "dev": "🧪", "done": "✅"}
@@ -310,6 +312,7 @@ def header(now: Plan, before: dict | None = None) -> list[str]:
     for r in now["releases"]:
         out.append(f"🚀 **{r['name']}** · {r['done']}/{r['features']} feitas"
                    + (f", {r['dev']} em dev" if p.integration else "") + f" · {_bar(r['done'], r['features'], 8)}")
+    out += track_header(now)
     sat = satisfaction_line(satisfaction(p))
     if sat:
         out.append(sat)
@@ -335,13 +338,14 @@ def details(now: dict, before: dict | None) -> list[str]:
                  if i in before.get("state", {}) and before["state"][i] != s and s != "done"]
         if moved:
             out.append(f"- {STILL} andaram: {', '.join(moved)}")
+        out += [f"- {STILL} {line}" for line in track_moves(now, before)]
     if now["doing"]:
         out.append(f"- {STILL} em andamento: {', '.join(now['doing'])}")
     if now["loose"]:
         out.append(f"- {WRONG} fora de pack: {', '.join(now['loose'])}")
     if now["unknown"]:
         out.append(f"- {WRONG} num pack, sem item no Backlog: {', '.join(now['unknown'])}")
-    return out
+    return out + [f"- {WRONG} {line}" for line in track_problems(now)]
 
 
 def request_lines(now: Plan) -> list[str]:
@@ -927,6 +931,11 @@ def cmd_energy(args, now: Plan) -> None:
     print("\n".join(energy_table(p.title, ledger_lines(p), EVERY_MODE, tuple(EFFORTS))))
 
 
+def cmd_leap(args, now: Plan) -> None:
+    """Bare, the track and where the pointer stands on it."""
+    _json({"track": now.get("track"), "stretch": stretch(now)}) if args.json else print("\n".join(track_table(now)))
+
+
 def cmd_sync(args, now: Plan) -> None:
     p = now.project
     seen, notes = observe(p, now["state"], STATES)
@@ -1002,7 +1011,8 @@ def cmd_header(args, now: Plan) -> None:
 # part of the behavior: --json comes after the commands that take it as their format.
 ANYWHERE = {"preset": cmd_preset, "workspace": cmd_workspace}  # need no project
 COMMANDS = {"inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
-            "remedy": cmd_remedy, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "energy": cmd_energy, "sync": cmd_sync, "config": cmd_config,
+            "remedy": cmd_remedy, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "energy": cmd_energy,
+            "leap": cmd_leap, "sync": cmd_sync, "config": cmd_config,
             "json": cmd_json, "auto": cmd_auto, "brief": cmd_brief, "prepare_auto": cmd_prepare_auto, "next": cmd_next}
 
 
@@ -1017,8 +1027,10 @@ def dashed(argv: list[str]) -> list[str]:
     i = next((k for k, a in enumerate(argv) if a == "--effort"), None)
     if i is not None:  # `--config --effort low --verify`: the level is no flag, so it goes to the end (F103)
         argv = argv[:i] + argv[i + 2:] + argv[i:i + 2]
-    for a in argv:
-        if out and out[-1] in ("--config", "--flags") and not a.startswith("-"):
+    for a, after in zip(argv, [*argv[1:], ""]):
+        if a == "--hostile" and "=" in after and not after.startswith("-"):
+            out.append(a)  # the counts of the ledger, not the flag of the same name (F3)
+        elif out and out[-1] in ("--config", "--flags") and not a.startswith("-"):
             out[-1] += f"={a}"  # `--config a,b` is `--config=a,b`, so a dashed flag after it joins too
         elif out and out[-1].split("=", 1)[0] in ("--config", "--flags") \
                 and a.lstrip("-").removeprefix("no-") in (*KEPT_FLAGS, *TYPED_ONLY):
@@ -1048,6 +1060,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--canon", metavar="RELEASE")
     ap.add_argument("--quadrant", action="store_true")
     ap.add_argument("--energy", action="store_true")
+    ap.add_argument("--leap", nargs="?", const="", metavar="ID")
     ap.add_argument("--remedy", action="store_true")
     ap.add_argument("--notes", metavar="VERSION")
     ap.add_argument("--fates", default="")

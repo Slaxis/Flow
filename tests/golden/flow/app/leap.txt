@@ -1,0 +1,9 @@
+### ◆ A trilha · 0 até o ponteiro, 4 depois
+
+| # | Id | O quê | Estado | Depende de |
+|:-:|---|---|---|---|
+| ◆ | **F5** | o ponteiro: aqui o release é montado e testado | dev | |
+| 1 | F7 | dividir o total em partes iguais | todo | F6, R2 |
+| 2 | F8 | arredondar a parte de cada um | todo | F7, R3 |
+| 3 | T2 | o build do aparelho num comando | doing |  |
+| 4 | F9 | uma ideia solta, ainda fora de todo pack | todo |  |

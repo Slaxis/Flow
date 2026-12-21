@@ -224,6 +224,18 @@
   "T1",
   "T2"
  ],
+ "track": {
+  "pointer": "F5",
+  "ids": [
+   "F4",
+   "F6",
+   "F5",
+   "F7",
+   "F8",
+   "T2",
+   "F9"
+  ]
+ },
  "name": "app",
  "workspace": "<vila>",
  "piles": {

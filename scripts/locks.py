@@ -118,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--api", default=API, help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     repo = a.repo
-    if not repo:
+    if repo is None:
         origin = subprocess.run(["git", "-C", str(REPO), "remote", "get-url", "origin"], capture_output=True, text=True)
         repo = repo_of(origin.stdout)
     if not a_repo(repo):

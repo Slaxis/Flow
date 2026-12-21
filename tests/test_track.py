@@ -240,6 +240,16 @@ class TrackTest(unittest.TestCase):
         self.assertEqual(self.leap("F1")["stretch"], ["F2", "F1"])
         self.assertIn("é o teste na mão", self.flow("--leap", "T1", ok=False))
 
+    def test_what_was_built_up_to_the_pointer_enters_the_release_already_composed(self):
+        one = "| Um | P1 | o primeiro |\n"
+        dev = {f"F{i}": "dev" for i in range(1, 5)}
+        self.plan("F4", "F2, F1, F3, F4", dev, n=4, releases=one)
+        road = self.dir / "docs" / "ROADMAP.md"
+        road.write_text(road.read_text(encoding="utf-8").replace("| F1, F2, F3, F4 |", "| F1, F2, F3 |"), encoding="utf-8")
+        self.assertIn("`/feature --release`", self.flow("--next"), "F4 is in no release yet")
+        self.flow("--notes", "0.1.0", "--fates", "aprovou=1")
+        self.assertNotIn("/release --close", self.flow("--next"))
+
 
 if __name__ == "__main__":
     unittest.main()

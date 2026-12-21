@@ -644,21 +644,16 @@ def _leap_step(now: Plan, one: bool = False) -> dict | None:
             return _step(f"/feature {first}", False, f"a próxima da trilha; {left}", [first], kind="build")
         return _step(f"/feature [{', '.join(ids)}] --dont-ask --release", False,
                      f"constrói a trilha até o ponteiro {to} e monta o release", ids, brief=LEAP, kind="build")
-    if now.piles()["dev"] and not now.ready_releases():
-        return _step("/feature --release" + ("" if one else " --dont-ask"), False,
-                     f"o ponteiro {to} foi alcançado: monta o release para o seu teste", kind="build")
-    return None if now.project.integration else _reached_with_no_dev(now, to, one)
-
-
-def _reached_with_no_dev(now: Plan, to: str, one: bool) -> dict:
-    """The pointer reached in a project with no integration branch: what is built is `done`, never in `dev`, until the
-    release takes a version. It is composed, tested and closed as any other, and nothing after the pointer starts."""
     ids = now["track"]["ids"]
-    built = [i for i in ids[:ids.index(to) + 1] if now["state"].get(i) == "done" and i not in now["closed_in"]]
+    built = [i for i in ids[:ids.index(to) + 1] if now["state"].get(i) in ("dev", "done") and i not in now["closed_in"]]
     inside = {i for r in now["releases"] for i in r["ids"]}
-    if any(i not in inside for i in built):
+    if any(i not in inside for i in built) or (now.piles()["dev"] and not now.ready_releases()):
         return _step("/feature --release" + ("" if one else " --dont-ask"), False,
                      f"o ponteiro {to} foi alcançado: monta o release para o seu teste", kind="build")
+    if now.project.integration:
+        return None
+    # With no integration branch what is built is `done`, never in `dev`, until the release takes a version: the test
+    # is asked here, and nothing after the pointer starts.
     if test_stage(now, []) == "close":
         return _step("/release --close", True, "o teste aprovou: fecha o release do ponteiro", kind="publish")
     return _step(None, True, f"o ponteiro {to} foi alcançado: teste a v{now['version']} e me mande as notas: "

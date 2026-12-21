@@ -147,6 +147,11 @@
 | F108 | an item in two tables of the checklist has one state | | todo | the red test of `.flow/hostile/2026-12-21/leap/` passes in `tests/` |
 | F109 | three doubts about the energy, settled | | todo | each has a red test and its fix, or is dropped with the reason |
 | F110 | three doubts about names and versions, settled | | todo | each has a red test and its fix, or is dropped with the reason |
+| F111 | the triage of a project records the verdict of each rc it uses | | todo | a game on `v1.2.0-rc2` of a library: its notes line says the tag and ok, or the request opened; rc1 and rc2 are told apart |
+| F112 | the workspace and the inbox of a library show its rcs being proven | F111 | todo | per project that uses it: moved, tested, ok, with nothing typed; the Vila gets the case |
+| F113 | the ok of a prover closes the hand test of a library | F111 | todo | a library that names a prover in `flow.json`: `/release --close` goes on with the prover's ok of that rc, and stops without it |
+| F114 | the final on the commit of the rc is in use where the rc is | | todo | a checkout on the rc, the final tagged on the same commit after it: the request reads in use with no fetch |
+| F115 | a new rc enters the open item of moving to that library | | todo | with the item of rc1 still open, rc2 rewrites it; with it done, a new item |
 | F44 | o "Próximo" do `--workspace` segue o modo | | done | `8d092a1` em dev (0.8.4): `next_line`, a mesma frase do `--next`, cortada nos dois pontos (`auto`, `semi`) ou no ` · ` (`manual`); na Vila mudaram só as linhas da `app` e da `lib` do `workspace.txt`; na Arcade, 4 dos 8 projetos mudaram, 1,30 s contra 1,32 s; `test_the_workspace_says_next_what_next_says_in_each_project`, `test_a_manual_project_keeps_the_short_suggestion` |
 | F45 | um projeto sem pasta é dito sem pasta | | done | `adfba07` em dev (0.8.3): `why_missing`; a Vila ganhou o `blog` (pasta sem Flow) e o pedido R7, e o diff gravado mudou só as linhas do R5 e do R7; `test_a_request_to_a_named_project_with_no_folder_says_the_folder_is_missing`, `test_a_request_to_a_folder_with_no_flow_says_to_start_flow_there` |
 | T38 | o `/canon` grava `.flow/` fora do git | | done | `c40a721` em dev (0.7.1): 4 testes de `CanonOutOfGitTest`, 3 falham sem a mudança; `.flow/canon/` e o histórico no `.git/info/exclude`, o `layers.toml` visível |

@@ -403,8 +403,8 @@ def _ready_hint(now: Plan, names: str, doing: list[str], todo: list[str]) -> str
     """What a release that waits only for its test asks of the author, after what the last test said (F61)."""
     dev, v = now.project.integration or "dev", now["version"]
     build = f" [{', '.join(doing)}]" if doing else ""
-    wait, pv = proof_wait(now), proved(now)
-    if wait and not own_test(now):  # a library that names provers: what its proof waits for (F113)
+    wait = proof_wait(now, doing + todo)
+    if wait:  # a library that names provers: what its proof waits for (F113)
         return f"👉 {wait} · ou teste aqui e mande `/test-notes`; fecha {names}."
     return {
         "close": f"👉 `/release --close` · {closed_by(now)}: fecha {names}.",
@@ -512,10 +512,12 @@ def closed_by(now: Plan) -> str:
     return f"o teste da v{now['version']} aprovou"
 
 
-def proof_wait(now: Plan) -> str | None:
-    """What the proof of a library waits for, when it names provers and the release is not approved; else None."""
+def proof_wait(now: Plan, work: list[str]) -> str | None:
+    """What the proof of a library waits for, when it names provers, the release is not approved and the author
+    typed no test of this version here; else None. A correction a prover asked, already in the plan (`work`), waits
+    for nobody: it is built, as one the author's own test asked."""
     pv = proved(now)
-    if not pv or pv["state"] == PROVEN:
+    if not pv or pv["state"] == PROVEN or own_test(now) or (pv["state"] == ASKED_FIX and work):
         return None
     dev, v, who = now.project.integration or "dev", now["version"], ", ".join(pv["waits"])
     if pv["state"] == NO_RC:
@@ -784,8 +786,8 @@ def _release_step(now: Plan, ready: list[dict], todo: list[str]) -> dict:
     if stage == "close":
         return _step("/release --close", True, f"{closed_by(now)}, fecha {ready[0]['name']}; o PR e a tag são seus "
                                                "(`--act`)", kind="publish")
-    wait = proof_wait(now)
-    if wait and not own_test(now):  # a library that names provers waits for them, not for notes typed here (F113)
+    wait = proof_wait(now, todo)
+    if wait:  # a library that names provers waits for them, not for notes typed here (F113)
         return _step(None, True, f"{wait}; ou teste aqui e me mande as notas: `/flow <notas>`", kind="test")
     if stage == "test":
         return _step(None, True, f"teste a build de `{p.integration or 'dev'}` e me mande as notas: `/flow <notas>`",

@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.12.1 | F96, F97, F98 | `/flow config --subagents --no-hostile` keeps both flags, as the contract shows; `--sync` sees a feature merged into your local `dev` before you push; a ledger an older Flow committed adds its lines to `.gitignore` once, and the warning says how to take it out of git |
 | 0.12.0 | F93 | the first line of the ledger adds only its two lines to the `.gitignore` of your repo, in the file's own line ending, and leaves the rest as it was, whatever its encoding; a `.gitignore` it cannot write no longer stops a command |
 | 0.11.8 | F95 | the 💡 Dica de instrução and the 💬 line can be turned off: `/flow config --no-tips` keeps them off in a project, and `--no-tips` typed holds for one call; they are on by default |
 | 0.11.7 | F94 | the tip of each triage is **💡 Dica de instrução**, and its first line says what it is: "um jeito mais claro de pedir a mesma coisa"; the chip 🔵 afinar is now **🔵 ruído** |

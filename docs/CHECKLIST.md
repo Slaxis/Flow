@@ -132,9 +132,12 @@
 | F93 | the ledger leaves the rest of `.gitignore` as it was | | dev | 0.12.0: `keep_out_of_git` appends bytes in the file's own line ending and says once on stderr when it cannot (`tests/test_ledger_gitignore.py`) |
 | F94 | the section of F92 says it is a suggestion for the request | F92 | done | 0.11.7: the title and its first line in `/test-notes` and `/roadmap`, the contract and decision 0016; the chip 🔵 ruído (`test_every_triage_report_has_one_sharper_instruction`, `test_the_legend_explains_every_chip`) |
 | F95 | the tip can be turned off, per project | F94 | done | 0.11.8: `--tips` in `KEPT_FLAGS`, on by default; off, no 💡 and no 💬; typed, for that call (`test_the_tips_are_on_until_the_project_keeps_them_off`, `test_no_tips_typed_holds_for_that_call_only`) |
-| F96 | two flags with their dashes are kept as typed | | todo | `.flow/hostile/2026-12-20/tips/` red test passes in `tests/` |
-| F97 | `--sync` sees a merge into the local dev | | todo | `.flow/hostile/2026-12-20/gitwatch/` red test passes in `tests/` |
-| F98 | a tracked ledger adds its lines to .gitignore once | | todo | `.flow/hostile/2026-12-20/gitwatch/` red test passes in `tests/` |
+| F96 | two flags with their dashes are kept as typed | | dev | 0.12.1: `dashed` joins every flag after `--config`/`--flags`, also after a comma list (`test_two_flags_with_their_dashes_are_kept_as_typed`) |
+| F97 | `--sync` sees a merge into the local dev | | dev | 0.12.1: `_merge_parents` reads the merges of the local dev and of origin/dev (`tests/test_sync_local_merge.py`) |
+| F98 | a tracked ledger adds its lines to .gitignore once | | dev | 0.12.1: `check-ignore --no-index`, the path escaped, the way to untrack it quoted (`tests/test_ledger_gitignore.py`) |
+| F99 | `--sync` reads every copy of a feature's branch | | todo | `.flow/hostile/2026-12-20/flags/` red test passes in `tests/` |
+| F100 | a broken `flags` field is replaced, not doubled | | todo | `.flow/hostile/2026-12-20/flags/` red test passes in `tests/` |
+| F101 | a checkout of `uses` below a project in a monorepo is no repo of its own | | todo | `.flow/hostile/2026-12-20/flags/` red test passes in `tests/` |
 | F44 | o "Próximo" do `--workspace` segue o modo | | done | `8d092a1` em dev (0.8.4): `next_line`, a mesma frase do `--next`, cortada nos dois pontos (`auto`, `semi`) ou no ` · ` (`manual`); na Vila mudaram só as linhas da `app` e da `lib` do `workspace.txt`; na Arcade, 4 dos 8 projetos mudaram, 1,30 s contra 1,32 s; `test_the_workspace_says_next_what_next_says_in_each_project`, `test_a_manual_project_keeps_the_short_suggestion` |
 | F45 | um projeto sem pasta é dito sem pasta | | done | `adfba07` em dev (0.8.3): `why_missing`; a Vila ganhou o `blog` (pasta sem Flow) e o pedido R7, e o diff gravado mudou só as linhas do R5 e do R7; `test_a_request_to_a_named_project_with_no_folder_says_the_folder_is_missing`, `test_a_request_to_a_folder_with_no_flow_says_to_start_flow_there` |
 | T38 | o `/canon` grava `.flow/` fora do git | | done | `c40a721` em dev (0.7.1): 4 testes de `CanonOutOfGitTest`, 3 falham sem a mudança; `.flow/canon/` e o histórico no `.git/info/exclude`, o `layers.toml` visível |

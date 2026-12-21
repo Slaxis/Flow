@@ -1027,8 +1027,10 @@ def dashed(argv: list[str]) -> list[str]:
     i = next((k for k, a in enumerate(argv) if a == "--effort"), None)
     if i is not None:  # `--config --effort low --verify`: the level is no flag, so it goes to the end (F103)
         argv = argv[:i] + argv[i + 2:] + argv[i:i + 2]
-    for a in argv:
-        if out and out[-1] in ("--config", "--flags") and not a.startswith("-"):
+    for a, after in zip(argv, [*argv[1:], ""]):
+        if a == "--hostile" and "=" in after and not after.startswith("-"):
+            out.append(a)  # the counts of the ledger, not the flag of the same name (F3)
+        elif out and out[-1] in ("--config", "--flags") and not a.startswith("-"):
             out[-1] += f"={a}"  # `--config a,b` is `--config=a,b`, so a dashed flag after it joins too
         elif out and out[-1].split("=", 1)[0] in ("--config", "--flags") \
                 and a.lstrip("-").removeprefix("no-") in (*KEPT_FLAGS, *TYPED_ONLY):

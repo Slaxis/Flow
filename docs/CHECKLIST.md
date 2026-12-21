@@ -86,23 +86,23 @@
 | F61 | a hand test counts however its version was written | | done | `7a82d62` in dev (0.10.2): `versions_in` reads the version, `test_stage` says the next step in the three modes; H3, H6, H11 and H12 have their tests in the suite; 280 readings of real projects, where only the refusal of a `--notes` with no version changed; its hostile review found no bug of it and 6 old ones |
 | F62 | the brake counts every release once | | todo | H9, H10, H13: their red tests pass in `tests/` |
 | F63 | a request and its table say what is true | | todo | H1, H2, H5: their red tests pass in `tests/`; the Vila gets the cases |
-| F64 | a wrong value of `flow.json` is always warned about | | todo | H4, H8: their red tests pass in `tests/` |
+| F64 | a wrong value of `flow.json` is always warned about | | dev | H4, H8: their red tests pass in `tests/` ; 2026-12-21 · 0.13.2 · tests/test_config_review_true.py, test_config_no_preset.py; and one of its review: test_config_wrong_preset_hides_wrong_values.py |
 | F65 | `--since git:` in a project inside a bigger repo | | todo | H7, H22: their red tests pass in `tests/` |
 | F66 | the canon reads git in every repo: accents, worktrees, submodules | | todo | H14, H16: their red tests pass in `tests/` |
 | F67 | the canon's Python: what a file depends on and what a test reaches | | todo | H15, H19: their red tests pass in `tests/`; the BOM gets a red test first |
 | F68 | `layers.toml` read on Python 3.10 with quotes in a comment | | todo | H18: its red test passes in `tests/` |
 | F69 | the canon's GDScript, four doubts settled | | todo | hypothesis 5 with a red test and fixed; 3, 4 and 6 with a red test and fixed, or dropped |
-| F70 | the next step sees everything underway | | todo | H20, H21, H25: their red tests of `.flow/hostile/2026-12-20/` pass in `tests/` |
-| F71 | `--sync --fix` keeps the whole row | | todo | H23: its red test passes in `tests/` |
+| F70 | the next step sees everything underway | | dev | H20, H21, H25: their red tests of `.flow/hostile/2026-12-20/` pass in `tests/` ; 2026-12-21 · 0.13.2 · tests/test_auto_correction_underway.py, test_built_with_ship_direct.py, test_release_with_an_empty_pack.py; and one of its review: test_pointer_reached_with_a_pack_to_unfold.py |
+| F71 | `--sync --fix` keeps the whole row | | dev | H23: its red test passes in `tests/` ; 2026-12-21 · 0.13.2 · tests/test_sync_fix_keeps_the_row.py: the row with no closing bar keeps its proof |
 | F72 | the project's version, not a dependency's | | todo | H24: its two red tests pass in `tests/`; the other two files get a red test first |
 | F73 | one line installs Flow from GitHub | | done | `99db505` in dev (0.11.0): `install.ps1` and `install.sh` clone `main` into `~/.claude/flow` when no folder of Flow is around them; `test_one_line_installs_flow_from_github_and_the_same_line_brings_the_next_version`; run end to end on Windows, `install.sh` waits for the CI |
 | T50 | the pages of a public repo | F73 | done | `99db505` in dev (0.11.0): `README.md`, `TESTING.md`, `CLAUDE.md`, `docs/DESIGN.md`, decision 0014; `test_the_pages_a_stranger_opens_start_from_github` |
 | T51 | the canon's remedy: simplificar | | todo | the next canon shows the excess of complexity under 198 |
-| F74 | uninstalling touches only the links of its own folder | | todo | the red test of `.flow/hostile/2026-12-20/from-github/` passes in `tests/` |
+| F74 | uninstalling touches only the links of its own folder | | dev | the red test of `.flow/hostile/2026-12-20/from-github/` passes in `tests/` ; 2026-12-21 · 0.13.2 · tests/test_uninstall_own_links.py (Windows here; `install.sh` runs in the CI); and one of its review: test_uninstall_moved_folder.py |
 | T52 | the license of the repo | | done | in dev (0.11.2): `LICENSE`, MIT, in the package too |
 | F75 | the findings of the hostile review feed the plan, with no question | | done | in dev (0.11.1): section 4 of `/hostile`, gate G2h of `/feature`, decisions 0012 and 0013; `test_what_the_hostile_review_confirms_enters_the_plan_and_nobody_is_asked` |
 | F76 | the hook never names the Python of a venv | | todo | installed from a 3.10 venv on Linux, the hook names the Python outside it |
-| F77 | a version mentioned in passing is no hand test | | todo | a row that says "built in X" leaves X waiting for its test, in the three modes |
+| F77 | a version mentioned in passing is no hand test | | dev | a row that says "built in X" leaves X waiting for its test, in the three modes ; 2026-12-21 · 0.13.2 · tests/test_flow.py (a mention is no hand test, in the three modes); and one of its review: test_proof_semicolon_in_the_words.py |
 | T53 | the files of today carry nothing private | | done | in dev (0.11.2): the private terms are in the local `.claude/scan-terms.txt` and the scan finds none in the tree |
 | T54 | commits with the noreply address | | done | in dev (0.11.2): `user.email` of this repo is the noreply address; the scan stops on any other of the author's |
 | T55 | the history carries nothing private | T53, T54 | done | in dev (0.11.2): every commit of `main`, `dev` and the two tags written again, none lost; the scan finds nothing in objects, paths, authors, committers and refs; the two tips are the old ones with the names changed, and nothing else |
@@ -157,6 +157,12 @@
 | F118 | "in use" reads the tag of the library, not what the checkout calls by its name | F63 | todo | three red tests in `.flow/hostile/2026-12-21/f114/` |
 | F119 | a workspace name with a dot is read whole | | todo | red test in `.flow/hostile/2026-12-21/f112/test_request_asker_name_with_dot.py` |
 | F120 | eleven doubts about the rc, settled | | todo | each has a red test and its fix, or is dropped with why |
+| F121 | with a pointer and `ship: direct`, a feature built and not merged is finished first | | todo | red test in `.flow/hostile/2026-12-21/quick/`: test_leap_built_with_ship_direct.py |
+| F122 | a row with no closing bar is read whole | | todo | red tests in `.flow/hostile/2026-12-21/quick/`: test_row_with_no_closing_bar_is_read.py, test_closing_bar_last_cell_read.py |
+| F123 | `--sync --fix` and the tables keep what a line is | | todo | red tests in `.flow/hostile/2026-12-21/quick/`: test_sync_fix_keeps_the_line_endings.py, test_line_separator_in_a_cell.py |
+| F124 | a release is not composed over what is still open | | todo | red tests in `.flow/hostile/2026-12-21/quick/`: test_compose_with_a_pack_to_unfold.py, test_auto_correction_underway_with_more_to_do.py; the second waits for the author's word on `semi` |
+| F125 | the installers at the edges of what they register | | todo | four red tests in `.flow/hostile/2026-12-21/quick/`: test_uninstall_without_python.py, test_install_skill_a_release_drops.py, test_install_backup_same_minute.py, test_install_sh_saved_alone.py |
+| F126 | eight doubts about the config and the installers, settled | | todo | each has a red test and its fix, or is dropped with why |
 | F44 | o "Próximo" do `--workspace` segue o modo | | done | `8d092a1` em dev (0.8.4): `next_line`, a mesma frase do `--next`, cortada nos dois pontos (`auto`, `semi`) ou no ` · ` (`manual`); na Vila mudaram só as linhas da `app` e da `lib` do `workspace.txt`; na Arcade, 4 dos 8 projetos mudaram, 1,30 s contra 1,32 s; `test_the_workspace_says_next_what_next_says_in_each_project`, `test_a_manual_project_keeps_the_short_suggestion` |
 | F45 | um projeto sem pasta é dito sem pasta | | done | `adfba07` em dev (0.8.3): `why_missing`; a Vila ganhou o `blog` (pasta sem Flow) e o pedido R7, e o diff gravado mudou só as linhas do R5 e do R7; `test_a_request_to_a_named_project_with_no_folder_says_the_folder_is_missing`, `test_a_request_to_a_folder_with_no_flow_says_to_start_flow_there` |
 | T38 | o `/canon` grava `.flow/` fora do git | | done | `c40a721` em dev (0.7.1): 4 testes de `CanonOutOfGitTest`, 3 falham sem a mudança; `.flow/canon/` e o histórico no `.git/info/exclude`, o `layers.toml` visível |

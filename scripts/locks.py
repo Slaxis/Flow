@@ -28,7 +28,13 @@ A_RELEASE = "refs/tags/v1.2.3"
 def repo_of(url: str | None) -> str | None:
     """`owner/name` of a GitHub remote, by https or by ssh; None for anything else."""
     m = re.fullmatch(r"(?:https://github\.com/|git@github\.com:)([\w.-]+/[\w.-]+?)(?:\.git)?/?", (url or "").strip())
-    return m.group(1) if m else None
+    return m.group(1) if m and a_repo(m.group(1)) else None
+
+
+def a_repo(name: str | None) -> bool:
+    """`owner/name`, each half a name and not a way up a path."""
+    halves = (name or "").split("/")
+    return len(halves) == 2 and all(re.fullmatch(r"[\w.-]+", h) and h.strip(".") for h in halves)
 
 
 def ask(api: str, repo: str, path: str):
@@ -110,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
     if not repo:
         origin = subprocess.run(["git", "-C", str(REPO), "remote", "get-url", "origin"], capture_output=True, text=True)
         repo = repo_of(origin.stdout)
-    if not repo or not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
+    if not a_repo(repo):
         print("locks: `origin` is not a GitHub repo; name one with --repo owner/name", file=sys.stderr)
         return 2
     found = locks(*read(a.api, repo))

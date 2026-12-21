@@ -101,7 +101,7 @@ import re
 import sys
 from pathlib import Path
 
-from energy import energy_line, energy_table, per_feature, short
+from energy import energy_line, energy_table, moment, per_feature, short
 from gitwatch import git, observe
 from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order, version, versions_in,
                   write_states)
@@ -500,8 +500,23 @@ def tested(now: Plan) -> bool:
 
 
 def approved(now: Plan) -> bool:
-    """The hand test approves the version: the author's own, or the ok of every prover of its newest rc (F113)."""
-    return own_approval(now) or (proved(now) or {}).get("state") == PROVEN
+    """The hand test approves the version: the author's own, or the ok of every prover of its newest rc (F113).
+    Neither closes over the other: a request a prover opened against that rc holds the release the author approved,
+    and a correction the author typed here holds it until an rc cut after those notes is proven."""
+    pv = proved(now) or {}
+    if own_approval(now):
+        return pv.get("state") != ASKED_FIX
+    if pv.get("state") != PROVEN:
+        return False
+    lines = hand_tests(now.project, now["version"])
+    return not lines or to_correct(lines[-1]) == 0 or _after(pv.get("cut"), lines[-1].get("at"))
+
+
+def _after(a: str | None, b: str | None) -> bool:
+    try:
+        return moment(a) > moment(b)
+    except (TypeError, ValueError, AttributeError):
+        return False
 
 
 def closed_by(now: Plan) -> str:
@@ -517,7 +532,8 @@ def proof_wait(now: Plan, work: list[str]) -> str | None:
     typed no test of this version here; else None. A correction a prover asked, already in the plan (`work`), waits
     for nobody: it is built, as one the author's own test asked."""
     pv = proved(now)
-    if not pv or pv["state"] == PROVEN or own_test(now) or (pv["state"] == ASKED_FIX and work):
+    asked = bool(pv) and pv["state"] == ASKED_FIX
+    if not pv or pv["state"] == PROVEN or (asked and work) or (own_test(now) and not asked):
         return None
     dev, v, who = now.project.integration or "dev", now["version"], ", ".join(pv["waits"])
     if pv["state"] == NO_RC:
@@ -773,7 +789,7 @@ def test_stage(now: Plan, work: list[str]) -> str:
     if not tested(now):
         return "test"
     lines = hand_tests(now.project, now["version"])
-    if lines and to_correct(lines[-1]) == 0:
+    if lines and to_correct(lines[-1]) == 0 and (proved(now) or {}).get("state") != ASKED_FIX:
         return "yes"
     return "fix" if work else "retest"
 

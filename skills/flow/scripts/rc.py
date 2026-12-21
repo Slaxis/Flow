@@ -177,14 +177,15 @@ def moved_on(lib, commit: str) -> bool:
 def prover_test(lib, version: str) -> dict | None:
     """The hand test of a library by who uses it (F113): the ok of every project its `flow.json` names in `provers`,
     for the newest rc of the version the library is at, while its code is the one of that rc. None when it names no
-    prover; else `state` (no rc, moved on, waiting, asked, ok), the `tag`, the rows of its provers and who it `waits`."""
+    prover; else `state` (no rc, moved on, waiting, asked, ok), the `tag`, when its commit was `cut`, the rows of its
+    provers and who it `waits`."""
     if not lib.provers:
         return None
     pr = proof(lib) or (proving(lib.root) if lib.ws and lib.name else None)
     if pr is None or final_of(pr["tag"]) != f"v{version}":
         return {"state": NO_RC, "tag": None, "rows": [], "waits": list(lib.provers)}
     rows = [r for r in pr.get("rows", []) if (r["name"] or "").lower() in lib.provers]
-    out = {"tag": pr["tag"], "rows": rows,
+    out = {"tag": pr["tag"], "rows": rows, "cut": git(lib.root, "log", "-1", "--format=%cI", pr["commit"]),
            "waits": [n for n in lib.provers if not any(r["name"].lower() == n and r["ok"] is not None for r in rows)]}
     if moved_on(lib, pr["commit"]):
         return {**out, "state": MOVED_ON}

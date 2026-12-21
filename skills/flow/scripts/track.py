@@ -11,7 +11,9 @@ BUILT = ("built", "review", "dev", "done")  # what no longer waits to be built
 def pointer(now: dict) -> str | None:
     """The pointer while it stands for something: on the track, and not of a release already closed."""
     t = now.get("track")
-    return t["pointer"] if t and t["pointer"] in t["ids"] and now["state"].get(t["pointer"], "done") != "done" else None
+    if not t or t["pointer"] not in t["ids"] or t["pointer"] not in now["state"]:
+        return None
+    return None if t["pointer"] in now["closed_in"] else t["pointer"]  # done is not closed, with no integration branch
 
 
 def stretch(now, to: str | None = None) -> list[str]:

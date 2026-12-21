@@ -88,6 +88,14 @@ class TrackTest(unittest.TestCase):
         self.assertNotIn("trilha", self.flow())
         self.assertIn("nenhuma trilha", self.flow("--leap"))
 
+    def test_with_no_integration_branch_the_pointer_stands_until_the_release_closes(self):
+        self.config(branches={"stable": "main"})
+        self.plan("F3", "F1, F2, F3, F4, F5")
+        checklist = self.dir / "docs" / "CHECKLIST.md"
+        checklist.write_text(checklist.read_text(encoding="utf-8").replace("| F3 | item F3 |  | todo |", "| F3 | item F3 |  | done |"),
+                             encoding="utf-8")
+        self.assertEqual(self.leap()["stretch"], ["F1", "F2"])
+
 
 if __name__ == "__main__":
     unittest.main()

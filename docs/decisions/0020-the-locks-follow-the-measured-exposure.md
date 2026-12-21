@@ -24,7 +24,8 @@ Status: accepted · 2026-12-21 · the levels are the author's; what turns each o
 3. **One step ahead.** When what turns a level on is an act of the author (to announce Flow outside the circle of the
    testers), the level is built before the act.
 4. **Flow measures nothing on the machine of who uses it.** The exposure is read by the author from what the host of
-   the repo already counts. No telemetry, ever: the update stays the only call to the network.
+   the repo already counts. No telemetry, ever: the update stays the only call to the network that Flow makes by
+   itself (`SECURITY.md` lists the ones a command of the user makes).
 
 | Level | Turns on | The locks | Items |
 |---|---|---|---|

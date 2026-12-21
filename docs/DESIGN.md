@@ -246,7 +246,9 @@ freelance/<project>/         a client project, with no level between; a workspac
 - The repo is public, on the author's GitHub account; people install `main` (decision 0014).
 - The locks of the repo and of the update come in levels, each one turned on by the measured exposure of the repo, and
   built before it when the author is the one who raises it (decision 0020). Flow measures nothing on the machine of
-  who uses it.
+  who uses it. `SECURITY.md` says what Flow runs, reads, writes and calls on a machine; tests hold it to the code: a
+  script that gains a call to the network, or reaches into the home folder, and is not named there turns the suite red
+  (T69).
 
 ## 10. Open
 

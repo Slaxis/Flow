@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.14.2 | T69 | a new page, `SECURITY.md`: what Flow runs by itself, what it calls on the network, what it keeps outside your projects, who can change it and how to turn the update off. Or ask Claude Code "o flow é seguro?" in any project |
 | 0.14.1 | T66 | nothing changes in the commands. The theory of the canon now looks inside it: requirement, code and tests, and where each kind of mistake is born; three items entered the plan to measure it (F127, F128, F129) |
 | 0.14.0 | T65 | the cheat sheet is wide: on a monitor it uses four or five columns and fits the screen, and its picture is no longer cut. The theory of the canon says what the effort can and cannot fix (it catches the error of the machine, not of the request) |
 | 0.13.2 | F71, F70, F64, F77, F74 | five old bugs fixed before the release: uninstalling an old folder of Flow (the one of a zip) no longer takes out the links and the hook of the new one; `/flow` in `auto` finishes a correction already started instead of asking for another test, sees a feature built and not merged, and does not close a release with a pack still to unfold; a version only mentioned in the words of a hand test no longer counts as tested; a wrong value of `flow.json` is warned about with or without a preset; `--sync --fix` keeps the proof of a row |

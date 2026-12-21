@@ -108,6 +108,11 @@ def read(api: str, repo: str):
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):  # the name of a ruleset is text of GitHub, in any letter
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError):
+            pass
     ap = argparse.ArgumentParser(prog="locks.py", description=__doc__.splitlines()[0])
     ap.add_argument("--repo", help="owner/name; by default, the one of `origin`")
     ap.add_argument("--api", default=API, help=argparse.SUPPRESS)

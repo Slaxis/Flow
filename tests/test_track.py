@@ -102,6 +102,12 @@ class TrackTest(unittest.TestCase):
         self.assertLess(out.index("| F5 |"), out.index("| F4 |"))
         self.assertNotIn("| T1 |", out)
 
+    def test_the_table_has_at_least_the_first_ten(self):
+        self.plan("F1", ", ".join(f"F{i}" for i in range(1, 13)), n=12)
+        out = self.flow("--leap")
+        self.assertIn("| 10 | F10 |", out)
+        self.assertIn("mais 2 depois", out)
+
 
 if __name__ == "__main__":
     unittest.main()

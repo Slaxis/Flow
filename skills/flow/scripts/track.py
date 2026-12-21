@@ -88,12 +88,13 @@ def track_table(now) -> list[str]:
     rest = [i for i in in_order(now, t["ids"]) if i not in ahead]
     out = [f"### ◆ A trilha · {len(ahead)} até o ponteiro, {len(rest)} depois", "", "| # | Id | O quê | Estado | Depende de |",
            "|:-:|---|---|---|---|"]
+    room = max(5, 10 - len(ahead))  # the first 10 of the plan, at least
     row = lambda n, i: (f"| {n} | {i} | {now['names'].get(i) or now['titles'].get(i, '')[:80]} | {now['state'][i]} | "
                         f"{now['deps'].get(i, '')} |")
     out += [row(n, i) for n, i in enumerate(ahead, 1)]
     out.append(f"| ◆ | **{to}** | o ponteiro: aqui o release é montado e testado | {now['state'][to]} | |" if to else
                "| ◆ | — | sem ponteiro: `/leap <id>` o põe na trilha | | |")
-    out += [row(n, i) for n, i in enumerate(rest[:5], len(ahead) + 1)]
-    if len(rest) > 5:
-        out.append(f"| | … | mais {len(rest) - 5} depois | | |")
+    out += [row(n, i) for n, i in enumerate(rest[:room], len(ahead) + 1)]
+    if len(rest) > room:
+        out.append(f"| | … | mais {len(rest) - room} depois | | |")
     return out

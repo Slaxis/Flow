@@ -386,6 +386,21 @@ class ProverTest(Arcade):
         self.assertNotIn("/release --close", out)
         self.assertIn("v0.3.0-rc1", out)  # the rc the author is told to cut
 
+    def test_the_final_cut_on_the_proven_rc_keeps_the_proof(self):
+        """The author may cut the final on the commit of the rc before closing here: the proof is still of that rc."""
+        self.provers("one")
+        self.rc(1)
+        self.proven(self.one)
+        sh(self.lib, "git", "tag", "v0.3.0")
+        self.assertIn("`v0.3.0-rc1` foi provada por one", self.next())
+
+    def test_an_rc_of_a_later_version_does_not_hide_the_one_of_this_version(self):
+        self.provers("one")
+        self.rc(1)
+        self.proven(self.one)
+        sh(self.lib, "git", "tag", "v0.4.0-rc1", "main")  # a leftover of another line
+        self.assertIn("`v0.3.0-rc1` foi provada por one", self.next())
+
     def test_a_prover_that_does_not_use_the_library_is_wrong_and_proves_nothing(self):
         self.provers("ghost")
         self.rc(1)

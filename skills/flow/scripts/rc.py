@@ -73,13 +73,14 @@ def verdict_lines(rcs: dict[str, dict]) -> list[str]:
 
 # ---------------------------------------------------------------- the proof (F112)
 
-def proving(repo: Path) -> dict | None:
-    """The rc a library has in proof: its newest rc tag, while the final of that version is not cut."""
+def proving(repo: Path, of: str | None = None) -> dict | None:
+    """The rc a library has in proof: its newest rc tag, while the final of that version is not cut. With `of`, the
+    newest rc of that version, whatever else was cut: what a prover's ok is read against (F113)."""
     if not own_repo(repo):
         return None
     tags = (git(repo, "tag", "--list", "v*") or "").split()
-    rcs = sorted((t for t in tags if RC.fullmatch(t)), key=_order)
-    if not rcs or final_of(rcs[-1]) in tags:
+    rcs = sorted((t for t in tags if RC.fullmatch(t) and (of is None or final_of(t) == f"v{of}")), key=_order)
+    if not rcs or (of is None and final_of(rcs[-1]) in tags):
         return None
     return {"tag": rcs[-1], "commit": git(repo, "rev-parse", "-q", "--verify", f"refs/tags/{rcs[-1]}^{{commit}}")}
 
@@ -109,13 +110,13 @@ def verdict_of(line: dict, lib: str, commit: str) -> dict | None:
                  if k.lower() == lib.lower() and isinstance(v, dict) and v.get("commit") == commit), None)
 
 
-def proof(lib) -> dict | None:
+def proof(lib, of: str | None = None) -> dict | None:
     """The rc of a library in proof and where each project that uses it stands (F112): moved (its checkout is on the
     commit of the rc), tested (the last hand test recorded with that commit), and ok or the requests that test
     opened. All of it read, from git and from the ledgers; None with no rc in proof or nobody to prove it."""
     if not lib.ws or not lib.name:
         return None
-    rc = proving(lib.root)
+    rc = proving(lib.root, of)
     if rc is None:
         return None
     rows = []
@@ -181,8 +182,8 @@ def prover_test(lib, version: str) -> dict | None:
     provers and who it `waits`."""
     if not lib.provers:
         return None
-    pr = proof(lib) or (proving(lib.root) if lib.ws and lib.name else None)
-    if pr is None or final_of(pr["tag"]) != f"v{version}":
+    pr = (proof(lib, version) or proving(lib.root, version)) if lib.ws and lib.name else None
+    if pr is None:
         return {"state": NO_RC, "tag": None, "rows": [], "waits": list(lib.provers)}
     rows = [r for r in pr.get("rows", []) if (r["name"] or "").lower() in lib.provers]
     out = {"tag": pr["tag"], "rows": rows, "cut": git(lib.root, "log", "-1", "--format=%cI", pr["commit"]),

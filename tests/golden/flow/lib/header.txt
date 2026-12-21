@@ -8,5 +8,6 @@
 🚀 **Moedas** · 0/3 feitas, 0 em dev · ░░░░░░░░ 0%
 
 - 📨 pedidos de outros projetos sem adotar: app:R4
+- 🧪 `v0.2.1-rc1` em prova: 0 de 1 ok
 - ⚪ difere do preset `client`: `provider` (o preset diz "github")
 - ⚪ `flags`: `--dont-ask` só fica ligada em `manual`: em `auto` já é sempre assim

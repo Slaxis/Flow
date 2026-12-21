@@ -218,5 +218,88 @@ class FinalTest(Arcade):
         self.assertEqual(self.request()["status"], "in use")
 
 
+class ProofTest(Arcade):
+    """F112: the workspace and the inbox of a library show its rc being proven, per project that uses it: moved,
+    tested, ok. All of it read, nothing typed."""
+
+    def row(self, out, title):
+        return next(line for line in out.splitlines() if line.startswith(f"| {title} |"))
+
+    def test_the_inbox_of_a_library_shows_who_moved_tested_and_said_ok(self):
+        self.rc(1)
+        self.rc(2)
+        self.move(self.one, "v0.3.0-rc2")
+        self.move(self.two, "v0.3.0-rc1")
+        out = self.flow(self.lib, "--inbox")
+        self.assertIn("🧪 lib `v0.3.0-rc2` em prova · 0 de 2 ok", out)
+        self.assertEqual(self.row(out, "One"), "| One | ✅ | ⏳ |  |")
+        self.assertEqual(self.row(out, "Two"), "| Two | ⏳ `v0.3.0-rc1` |  |  |")
+        self.notes(self.one)
+        out = self.flow(self.lib, "--inbox")
+        self.assertIn("· 1 de 2 ok", out)
+        self.assertEqual(self.row(out, "One"), "| One | ✅ | ✅ v0.1.0 | ✅ ok |")
+
+    def test_a_request_opened_by_the_test_is_the_verdict_shown(self):
+        self.rc(1)
+        self.move(self.one, "v0.3.0-rc1")
+        self.notes(self.one, "--asked", "R1")
+        self.assertEqual(self.row(self.flow(self.lib, "--inbox"), "One"), "| One | ✅ | ✅ v0.1.0 | 🔴 pediu one:R1 |")
+
+    def test_the_test_of_an_older_rc_says_nothing_of_the_new_one(self):
+        self.rc(1)
+        self.move(self.one, "v0.3.0-rc1")
+        self.notes(self.one)
+        self.rc(2)
+        self.assertEqual(self.row(self.flow(self.lib, "--inbox"), "One"), "| One | ⏳ `v0.3.0-rc1` |  |  |")
+
+    def test_the_last_test_of_an_rc_is_the_one_that_counts(self):
+        self.rc(1)
+        self.move(self.one, "v0.3.0-rc1")
+        self.notes(self.one)
+        self.notes(self.one, "--asked", "R1")
+        self.assertIn("🔴 pediu one:R1", self.flow(self.lib, "--inbox"))
+
+    def test_a_checkout_that_left_the_rc_keeps_its_test(self):
+        self.rc(1)
+        self.move(self.one, "v0.3.0-rc1")
+        self.notes(self.one)
+        self.move(self.one, "main")
+        self.assertRegex(self.row(self.flow(self.lib, "--inbox"), "One"), r"^\| One \| ⏳ `[0-9a-f]{7}` \| ✅ v0\.1\.0 \| ✅ ok \|$")
+
+    def test_with_the_final_cut_nothing_is_in_proof(self):
+        self.rc(1)
+        sh(self.lib, "git", "tag", "v0.3.0")
+        self.assertNotIn("em prova", self.flow(self.lib, "--inbox"))
+        self.assertNotIn("em prova", self.flow(self.dir, "--workspace"))
+
+    def test_with_no_rc_nothing_is_in_proof(self):
+        self.assertNotIn("em prova", self.flow(self.lib, "--inbox"))
+        self.assertNotIn("em prova", self.flow(self.lib))
+
+    def test_the_workspace_shows_the_proof_of_each_library_under_its_table(self):
+        self.rc(1)
+        self.move(self.one, "v0.3.0-rc1")
+        self.notes(self.one)
+        out = self.flow(self.dir, "--workspace")
+        self.assertIn("🧪 lib `v0.3.0-rc1` em prova · 1 de 2 ok", out)
+        self.assertEqual(self.row(out, "One"), "| One | ✅ | ✅ v0.1.0 | ✅ ok |")
+        self.assertLess(out.index("| lib | Lib |"), out.index("🧪 lib"))
+
+    def test_the_header_of_the_library_says_how_the_proof_goes(self):
+        self.rc(1)
+        self.move(self.one, "v0.3.0-rc1")
+        self.notes(self.one)
+        self.assertIn("- 🧪 `v0.3.0-rc1` em prova: 1 de 2 ok", self.flow(self.lib))
+        self.assertNotIn("em prova", self.flow(self.one))
+
+    def test_a_game_that_does_not_use_the_library_is_no_row(self):
+        cfg = self.two / ".claude" / "flow.json"
+        cfg.write_text(json.dumps({**json.loads(cfg.read_text()), "uses": {}}))
+        self.rc(1)
+        out = self.flow(self.lib, "--inbox")
+        self.assertIn("0 de 1 ok", out)
+        self.assertNotIn("\n| Two |", out)
+
+
 if __name__ == "__main__":
     unittest.main()

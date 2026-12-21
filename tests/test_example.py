@@ -61,7 +61,8 @@ def name_of(folder: str, args: list[str]) -> str:
 
 def build_vila(root: Path) -> None:
     """The example's files in root, and the git of each project: tags for the closed releases, dev, the
-    feature branches (merged or not), and the app's checkout of the library at an old tag."""
+    feature branches (merged or not), the app's checkout of the library at an old tag, and an rc of the library
+    that the app did not move to yet."""
     shutil.copytree(EXAMPLE, root, dirs_exist_ok=True)
     date = "2026-01-01T12:00:00+00:00"
     env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com", GIT_COMMITTER_NAME="t",
@@ -103,6 +104,7 @@ def build_vila(root: Path) -> None:
     feature(app, "feature/T2-build", "build.sh", merge=False)
     g(app, "clone", "-q", str(lib), "vendor/lib")
     g(app / "vendor" / "lib", "checkout", "-q", "v0.1.0")
+    g(lib, "tag", "v0.2.1-rc1", "dev")  # P59: an rc in proof, cut after the app took its checkout
 
 
 def run(root: Path, folder: str, args: list[str], seed: str = "0") -> str:

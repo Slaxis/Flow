@@ -6,3 +6,9 @@
 | lib | 🧮 Contas | 0.2.1 | 2 | 0 | 1 | 1 | 0 | 1 | ⚪2 | `/flow` · vai rodar `/pr` |
 | blog | | | | | | | | | | sem Flow: `/flow init` lá |
 | site | | | | | | | | | | pasta não existe |
+
+🧪 lib `v0.2.1-rc1` em prova · 0 de 1 ok
+
+| Projeto | Movido | Testado | Veredito |
+|---|:-:|:-:|---|
+| 🧺 Feira | ⏳ `v0.1.0` |  |  |

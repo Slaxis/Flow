@@ -6,3 +6,9 @@
 | app:R2 | 🧺 Feira | dividir um valor em partes iguais sem perder centavo | F7 | 📬 F3, v0.2.0: atualize `vendor/lib` |
 | app:R3 | 🧺 Feira | arredondar para o centavo de baixo | F8 | 🔨 F6 (todo) |
 | app:R4 | 🧺 Feira | somar em moedas diferentes |  | 🆕 sem adotar |
+
+🧪 lib `v0.2.1-rc1` em prova · 0 de 1 ok
+
+| Projeto | Movido | Testado | Veredito |
+|---|:-:|:-:|---|
+| 🧺 Feira | ⏳ `v0.1.0` |  |  |

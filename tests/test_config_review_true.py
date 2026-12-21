@@ -1,7 +1,10 @@
 """`review: true` is not the number 1."""
+import sys
 import unittest
+from pathlib import Path
 
-from tests import test_flow
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_flow  # noqa: E402
 
 
 class ReviewTrueTest(test_flow.FlowTest):

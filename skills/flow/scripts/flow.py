@@ -522,7 +522,7 @@ def kept(p: Project) -> dict[str, bool]:
 def effort_of(p: Project, typed: str | None = None) -> str:
     """The effort of this call: typed, else kept in flow.json, else medium (F103)."""
     kept_one = p.cfg.get("effort")
-    return typed or (kept_one if kept_one in EFFORTS else "medium")
+    return typed or (kept_one if kept_one in tuple(EFFORTS) else "medium")
 
 
 def flags_on(p: Project, typed: dict[str, bool] | None = None, effort: str | None = None) -> dict[str, bool]:
@@ -535,7 +535,7 @@ def flags_on(p: Project, typed: dict[str, bool] | None = None, effort: str | Non
 def flag_warnings(p: Project) -> list[str]:
     """A kept flag Flow cannot follow is wrong; one kept for another mode only waits for it."""
     effort = p.cfg.get("effort")
-    wrong_effort = [] if effort is None or effort in EFFORTS else \
+    wrong_effort = [] if effort is None or effort in tuple(EFFORTS) else \
         [f"{WRONG} `effort: {json.dumps(effort, ensure_ascii=False)}` não é um nível do Flow (low, medium ou high)"]
     return wrong_effort + _flag_warnings(p)
 
@@ -554,13 +554,13 @@ def _flag_warnings(p: Project) -> list[str]:
 
 
 def keep_flags(p: Project, words: dict[str, bool]) -> None:
-    """Writes the flags in flow.json, only where they differ from the default, and the rest of the file as the
-    author laid it out."""
+    """Writes the flags typed now in flow.json; the others kept, and the rest of the file, stay as they are. One
+    typed back to its default leaves the file, unless the effort kept speaks of it: there the default must be
+    said to hold (F103)."""
     old = p.cfg.get("flags")
+    back = {f for f, v in words.items() if f not in EFFORTS[effort_of(p)] and f in KEPT_FLAGS and v == KEPT_FLAGS[f][1]}
     flags = {**(old if isinstance(old, dict) else {}), **words}
-    # what holds without it: the default, or the effort kept (F103), so `--hostile` under `effort: low` is kept
-    base = {**{f: d for f, (_, d) in KEPT_FLAGS.items()}, **EFFORTS[effort_of(p)]}
-    keep_member(p, "flags", {f: v for f, v in flags.items() if f not in KEPT_FLAGS or v != base[f]})
+    keep_member(p, "flags", {f: v for f, v in flags.items() if f not in back})
 
 
 def keep_member(p: Project, key: str, value) -> None:
@@ -605,7 +605,7 @@ def flags_table(p: Project) -> list[str]:
     by_effort = EFFORTS[effort]
     origin = lambda f: "guardada no projeto" if f in held else f"effort {effort}" if f in by_effort else "padrão"
     return [f"### ⚙️ As flags de {p.title} · modo `{p.mode}`", "", "| Flag | Agora | De onde |", "|---|:-:|---|",
-            f"| effort | {effort} | {'guardado no projeto' if p.cfg.get('effort') in EFFORTS else 'padrão'} |",
+            f"| effort | {effort} | {'guardado no projeto' if p.cfg.get('effort') in tuple(EFFORTS) else 'padrão'} |",
             *(f"| `--{f}` | {'✅ ligada' if on[f] else '— desligada'} | {origin(f)} |" for f in KEPT_FLAGS),
             "", "Guardar: `/flow config --subagents --no-hostile`, ou `/flow config --effort low` (low, medium, high). "
                 "Digitada numa chamada, a flag vale só ali; uma flag vence o effort. "
@@ -951,10 +951,10 @@ def cmd_config(args, now: Plan) -> None:
     why = [w for w in (refused(p, f) for f, on in words.items() if on or f not in KEPT_FLAGS) if w]
     if why:
         sys.exit("flow: nada foi gravado\n" + "\n".join(f"- {w}" for w in why))
+    if args.effort:  # first: the flags typed beside it are written against it
+        keep_member(p, "effort", args.effort)
     if words:
         keep_flags(p, words)
-    if args.effort:
-        keep_member(p, "effort", args.effort)
     _json({**flags_on(p), "effort": effort_of(p)}) if args.json else print("\n".join(flags_table(p)))
 
 

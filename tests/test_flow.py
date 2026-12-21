@@ -477,6 +477,23 @@ class FlowTest(unittest.TestCase):
                              capture_output=True, text=True, encoding="utf-8")
         self.assertNotEqual(out.returncode, 0)
 
+    def test_a_flag_typed_beside_the_effort_or_kept_before_it_is_never_dropped(self):
+        """Found by the hostile review of F103: a flag was dropped for being equal to an effort that then changed."""
+        on = lambda *a: json.loads(self.run_flow("--config", *a, "--json"))
+        self.assertTrue(on("--effort", "low", "--hostile")["hostile"])
+        on("--effort", "high")
+        self.assertTrue(on("--effort", "low", "--verify")["verify"])
+        on("--effort", "high")
+        on("--no-tips")  # one flag kept says nothing of the others
+        self.assertTrue(on("--effort", "medium")["verify"])
+        on("--no-verify", "--tips", "--hostile")  # at medium, back to the default is out of the file
+        self.assertEqual(json.loads((self.dir / ".claude" / "flow.json").read_text(encoding="utf-8"))["flags"], {})
+
+    def test_an_effort_that_is_not_a_text_is_warned_about(self):
+        self.cfg_with(effort=["low"])
+        self.assertIn('`effort: ["low"]` não é um nível do Flow', self.run_flow())
+        self.assertIn("| effort | medium | padrão |", self.run_flow("--config"))
+
     def test_tips_and_dont_ask_are_out_of_the_effort(self):
         for level in ("low", "high"):
             on = json.loads(self.run_flow("--config", "--effort", level, "--json"))

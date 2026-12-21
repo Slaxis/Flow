@@ -120,6 +120,14 @@ class AskedTest(unittest.TestCase):
         self.assertEqual(refused.returncode, 1)
         self.assertEqual([line.split()[0] for line in refused.stdout.splitlines()], ["?", "?", "?"])
 
+    def test_an_empty_answer_is_an_answer_that_did_not_come_with_its_reason(self):
+        api, _ = self.serve({"/repos/o/n/rules/branches/main": (200, None), "/repos/o/n/rulesets": (200, None),
+                             "/repos/o/n/private-vulnerability-reporting": (200, None)})
+        self.assertEqual(locks.ask(api, "o/n", "/rulesets"), (None, "GitHub answered nothing"))
+        out = self.run_locks(api)
+        self.assertEqual([line.split()[0] for line in out.stdout.splitlines()], ["?", "?", "?"])
+        self.assertNotIn("None", out.stdout)
+
     def test_a_name_that_is_not_a_repo_is_refused_before_anything_is_asked(self):
         api, seen = self.serve({})
         out = subprocess.run([sys.executable, str(LOCKS), "--api", api, "--repo", "o/n/../../x"], capture_output=True,

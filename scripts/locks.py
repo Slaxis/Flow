@@ -42,7 +42,8 @@ def ask(api: str, repo: str, path: str):
         "Accept": "application/vnd.github+json", "User-Agent": "flow-locks"})
     try:
         with urllib.request.urlopen(request, timeout=10) as answer:
-            return json.loads(answer.read().decode("utf-8")), None
+            data = json.loads(answer.read().decode("utf-8"))
+            return (data, None) if data is not None else (None, "GitHub answered nothing")
     except urllib.error.HTTPError as e:
         return None, f"GitHub answered {e.code}"
     except (OSError, ValueError) as e:

@@ -47,7 +47,8 @@ stopped and where you are in the cycle; `/flow help off` takes it out. `/flow co
 - **The project wins.** The skills are generic; a project's `.claude/flow.md` says what it does
   differently.
 - **The numbers come from a script.** `skills/flow/scripts/flow.py` reads the plan and git, and spends no
-  model tokens: the piles, the next step, the priority list, the ledger of each batch, how satisfied the
+  model tokens: the piles, the next step, the priority list, the ledger of each batch and what it really
+  cost (`flow.py --energy`: by mode and effort), how satisfied the
   author was with each test, and the canon of each release.
 - **One Flow, the project decides how.** `/flow init` asks who works there and fills the few fields that
   differ (`indie`, `client`, `team`, `corporate`: PRs or not, reviews, a tracker).
@@ -100,6 +101,8 @@ skills/flow/contract.md       the rules every skill reads first
 skills/flow/scripts/flow.py   the commands: the piles, --next, --auto, --sync
 skills/flow/scripts/plan.py   what a project is: its folder, its workspace, its plan
 skills/flow/scripts/scoreboard.py   the ledger, the canon's block and score, the satisfaction, the quality of the instructions, the quadrant, the remedy
+skills/flow/scripts/energy.py   what a batch really cost, in tokens, read from the sessions on this machine
+skills/flow/energy.json       how much each kind of token weighs
 skills/flow/scripts/gitwatch.py   what git and gh prove of the plan, for --sync
 skills/flow/scripts/update.py   the daily check for a new release, run by a hook
 skills/hostile/angles.md      the angles of the hostile review

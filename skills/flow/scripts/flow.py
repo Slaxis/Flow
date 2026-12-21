@@ -12,7 +12,9 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --sync [--fix]       compare the states with git and the provider; --fix writes them
     python flow.py --ledger REV --ids A1,A2 [--model M] [--tests P/F/S] [--kind feature|release]
                     [--hostile bugs=1,old=2,hypotheses=0,questions=1,accepted=0,tokens=90000]
-                                        append one line for a closed batch, counted from REV to HEAD; a
+                    [--effort low|medium|high] [--flags verify]
+                                        append one line for a closed batch, counted from REV to HEAD, with what
+                                        it really cost, read from the sessions of the agent; a
                                         batch also prints its canon block, against the last release's
     python flow.py --canon RELEASE      measure the canon when a release is composed: one `kind: canon` line in
                                         the ledger, and what changed since the canon of the release before
@@ -20,6 +22,7 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
                                         worse, that pulls the score most; tests first when their reach is 🔴
     python flow.py --quadrant           the last 3 releases in the quadrant: the score, S̄, ρ, and the reserve
                                         or the brake when they fell in the debt
+    python flow.py --energy             the energy of a feature, by mode and effort
     python flow.py --json               everything, as JSON
     python flow.py --preset NAME        a flow.json to start from: indie, client, team or corporate
     python flow.py --workspace          one row per project of the workspace
@@ -95,6 +98,7 @@ import re
 import sys
 from pathlib import Path
 
+from energy import energy_line, energy_table
 from gitwatch import git, observe
 from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order, version, versions_in,
                   write_states)
@@ -908,11 +912,19 @@ def cmd_ledger(args, now: Plan) -> None:
         found = counts(args.hostile, REVIEWED, "counts of the hostile review") if args.hostile else None
     except ValueError as e:
         sys.exit(f"flow: --hostile {e}; nothing written")
-    line = ledger(p, now, args.ledger, [i for i in args.ids.split(",") if i], args.model, args.tests, args.kind, found)
+    line = ledger(p, now, args.ledger, [i for i in args.ids.split(",") if i], args.model, args.tests, args.kind, found,
+                  {"mode": p.mode, "effort": effort_of(p, args.effort),
+                   "flags": [f for f in PASS_FLAGS if flags_on(p, flag_words(args.flags), args.effort)[f]]})
     block = line.pop("block", [])
     print(json.dumps(line, ensure_ascii=False, default=int))
+    print("\n" + energy_line(line))
     if block:
         print("\n" + "\n".join(block))
+
+
+def cmd_energy(args, now: Plan) -> None:
+    p = now.project
+    print("\n".join(energy_table(p.title, ledger_lines(p), EVERY_MODE, tuple(EFFORTS))))
 
 
 def cmd_sync(args, now: Plan) -> None:
@@ -990,7 +1002,7 @@ def cmd_header(args, now: Plan) -> None:
 # part of the behavior: --json comes after the commands that take it as their format.
 ANYWHERE = {"preset": cmd_preset, "workspace": cmd_workspace}  # need no project
 COMMANDS = {"inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
-            "remedy": cmd_remedy, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "sync": cmd_sync, "config": cmd_config,
+            "remedy": cmd_remedy, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "energy": cmd_energy, "sync": cmd_sync, "config": cmd_config,
             "json": cmd_json, "auto": cmd_auto, "brief": cmd_brief, "prepare_auto": cmd_prepare_auto, "next": cmd_next}
 
 
@@ -1035,6 +1047,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--ledger", metavar="REV")
     ap.add_argument("--canon", metavar="RELEASE")
     ap.add_argument("--quadrant", action="store_true")
+    ap.add_argument("--energy", action="store_true")
     ap.add_argument("--remedy", action="store_true")
     ap.add_argument("--notes", metavar="VERSION")
     ap.add_argument("--fates", default="")

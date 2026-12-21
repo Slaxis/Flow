@@ -1,0 +1,10 @@
+### ⚡ A energia de 🧺 Feira
+
+| modo × effort | low | medium | high |
+|---|:-:|:-:|:-:|
+| `manual` | — | — | — |
+| `semi` | — | 620k · 1 | 1.1M · 2 |
+| `auto` | — | — | — |
+
+Cada casa: a energia média de uma feature · quantas features. A unidade é um token de entrada; os outros pesam pelo preço deles (saída 5×, reler o cache até 0,1×).
+1 lote sem custo medido fica de fora.

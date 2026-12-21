@@ -10,6 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from energy import cost, moment, skills_tokens
 from gitwatch import git, keep_out_of_git
 
 HERE = Path(__file__).resolve().parent
@@ -22,7 +23,8 @@ REVIEWED = ("bugs", "old", "known", "hypotheses", "questions", "accepted", "toke
 
 
 def ledger(p, now: dict, base: str, ids: list[str], model: str, tests: str, kind: str,
-           hostile: dict[str, int] | None = None) -> dict:
+           hostile: dict[str, int] | None = None, how: dict | None = None) -> dict:
+    """`how` is how the batch was built: its mode, its effort and the flags that were on (F3)."""
     repo = p.root
     head = git(repo, "rev-parse", "--short=7", "HEAD")
     stat = git(repo, "diff", "--shortstat", f"{base}..HEAD") or ""
@@ -34,8 +36,14 @@ def ledger(p, now: dict, base: str, ids: list[str], model: str, tests: str, kind
         "base": base, "head": head,
         "commits": int(git(repo, "rev-list", "--count", f"{base}..HEAD") or 0),
         "files": num("files? changed"), "insertions": num("insertions?"), "deletions": num("deletions?"),
-        "tests": tests,
+        "tests": tests, "skills_tokens": skills_tokens(), **(how or {}),
     }
+    before = [moment(l.get("at")) for l in ledger_lines(p) if l.get("kind") in ("feature", "release")]
+    start = moment(git(repo, "show", "-s", "--format=%cI", f"{base}^{{commit}}"))
+    spent = cost([p.root, p.home, p.root.resolve(), p.home.resolve()], start, dt.datetime.now().astimezone(),
+                 max((t for t in before if t), default=None)) if start else None
+    if spent:
+        line["cost"] = spent
     if hostile is not None:
         line["hostile"] = hostile
     if kind == "feature":

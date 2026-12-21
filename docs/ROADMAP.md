@@ -20,7 +20,7 @@
 | P1 | Pronto para os testadores | T5, T6, T24 | 0.4.0 Flow .4 Release |
 | P2 | O que o uso pede | F2 | |
 | P4 | Quando houver um par | F6, F7, F8 | |
-| P5 | O laboratório | F3, F10, T11, T12, F4 | |
+| P5 | O laboratório | F10, T11, T12, F4 | |
 | P6 | Canon calibrado | F13, T39 | |
 | P7 | Canon no ciclo | F14, F16, F5 | |
 | P8 | Para quem não é dev | T18, T19, F17, F18 | 0.4.0 Flow .4 Release |
@@ -72,7 +72,7 @@
 | P55 | The repo's own files, kept as they are | F93, F96, F97, F98, F99, F100, F101 | |
 | P56 | The plans speak the domain's language (split from P54: F57 waits for F56) | F57 | |
 | P57 | One word for how much Flow spends | F103 | |
-| P58 | The pointer of the release: leap, then adjust (before the release of P55 and P57 closes: [D] 2026-12-20) | F105, F106 | |
+| P58 | The pointer of the release: leap, then adjust (before the release of P55 and P57 closes: [D] 2026-12-20) | F3, F105, F106 | |
 
 ## Backlog
 
@@ -88,7 +88,7 @@
 | T6 | [P] 2026-12-12 · `install.sh` com links simbólicos provado num Mac ou Linux de verdade (DESIGN, aberto 3) | 0.4.0 |
 | F1 | [P] 2026-12-12 · o `flow.py` avisa quando o `flow.json` destoa do preset que declara (um `indie` com `size`, decisão 0003) | 0.3.22 |
 | F2 | [P] 2026-12-12 · um projeto fora de qualquer workspace pede algo ao próprio Flow (`flow:R1`) (DESIGN, aberto 7) | |
-| F3 | [P] 2026-12-12 · o ledger ganha tokens e tempo ativo, lidos da telemetria do agente (DESIGN, aberto 2). [D] 2026-12-14 · e o tamanho das skills em tokens, o sinal barato de `s_i`. [D] 2026-12-14 · e as flags do lote, o número de agentes, os tokens e o modelo de cada um, e o tempo de relógio (H7, H8) | |
+| F3 | [P] 2026-12-12 · o ledger ganha tokens e tempo ativo, lidos da telemetria do agente (DESIGN, aberto 2). [D] 2026-12-14 · e o tamanho das skills em tokens, o sinal barato de `s_i`. [D] 2026-12-14 · e as flags do lote, o número de agentes, os tokens e o modelo de cada um, e o tempo de relógio (H7, H8) · [D] 2026-12-21 "o custo real é um dado valioso demais e tem q entrar, é a base da energia do kalman. e eu quero medir energia no cartesiano modo x effort" (decision 0017) | |
 | F4 | [P] 2026-12-12 · `/retro`: o que o ledger diz depois de uns 10 lotes (DESIGN, "Later"). [D] 2026-12-13 · vira a visão da pesquisa: o custo da mudança (ledger) contra o estado do canon, por projeto e entre projetos | |
 | F5 | [P] 2026-12-12 · proteção dos testes por hook: o agente não afrouxa um teste para passar (DESIGN, "Later") | |
 | F6 | [P] 2026-12-12 · revisar o PR de um par: ler, comentar em rascunho, nunca votar em nome do autor (DESIGN, "Later") | |

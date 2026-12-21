@@ -774,8 +774,9 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(Plan.load(p).piles()["dev"], ["F3"])
 
     def test_the_scoreboard_never_asks_flow_for_anything(self):
-        # T45: flow.py → scoreboard.py → gitwatch.py, one way only
-        self.assertEqual(self.own_modules("scoreboard.py"), {"gitwatch"})
+        # T45: flow.py → scoreboard.py → gitwatch.py and energy.py (F3), one way only
+        self.assertEqual(self.own_modules("scoreboard.py"), {"energy", "gitwatch"})
+        self.assertEqual(self.own_modules("energy.py"), set())
 
     def test_every_command_of_the_table_is_an_option(self):
         # T46: a name of the table that no option sets would never run, or would break every call

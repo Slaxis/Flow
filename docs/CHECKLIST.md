@@ -111,6 +111,10 @@
 | T63 | the repo opens, and the one line works from the real address | T57 | todo | the line installs Flow from the public address on the three systems ; 2026-12-20: public (the page answers 200 with no login, the API says `public`, MIT); `main` holds the ruleset (deletion, non_fast_forward, creation); one line on Windows from the real address, in a throwaway home: clone at `c1e4ae0`, 10 skills linked, the hook, "Flow 0.11.8", `flow.py --preset indie` prints its JSON · waits for a tester on macOS or Linux |
 | T64 | the canon's remedy for the propagation: modularizar | | todo | the next canon shows the propagation at 10% or under |
 | T65 | the control in the theory, revised | F3, F21 | dev | 0.14.0: `research/canon-theory.md` (H15 to H18), `research/data/2026-12-21-energia-dos-lotes.md`; the tests of the theory pass |
+| T66 | the theory opens the canon: requirement, code, tests | T65 | dev | 0.14.1: `research/canon-theory.md`, "O canon por dentro" (H19 to H22); the tests of the theory pass |
+| F127 | the lines of a batch, by element of the canon | | todo | a line of the ledger carries the lines of requirement, code and tests, and they add up to its total |
+| F128 | where each correction was born: the requirement or the code | | todo | `--notes` keeps the origin of each correction, and the two add up to the corrections |
+| F129 | the canon measures the tests by layer | | todo | the canon of the Vila says, for each height of its graph, how many modules a test enters; a test that runs the program from outside counts as service |
 | T58 | the carousel elsewhere, and the decision | | todo | a decision file with the sources, and what Flow takes or leaves of each |
 | F78 | the workspace says who leads and who needs whom | T58 | todo | the Vila has a core and two addons; a cycle or an unknown name is warned |
 | F79 | one priority list over the projects led | F78 | todo | on the Vila, an addon's item asked by two projects comes before a core's item nobody waits for |

@@ -48,7 +48,7 @@ Composes the next release, as a proposal the author accepts or cuts.
    10) is tested through them: when `FLOW --next` says `foi provada por`, the hand test is theirs. Paste the `🧪`
    table of `FLOW --inbox` in the report. The line of the hand-test item is written only in step 6, with the rest
    of the close, never here: the date, the version, the rc, the names of the provers, "ok". It names no other
-   version (not the one a prover was at): a version named in that item reads as a hand test of it. When `--next`
+   version (not the one a prover was at): an entry proves the version it starts with. When `--next`
    says what the proof waits for, relay that line and stop. Tests and simulations alone never close it.
    **The brake (F36):** `FLOW --quadrant` after the release's canon; two releases in a row in the debt
    (🛑) → paste the table and close only with the author's explicit yes to it, even with `--dont-ask`.

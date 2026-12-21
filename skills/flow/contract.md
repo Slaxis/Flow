@@ -163,7 +163,9 @@ anything in the tracker; deploy to production.
   (`main`), tagged. A batch may share one branch named for its first id when its features cannot be
   split.
 - **The hand test is the gate from `dev` to `main`.** The author tries the build of `dev` and writes
-  `/test-notes`; a release goes to `main` only after that.
+  `/test-notes`; a release goes to `main` only after that. In the hand-test item each test is one entry, separated
+  by `;`: `date · version · what was used · the author's words`. An entry proves the version it starts with; a
+  version its words mention is not tested by it (F77).
 - **Approval:** the user's merge is the approval, unless `flow.json` requires a review from someone else.
 - **Versions** `x.y.z` (decision 0015): every feature or batch merged into the integration branch moves `z`, in
   every mode, and so does a fix after a test. The first merge after a release closed opens the next one: it moves

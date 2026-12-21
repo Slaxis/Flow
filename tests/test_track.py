@@ -108,6 +108,86 @@ class TrackTest(unittest.TestCase):
         self.assertIn("| 10 | F10 |", out)
         self.assertIn("mais 2 depois", out)
 
+    # ------------------------------------------------ F106, the leap
+
+    def roadmap(self):
+        return (self.dir / "docs" / "ROADMAP.md").read_bytes()
+
+    def test_leap_moves_the_pointer_and_only_that_line_changes(self):
+        path = self.dir / "docs" / "ROADMAP.md"
+        path.write_bytes(self.roadmap().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+        before = self.roadmap()
+        self.assertEqual(self.leap("f4")["stretch"], ["F2", "F1", "F3", "F4"])
+        self.assertEqual(self.roadmap(), before.replace(b"| F3 | F2, F1", b"| F4 | F2, F1"))
+
+    def test_leap_in_manual_goes_one_by_one_and_dont_ask_takes_them_all(self):
+        self.assertEqual(self.leap("F1")["step"]["run"], "/feature F2")
+        self.assertTrue(self.flow("--next").startswith("👉 `/feature F2` · a próxima da trilha; faltam 2 até o ponteiro F1"))
+        self.assertEqual(self.leap("F1", "--flags", "dont-ask")["step"]["run"], "/feature [F2, F1] --dont-ask --release")
+        self.config(flags={"dont-ask": True})
+        self.assertIn("`/feature [F2, F1] --dont-ask --release`", self.flow("--next"))
+
+    def test_leap_in_semi_and_auto_takes_the_whole_stretch_and_composes(self):
+        run = "/feature [F2, F1, F3] --dont-ask --release"
+        self.config("auto")
+        self.assertEqual((self.leap()["step"]["run"], self.leap()["step"]["stop"]), (run, False))
+        self.config("semi")
+        st = self.leap()["step"]
+        self.assertEqual((st["run"], st["then"], st["stop"], st["brief"]), (None, run, True, "trilha"))
+        self.assertIn("| 1 | F2 |", self.flow("--brief", "trilha"))
+        self.assertEqual(self.leap("F3", "--go")["step"]["run"], run)
+
+    def test_the_flags_and_the_effort_go_on_to_the_build(self):
+        run = self.leap("F1", "--flags", "verify", "--effort", "low")["step"]["run"]
+        self.assertEqual(run, "/feature F2 --effort low --verify --no-hostile")
+
+    def test_the_pointer_may_go_back_and_what_is_in_dev_stays(self):
+        self.plan("F4", "F2, F1, F3, F4, F5", {"F2": "dev", "F3": "dev"})
+        self.assertEqual(self.leap("F2")["stretch"], [])
+        self.assertIn("`/feature --release`", self.flow("--next"))
+        self.assertIn("alcançado", self.flow())
+        self.assertIn("👉 `/feature --release` ·", self.flow("--leap"))
+
+    def test_leap_to_an_id_closed_unknown_or_out_of_the_track_writes_nothing(self):
+        self.plan("F3", "F2, F1, F3", {"F2": "done"})
+        before = self.roadmap()
+        for to, why in (("F2", "já está feita"), ("F99", "não está no Backlog"), ("F4", "não está na trilha")):
+            self.assertIn(why, self.flow("--leap", to, ok=False))
+        self.assertEqual(self.roadmap(), before)
+        self.plan("", None)
+        self.assertIn("nenhuma trilha", self.flow("--leap", "F1", ok=False))
+
+    def test_a_correction_before_the_pointer_is_the_next_step_after_the_test(self):
+        release = "| Um | P1 | o primeiro |\n"
+        dev = {f"F{i}": "dev" for i in range(1, 5)}
+        self.plan("F3", "F2, F1, F3, F4", dev, n=4, releases=release)
+        self.assertIn("/test-notes", self.flow("--next"), "reached and composed: the hand test")
+        self.flow("--notes", "0.1.0", "--fates", "entrou=1", "--kinds", "correção=1")
+        self.plan("F3", "F2, F1, F5, F3, F4", dev, n=5, releases=release)
+        self.assertIn("`/feature F5`", self.flow("--next"))
+
+    def test_the_pointer_beats_a_planned_release(self):
+        self.plan("F1", "F1, F2, F3, F4", {"F2": "dev", "F3": "dev", "F4": "dev"}, n=4,
+                  releases="| Um | P1 | o primeiro |\n")
+        self.assertIn("`/feature F1`", self.flow("--next"))
+
+    def test_the_estimate_comes_from_what_was_measured_in_this_mode_and_effort(self):
+        self.assertIsNone(self.leap()["estimate"])
+        line = lambda mode, energy: json.dumps({"kind": "feature", "mode": mode, "effort": "medium", "ids": ["F9"],
+                                                "cost": {"energy": energy, "talk": 0}})
+        path = self.dir / ".claude" / "flow-ledger.jsonl"
+        path.write_text(line("auto", 200000) + "\n")
+        self.assertIn("**600k**", self.leap()["estimate"])
+        self.assertIn("de todos os modos", self.leap()["estimate"])
+        path.write_text(line("auto", 200000) + "\n" + line("manual", 500000) + "\n")
+        self.assertIn("cerca de **1.5M** de energia: 500k por feature, a média de 1 em `manual` × medium", self.leap()["estimate"])
+
+    def test_with_no_pointer_everything_answers_as_before(self):
+        self.plan("", None)
+        plain = self.flow("--next"), self.flow("--auto")
+        self.plan("—", "F2, F1, F3, F4, F5")
+        self.assertEqual((self.flow("--next"), self.flow("--auto")), plain)
+
 
 if __name__ == "__main__":
     unittest.main()

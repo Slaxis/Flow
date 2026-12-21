@@ -11,7 +11,7 @@ this file leaves to the project (where the code and the rules live, how behavior
 validation, the measurement, the version files, the build, the commit policy, the recipe for
 `--subagents`, the closing report), and wins when the two disagree.
 
-With no id, take the first of the priority list (`/roadmap`). A feature leaves the idea working in the
+With no id, take the first of the track (`FLOW --leap`), or of the priority list (`/roadmap`) when there is none. A feature leaves the idea working in the
 code, in the doc of decisions and in the plan at once. A list is a **batch**: one plan, one answer, one
 report, built in the order given (a feature that waits for another of the list runs after it).
 
@@ -64,7 +64,8 @@ not depend on it.
 
 **Bare, the batch accumulates.** The author tests releases, not batches. With `ship: direct` the
 features stay in `dev`, and the report keeps its **Teste** steps (they are gathered when the release is
-composed) but ends with `/feature` (bare, it takes the next of the priority list), with one line saying how
+composed) but ends with the command of `FLOW --next` (with a pointer, the next of the track; in `manual`, called by `/leap`,
+the report carries the plan of that next one), with one line saying how
 many features wait in `dev` for the next release. With `ship: pr` the features stop at `built` and the next
 command is `/pr`.
 

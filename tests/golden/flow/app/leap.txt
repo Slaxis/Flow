@@ -7,3 +7,5 @@
 | 2 | F8 | arredondar a parte de cada um | todo | F7, R3 |
 | 3 | T2 | o build do aparelho num comando | doing |  |
 | 4 | F9 | uma ideia solta, ainda fora de todo pack | todo |  |
+
+👉 `/feature <o pack do 1º da lista> --dont-ask --subagents --verify` · o plano antes de construir: `/flow yes` constrói, `/flow <o que mudar>` ajusta o plano

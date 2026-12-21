@@ -112,6 +112,7 @@ says in everyday words why it exists, for an author who is not a developer: the 
 | `/flow` | nothing | where the plan stands, the one command to run next, help on any skill |
 | `/roadmap` | fills `todo` | two entries on the same tables: **unfold** a release level by level, with a yes at each; **collect** a free prompt into the backlog. Closes with the next 10 |
 | `/feature <id> \| [ids]` | `todo → built` | plans, waits for the answer, builds, commits locally |
+| `/leap [id]` | the pointer; `todo → dev` | the track and where the pointer stands; with an id, moves it there and builds up to it, by the mode (decision 0018) |
 | `/pr` | `built → review → dev` | prepares the PR text; reads comments and drafts replies |
 | `/release` | `dev → done` | `--plan` composes a release; `--close` checks the gate and prepares the PR to `main` |
 | `/test-notes` | notes → `todo` | triages the notes of a hand test into the plan; never builds |
@@ -162,6 +163,7 @@ skills/flow/scripts/flow.py  the plan's size, the piles, --next, --sync, the wor
                              function cmd_* and a row of COMMANDS, whose order says which runs first
 skills/flow/scripts/plan.py  what a project is: Project, Workspace and the Plan read from its files; it knows
                              only gitwatch.py, and every other file may depend on it
+skills/flow/scripts/track.py  the track: the order the author left, the pointer of the release, the stretch up to it
 skills/flow/scripts/scoreboard.py  the ledger, the canon block and score, the satisfaction, the quality of the instructions, the quadrant, the remedy
 skills/flow/scripts/energy.py  what a batch really cost, read from the sessions of the agent, for scoreboard.py; energy.json
                              holds the weights

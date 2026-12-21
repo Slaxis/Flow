@@ -23,7 +23,9 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --quadrant           the last 3 releases in the quadrant: the score, S̄, ρ, and the reserve
                                         or the brake when they fell in the debt
     python flow.py --energy             the energy of a feature, by mode and effort
-    python flow.py --leap               the track: what is left up to the pointer of the release, and after it
+    python flow.py --leap [ID] [--flags dont-ask,verify] [--effort high] [--go]
+                                        the track: what is left up to the pointer of the release, and after it;
+                                        with ID, moves the pointer there first; then the command that builds it
     python flow.py --json               everything, as JSON
     python flow.py --preset NAME        a flow.json to start from: indie, client, team or corporate
     python flow.py --workspace          one row per project of the workspace
@@ -99,13 +101,13 @@ import re
 import sys
 from pathlib import Path
 
-from energy import energy_line, energy_table
+from energy import energy_line, energy_table, per_feature, short
 from gitwatch import git, observe
 from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order, version, versions_in,
                   write_states)
 from scoreboard import (REVIEWED, _vkey, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
                         instruction_quality, quality_line, quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line, to_correct)
-from track import stretch, track_header, track_moves, track_problems, track_table
+from track import move_pointer, pointer, refusal, stretch, track_header, track_moves, track_problems, track_table
 
 HERE = Path(__file__).resolve().parent
 ICON = {"todo": "📋", "doing": "🔨", "built": "📦", "review": "👀", "dev": "🧪", "done": "✅"}
@@ -433,6 +435,9 @@ def suggest(now: Plan) -> str:
     publish = _publish_hint(p, pl)
     if publish:
         return publish
+    leap = _leap_step(now, one=not flags_on(p)["dont-ask"])
+    if leap:
+        return f"👉 `{leap['run']}` · {leap['why']}."
     doing, todo = now.planned(pl["doing"]), now.planned(pl["todo"])
     step, waiting = _dev_hint(now, pl, doing, todo)
     return step or _work_hint(p, pl, doing, todo, waiting)
@@ -620,14 +625,32 @@ def flags_table(p: Project) -> list[str]:
                 "`--act` e `--tracker` se digitam a cada vez."]
 
 
+def _leap_step(now: Plan, one: bool = False) -> dict | None:
+    """What the pointer of the release asks for (F106): the stretch up to it, all at once or only the next one; with
+    the stretch built, to compose the release. None when there is no pointer, or the hand test is what comes next."""
+    to, ids = pointer(now), stretch(now)
+    if not to:
+        return None
+    if ids:
+        left = f"falta{'m' if len(ids) != 1 else ''} {len(ids)} até o ponteiro {to}"
+        if one:
+            return _step(f"/feature {ids[0]}", False, f"a próxima da trilha; {left}", ids[:1], kind="build")
+        return _step(f"/feature [{', '.join(ids)}] --dont-ask --release", False,
+                     f"constrói a trilha até o ponteiro {to} e monta o release", ids, brief=LEAP, kind="build")
+    if now.piles()["dev"] and not now.ready_releases():
+        return _step("/feature --release" + ("" if one else " --dont-ask"), False,
+                     f"o ponteiro {to} foi alcançado: monta o release para o seu teste", kind="build")
+    return None
+
+
 def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None, effort: str | None = None) -> dict:
     """The next step of the automatic /flow (decision 0009): the command it runs, and whether it stops
     there because what comes next is the author's (the hand test, publishing, the ideas). `brief` names
     what a build is about to start (a release, or the pack of the first priority): `auto` shows its plan
     and goes on, `semi` stops for the author's yes (`go`) first (F24, F25)."""
     p = now.project
-    st = _auto_step(now)
     typed = typed or {}
+    st = _auto_step(now, p.mode == "manual" and not flags_on(p, typed, effort)["dont-ask"])
     if st["run"] and st["run"].startswith("/feature"):
         on = flags_on(p, typed, effort)
         if effort:  # typed for this call: the feature reads the kept one by itself
@@ -716,14 +739,17 @@ def _pack_step(now: dict, todo: list[str]) -> dict:
                  kind="build")
 
 
-def _auto_step(now: Plan) -> dict:
+def _auto_step(now: Plan, one: bool = False) -> dict:
     """The next step, by the flow's priority: publish, the ready release, what is underway, the requests,
-    the next pack, the release of what is in dev."""
+    the next pack, the release of what is in dev. The pointer of the release comes before a planned one (F106)."""
     p = now.project
     pl = now.piles()
     if pl["review"] or (pl["built"] and p.ship == "pr"):
         return _step("/pr", True, "o texto dos PRs está pronto; abrir, mergear e publicar é seu (`--act`)",
                      kind="publish")
+    leap = _leap_step(now, one)
+    if leap:
+        return leap
     todo = now.planned(pl["todo"])
     ready = now.ready_releases()
     if ready:
@@ -744,6 +770,8 @@ def _auto_step(now: Plan) -> dict:
 
 def briefing(now: Plan, target: str) -> list[str]:
     """The plan of what a build is about to start (F24): a release by its name, or packs by their ids."""
+    if target.strip().lower() == LEAP and pointer(now):
+        return track_table(now)
     rel = next((r for r in now["releases"] if r["name"].lower() == target.strip().lower()), None)
     if rel:
         title, sees, packs = rel["name"], rel["sees"], [k for k, _ in rel["packs"]]
@@ -764,6 +792,9 @@ def briefing(now: Plan, target: str) -> list[str]:
                        f"{now['deps'].get(f, '')} |")
     out += ["", f"{left} a construir em {len(packs)} pack{'s' if len(packs) != 1 else ''}"]
     return out
+
+
+LEAP = "trilha"  # the brief of a leap: the stretch of the track, as `--brief` shows it
 
 
 # Above this many packs left in an open release, one automatic /flow builds them all before it stops (F23).
@@ -932,8 +963,38 @@ def cmd_energy(args, now: Plan) -> None:
 
 
 def cmd_leap(args, now: Plan) -> None:
-    """Bare, the track and where the pointer stands on it."""
-    _json({"track": now.get("track"), "stretch": stretch(now)}) if args.json else print("\n".join(track_table(now)))
+    """Bare, the track and where the pointer stands on it; with an id, moves the pointer there first. Then what runs."""
+    p = now.project
+    if args.leap:
+        to = args.leap.strip().upper()
+        why = refusal(now, to)
+        if why:
+            sys.exit(f"flow: {why}; nada foi gravado")
+        move_pointer(p.root / p.cfg.get("roadmap", DEFAULTS["roadmap"]), to)
+        now = Plan.load(p)
+    typed = flag_words(args.flags)
+    st = auto_step(now, args.go or typed.get("dont-ask", False), typed, args.effort)
+    ids = stretch(now)
+    cost = estimate(now, len(ids), args.effort)
+    if args.json:
+        return _json({"track": now.get("track"), "stretch": ids, "estimate": cost, "step": st})
+    print("\n".join(track_table(now)))
+    if pointer(now):
+        step = suggest(now) if p.mode == "manual" and not ids else \
+            f"👉 `{st['run'] or st.get('then') or '/flow <notas>'}` · {st['why']}"
+        print("\n" + (f"{cost}\n\n" if cost else "") + step)
+
+
+def estimate(now: Plan, n: int, typed: str | None = None) -> str | None:
+    """What a stretch of n features may cost: the mean measured in this mode and effort, or in all of them (F3)."""
+    p = now.project
+    lines, effort = ledger_lines(p), effort_of(p, typed)
+    here, any_ = per_feature(lines, p.mode, effort), per_feature(lines)
+    if not n or not any_:
+        return None
+    mean, seen = here or any_
+    where = f"em `{p.mode}` × {effort}" if here else "de todos os modos e efforts, por falta de medida neste"
+    return f"⚡ cerca de **{short(mean * n)}** de energia: {short(mean)} por feature, a média de {seen} {where}"
 
 
 def cmd_sync(args, now: Plan) -> None:

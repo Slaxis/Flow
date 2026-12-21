@@ -954,7 +954,9 @@ def dashed(argv: list[str]) -> list[str]:
     dashes for an option; each flag after the first joins the same value (F96)."""
     out: list[str] = []
     for a in argv:
-        if out and out[-1].split("=", 1)[0] in ("--config", "--flags") \
+        if out and out[-1] in ("--config", "--flags") and not a.startswith("-"):
+            out[-1] += f"={a}"  # `--config a,b` is `--config=a,b`, so a dashed flag after it joins too
+        elif out and out[-1].split("=", 1)[0] in ("--config", "--flags") \
                 and a.lstrip("-").removeprefix("no-") in (*KEPT_FLAGS, *TYPED_ONLY):
             out[-1] += f"{',' if '=' in out[-1] else '='}{a}"
         else:

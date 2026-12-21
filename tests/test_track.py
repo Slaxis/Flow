@@ -209,6 +209,10 @@ class TrackTest(unittest.TestCase):
         self.plan("F3", "F2, F1, F3, F4, F5", {"F2": "doing"})
         self.assertIn("`/feature F2`", self.flow("--next"))
 
+    def test_what_is_underway_in_the_stretch_is_finished_first(self):
+        self.plan("F3", "F2, F1, F3, F4, F5", {"F3": "doing"})
+        self.assertIn("`/feature F3`", self.flow("--next"))
+
 
 if __name__ == "__main__":
     unittest.main()

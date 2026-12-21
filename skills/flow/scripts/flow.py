@@ -639,7 +639,8 @@ def _leap_step(now: Plan, one: bool = False) -> dict | None:
     if ids:
         left = f"falta{'m' if len(ids) != 1 else ''} {len(ids)} até o ponteiro {to}"
         if one:
-            return _step(f"/feature {ids[0]}", False, f"a próxima da trilha; {left}", ids[:1], kind="build")
+            first = next((i for i in ids if now["state"][i] == "doing"), ids[0])  # finish before starting
+            return _step(f"/feature {first}", False, f"a próxima da trilha; {left}", [first], kind="build")
         return _step(f"/feature [{', '.join(ids)}] --dont-ask --release", False,
                      f"constrói a trilha até o ponteiro {to} e monta o release", ids, brief=LEAP, kind="build")
     if now.piles()["dev"] and not now.ready_releases():

@@ -114,6 +114,6 @@ def keep_out_of_git(path: Path) -> str | None:
         print(f"⚠️ não consegui pôr o ledger no .gitignore: {e.strerror or e}", file=sys.stderr)
         return None
     if tracked:
-        print(f"⚠️ o ledger está no git: git rm --cached {path.resolve().relative_to(top.resolve()).as_posix()} o tira",
+        print(f'⚠️ o ledger está no git: git rm --cached "{path.resolve().relative_to(top.resolve()).as_posix()}" o tira',
               file=sys.stderr)
     return str(ignore)

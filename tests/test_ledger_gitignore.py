@@ -68,7 +68,7 @@ class LedgerKeepsTheGitignoreTest(unittest.TestCase):
         outs = [self.flow("--notes", "0.1.0", "--fates", "aprovou=1") for _ in range(3)]
         self.assertEqual([o.returncode for o in outs], [0, 0, 0], outs[0].stderr)
         self.assertEqual((self.dir / ".gitignore").read_bytes().count(b"/.claude/flow-ledger.jsonl"), 1)
-        self.assertIn("o ledger está no git: git rm --cached .claude/flow-ledger.jsonl", outs[0].stderr)
+        self.assertIn('o ledger está no git: git rm --cached ".claude/flow-ledger.jsonl"', outs[0].stderr)
         self.assertNotIn("o ledger está no git", outs[1].stderr, "said once, when the lines are written")
 
     def test_a_ledger_in_a_folder_with_brackets_is_ignored_for_real(self):
@@ -82,6 +82,18 @@ class LedgerKeepsTheGitignoreTest(unittest.TestCase):
         ignored = subprocess.run(["git", "check-ignore", "-q", ".claude/run [1]/flow-ledger.jsonl"], cwd=self.dir)
         self.assertEqual(ignored.returncode, 0, (self.dir / ".gitignore").read_bytes())
         self.assertEqual((self.dir / ".gitignore").read_bytes().count(b"flow-ledger.jsonl"), 1)
+
+    def test_the_way_to_untrack_a_ledger_can_be_pasted_as_it_is(self):
+        """Found by the hostile review of F98: the hint, unquoted, breaks on a path with a space."""
+        self.repo(b"dist/\n")
+        cfg = self.dir / ".claude" / "flow.json"
+        cfg.write_text(json.dumps({**json.loads(cfg.read_text()), "ledger": ".claude/run 1/flow-ledger.jsonl"}))
+        (self.dir / ".claude" / "run 1").mkdir()
+        (self.dir / ".claude" / "run 1" / "flow-ledger.jsonl").write_text("")
+        for args in (["add", "-A"], ["commit", "-qm", "tracked"]):
+            subprocess.run(["git", *args], cwd=self.dir, check=True, capture_output=True)
+        out = self.flow("--notes", "0.1.0", "--fates", "aprovou=1")
+        self.assertIn('git rm --cached ".claude/run 1/flow-ledger.jsonl"', out.stderr)
 
     def test_a_gitignore_that_cannot_be_written_does_not_stop_the_ledger(self):
         self.repo(b"dist/\n")

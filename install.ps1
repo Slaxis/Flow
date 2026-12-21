@@ -66,7 +66,10 @@ param([switch]$Copy, [switch]$Uninstall)
         if ($Uninstall) {
             if ($isLink) {
                 $to = "$(@($item.Target)[0])".TrimEnd("\")
-                if ($to -ieq $skill.FullName.TrimEnd("\")) { $item.Delete(); Write-Host "removed  $($skill.Name)" }
+                # Its own link, or one that points nowhere (this folder was moved after it was installed).
+                if ($to -ieq $skill.FullName.TrimEnd("\") -or -not $to -or -not (Test-Path -LiteralPath $to)) {
+                    $item.Delete(); Write-Host "removed  $($skill.Name)"
+                }
                 else { $others++; Write-Host "kept     $($skill.Name) -> $to (the link of another folder)" }
             }
             continue

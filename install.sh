@@ -56,7 +56,8 @@ from_folder() {
         dest="$target/$name"
         if [ "$mode" = "--uninstall" ]; then
             if [ -L "$dest" ]; then
-                if [ "$(cd "$dest" 2>/dev/null && pwd -P)" = "$(cd "$skill" && pwd -P)" ]; then
+                # Its own link, or one that points nowhere (this folder was moved after it was installed).
+                if [ ! -e "$dest" ] || [ "$(cd "$dest" 2>/dev/null && pwd -P)" = "$(cd "$skill" && pwd -P)" ]; then
                     rm "$dest"
                     echo "removed  $name"
                 else

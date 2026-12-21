@@ -137,9 +137,9 @@ def preset_drift(p: "Project") -> list[str]:
     """What flow.json says against the preset it declares: a value Flow cannot read is wrong; a field that
     differs is the project's own choice, shown so it is a choice and not a leftover."""
     name = p.cfg.get("preset")
-    if name and name not in PRESETS:
-        return [f"{WRONG} preset `{name}` não existe (há {', '.join(PRESETS)})"]
     out, differs, wrong = [], [], set()
+    if name and name not in PRESETS:  # the values beside it are still checked (F64)
+        out.append(f"{WRONG} preset `{name}` não existe (há {', '.join(PRESETS)})")
     for key, allowed in ALLOWED.items():
         value = p.cfg.get(key)
         if value is not None and value not in allowed:
@@ -148,7 +148,7 @@ def preset_drift(p: "Project") -> list[str]:
     review = p.cfg.get("review")
     if review is not None and not (isinstance(review, int) and not isinstance(review, bool) and review >= 0):
         out.append(f"{WRONG} `review: {review}` deveria ser um número de aprovações, 0 ou mais")
-    if not name:  # a wrong value is wrong with or without a preset (F64); only the comparison needs one
+    if name not in PRESETS:  # a wrong value is wrong with or without a preset (F64); only the comparison needs one
         return out
     expected = PRESETS[name]
     for key in ("ship", "provider", "review", "tracker", "origin", "size"):

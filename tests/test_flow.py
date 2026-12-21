@@ -441,6 +441,27 @@ class FlowTest(unittest.TestCase):
         self.run_flow("--config", "verify")
         self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["flags"], {"verify": True})
 
+    def test_a_broken_flags_field_is_replaced_not_doubled(self):
+        """F100, found by the hostile review of F96: the text of the file, not only what json reads of it."""
+        path = self.dir / ".claude" / "flow.json"
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+        # found by the hostile review of F100: an object or a list with an object inside, too
+        for broken in ([], ["verify"], "verify", None, True, 1, {"manual": {"dont-ask": True}}, [{"subagents": True}]):
+            path.write_text(json.dumps({**cfg, "flags": broken}, indent=2) + "\n", encoding="utf-8")
+            self.run_flow("--config", "verify")
+            text = path.read_text(encoding="utf-8")
+            kept = broken if isinstance(broken, dict) else {}  # an object keeps what it held
+            self.assertEqual(json.loads(text)["flags"], {**kept, "verify": True}, broken)
+            self.assertEqual(text.count('"flags"'), 1, text)
+            self.assertEqual(text.count('"title"'), 1, text)
+        # found by the hostile review of F100: a project of `uses` named flags is not the field
+        path.write_text(json.dumps({**cfg, "uses": {"flags": "vendor/flags"}}) + "\n", encoding="utf-8")
+        self.run_flow("--config", "verify")
+        text = path.read_text(encoding="utf-8")
+        self.assertEqual(json.loads(text)["uses"], {"flags": "vendor/flags"})
+        self.assertEqual(json.loads(text)["flags"], {"verify": True})
+        self.assertEqual(text.splitlines()[0][:2], '{"', "the author's layout, not a rewrite")
+
     def test_a_flag_typed_in_the_file_that_flow_cannot_follow_is_warned(self):
         path = self.dir / ".claude" / "flow.json"
         cfg = json.loads(path.read_text(encoding="utf-8"))

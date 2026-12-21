@@ -545,15 +545,31 @@ def keep_flags(p: Project, words: dict[str, bool]) -> None:
     with p.cfg_path.open(encoding="utf-8", newline="") as f:
         text = f.read()
     member = f'"flags": {json.dumps(flags, ensure_ascii=False)}'
-    new, n = re.subn(r'"flags"\s*:\s*\{[^{}]*\}', lambda _: member, text, count=1)
-    if not n:
-        eol = "\r\n" if "\r\n" in text else "\n"
-        new = re.sub(r"\s*\}\s*$", lambda _: f",{eol}  {member}{eol}}}{eol}", text)
-    try:
-        same = json.loads(new) == cfg
-    except ValueError:
-        same = False
-    if not same:  # laid out in a way the edit above does not know
+
+    def once(pairs):  # json keeps the last of two equal keys, so a doubled one would pass unseen
+        if len({k for k, _ in pairs}) < len(pairs):
+            raise ValueError("a key twice")
+        return dict(pairs)
+
+    def right(t: str) -> bool:
+        try:
+            return json.loads(t, object_pairs_hook=once) == cfg
+        except ValueError:
+            return False
+
+    # The top-level member, whatever its value (an object, or what a hand left: nested or not), replaced in place;
+    # a "flags" elsewhere (a project of `uses` with that name) is not it, so each one is tried (F100).
+    tries = []
+    for m in re.finditer(r'"flags"\s*:\s*', text):
+        try:
+            end = json.JSONDecoder().raw_decode(text, m.end())[1]
+        except ValueError:
+            continue
+        tries.append(text[:m.start()] + member + text[end:])
+    eol = "\r\n" if "\r\n" in text else "\n"
+    tries.append(re.sub(r"\s*\}\s*$", lambda _: f",{eol}  {member}{eol}}}{eol}", text))
+    new = next((t for t in tries if right(t)), None)
+    if new is None:  # laid out in a way the edit above does not know
         new = json.dumps(cfg, ensure_ascii=False, indent=2) + "\n"
     with p.cfg_path.open("w", encoding="utf-8", newline="") as f:
         f.write(new)

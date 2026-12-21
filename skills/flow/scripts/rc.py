@@ -153,10 +153,11 @@ NO_RC, MOVED_ON, WAITING, ASKED_FIX, PROVEN = "no rc", "moved on", "waiting", "a
 
 
 def _plan_files(lib) -> set[str]:
+    """The roadmap and the checklist, as git names them: they live under `root`, which is the top of the repo."""
     out = set()
     for key in ("roadmap", "checklist"):
         try:
-            out.add((lib.home / lib.cfg.get(key, DEFAULTS[key])).resolve().relative_to(lib.root).as_posix())
+            out.add((lib.root / lib.cfg.get(key, DEFAULTS[key])).resolve().relative_to(lib.root.resolve()).as_posix())
         except ValueError:
             pass
     return out

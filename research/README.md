@@ -16,7 +16,7 @@ especifica e para o agente que implementa.
 ## Hipóteses
 
 Moram em [`canon-theory.md`](canon-theory.md#hipóteses), junto com a tese, as definições e as medidas que
-as testam (H1 a H18). Aqui não se repetem, para não divergirem.
+as testam (H1 a H22). Aqui não se repetem, para não divergirem.
 
 ## Método
 

@@ -966,7 +966,8 @@ def cmd_leap(args, now: Plan) -> None:
     """Bare, the track and where the pointer stands on it; with an id, moves the pointer there first. Then what runs."""
     p = now.project
     if args.leap:
-        to = args.leap.strip().upper()
+        typed_id = args.leap.strip().lower()
+        to = next((i for i in now["state"] if i.lower() == typed_id), args.leap.strip())
         why = refusal(now, to)
         if why:
             sys.exit(f"flow: {why}; nada foi gravado")

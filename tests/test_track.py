@@ -188,6 +188,11 @@ class TrackTest(unittest.TestCase):
         self.plan("—", "F2, F1, F3, F4, F5")
         self.assertEqual((self.flow("--next"), self.flow("--auto")), plain)
 
+    def test_leap_goes_to_an_id_with_a_letter_in_any_case(self):
+        path = self.dir / "docs" / "ROADMAP.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("F4", "F4a"), encoding="utf-8")
+        self.assertEqual(self.leap("f4A")["track"]["pointer"], "F4a")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -725,10 +725,11 @@ def _leap_step(now: Plan, one: bool = False) -> dict | None:
     ids = now["track"]["ids"]
     built = [i for i in ids[:ids.index(to) + 1] if now["state"].get(i) in ("dev", "done") and i not in now["closed_in"]]
     inside = {i for r in now["releases"] for i in r["ids"]}
-    if any(i not in inside for i in built) or (now.piles()["dev"] and not now.ready_releases()):
+    waits = now.unfolding()  # composed, and one of its packs has no feature yet: the unfold is the step, not this one
+    if any(i not in inside for i in built) or (now.piles()["dev"] and not now.ready_releases() and not waits):
         return _step("/feature --release" + ("" if one else " --dont-ask"), False,
                      f"o ponteiro {to} foi alcançado: monta o release para o seu teste", kind="build")
-    if now.project.integration:
+    if now.project.integration or waits:
         return None
     # With no integration branch what is built is `done`, never in `dev`, until the release takes a version: the test
     # is asked here, and nothing after the pointer starts.

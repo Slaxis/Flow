@@ -545,7 +545,9 @@ def keep_flags(p: Project, words: dict[str, bool]) -> None:
     with p.cfg_path.open(encoding="utf-8", newline="") as f:
         text = f.read()
     member = f'"flags": {json.dumps(flags, ensure_ascii=False)}'
-    new, n = re.subn(r'"flags"\s*:\s*\{[^{}]*\}', lambda _: member, text, count=1)
+    # an object, or what a hand left there instead (a list, a text, null, a bool, a number): replaced in place (F100)
+    value = r'(\{[^{}]*\}|\[[^\[\]{}]*\]|"(?:[^"\\]|\\.)*"|null|true|false|-?\d[\d.eE+-]*)'
+    new, n = re.subn(r'"flags"\s*:\s*' + value, lambda _: member, text, count=1)
     if not n:
         eol = "\r\n" if "\r\n" in text else "\n"
         new = re.sub(r"\s*\}\s*$", lambda _: f",{eol}  {member}{eol}}}{eol}", text)

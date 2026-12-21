@@ -214,7 +214,7 @@ def moving(now) -> dict[str, list[tuple[str, str]]]:
     p = now.project
     if not p.uses:
         return {}
-    mark = re.compile(r"(?<![\w.@-])(" + "|".join(re.escape(n) for n in p.uses) + r")@(v\d+\.\d+\.\d+(?:-rc\.?\d+)?)(?![\w.-])", re.I)
+    mark = re.compile(r"(?<![\w.@-])(" + "|".join(re.escape(n) for n in p.uses) + r")@(v\d+\.\d+\.\d+(?:-rc\.?\d+)?)(?![\w-])(?!\.\w)", re.I)
     out: dict[str, list[tuple[str, str]]] = {}
     for item, text in now["titles"].items():
         if now["state"].get(item, "todo") in ("todo", "doing"):

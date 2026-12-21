@@ -143,14 +143,19 @@ def versions_in(text: str) -> set[tuple[int, int, int]]:
     return {tuple(map(int, m)) for m in VERSION_NAMED.findall(text or "")}
 
 
+STARTS_WITH_VERSION = re.compile(r"\W*v?" + VERSION.pattern + r"(?!\.?\d)")
+
+
 def versions_proved(proof: str) -> set[tuple[int, int, int]]:
     """The versions the proof of the hand-test item proves. Its entries are separated by `;`, each one
-    `date · version · what was used · the author's words`: an entry proves the version it starts with, not one its
-    words mention (F77). An entry with no `·` is free text, read as a person writes it."""
-    out = set()
-    for entry in (proof or "").split(";"):
-        out |= versions_in("·".join(entry.split("·")[:2]))
-    return out
+    `date · version · what was used · the author's words`: an entry proves the version it starts with, the one its
+    first or second field opens with, not one its words mention (F77). So a `;` inside the words proves nothing: what
+    follows it does not open with a version. A proof with no `·` at all is free text, read as a person writes it."""
+    proof = proof or ""
+    if "·" not in proof:
+        return versions_in(proof)
+    heads = (STARTS_WITH_VERSION.match(field) for entry in proof.split(";") for field in entry.split("·")[:2])
+    return {tuple(map(int, m.groups())) for m in heads if m}
 
 
 def project_version(text: str) -> str:

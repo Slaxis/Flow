@@ -16,13 +16,13 @@ especifica e para o agente que implementa.
 ## Hipóteses
 
 Moram em [`canon-theory.md`](canon-theory.md#hipóteses), junto com a tese, as definições e as medidas que
-as testam (H1 a H14). Aqui não se repetem, para não divergirem.
+as testam (H1 a H18). Aqui não se repetem, para não divergirem.
 
 ## Método
 
 - **Unidade:** o lote, uma linha do ledger (`.claude/flow-ledger.jsonl` de cada projeto).
-- **Custo da mudança:** commits, arquivos, linhas `+/-` e testes, já no ledger; tokens e tempo ativo,
-  quando o F3 gravar; itens que voltam do teste na mão.
+- **Custo da mudança:** commits, arquivos, linhas `+/-` e testes, já no ledger; tokens e tempo ativo, desde
+  o F3 (0.12.4); itens que voltam do teste na mão.
 - **Estado do canon:** o `canon_stats` gravado a cada release fechado (F11), e a linha de base dos repos
   (T8, `data/2026-12-14-canon-baseline.md`, refeita por `baseline.py`). GDScript entra desde o F12.
 - **Projetos:** só os do autor (Flow, Engine, os jogos, as libs). Nada medido no processo do trabalho
@@ -37,6 +37,13 @@ as testam (H1 a H14). Aqui não se repetem, para não divergirem.
 ## Achados
 
 Uma entrada por achado, a mais nova em cima.
+
+### 2026-12-21 · O tamanho da mudança explica a maior parte da energia de um lote
+- Hipótese: nenhuma; leitura exploratória, que deu origem a H15, H16 e H17.
+- Dados: `data/2026-12-21-energia-dos-lotes.md`, 13 lotes do Flow, de 2026-12-20 a 2026-12-21. A correlação entre o log
+  da energia e o log das linhas é 0,87, e fica entre 0,84 e 0,90 tirando um lote de cada vez. A revisão hostil gastou 77
+  mil tokens por bug do lote.
+- O que muda no Flow: nada ainda. Comparar modos e efforts pela energia de uma feature, sem descontar o tamanho, engana.
 
 ### 2026-12-16 · Duas das três medidas vermelhas do Flow eram erro da régua
 - Hipótese: nenhuma; é uma ameaça ao instrumento, e a origem da regra "confirmar o diagnóstico antes de

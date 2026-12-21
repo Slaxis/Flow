@@ -1,0 +1,230 @@
+{
+ "collected": "2026-12-21",
+ "unit": "energy_k: thousands of fresh input tokens (decision 0017); hostile_tokens: raw tokens, not weighted",
+ "batches": [
+  {
+   "version": "0.11.4",
+   "ids": [
+    "F88"
+   ],
+   "energy_k": 623,
+   "agents_k": 165,
+   "lines": 240,
+   "files": 14,
+   "mode": null,
+   "effort": null,
+   "hostile_bugs": 3,
+   "hostile_old": 2,
+   "hostile_tokens": 92255,
+   "source": "decision 0017"
+  },
+  {
+   "version": "0.11.5",
+   "ids": [
+    "F90"
+   ],
+   "energy_k": 769,
+   "agents_k": 0,
+   "lines": 65,
+   "files": 11,
+   "mode": null,
+   "effort": null,
+   "hostile_bugs": null,
+   "hostile_old": null,
+   "hostile_tokens": null,
+   "source": "decision 0017"
+  },
+  {
+   "version": "0.11.6",
+   "ids": [
+    "F91",
+    "F21",
+    "F92"
+   ],
+   "energy_k": 1200,
+   "agents_k": 524,
+   "lines": 205,
+   "files": 17,
+   "mode": null,
+   "effort": null,
+   "hostile_bugs": 1,
+   "hostile_old": 1,
+   "hostile_tokens": 190580,
+   "source": "decision 0017"
+  },
+  {
+   "version": "0.11.7",
+   "ids": [
+    "F94"
+   ],
+   "energy_k": 108,
+   "agents_k": 0,
+   "lines": 41,
+   "files": 12,
+   "mode": null,
+   "effort": null,
+   "hostile_bugs": null,
+   "hostile_old": null,
+   "hostile_tokens": null,
+   "source": "decision 0017"
+  },
+  {
+   "version": "0.11.8",
+   "ids": [
+    "F95"
+   ],
+   "energy_k": 716,
+   "agents_k": 450,
+   "lines": 71,
+   "files": 12,
+   "mode": null,
+   "effort": null,
+   "hostile_bugs": 1,
+   "hostile_old": 2,
+   "hostile_tokens": 178702,
+   "source": "decision 0017"
+  },
+  {
+   "version": "0.12.0",
+   "ids": [
+    "F93"
+   ],
+   "energy_k": 501,
+   "agents_k": 173,
+   "lines": 102,
+   "files": 7,
+   "mode": null,
+   "effort": null,
+   "hostile_bugs": 0,
+   "hostile_old": 2,
+   "hostile_tokens": 66262,
+   "source": "decision 0017"
+  },
+  {
+   "version": "0.12.1",
+   "ids": [
+    "F96",
+    "F97",
+    "F98"
+   ],
+   "energy_k": 1200,
+   "agents_k": 686,
+   "lines": 144,
+   "files": 10,
+   "mode": null,
+   "effort": null,
+   "hostile_bugs": 2,
+   "hostile_old": 3,
+   "hostile_tokens": 230384,
+   "source": "decision 0017"
+  },
+  {
+   "version": "0.12.2",
+   "ids": [
+    "F99",
+    "F100",
+    "F101"
+   ],
+   "energy_k": 1200,
+   "agents_k": 690,
+   "lines": 266,
+   "files": 9,
+   "mode": null,
+   "effort": null,
+   "hostile_bugs": 4,
+   "hostile_old": 0,
+   "hostile_tokens": 249557,
+   "source": "decision 0017"
+  },
+  {
+   "version": "0.12.3",
+   "ids": [
+    "F103"
+   ],
+   "energy_k": 1500,
+   "agents_k": 482,
+   "lines": 195,
+   "files": 17,
+   "mode": null,
+   "effort": null,
+   "hostile_bugs": 3,
+   "hostile_old": 1,
+   "hostile_tokens": 176150,
+   "source": "decision 0017"
+  },
+  {
+   "version": "0.12.4",
+   "ids": [
+    "F3",
+    "F105",
+    "F106"
+   ],
+   "energy_k": 3083,
+   "agents_k": 1442,
+   "lines": 1230,
+   "files": 36,
+   "mode": "manual",
+   "effort": "medium",
+   "hostile_bugs": 16,
+   "hostile_old": 2,
+   "hostile_tokens": 732748,
+   "source": "ledger"
+  },
+  {
+   "version": "0.13.0",
+   "ids": [
+    "F111",
+    "F112",
+    "F113",
+    "F114",
+    "F115"
+   ],
+   "energy_k": 5331,
+   "agents_k": 4165,
+   "lines": 1421,
+   "files": 37,
+   "mode": "manual",
+   "effort": "medium",
+   "hostile_bugs": 14,
+   "hostile_old": 6,
+   "hostile_tokens": 1292163,
+   "source": "ledger"
+  },
+  {
+   "version": "0.13.1",
+   "ids": [
+    "F113"
+   ],
+   "energy_k": 54,
+   "agents_k": 0,
+   "lines": 37,
+   "files": 8,
+   "mode": "manual",
+   "effort": "medium",
+   "hostile_bugs": null,
+   "hostile_old": null,
+   "hostile_tokens": null,
+   "source": "ledger"
+  },
+  {
+   "version": "0.13.2",
+   "ids": [
+    "F71",
+    "F70",
+    "F64",
+    "F77",
+    "F74"
+   ],
+   "energy_k": 2453,
+   "agents_k": 1613,
+   "lines": 588,
+   "files": 24,
+   "mode": "manual",
+   "effort": "medium",
+   "hostile_bugs": 4,
+   "hostile_old": 10,
+   "hostile_tokens": 486202,
+   "source": "ledger"
+  }
+ ]
+}

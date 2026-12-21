@@ -184,6 +184,9 @@ O tempo $t$ conta releases: cada release fechado é um ponto, com um teste na m�
 | $q_t$ | qualidade da instrução | a fração de $I_t$ que é $i_t$ | [P] |
 | $M_t$ | massa | o fecho de contexto da região tocada: "a lupa no canon que eu preciso pra realizar a instrução $I_t$"; massa inercial, em tokens | [D] |
 | $\Delta_t$ | deslocamento | o quanto o canon andou: arquivos e linhas mudados | [P] |
+| $u_t$ | julgamento | o quanto o operador sabe avaliar um plano ou um diff antes do teste; outra coisa que pedir com clareza ($q_t$) | [P] 12-21 |
+| $A_t$ | atenção | o tempo do operador num passo: responder, ler o plano, testar | [P] 12-21 |
+| $\lambda$ | câmbio | quantos tokens vale um minuto de atenção do operador; em aberto | [P] 12-21 |
 | $s_i$ | máquina | a versão $i$ das skills e o modelo de cada papel (quem constrói, quem verifica) | [P] / [D] |
 | $j = 1..n$ | agentes | os agentes de um lote: um, vários com `--subagents`, mais o verificador com `--verify` | [D] |
 | $E_t$ | energia | os tokens gastos para levar $C_t$ a $C_{t+1}$ | [D] |
@@ -248,6 +251,26 @@ $$
 \eta_t = \frac{S_{t+1} - S_t}{E_t}, \qquad P_t = \frac{E_t}{T_t}
 $$
 
+**A energia até fechar.** [P] 2026-12-21 · A energia de um lote engana: um lote barato pode deixar a correção para o
+lote seguinte, e ela aparece na conta de outro. O número que compara modos é a energia do release inteiro, com as
+correções e o fechamento, dividida pelas features que o teste na mão aprovou ($n_{\text{ok}}$):
+
+$$
+\bar E_{\text{ok}} = \frac{1}{n_{\text{ok}}} \sum_{t \in \text{release}} E_t
+$$
+
+Nos dois releases medidos do Flow, 770k e 807k por feature
+([`data/2026-12-21-energia-dos-lotes.md`](data/2026-12-21-energia-dos-lotes.md)).
+
+**A segunda moeda.** [P] 2026-12-21 · O `manual` parece barato em tokens porque parte da conta é paga em atenção. O
+custo de um passo tem as duas moedas, e sem o câmbio $\lambda$ "o modo mais rentável" não está definido:
+
+$$
+J_t = E_t + \lambda\, A_t
+$$
+
+$\lambda$ é de cada operador, e muda com o dia. Fica como parâmetro em aberto: o Flow ainda não mede $A_t$.
+
 ### A equação
 
 [D] 2026-12-14 · A energia de um passo é trabalho: a força é a instrução, a massa é o fecho que ela obriga a
@@ -257,7 +280,7 @@ $$
 E_t \approx k \, \frac{M_t \, \Delta_t}{q_t}
 $$
 
-A equação tem quatro alavancas, e na 0.5 cada uma tem o seu instrumento:
+A equação tem quatro alavancas, e cada uma tem o seu instrumento:
 
 | Alavanca | Quem puxa | O instrumento do Flow | Efeito |
 |---|---|---|---|
@@ -265,6 +288,32 @@ A equação tem quatro alavancas, e na 0.5 cada uma tem o seu instrumento:
 | $\Delta \downarrow$ | a feature pequena e a escada | `/feature`; [a escada](#a-escada) | menos para mudar agora, e menos massa depois |
 | $M \downarrow$ | o canon | [os remédios](#os-remédios), chamados pelo [placar](#o-placar) | menos massa para ler |
 | $k$ | a máquina $s_i$ | o banco de provas (T12) | estimado por período |
+
+**O effort não conserta a instrução.** [P] 2026-12-21 · O effort age sobre $k$: a revisão hostil e o verificador
+gastam mais para achar o erro da máquina contra o que o código promete. Nenhum dos dois percebe que o pedido estava
+errado. Com $q$ baixo e effort alto, constrói-se muito bem a coisa errada, e mais caro. O que age sobre $q$ são outras
+duas alavancas:
+
+- **esclarecer antes de construir:** reformular o pedido, perguntar, mostrar o plano. Custa poucos tokens e alguma
+  atenção, e só rende se o operador sabe julgar o plano ($u_t$);
+- **testar mais cedo:** um leap curto. O que se constrói em cima de um pedido mal entendido se perde junto.
+
+**O tamanho do leap.** [P] 2026-12-21 · Um esboço, com três suposições: cada teste tem um custo fixo $c_T$; cada
+feature custa $\bar e$ e sai errada por causa do pedido com chance $1 - q$; e um erro põe a perder uma fração $\varphi$
+do que foi construído depois dele no mesmo leap, em média metade. Num leap de $n$ features, o custo a mais por feature
+e o tamanho que o minimiza são
+
+$$
+\frac{c_T}{n} + (1 - q)\,\varphi\,\bar e\,\frac{n}{2} \quad\Rightarrow\quad n^* = \sqrt{\frac{2\,c_T}{(1 - q)\,\varphi\,\bar e}}
+$$
+
+Instrução mais clara, leap maior; teste mais caro, leap maior; features que dependem umas das outras ($\varphi$ alto),
+leap menor. Nenhuma das constantes foi medida.
+
+**O que os primeiros lotes dizem da equação.** 2026-12-21 · Em 13 lotes, o tamanho da mudança explica a maior parte da
+energia: a correlação dos logs é 0,87, com inclinação 0,94, perto do 1 que a equação prevê para $\Delta$. A massa e a
+qualidade não foram controladas. Um efeito de $q$ só pode ser procurado no que sobra, a energia por linha, que varia 8
+vezes entre os lotes ([`data/2026-12-21-energia-dos-lotes.md`](data/2026-12-21-energia-dos-lotes.md)).
 
 **A massa pesa duas vezes.** [P] 2026-12-16 · O que o agente lê a mais custa tokens, e também aumenta o
 erro: os modelos ficam menos confiáveis à medida que a entrada cresce (Chroma 2025; Liu et al. 2023; o
@@ -377,6 +426,38 @@ que ela traz além do que se esperava. A aprovação é inovação zero. A corre
 desfaz. A expansão não é erro: é a referência em outro lugar, que nenhum controlador deve "corrigir". Somar as
 duas fazia o filtro ler um alvo em movimento como uma planta defeituosa. O que o código roda continua mais
 simples que o filtro: a soma dos três últimos testes, com peso igual.
+
+**O filtro e a política são duas peças.** [P] 2026-12-21 · O filtro estima: quanto vale $q$ neste repo. A política
+decide: o que gastar, dado o que se estima. O Flow já tem o filtro e não tem a política: hoje o modo, o effort e o
+leap são escolha do operador.
+
+*O que falta no filtro.* O ganho $\alpha_t = n_t / (n_t + 5)$ é o de um filtro cuja incerteza nunca muda: ele não sabe
+dizer o quanto confia em $q_t$. Com a variância $\Sigma_t$ junto da estimativa,
+
+$$
+K_t = \frac{\Sigma_t}{\Sigma_t + R / n_t}, \qquad q_{t+1} = q_t + K_t\,(y_t - q_t), \qquad \Sigma_{t+1} = (1 - K_t)\,\Sigma_t + W
+$$
+
+onde $R$ é o ruído de uma nota e $W$ o quanto $q$ anda sozinho entre dois testes. O ganho de hoje é o caso $\Sigma_t$ constante
+com $R / \Sigma = 5$. Falta também um segundo sensor que não espere o release: quantas vezes o plano mudou antes do sim.
+
+*A política: três botões, cada um com o seu sinal.*
+
+| Botão | Compensa | O sinal que o regula |
+|---|---|---|
+| o tamanho do leap | $q$ baixo | $q_t$ e a incerteza dele, $\Sigma_t$ |
+| o esclarecimento (o modo) | $q$ baixo, quando há julgamento $u_t$ para usar o plano | quantas vezes o plano muda antes do sim |
+| a verificação (o effort) | o erro da máquina e um canon pesado | bugs achados por token de revisão |
+
+Quatro regras para ela:
+
+1. **O prêmio de seguro.** O erro é assimétrico: gastar de menos custa um ciclo inteiro, gastar demais custa tokens.
+   Num repo novo, com $\Sigma_t$ alto, começa-se com leap curto e verificação ligada, e afrouxa-se conforme a evidência chega.
+2. **A histerese.** O limiar para apertar é diferente do limiar para afrouxar. Sem isso, um teste ruim e um bom fazem o
+   Flow trocar de modo a cada release.
+3. **Recomendar, não trocar.** O Flow diz qual combinação usaria e por quê; o operador decide.
+4. **Ensinar antes de compensar.** Se a máquina cobre todo pedido ruim, o operador nunca vê o custo dele e $q$ não
+   sobe. A Dica de instrução é investimento; a verificação a mais é despesa que se repete.
 
 **Convergência.** A candidata a função de Lyapunov do primeiro laço é a correção: ela deve cair até zero, o canon
 que já não erra. A expansão não precisa cair: um projeto cheio de ideias pode estar convergindo. "Rodar em
@@ -716,7 +797,7 @@ modularizar primeiro. No Flow de hoje, o remédio da vez é simplificar (T25).
 
 *Desdobra:* o controle: o que precisa ser verdade para ele funcionar.
 
-H1 a H8 são [P] de 2026-12-14; H9 a H14, [P] de 2026-12-16. Todas à espera do sim do autor. O mapa de
+H1 a H8 são [P] de 2026-12-14; H9 a H14, [P] de 2026-12-16; H15 a H18, [P] de 2026-12-21. Todas à espera do sim do autor. O mapa de
 quem afeta quem:
 
 ```mermaid
@@ -734,6 +815,10 @@ flowchart LR
     L -->|"H11 se paga"| eta
     Re["o remédio"] -->|"H12, H13 ↓"| M
     Co["reserva e freio"] -->|"H14 ↑"| Vt["ρₜ"]
+    q -->|"H15 ↓"| EL["energia por linha"]
+    q -->|"H16 ↑"| N["leap ótimo n*"]
+    q -.-|"H17: sem efeito"| Hb["bugs por token<br/>da revisão hostil"]
+    Pl["o plano muda<br/>antes do sim"] -->|"H18 ↑"| d1
 ```
 
 - **H1** A energia por satisfação cresce com a massa: $\partial (E_t / \Delta S_t) / \partial M_t > 0$.
@@ -776,6 +861,15 @@ flowchart LR
 - **H14** Com a reserva e o freio, a dívida não se repete: a proximidade do alvo $\rho_t$ sobe de release a release, e a fração de
   releases no quadrante da dívida é menor depois do controle do que antes. *Mede:* o quadrante de cada
   release (F36), em vários projetos (T23).
+- **H15** Descontado o tamanho, a instrução clara barateia: a energia por linha mudada cai quando $q$ sobe. *Mede:* o
+  resto da reta de $\log E_t$ contra $\log \Delta_t$ (F3) contra $q_t$ (F21), separado por modo e effort. É contra ela
+  um resto que não anda com $q$.
+- **H16** O leap ótimo cresce com $q$: com instrução clara, um leap longo gasta menos até fechar; com instrução ruidosa,
+  um curto. *Mede:* a energia até fechar por feature aprovada (F3), por tamanho do leap (F105) e faixa de $q_t$.
+- **H17** O retorno da revisão hostil não depende de $q$: ela acha erro da máquina, não do pedido. *Mede:* bugs do lote
+  por token de revisão (a linha do lote) contra $q_t$ (F21), descontados o tamanho e o arquivo já atacado.
+- **H18** O plano que muda antes do sim antecipa a correção no teste: é um sinal de $q$ que chega antes do release.
+  *Mede:* quantas vezes o plano de um lote mudou antes do sim (ainda sem medida) contra $c_{t+1}$ (F49).
 
 ## Medidas
 
@@ -787,16 +881,19 @@ flowchart LR
 | as dez medidas, com zona e tendência | o bloco do canon, ao fim de cada lote e de cada release | F32, F33 | ✅ `flow.py --ledger` e `--canon` |
 | $\Delta_t$ | o ledger: commits, arquivos, linhas por lote | — | ✅ em cada projeto |
 | $s_i$ | a versão do Flow e o modelo, em cada linha do ledger | — | ✅ a versão; ⏳ o modelo de cada papel |
-| $E_t$ | a telemetria do agente: tokens | F3 | ⏳ |
-| $T_t$, $P_t$ | o tempo de relógio do lote | F3 | ⏳ |
-| agentes, flags | quantos agentes, tokens e modelo de cada um, as flags | F3 | ⏳ |
+| $E_t$ | as sessões do agente nesta máquina: os contadores de tokens, pesados pelo preço | F3 | ✅ em cada lote; `flow.py --energy` por modo e effort |
+| $\bar E_{\text{ok}}$ | os lotes de um release e o fechamento, sobre as features aprovadas | — | ⏳ no Flow; feita à mão em `data/2026-12-21-energia-dos-lotes.md` |
+| $A_t$, $\lambda$, $u_t$ | a atenção, o câmbio e o julgamento do operador | — | ⏳ sem medida |
+| o plano que mudou antes do sim | quantas voltas entre o plano e o sim, por lote | — | ⏳ sem medida |
+| $T_t$, $P_t$ | os minutos ativos do lote | F3 | ✅ os minutos; a potência é a divisão |
+| agentes, flags | a energia dos agentes somada, por modelo, e as flags do lote | F3 | ✅ a soma; ⏳ cada agente em separado |
 | $S_t$, $a_t$, $x_t$, $c_t$ | os destinos da triagem do `/test-notes`, e o tipo de cada nota que virou trabalho | F20, F49 | ✅ `flow.py --notes`, linha `kind: notes` do ledger |
-| $q_t$ | redundância entre instruções seguidas e conflitos nomeados | F21 | ⏳ a redundância; ✅ os conflitos, na linha `kind: notes` |
-| $z_i$, $Q_t$, $p_i$ | a conta sobre as medidas do bloco | F34 | ⏳ no Flow; feita à mão em `data/2026-12-16-placar-e-remedios.md` |
-| $\bar S_t$ | as linhas `kind: notes` dos últimos três testes | F35 | ⏳ |
-| o quadrante, a reserva, o freio | $\bar S_t$ contra $\Delta Q_t$, por release | F36 | ⏳ |
-| a escada | as linhas por id e o canon de cada lote, antes e depois | F29 | ⏳ |
-| o remédio: $E_r$, $\Delta M$, $N^*$ | o lote do pack do remédio e o canon da região, antes e depois | F42, F43 | ⏳ |
+| $q_t$ | a fração das notas de cada triagem sem ruído, filtrada | F21 | ✅ `flow.py --notes`; ⏳ a incerteza $\Sigma_t$ |
+| $z_i$, $Q_t$, $p_i$ | a conta sobre as medidas do bloco | F34 | ✅ a nota, no bloco do canon |
+| $\bar S_t$ | as linhas `kind: notes` dos últimos três testes | F35 | ✅ `flow.py --notes` |
+| o quadrante, a reserva, o freio | $\bar S_t$ contra $\Delta Q_t$, por release | F36 | ✅ `flow.py --quadrant` |
+| a escada | as linhas por id e o canon de cada lote, antes e depois | F29 | a escada roda desde a 0.6.1; ⏳ a comparação |
+| o remédio: $E_r$, $\Delta M$, $N^*$ | o lote do pack do remédio e o canon da região, antes e depois | F42, F43 | os remédios rodam desde a 0.6.0; ⏳ a comparação |
 
 Os cruzamentos são do F4. A linha de base $C_0$ de cada repo (T8) está em
 [`data/2026-12-14-canon-baseline.md`](data/2026-12-14-canon-baseline.md), refeita por `baseline.py`.
@@ -810,6 +907,13 @@ Os cruzamentos são do F4. A linha de base $C_0$ de cada repo (T8) está em
 - **Poucos pontos:** um por release; dezenas por projeto, não milhares.
 - **A triagem é julgamento,** e o mesmo agente que constrói também classifica.
 - **Tokens estimados:** o canon usa caracteres / 4.
+- **A casa cara fica com o momento ruim.** Se a verificação sobe quando $q$ cai, os efforts altos acumulam os pedidos
+  difíceis, e a tabela modo × effort compara situações, não modos. Só a mesma tarefa em duas casas (T12) separa.
+- **O sensor é o próprio Flow.** O agente que julga o ruído das notas é o mesmo que gastaria mais quando $q$ cai. Não
+  há medida externa de $q$.
+- **O sinal chega tarde e pouco.** $q$ só é observado no teste na mão: poucos pontos por repo não bastam para aprender a
+  resposta de cada uma das nove casas.
+- **H15 a H17 nasceram dos dados.** Vieram de olhar os 13 primeiros lotes; só lotes novos as testam.
 - **Subagentes invisíveis:** se a telemetria não separar os tokens de cada um, a H7 só se mede pelo total.
 - **A régua erra.** Duas das três medidas vermelhas do Flow na 0.4.0 eram erro de medição, e a literatura
   acha o mesmo em detectores de arquitetura. Um placar sobre uma régua errada manda tratar o que está são.
@@ -819,7 +923,7 @@ Os cruzamentos são do F4. A linha de base $C_0$ de cada repo (T8) está em
 - **Os pesos e os limiares são nossos.** A solidez é a leitura do autor da literatura; $\sigma$,
   $\varepsilon$ e as solidezes de 1 a 3 são escolhas. A H9 existe para que os dados as corrijam.
 - **Medidas que contam o mesmo fato.** "Ciclos" e "módulos em ciclo" pesam 3 cada e medem a mesma coisa:
-  um ciclo derruba a nota duas vezes. [P] Contar as duas como uma só.
+  um ciclo derruba a nota duas vezes. [P] Contar as duas como uma só: feito no F34.
 - **O remédio não aparece no teste na mão.** O operador não vê $\Delta S$ num pack de remédio; a prova de
   que ele contou é só a medida, que é a mesma régua que o chamou.
 - **Fontes de segunda mão.** Os números da escada vêm da medição do próprio autor da skill e de uma

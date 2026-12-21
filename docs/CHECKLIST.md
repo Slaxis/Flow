@@ -25,7 +25,7 @@
 | F43 | quando um remédio roda | F42, F34, F36 | done | 0.6.0: `flow.py --remedy`, a medida 🔴 ou 🟡 piorando de maior puxão, a cobertura 🔴 primeiro; o `/release --plan` enche com ele o pack reservado; no Flow, simplificar (complexidade 22 🔴, puxão 3) (`test_the_remedy_is_the_heaviest_pull_among_the_bad_and_tests_come_first`) |
 | F1 | aviso de preset destoante | | done | um `indie` com `size` aparece no cabeçalho (⚪); um valor que o Flow não lê, em 🔴 (`test_a_field_that_differs_from_the_preset_is_shown_as_a_choice` e mais 3) |
 | F2 | pedido ao Flow de fora | | todo | |
-| F3 | the real cost of each batch in the ledger, and the energy by mode × effort | | dev | 0.12.4: `energy.py` and `energy.json`; `flow.py --energy` (`tests/test_energy.py`) |
+| F3 | the real cost of each batch in the ledger, and the energy by mode × effort | | done | 0.12.4: `energy.py` and `energy.json`; `flow.py --energy` (`tests/test_energy.py`) |
 | F4 | /retro | F3, F10, F11 | todo | |
 | F5 | proteção dos testes | | todo | |
 | F6 | revisão de PR de um par | | todo | |
@@ -129,20 +129,20 @@
 | F90 | one version per step | | done | 0.11.5: decision 0015; the contract, `/pr`, `/release`, `docs/DESIGN.md` (`test_a_feature_moves_the_last_digit_and_a_release_opens_the_next`) |
 | F91 | the quadrant in one word | | done | 0.11.6: six chips of one word in `QUADRANTS`; the legend in `/flow` and the cheat sheet (`test_each_quadrant_is_one_word_and_none_blames_the_author`, `test_the_legend_explains_every_chip`) |
 | F92 | the sharper version of an instruction, shown by its own words | | done | 0.11.6: **Afinar** in `/test-notes` and `/roadmap`, the rule in the contract (`test_every_triage_report_has_one_sharper_instruction`) |
-| F93 | the ledger leaves the rest of `.gitignore` as it was | | dev | 0.12.0: `keep_out_of_git` appends bytes in the file's own line ending and says once on stderr when it cannot (`tests/test_ledger_gitignore.py`) |
+| F93 | the ledger leaves the rest of `.gitignore` as it was | | done | 0.12.0: `keep_out_of_git` appends bytes in the file's own line ending and says once on stderr when it cannot (`tests/test_ledger_gitignore.py`) |
 | F94 | the section of F92 says it is a suggestion for the request | F92 | done | 0.11.7: the title and its first line in `/test-notes` and `/roadmap`, the contract and decision 0016; the chip 🔵 ruído (`test_every_triage_report_has_one_sharper_instruction`, `test_the_legend_explains_every_chip`) |
 | F95 | the tip can be turned off, per project | F94 | done | 0.11.8: `--tips` in `KEPT_FLAGS`, on by default; off, no 💡 and no 💬; typed, for that call (`test_the_tips_are_on_until_the_project_keeps_them_off`, `test_no_tips_typed_holds_for_that_call_only`) |
-| F96 | two flags with their dashes are kept as typed | | dev | 0.12.1: `dashed` joins every flag after `--config`/`--flags`, also after a comma list (`test_two_flags_with_their_dashes_are_kept_as_typed`) |
-| F97 | `--sync` sees a merge into the local dev | | dev | 0.12.1: `_merge_parents` reads the merges of the local dev and of origin/dev (`tests/test_sync_local_merge.py`) |
-| F98 | a tracked ledger adds its lines to .gitignore once | | dev | 0.12.1: `check-ignore --no-index`, the path escaped, the way to untrack it quoted (`tests/test_ledger_gitignore.py`) |
-| F99 | `--sync` reads every copy of a feature's branch | | dev | 0.12.2: `_observed_state` reads every copy; a commit of dev's own line is no proof (`tests/test_sync_every_copy.py`, `tests/test_sync_dev_commit_is_no_tip.py`) |
-| F100 | a broken `flags` field is replaced, not doubled | | dev | 0.12.2: the top-level member replaced whatever its value, no key twice (`test_a_broken_flags_field_is_replaced_not_doubled`) |
-| F101 | a checkout of `uses` below a project in a monorepo is no repo of its own | | dev | 0.12.2: `repo_warning` leaves out the paths of `uses` and submodules (`test_a_checkout_of_uses_or_a_submodule_below_a_project_in_a_monorepo_is_not_its_repo`) |
+| F96 | two flags with their dashes are kept as typed | | done | 0.12.1: `dashed` joins every flag after `--config`/`--flags`, also after a comma list (`test_two_flags_with_their_dashes_are_kept_as_typed`) |
+| F97 | `--sync` sees a merge into the local dev | | done | 0.12.1: `_merge_parents` reads the merges of the local dev and of origin/dev (`tests/test_sync_local_merge.py`) |
+| F98 | a tracked ledger adds its lines to .gitignore once | | done | 0.12.1: `check-ignore --no-index`, the path escaped, the way to untrack it quoted (`tests/test_ledger_gitignore.py`) |
+| F99 | `--sync` reads every copy of a feature's branch | | done | 0.12.2: `_observed_state` reads every copy; a commit of dev's own line is no proof (`tests/test_sync_every_copy.py`, `tests/test_sync_dev_commit_is_no_tip.py`) |
+| F100 | a broken `flags` field is replaced, not doubled | | done | 0.12.2: the top-level member replaced whatever its value, no key twice (`test_a_broken_flags_field_is_replaced_not_doubled`) |
+| F101 | a checkout of `uses` below a project in a monorepo is no repo of its own | | done | 0.12.2: `repo_warning` leaves out the paths of `uses` and submodules (`test_a_checkout_of_uses_or_a_submodule_below_a_project_in_a_monorepo_is_not_its_repo`) |
 | F102 | a request split into two items is delivered when both are | | todo | its red test in a workspace passes, or the hypothesis leaves |
-| F103 | `--effort` low, medium or high sets the extras in one word, kept or typed | | dev | 0.12.3: `EFFORTS`, `effort_of` and `flags_on` in `flow.py`; the effort kept or typed, a flag beside it wins (the `effort` tests of `tests/test_flow.py`) |
+| F103 | `--effort` low, medium or high sets the extras in one word, kept or typed | | done | 0.12.3: `EFFORTS`, `effort_of` and `flags_on` in `flow.py`; the effort kept or typed, a flag beside it wins (the `effort` tests of `tests/test_flow.py`) |
 | F104 | the bar of `--top` keeps its width | | todo | `.flow/hostile/2026-12-20/effort/` red test passes in `tests/` |
-| F105 | the sequence is saved, and the release has a pointer on it | | dev | 0.12.4: `## Trilha` in the roadmap, `track.py`, ◆ in the header (`tests/test_track.py`) |
-| F106 | `/leap <id>` moves the pointer and builds up to it | F105 | dev | 0.12.4: `skills/leap/`, `flow.py --leap` (`tests/test_track.py`) |
+| F105 | the sequence is saved, and the release has a pointer on it | | done | 0.12.4: `## Trilha` in the roadmap, `track.py`, ◆ in the header (`tests/test_track.py`) |
+| F106 | `/leap <id>` moves the pointer and builds up to it | F105 | done | 0.12.4: `skills/leap/`, `flow.py --leap` (`tests/test_track.py`) |
 | F107 | `--ids` with a space after the comma | | todo | the red test of `.flow/hostile/2026-12-21/track/` passes in `tests/` |
 | F108 | an item in two tables of the checklist has one state | | todo | the red test of `.flow/hostile/2026-12-21/leap/` passes in `tests/` |
 | F109 | three doubts about the energy, settled | | todo | each has a red test and its fix, or is dropped with the reason |

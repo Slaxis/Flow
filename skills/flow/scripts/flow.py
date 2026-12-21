@@ -783,7 +783,9 @@ def repo_warning(p: Project) -> str | None:
     top, home = Path(top).resolve(), p.home.resolve()
     # A project inside a bigger repo (a monorepo) is fine; the mistake is a repo of its own right below
     # .claude/ that `root` does not name, so git answers from a repo above.
-    own = [d for d in home.iterdir() if d.is_dir() and (d / ".git").exists()]
+    # A checkout of a project of `uses`, or a submodule (its .git is a file), is another project's repo (F101).
+    others = {(home / v).resolve() for v in p.cfg.get("uses", {}).values() if isinstance(v, str)}
+    own = [d for d in home.iterdir() if d.is_dir() and (d / ".git").is_dir() and d.resolve() not in others]
     if own and top != home and top in home.parents:
         return (f"`root` ({p.cfg.get('root', '.')}) cai no git de `{top}`, acima do projeto: aponte `root` em "
                 f"`.claude/flow.json` para a pasta do repo do projeto, ou --sync e --ledger contam o repo errado")

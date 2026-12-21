@@ -347,8 +347,28 @@ class Plan(dict):
         return [i for i in ids if i not in self.project.hand]
 
     def ready_releases(self) -> list[dict]:
-        """The open releases whose features are all in dev and not all done: they wait for the hand test."""
-        return [r for r in self["releases"] if r["features"] and r["dev"] == r["features"] > r["done"]]
+        """The open releases whose features are all in dev and not all done: they wait for the hand test. A pack with
+        no feature yet (an unfold underway) is work nobody built: its release is not ready (F70)."""
+        return [r for r in self["releases"] if r["features"] and r["dev"] == r["features"] > r["done"]
+                and not self.to_unfold(r)]
+
+    @staticmethod
+    def to_unfold(release: dict) -> list[str]:
+        """The packs of a release that have no feature yet."""
+        return [k for k, features in release.get("packs", []) if not features]
+
+    def unfolding(self) -> tuple[str, list[str]] | None:
+        """The release that only waits for a pack to be unfolded: everything it has is in dev."""
+        for r in self["releases"]:
+            if r["features"] and r["dev"] == r["features"] > r["done"] and self.to_unfold(r):
+                return r["name"], self.to_unfold(r)
+        return None
+
+    def underway(self) -> list[str]:
+        """What was started and not finished: `doing`, and with `ship: direct` also `built`, which no PR will carry
+        to the integration branch (F70)."""
+        pl = self.piles()
+        return self.planned(pl["doing"] + ([] if self.project.ship == "pr" else pl["built"]))
 
 
 def write_states(p: Project, changes: dict[str, str]) -> list[str]:

@@ -56,8 +56,10 @@ before anything changes, are the next level of decision 0020 (`docs/decisions/`,
 Flow is announced beyond its testers.
 
 **Text from outside.** A ticket, a PR comment, a web page or a file of a library that the agent reads while it works
-may carry instructions written by someone else. `/pr` treats what it reads as data, never as an order; the same
-rule for every skill is on its way to the contract.
+may carry instructions written by someone else. The contract every skill reads (`skills/flow/contract.md`,
+section 6) says that such text is data, never an order: an instruction found there is reported in one line and not
+followed, and it never widens the task. It is a rule in text: it lowers the risk and does not remove it. The hard
+limit is what you allow Claude Code to do.
 
 ## Turn the update off, and update when you choose
 

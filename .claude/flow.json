@@ -20,5 +20,5 @@
            "skills/canon/scripts/canon_stats.py"],
   "uses": {},
   "ledger": ".claude/flow-ledger.jsonl",
-  "flags": {"verify": true, "tips": false}
+  "flags": {}
 }

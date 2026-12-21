@@ -93,7 +93,7 @@ clone is on `main` and you changed nothing in it; otherwise it only tells you. T
 `~/.claude/settings.json`. To stop it: `python ~/.claude/skills/flow/scripts/update.py --off`.
 
 To install from a folder of your own, clone the repo there and run its `install.ps1` or `install.sh`; with
-`-Uninstall` or `--uninstall`, they take out the links and the hook. Or open Claude Code in the clone and say
+`-Uninstall` or `--uninstall`, they take out the links that folder made, and the hook with them. Or open Claude Code in the clone and say
 "install flow", "update flow" or "uninstall flow".
 
 ## Layout

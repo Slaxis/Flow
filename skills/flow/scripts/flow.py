@@ -488,6 +488,9 @@ EVERY_MODE = ("manual", "semi", "auto")
 KEPT_FLAGS = {"subagents": (EVERY_MODE, False), "verify": (EVERY_MODE, False), "hostile": (EVERY_MODE, True),
               "dont-ask": (("manual",), False), "tips": (EVERY_MODE, True)}  # tips: the 💡 and the 💬 of a triage (F95)
 PASS_FLAGS = ("subagents", "verify", "hostile")
+# F103: one word for how much Flow spends; medium is today's Flow. tips, dont-ask and every 🔒 stay out of it.
+EFFORTS = {"low": {"hostile": False, "verify": False, "subagents": False}, "medium": {},
+           "high": {"hostile": True, "verify": True, "subagents": True}}
 TYPED_ONLY = ("act", "tracker")
 
 
@@ -516,13 +519,28 @@ def kept(p: Project) -> dict[str, bool]:
         if isinstance(flags, dict) else {}
 
 
-def flags_on(p: Project, typed: dict[str, bool] | None = None) -> dict[str, bool]:
-    """Each flag on or off: what was typed in this call, else what the project keeps, else the default."""
-    return {f: {**kept(p), **(typed or {})}.get(f, default) for f, (_, default) in KEPT_FLAGS.items()}
+def effort_of(p: Project, typed: str | None = None) -> str:
+    """The effort of this call: typed, else kept in flow.json, else medium (F103)."""
+    kept_one = p.cfg.get("effort")
+    return typed or (kept_one if kept_one in tuple(EFFORTS) else "medium")
+
+
+def flags_on(p: Project, typed: dict[str, bool] | None = None, effort: str | None = None) -> dict[str, bool]:
+    """Each flag on or off: what was typed in this call, else what the project keeps, else the effort, else the
+    default."""
+    on = {**EFFORTS[effort_of(p, effort)], **kept(p), **(typed or {})}
+    return {f: on.get(f, default) for f, (_, default) in KEPT_FLAGS.items()}
 
 
 def flag_warnings(p: Project) -> list[str]:
     """A kept flag Flow cannot follow is wrong; one kept for another mode only waits for it."""
+    effort = p.cfg.get("effort")
+    wrong_effort = [] if effort is None or effort in tuple(EFFORTS) else \
+        [f"{WRONG} `effort: {json.dumps(effort, ensure_ascii=False)}` não é um nível do Flow (low, medium ou high)"]
+    return wrong_effort + _flag_warnings(p)
+
+
+def _flag_warnings(p: Project) -> list[str]:
     flags = p.cfg.get("flags", {})
     if not isinstance(flags, dict):
         return [f"{WRONG} `flags` deveria ser um objeto, como {{\"subagents\": true}}"]
@@ -536,15 +554,21 @@ def flag_warnings(p: Project) -> list[str]:
 
 
 def keep_flags(p: Project, words: dict[str, bool]) -> None:
-    """Writes the flags in flow.json, only where they differ from the default, and the rest of the file as the
-    author laid it out."""
+    """Writes the flags typed now in flow.json; the others kept, and the rest of the file, stay as they are. One
+    typed back to its default leaves the file, unless the effort kept speaks of it: there the default must be
+    said to hold (F103)."""
     old = p.cfg.get("flags")
+    back = {f for f, v in words.items() if f not in EFFORTS[effort_of(p)] and f in KEPT_FLAGS and v == KEPT_FLAGS[f][1]}
     flags = {**(old if isinstance(old, dict) else {}), **words}
-    flags = {f: v for f, v in flags.items() if f not in KEPT_FLAGS or v != KEPT_FLAGS[f][1]}
-    cfg = {**p.cfg, "flags": flags}
+    keep_member(p, "flags", {f: v for f, v in flags.items() if f not in back})
+
+
+def keep_member(p: Project, key: str, value) -> None:
+    """Writes one top-level member of flow.json, and the rest of the file as the author laid it out."""
+    cfg = {**p.cfg, key: value}
     with p.cfg_path.open(encoding="utf-8", newline="") as f:
         text = f.read()
-    member = f'"flags": {json.dumps(flags, ensure_ascii=False)}'
+    member = f'{json.dumps(key)}: {json.dumps(value, ensure_ascii=False)}'
 
     def once(pairs):  # json keeps the last of two equal keys, so a doubled one would pass unseen
         if len({k for k, _ in pairs}) < len(pairs):
@@ -560,7 +584,7 @@ def keep_flags(p: Project, words: dict[str, bool]) -> None:
     # The top-level member, whatever its value (an object, or what a hand left: nested or not), replaced in place;
     # a "flags" elsewhere (a project of `uses` with that name) is not it, so each one is tried (F100).
     tries = []
-    for m in re.finditer(r'"flags"\s*:\s*', text):
+    for m in re.finditer(re.escape(json.dumps(key)) + r'\s*:\s*', text):
         try:
             end = json.JSONDecoder().raw_decode(text, m.end())[1]
         except ValueError:
@@ -577,15 +601,18 @@ def keep_flags(p: Project, words: dict[str, bool]) -> None:
 
 
 def flags_table(p: Project) -> list[str]:
-    held, on = kept(p), flags_on(p)
+    held, on, effort = kept(p), flags_on(p), effort_of(p)
+    by_effort = EFFORTS[effort]
+    origin = lambda f: "guardada no projeto" if f in held else f"effort {effort}" if f in by_effort else "padrão"
     return [f"### ⚙️ As flags de {p.title} · modo `{p.mode}`", "", "| Flag | Agora | De onde |", "|---|:-:|---|",
-            *(f"| `--{f}` | {'✅ ligada' if on[f] else '— desligada'} | {'guardada no projeto' if f in held else 'padrão'} |"
-              for f in KEPT_FLAGS),
-            "", "Guardar: `/flow config --subagents --no-hostile`. Digitada numa chamada, a flag vale só ali. "
+            f"| effort | {effort} | {'guardado no projeto' if p.cfg.get('effort') in tuple(EFFORTS) else 'padrão'} |",
+            *(f"| `--{f}` | {'✅ ligada' if on[f] else '— desligada'} | {origin(f)} |" for f in KEPT_FLAGS),
+            "", "Guardar: `/flow config --subagents --no-hostile`, ou `/flow config --effort low` (low, medium, high). "
+                "Digitada numa chamada, a flag vale só ali; uma flag vence o effort. "
                 "`--act` e `--tracker` se digitam a cada vez."]
 
 
-def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None) -> dict:
+def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None, effort: str | None = None) -> dict:
     """The next step of the automatic /flow (decision 0009): the command it runs, and whether it stops
     there because what comes next is the author's (the hand test, publishing, the ideas). `brief` names
     what a build is about to start (a release, or the pack of the first priority): `auto` shows its plan
@@ -594,7 +621,9 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None)
     st = _auto_step(now)
     typed = typed or {}
     if st["run"] and st["run"].startswith("/feature"):
-        on = flags_on(p, typed)
+        on = flags_on(p, typed, effort)
+        if effort:  # typed for this call: the feature reads the kept one by itself
+            st["run"] += f" --effort {effort}"
         st["run"] += "".join(f" --{'' if on[f] else 'no-'}{f}" for f in PASS_FLAGS
                              if f in typed or on[f] != KEPT_FLAGS[f][1])  # /feature reads the kept ones by itself
     st["ignored"] = [f"--{'' if v else 'no-'}{f}" for f, v in typed.items() if f not in PASS_FLAGS]
@@ -911,7 +940,7 @@ def cmd_json(args, now: Plan) -> None:
 
 
 def cmd_auto(args, now: Plan) -> None:
-    _json(auto_step(now, args.go, flag_words(args.flags)))
+    _json(auto_step(now, args.go, flag_words(args.flags), args.effort))
 
 
 def cmd_config(args, now: Plan) -> None:
@@ -922,9 +951,11 @@ def cmd_config(args, now: Plan) -> None:
     why = [w for w in (refused(p, f) for f, on in words.items() if on or f not in KEPT_FLAGS) if w]
     if why:
         sys.exit("flow: nada foi gravado\n" + "\n".join(f"- {w}" for w in why))
+    if args.effort:  # first: the flags typed beside it are written against it
+        keep_member(p, "effort", args.effort)
     if words:
         keep_flags(p, words)
-    _json(flags_on(p)) if args.json else print("\n".join(flags_table(p)))
+    _json({**flags_on(p), "effort": effort_of(p)}) if args.json else print("\n".join(flags_table(p)))
 
 
 def cmd_brief(args, now: Plan) -> None:
@@ -971,6 +1002,9 @@ def dashed(argv: list[str]) -> list[str]:
     """`--config --subagents --no-hostile` as `--config=--subagents,--no-hostile`: argparse takes a value with
     dashes for an option; each flag after the first joins the same value (F96)."""
     out: list[str] = []
+    i = next((k for k, a in enumerate(argv) if a == "--effort"), None)
+    if i is not None:  # `--config --effort low --verify`: the level is no flag, so it goes to the end (F103)
+        argv = argv[:i] + argv[i + 2:] + argv[i:i + 2]
     for a in argv:
         if out and out[-1] in ("--config", "--flags") and not a.startswith("-"):
             out[-1] += f"={a}"  # `--config a,b` is `--config=a,b`, so a dashed flag after it joins too
@@ -993,6 +1027,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--flags", default="")
     ap.add_argument("--brief")
     ap.add_argument("--config", nargs="?", const="", metavar="FLAGS")
+    ap.add_argument("--effort", choices=tuple(EFFORTS))
     ap.add_argument("--prepare-auto", action="store_true")
     ap.add_argument("--sync", action="store_true")
     ap.add_argument("--fix", action="store_true")

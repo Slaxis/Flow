@@ -111,7 +111,13 @@ becomes a draft or a row the user applies.
 **The flags a project keeps** (F53, decision 0012). `/flow config --subagents --no-hostile` keeps them in
 `flow.json`, in any mode, and a kept flag counts as typed by the author. A skill that takes flags runs
 `flow.py --config` first. Typed in the call wins (`--<flag>`, or `--no-<flag>` to turn it off, for that call
-only), then what the project keeps, then the default.
+only), then what the project keeps, then the effort, then the default.
+
+**The effort** (F103) names the extras in one word: `--effort low` turns off `--hostile`, `--verify` and
+`--subagents`; `medium` is the default, today's Flow; `high` turns the three on, gives the hostile review two
+angles on every feature that changes code (not only on `core`), and opens Flow's agents (the hostile ones, the
+verifier) with `effort: high`. `/flow config --effort low` keeps it in `flow.json`; `/flow --effort high` holds for
+one call. `--tips`, `--dont-ask`, the canon's measure and every 🔒 stay out of it.
 
 | Flag | `auto` | `semi` | `manual` |
 |---|---|---|---|

@@ -2,10 +2,11 @@
 
 | Flag | Agora | De onde |
 |---|:-:|---|
+| effort | high | guardado no projeto |
 | `--subagents` | ✅ ligada | guardada no projeto |
-| `--verify` | — desligada | padrão |
-| `--hostile` | ✅ ligada | padrão |
+| `--verify` | ✅ ligada | effort high |
+| `--hostile` | ✅ ligada | effort high |
 | `--dont-ask` | — desligada | padrão |
 | `--tips` | ✅ ligada | padrão |
 
-Guardar: `/flow config --subagents --no-hostile`. Digitada numa chamada, a flag vale só ali. `--act` e `--tracker` se digitam a cada vez.
+Guardar: `/flow config --subagents --no-hostile`, ou `/flow config --effort low` (low, medium, high). Digitada numa chamada, a flag vale só ali; uma flag vence o effort. `--act` e `--tracker` se digitam a cada vez.

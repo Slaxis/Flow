@@ -1,1 +1,1 @@
-{"run": "/feature <o pack do 1º da lista> --dont-ask --subagents", "stop": false, "why": "o teste da v0.2.3 pediu correções: constrói o pack do primeiro da lista; A feira no bolso espera o teste seguinte", "ids": null, "brief": "pack", "kind": "build", "ignored": []}
+{"run": "/feature <o pack do 1º da lista> --dont-ask --subagents --verify", "stop": false, "why": "o teste da v0.2.3 pediu correções: constrói o pack do primeiro da lista; A feira no bolso espera o teste seguinte", "ids": null, "brief": "pack", "kind": "build", "ignored": []}

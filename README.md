@@ -25,7 +25,8 @@ test. `/flow semi`: it stops for your yes on the plan of each release before bui
 it shows where you are and you run each skill. Move between them as the project moves: auto to prototype
 fast, semi and manual to work the details. `/flow help` makes every stop say, in plain words, why it
 stopped and where you are in the cycle; `/flow help off` takes it out. `/flow config
---subagents` keeps a flag on in the project, in any level; `/flow config` shows what is on.
+--subagents` keeps a flag on in the project, in any level; `/flow config` shows what is on. `/flow config
+--effort low` turns every extra off in one word (`high` turns them all on; `medium`, the default, is today's Flow).
 
 ## The cycle
 

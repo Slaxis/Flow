@@ -77,6 +77,7 @@
 | P58 | The pointer of the release: leap, then adjust (before the release of P55 and P57 closes: [D] 2026-12-20) | F3, F105, F106 | 0.12.4 The leap and the energy |
 | P59 | The rc of a library is proven by who uses it ([D] 2026-12-21 "o teste de uma rc de lib sobe sozinho"; [D] 2026-12-21 "3 ok": the next release, before the education (F56, F57) and the carousel (P47), which keep their plan; [D] 2026-12-21, test of 0.12.4: "acelera que eu quero o funcionamento da cabeça / repos e os releases com test notes integrados funcionando asap") | F111, F112, F113, F114, F115 | 0.13.2 The proof of the rc |
 | P60 | The old bugs fixed before the testers' release ([D] 2026-12-21 "da lista, tem algo q da pra resolver rapido antes de eu fazer o release?"; split from P40) | F71, F70, F64, F77, F74 | 0.13.2 The proof of the rc |
+| P61 | The theory of the control, revised | T65 | |
 
 ## Trilha
 
@@ -84,7 +85,7 @@ The order the features are built in, and the pointer of the release on it (F105)
 
 | Ponteiro | Trilha |
 |---|---|
-| F74 | F3, F105, F106, F111, F114, F112, F113, F115, F71, F70, F64, F77, F74, F104, F102, F107, F108, F116, F117, F118, F119, F121, F122, F123, F124, F125, F56, F57, F58, F62, F63, F65, F72, F66, F67, F86, F87, F85, F68, F69, F89, F109, F110, F120, F126, T59, T60, T61, F76, F10, T12, F4, F13, F14, F16, F5, T58, F78, F79, F80, F81, F82, F83, T51, T48, T64, T35, T39, F47, F48, T40, T41, T42, F2, T11, T23, F6, F7, F8, T63 |
+| F74 | F3, F105, F106, F111, F114, F112, F113, F115, F71, F70, F64, F77, F74, T65, F104, F102, F107, F108, F116, F117, F118, F119, F121, F122, F123, F124, F125, F56, F57, F58, F62, F63, F65, F72, F66, F67, F86, F87, F85, F68, F69, F89, F109, F110, F120, F126, T59, T60, T61, F76, F10, T12, F4, F13, F14, F16, F5, T58, F78, F79, F80, F81, F82, F83, T51, T48, T64, T35, T39, F47, F48, T40, T41, T42, F2, T11, T23, F6, F7, F8, T63 |
 
 ## Backlog
 
@@ -210,6 +211,7 @@ The order the features are built in, and the pointer of the release on it (F105)
 | T50 | [D] 2026-12-20 · test of 0.10.2: "liberei o repo pra public": the pages a stranger opens tell the truth of a public repo: `TESTING.md` says "ainda é privado" and starts from a zip, `CLAUDE.md` updates from a zip, `docs/DESIGN.md` says "private until" | 0.11.3 |
 | T51 | 2026-12-20 · the canon of 0.10.2 (C1 to C3 of its test), and the reserve of the quadrant (F36): `/canon simplificar` on this repo. Excess of complexity 192 → 198, large files 14.8k → 17.8k, mass (median) 5.9k → 6.7k since 0.9.7; the score 84% → 82% over the same measures. Its items enter this pack · 2026-12-21 · the canon of 0.12.4 (C1, C2 of its test): excess of complexity 205 → 229, large files 18.3k → 21.1k since 0.11.8, both 🟡; the score rose, 80% → 81% · 2026-12-21 · the canon of 0.13.2 (C2 to C5 of its test): excess of complexity 229 → 246 and large files 21.1k → 23.4k, both 🟡; mass (median) 4.0k → 6.3k and (p90) 11.1k → 18.6k, both 🟢, since 0.12.4; the score stayed at 81% | |
 | T64 | 2026-12-21 · the canon of 0.13.2 (C1 of its test): the propagation (principle ●●●●○) rose 10% → 12% since 0.12.4 and left the green zone, with `rc.py` as a new layer between the scoreboard and the commands. `/canon modularizar` on this repo confirms the diagnosis or says it is the ruler; its items enter this pack. Target: the propagation back at 10% | |
+| T65 | [D] 2026-12-21 · "rever o canon theory com essas considerações?", "segue a ordem": the control in the theory after the talk on the Kalman filter: the effort acts on the machine, not on the instruction; clarifying and the size of the leap; attention as a second currency; the energy until a release closes; the filter apart from the policy; H15 to H18 [P]; the first 13 batches measured | |
 | F74 | 2026-12-20 · found by the hostile review of F50: `install.ps1 -Uninstall` and `install.sh --uninstall` remove every link with the name of a skill of Flow, wherever it points: uninstalling an old folder takes out the links of the new one, and now the hook too. They promise "the links this script made" | 0.13.2 |
 | T52 | 2026-12-20 · found at T50: the repo is public and has no license, so nobody has the written right to use, copy or change it. The author chooses; MIT is the recommended answer · [D] 2026-12-20, later · "1 sim": MIT, in the name of Diego da Silva | 0.11.3 |
 | F75 | [D] 2026-12-20 · "toda hora ter q ficar aprovando quais achados vão pro roadmap. se ta ligado em hostile é pra alimentar de achados, ponto": what the hostile review confirms enters the plan as items, prioritized like the ones the author sends, with no question, in every mode. Until 0.11.0, `manual` and bare `/hostile` stopped for the author to accept each finding | 0.11.3 |

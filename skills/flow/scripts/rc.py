@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 from gitwatch import git
+from plan import DEFAULTS
 from scoreboard import ledger_lines
 
 RC = re.compile(r"v(\d+)\.(\d+)\.(\d+)-rc\.?(\d+)")
@@ -120,7 +121,7 @@ def proof(lib) -> dict | None:
         rows.append({"name": other.name, "title": other.title, "moved": moved,
                      "at": None if moved else stands_on(checkout), "tested": line.get("version") if line else None,
                      "ok": bool(v.get("ok")) if v else None, "requests": list(v.get("requests", [])) if v else []})
-    return {**rc, "name": lib.name, "rows": rows} if rows else None
+    return {**rc, "name": lib.name, "provers": lib.provers, "rows": rows} if rows else None
 
 
 def tally(pr: dict) -> str:
@@ -131,9 +132,55 @@ def proof_lines(pr: dict) -> list[str]:
     out = [f"🧪 {pr['name']} `{pr['tag']}` em prova · {tally(pr)}", "",
            "| Projeto | Movido | Testado | Veredito |", "|---|:-:|:-:|---|"]
     for r in pr["rows"]:
+        who = r["title"] + (" · provador" if r["name"].lower() in pr.get("provers", ()) else "")
         moved = "✅" if r["moved"] else f"⏳ `{r['at']}`"
         tested = f"✅ v{r['tested']}" if r["tested"] else "⏳" if r["moved"] else ""
         verdict = "" if r["ok"] is None else "✅ ok" if r["ok"] else \
             "🔴 pediu " + ", ".join(f"{r['name']}:{i}" for i in r["requests"])
-        out.append(f"| {r['title']} | {moved} | {tested} | {verdict} |")
+        out.append(f"| {who} | {moved} | {tested} | {verdict} |")
     return out
+
+
+# ---------------------------------------------------------------- the prover (F113)
+
+NO_RC, MOVED_ON, WAITING, ASKED_FIX, PROVEN = "no rc", "moved on", "waiting", "asked", "ok"
+
+
+def _plan_files(lib) -> set[str]:
+    out = set()
+    for key in ("roadmap", "checklist"):
+        try:
+            out.add((lib.home / lib.cfg.get(key, DEFAULTS[key])).resolve().relative_to(lib.root).as_posix())
+        except ValueError:
+            pass
+    return out
+
+
+def moved_on(lib, commit: str) -> bool:
+    """The library's branch is no longer what the rc proved: the rc is not in it, or a file outside the plan changed
+    after it. The roadmap and the checklist may move: they are not what a prover tests."""
+    name = lib.integration
+    ref = f"refs/heads/{name}" if name and git(lib.root, "rev-parse", "-q", "--verify", f"refs/heads/{name}") else "HEAD"
+    if git(lib.root, "merge-base", "--is-ancestor", commit, ref) is None:
+        return True
+    changed = git(lib.root, "-c", "core.quotepath=false", "diff", "--name-only", commit, ref)
+    return changed is None or bool(set(changed.splitlines()) - _plan_files(lib))
+
+
+def prover_test(lib, version: str) -> dict | None:
+    """The hand test of a library by who uses it (F113): the ok of every project its `flow.json` names in `provers`,
+    for the newest rc of the version the library is at, while its code is the one of that rc. None when it names no
+    prover; else `state` (no rc, moved on, waiting, asked, ok), the `tag`, the rows of its provers and who it `waits`."""
+    if not lib.provers:
+        return None
+    pr = proof(lib) or (proving(lib.root) if lib.ws and lib.name else None)
+    if pr is None or final_of(pr["tag"]) != f"v{version}":
+        return {"state": NO_RC, "tag": None, "rows": [], "waits": list(lib.provers)}
+    rows = [r for r in pr.get("rows", []) if (r["name"] or "").lower() in lib.provers]
+    out = {"tag": pr["tag"], "rows": rows,
+           "waits": [n for n in lib.provers if not any(r["name"].lower() == n and r["ok"] is not None for r in rows)]}
+    if moved_on(lib, pr["commit"]):
+        return {**out, "state": MOVED_ON}
+    if any(r["ok"] is False for r in rows):
+        return {**out, "state": ASKED_FIX}
+    return {**out, "state": WAITING if out["waits"] else PROVEN}

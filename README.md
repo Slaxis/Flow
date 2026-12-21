@@ -53,7 +53,9 @@ stopped and where you are in the cycle; `/flow help off` takes it out. `/flow co
 - **One Flow, the project decides how.** `/flow init` asks who works there and fills the few fields that
   differ (`indie`, `client`, `team`, `corporate`: PRs or not, reviews, a tracker).
 - **Several projects, one writer each.** In a workspace, a game asks its engine for a change with a row of
-  its own roadmap, the engine adopts it, and the script says where it stands.
+  its own roadmap, the engine adopts it, and the script says where it stands. An rc of the engine (a tag
+  `v1.2.0-rc2`) is proven by the games that use it: the hand test of each game records its verdict, the engine sees
+  who moved, tested and said ok, and closes on the ok of the games it names as `provers`.
 
 ## Skills
 

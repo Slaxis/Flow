@@ -412,6 +412,11 @@ def _publish_hint(p: Project, pl: dict) -> str | None:
     return None
 
 
+def _request_hint(p: Project, waiting: str = "") -> str | None:
+    new = [r["key"] for r in inbox(p) if r["status"] == ASKED]
+    return f"👉 `/roadmap` · {len(new)} pedido de outro projeto sem adotar ({', '.join(new[:5])}){waiting}." if new else None
+
+
 def _work_hint(p: Project, pl: dict, doing: list[str], todo: list[str], waiting: str) -> str:
     if doing:
         return f"👉 `/feature [{', '.join(doing)}]` · em andamento{waiting}."
@@ -419,9 +424,9 @@ def _work_hint(p: Project, pl: dict, doing: list[str], todo: list[str], waiting:
         return f"👉 teste a versão e mande `/test-notes` · o teste na mão ({', '.join(sorted(p.hand))}) está aberto."
     if p.limits.get("built") and len(pl["built"]) >= p.limits["built"]:
         return "👉 entregue antes de construir mais: a pilha `built` está cheia."
-    new = [r["key"] for r in inbox(p) if r["status"] == ASKED]
-    if new:
-        return f"👉 `/roadmap` · {len(new)} pedido de outro projeto sem adotar ({', '.join(new[:5])}){waiting}."
+    asked = _request_hint(p, waiting)
+    if asked:
+        return asked
     if todo:
         return f"👉 `/feature` · a próxima da lista (ou `/checklist` para escolher){waiting}."
     return "👉 `/roadmap` · o plano está vazio: hora de planejar."
@@ -437,7 +442,7 @@ def suggest(now: Plan) -> str:
         return publish
     leap = _leap_step(now, one=not flags_on(p)["dont-ask"])
     if leap:
-        return f"👉 `{leap['run']}` · {leap['why']}."
+        return (_starts_new(now, leap) and _request_hint(p)) or f"👉 `{leap['run']}` · {leap['why']}."
     doing, todo = now.planned(pl["doing"]), now.planned(pl["todo"])
     step, waiting = _dev_hint(now, pl, doing, todo)
     return step or _work_hint(p, pl, doing, todo, waiting)
@@ -643,14 +648,22 @@ def _leap_step(now: Plan, one: bool = False) -> dict | None:
     return None
 
 
-def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None, effort: str | None = None) -> dict:
+def _starts_new(now: Plan, step: dict) -> bool:
+    """A request of another project comes before starting anything new, and after finishing what is underway."""
+    return bool(step["ids"]) and not any(now["state"][i] == "doing" for i in step["ids"])
+
+
+def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None, effort: str | None = None,
+              leap: bool = False) -> dict:
     """The next step of the automatic /flow (decision 0009): the command it runs, and whether it stops
     there because what comes next is the author's (the hand test, publishing, the ideas). `brief` names
     what a build is about to start (a release, or the pack of the first priority): `auto` shows its plan
-    and goes on, `semi` stops for the author's yes (`go`) first (F24, F25)."""
+    and goes on, `semi` stops for the author's yes (`go`) first (F24, F25). `leap`: the author asked for the stretch
+    now (`/leap`), so it comes before what the priority would put first."""
     p = now.project
     typed = typed or {}
-    st = _auto_step(now, p.mode == "manual" and not flags_on(p, typed, effort)["dont-ask"])
+    one = p.mode == "manual" and not flags_on(p, typed, effort)["dont-ask"]
+    st = (_leap_step(now, one) if leap else None) or _auto_step(now, one)
     if st["run"] and st["run"].startswith("/feature"):
         on = flags_on(p, typed, effort)
         if effort:  # typed for this call: the feature reads the kept one by itself
@@ -747,9 +760,11 @@ def _auto_step(now: Plan, one: bool = False) -> dict:
     if pl["review"] or (pl["built"] and p.ship == "pr"):
         return _step("/pr", True, "o texto dos PRs está pronto; abrir, mergear e publicar é seu (`--act`)",
                      kind="publish")
+    asked = _step("/roadmap --dont-ask", False, "adota os pedidos de outros projetos", kind="ask") \
+        if any(r["status"] == ASKED for r in inbox(p)) else None
     leap = _leap_step(now, one)
     if leap:
-        return leap
+        return (_starts_new(now, leap) and asked) or leap
     todo = now.planned(pl["todo"])
     ready = now.ready_releases()
     if ready:
@@ -758,8 +773,8 @@ def _auto_step(now: Plan, one: bool = False) -> dict:
     if doing:
         return _step(f"/feature [{', '.join(doing)}] --dont-ask", False, "termina o que está em andamento", doing,
                      kind="build")
-    if any(r["status"] == ASKED for r in inbox(p)):
-        return _step("/roadmap --dont-ask", False, "adota os pedidos de outros projetos", kind="ask")
+    if asked:
+        return asked
     if todo:
         return _pack_step(now, todo)
     if pl["dev"]:
@@ -974,7 +989,7 @@ def cmd_leap(args, now: Plan) -> None:
         move_pointer(p.root / p.cfg.get("roadmap", DEFAULTS["roadmap"]), to)
         now = Plan.load(p)
     typed = flag_words(args.flags)
-    st = auto_step(now, args.go or typed.get("dont-ask", False), typed, args.effort)
+    st = auto_step(now, args.go or typed.get("dont-ask", False), typed, args.effort, leap=True)
     ids = stretch(now)
     cost = estimate(now, len(ids), args.effort)
     if args.json:

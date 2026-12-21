@@ -193,6 +193,22 @@ class TrackTest(unittest.TestCase):
         path.write_text(path.read_text(encoding="utf-8").replace("F4", "F4a"), encoding="utf-8")
         self.assertEqual(self.leap("f4A")["track"]["pointer"], "F4a")
 
+    def test_a_request_of_another_project_comes_before_a_new_feature_of_the_track_and_after_one_underway(self):
+        (self.dir / ".claude" / "flow-workspace.json").write_text(json.dumps(
+            {"title": "W", "projects": {"lib": ".", "game": "game"}}))
+        for d in (".claude", "docs"):
+            (self.dir / "game" / d).mkdir(parents=True)
+        (self.dir / "game" / ".claude" / "flow.json").write_text(json.dumps({"title": "Game", "ids": "FT"}))
+        (self.dir / "game" / "docs" / "ROADMAP.md").write_text(
+            "| Id | Para | Pedido | Espera | Estado |\n|---|---|---|---|---|\n| R1 | lib | a louder horn | | |\n", encoding="utf-8")
+        self.assertIn("`/roadmap` · 1 pedido", self.flow("--next"))
+        self.assertEqual(self.leap()["step"]["run"], "/feature F2", "the author asked for the leap now")
+        self.config("auto")
+        self.assertEqual(json.loads(self.flow("--auto"))["run"], "/roadmap --dont-ask")
+        self.config()
+        self.plan("F3", "F2, F1, F3, F4, F5", {"F2": "doing"})
+        self.assertIn("`/feature F2`", self.flow("--next"))
+
 
 if __name__ == "__main__":
     unittest.main()

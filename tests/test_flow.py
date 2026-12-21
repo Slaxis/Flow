@@ -411,6 +411,94 @@ class FlowTest(unittest.TestCase):
         for old in ("Then stop.", "The author says which are bugs", "H1 sim"):
             self.assertNotIn(old, end)
 
+    def test_two_flags_with_their_dashes_are_kept_as_typed(self):
+        """Found by the hostile review of F95: the contract's own example, `/flow config --subagents --no-hostile`."""
+        on = json.loads(self.run_flow("--config", "--subagents", "--no-hostile", "--json"))
+        self.assertTrue(on["subagents"])
+        self.assertFalse(on["hostile"])
+        on = json.loads(self.run_flow("--config", "--verify", "--no-tips", "--no-subagents", "--json"))
+        self.assertEqual((on["verify"], on["tips"], on["subagents"]), (True, False, False))
+        # found by the hostile review of F96: `--config a,b --c` is `--config=a,b --c`, as in argparse
+        on = json.loads(self.run_flow("--config", "subagents,no-verify", "--tips", "--json"))
+        self.assertEqual((on["subagents"], on["verify"], on["tips"]), (True, False, True))
+
+    def cfg_with(self, **fields):
+        path = self.dir / ".claude" / "flow.json"
+        path.write_text(json.dumps({**json.loads(path.read_text(encoding="utf-8")), **fields}), encoding="utf-8")
+
+    def test_effort_low_turns_every_extra_off_and_high_turns_them_on(self):
+        """F103: "O low desliga todos os extras, hostile, verify, etc. o high liga tudo. o medium é o recomendado"."""
+        extras = lambda d: (d["hostile"], d["verify"], d["subagents"])
+        self.assertEqual(extras(json.loads(self.run_flow("--config", "--json"))), (True, False, False))
+        self.assertEqual(json.loads(self.run_flow("--config", "--json"))["effort"], "medium")
+        self.assertEqual(extras(json.loads(self.run_flow("--config", "--effort", "low", "--json"))), (False, False, False))
+        self.assertIn("| `--hostile` | — desligada | effort low |", self.run_flow("--config"))
+        self.assertEqual(extras(json.loads(self.run_flow("--config", "--effort", "high", "--json"))), (True, True, True))
+        self.assertIn("| effort | high | guardado no projeto |", self.run_flow("--config"))
+
+    def test_a_flag_typed_or_kept_wins_over_the_effort(self):
+        self.run_flow("--config", "--effort", "low")
+        self.assertTrue(json.loads(self.run_flow("--config", "--hostile", "--json"))["hostile"])  # kept beats effort
+        self.assertIn("| `--hostile` | ✅ ligada | guardada no projeto |", self.run_flow("--config"))
+        self.direct()
+        self.set_states(F2="dev", F3="todo", F4="todo")
+        run = json.loads(self.run_flow("--auto", "--flags", "verify"))["run"]
+        self.assertIn("--verify", run)  # typed beats effort
+        self.assertNotIn(" --subagents", run)
+
+    def test_the_effort_is_kept_in_flow_json_as_the_author_laid_it_out(self):
+        path = self.dir / ".claude" / "flow.json"
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+        path.write_text('{"title": "Test",\n' + json.dumps({k: v for k, v in cfg.items() if k != "title"})[1:],
+                        encoding="utf-8")
+        self.run_flow("--config", "--effort", "high", "--verify")
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith('{"title": "Test",\n'), text)
+        self.assertEqual((json.loads(text)["effort"], json.loads(text)["flags"]), ("high", {"verify": True}))
+        self.run_flow("--config", "--effort", "medium")
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["effort"], "medium")
+
+    def test_an_effort_typed_in_one_call_goes_to_the_feature_and_is_not_kept(self):
+        self.direct()
+        self.set_states(F2="dev", F3="todo", F4="todo")
+        run = json.loads(self.run_flow("--auto", "--effort", "high"))["run"]
+        self.assertTrue(run.startswith("/feature"), run)
+        for word in ("--effort high", "--verify", "--subagents"):
+            self.assertIn(word, run)
+        self.assertNotIn("effort", json.loads((self.dir / ".claude" / "flow.json").read_text()))
+        self.assertEqual(json.loads(self.run_flow("--config", "--json"))["effort"], "medium")
+        run = json.loads(self.run_flow("--auto", "--effort", "low"))["run"]
+        self.assertIn("--no-hostile", run)
+
+    def test_a_wrong_effort_is_warned_about(self):
+        self.cfg_with(effort="max")
+        self.assertIn('`effort: "max"` não é um nível do Flow (low, medium ou high)', self.run_flow())
+        out = subprocess.run([sys.executable, str(SCRIPT), "--config", "--effort", "max"], cwd=self.dir,
+                             capture_output=True, text=True, encoding="utf-8")
+        self.assertNotEqual(out.returncode, 0)
+
+    def test_a_flag_typed_beside_the_effort_or_kept_before_it_is_never_dropped(self):
+        """Found by the hostile review of F103: a flag was dropped for being equal to an effort that then changed."""
+        on = lambda *a: json.loads(self.run_flow("--config", *a, "--json"))
+        self.assertTrue(on("--effort", "low", "--hostile")["hostile"])
+        on("--effort", "high")
+        self.assertTrue(on("--effort", "low", "--verify")["verify"])
+        on("--effort", "high")
+        on("--no-tips")  # one flag kept says nothing of the others
+        self.assertTrue(on("--effort", "medium")["verify"])
+        on("--no-verify", "--tips", "--hostile")  # at medium, back to the default is out of the file
+        self.assertEqual(json.loads((self.dir / ".claude" / "flow.json").read_text(encoding="utf-8"))["flags"], {})
+
+    def test_an_effort_that_is_not_a_text_is_warned_about(self):
+        self.cfg_with(effort=["low"])
+        self.assertIn('`effort: ["low"]` não é um nível do Flow', self.run_flow())
+        self.assertIn("| effort | medium | padrão |", self.run_flow("--config"))
+
+    def test_tips_and_dont_ask_are_out_of_the_effort(self):
+        for level in ("low", "high"):
+            on = json.loads(self.run_flow("--config", "--effort", level, "--json"))
+            self.assertEqual((on["tips"], on["dont-ask"]), (True, False), level)
+
     def test_one_flag_with_its_dashes_is_read_as_typed(self):
         # found by the hostile review of F53: argparse took the value for an option
         self.direct()
@@ -429,6 +517,27 @@ class FlowTest(unittest.TestCase):
         path.write_text(json.dumps({**cfg, "flags": []}), encoding="utf-8")
         self.run_flow("--config", "verify")
         self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["flags"], {"verify": True})
+
+    def test_a_broken_flags_field_is_replaced_not_doubled(self):
+        """F100, found by the hostile review of F96: the text of the file, not only what json reads of it."""
+        path = self.dir / ".claude" / "flow.json"
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+        # found by the hostile review of F100: an object or a list with an object inside, too
+        for broken in ([], ["verify"], "verify", None, True, 1, {"manual": {"dont-ask": True}}, [{"subagents": True}]):
+            path.write_text(json.dumps({**cfg, "flags": broken}, indent=2) + "\n", encoding="utf-8")
+            self.run_flow("--config", "verify")
+            text = path.read_text(encoding="utf-8")
+            kept = broken if isinstance(broken, dict) else {}  # an object keeps what it held
+            self.assertEqual(json.loads(text)["flags"], {**kept, "verify": True}, broken)
+            self.assertEqual(text.count('"flags"'), 1, text)
+            self.assertEqual(text.count('"title"'), 1, text)
+        # found by the hostile review of F100: a project of `uses` named flags is not the field
+        path.write_text(json.dumps({**cfg, "uses": {"flags": "vendor/flags"}}) + "\n", encoding="utf-8")
+        self.run_flow("--config", "verify")
+        text = path.read_text(encoding="utf-8")
+        self.assertEqual(json.loads(text)["uses"], {"flags": "vendor/flags"})
+        self.assertEqual(json.loads(text)["flags"], {"verify": True})
+        self.assertEqual(text.splitlines()[0][:2], '{"', "the author's layout, not a rewrite")
 
     def test_a_flag_typed_in_the_file_that_flow_cannot_follow_is_warned(self):
         path = self.dir / ".claude" / "flow.json"
@@ -483,6 +592,8 @@ class FlowTest(unittest.TestCase):
         import importlib.util
         spec = importlib.util.spec_from_file_location("flow_mod", SCRIPT)
         mod = importlib.util.module_from_spec(spec)
+        sys.path.insert(0, str(SCRIPT.parent))
+        self.addCleanup(sys.path.remove, str(SCRIPT.parent))
         spec.loader.exec_module(mod)
         kinds = set(re.findall(r'kind="(\w+)"', SCRIPT.read_text(encoding="utf-8")))
         self.assertEqual(kinds, set(mod.PLACE), "every step has its place in the cycle")
@@ -665,8 +776,9 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(Plan.load(p).piles()["dev"], ["F3"])
 
     def test_the_scoreboard_never_asks_flow_for_anything(self):
-        # T45: flow.py → scoreboard.py → gitwatch.py, one way only
-        self.assertEqual(self.own_modules("scoreboard.py"), {"gitwatch"})
+        # T45: flow.py → scoreboard.py → gitwatch.py and energy.py (F3), one way only
+        self.assertEqual(self.own_modules("scoreboard.py"), {"energy", "gitwatch"})
+        self.assertEqual(self.own_modules("energy.py"), set())
 
     def test_every_command_of_the_table_is_an_option(self):
         # T46: a name of the table that no option sets would never run, or would break every call
@@ -1263,6 +1375,27 @@ class FlowTest(unittest.TestCase):
                                                                  "roadmap": "../docs/ROADMAP.md"}))
         self.assertNotIn("acima do projeto", run().stdout)
         self.assertEqual(run("--ledger", sha).returncode, 0)
+
+    def test_a_checkout_of_uses_or_a_submodule_below_a_project_in_a_monorepo_is_not_its_repo(self):
+        """F101, found by the hostile review of F96: "a project inside a bigger repo (a monorepo) is fine"."""
+        home = self.dir / "proj"
+        engine, lib = home / "engine", home / "lib"
+        (home / ".claude").mkdir(parents=True)
+        (home / "docs").mkdir()
+        (home / "docs" / "ROADMAP.md").write_text(ROADMAP)
+        (home / ".claude" / "flow.json").write_text(json.dumps({"title": "P", "ids": "F", "uses": {"engine": "engine"}}))
+        engine.mkdir()
+        (engine / "x.txt").write_text("x")
+        for args in (["git", "init", "-q", "-b", "main"], ["git", "config", "user.email", "t@t"],
+                     ["git", "config", "user.name", "t"], ["git", "add", "-A"], ["git", "commit", "-qm", "e"]):
+            sh(engine, *args)
+        lib.mkdir()
+        (lib / ".git").write_text("gitdir: ../../.git/modules/lib\n")  # a submodule's .git is a file
+        run = lambda *a: subprocess.run([sys.executable, str(SCRIPT), *a], cwd=home, capture_output=True,
+                                        text=True, encoding="utf-8")
+        self.assertNotIn("acima do projeto", run().stdout)
+        sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.dir, capture_output=True, text=True).stdout.strip()
+        self.assertEqual(run("--ledger", sha).returncode, 0, run("--ledger", sha).stderr)
 
     def with_cfg(self, **fields):
         cfg = self.dir / ".claude" / "flow.json"

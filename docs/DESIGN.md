@@ -112,6 +112,7 @@ says in everyday words why it exists, for an author who is not a developer: the 
 | `/flow` | nothing | where the plan stands, the one command to run next, help on any skill |
 | `/roadmap` | fills `todo` | two entries on the same tables: **unfold** a release level by level, with a yes at each; **collect** a free prompt into the backlog. Closes with the next 10 |
 | `/feature <id> \| [ids]` | `todo → built` | plans, waits for the answer, builds, commits locally |
+| `/leap [id]` | the pointer; `todo → dev` | the track and where the pointer stands; with an id, moves it there and builds up to it, by the mode (decision 0018) |
 | `/pr` | `built → review → dev` | prepares the PR text; reads comments and drafts replies |
 | `/release` | `dev → done` | `--plan` composes a release; `--close` checks the gate and prepares the PR to `main` |
 | `/test-notes` | notes → `todo` | triages the notes of a hand test into the plan; never builds |
@@ -162,7 +163,10 @@ skills/flow/scripts/flow.py  the plan's size, the piles, --next, --sync, the wor
                              function cmd_* and a row of COMMANDS, whose order says which runs first
 skills/flow/scripts/plan.py  what a project is: Project, Workspace and the Plan read from its files; it knows
                              only gitwatch.py, and every other file may depend on it
+skills/flow/scripts/track.py  the track: the order the author left, the pointer of the release, the stretch up to it
 skills/flow/scripts/scoreboard.py  the ledger, the canon block and score, the satisfaction, the quality of the instructions, the quadrant, the remedy
+skills/flow/scripts/energy.py  what a batch really cost, read from the sessions of the agent, for scoreboard.py; energy.json
+                             holds the weights
 skills/flow/scripts/gitwatch.py  what git and gh prove, for flow.py: it knows nothing of the plan
 skills/flow/scripts/update.py  the hook that follows the releases of this repo (decision 0014); it knows no other
                              file of Flow
@@ -200,8 +204,8 @@ docs/CHECKLIST.md            the state of each feature, with its proof
 ### The ledger (v1)
 
 One line per batch that closes: date, project, version, ids, model, the version of the skills,
-commits, lines changed, tests. Only counters and ids, never the text of a request. Tokens and active
-time come later, from the agent's telemetry. It stays out of git (decision 0005).
+commits, lines changed, tests, the mode, the effort and the real cost (decision 0017). Only counters and ids, never
+the text of a request. It stays out of git (decision 0005).
 
 ## 8. The workspace
 
@@ -239,7 +243,7 @@ freelance/<project>/         a client project, with no level between; a workspac
 ## 10. Open
 
 1. `/pr` as one skill for opening, following and merging PRs: to be tried.
-2. The ledger lives in `.claude/flow-ledger.jsonl` of each project; tokens and active time come later.
+2. The ledger lives in `.claude/flow-ledger.jsonl` of each project, tokens and active time in it (F3).
 3. Symlinks on macOS and Linux (`install.sh`): to be tried; Windows junctions work.
 4. Providers: GitHub and none. Others as adapters later.
 5. The engine level: `Arcade/` is a workspace with `engine` as its home; its own rules and skills are

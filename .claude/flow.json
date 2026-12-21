@@ -19,5 +19,6 @@
   "core": ["skills/flow/scripts/flow.py", "skills/flow/scripts/plan.py", "skills/flow/scripts/scoreboard.py",
            "skills/canon/scripts/canon_stats.py"],
   "uses": {},
-  "ledger": ".claude/flow-ledger.jsonl"
+  "ledger": ".claude/flow-ledger.jsonl",
+  "flags": {}
 }

@@ -31,7 +31,8 @@ each round of fixes, and then builds it all.
    `/roadmap` does and take the open features of the pack of its first item. After each skill, run
    `--auto` again. Stop when `stop` is true (after running its `run`, if any), or when a skill stops
    (red tests, a conflict, a decision with no safe default): relay its question.
-3. **The plan before a build (F24).** `brief` set → show the plan of what is about to start before
+3. **The plan before a build (F24).** `brief: trilha` → a leap: `flow.py --brief trilha`, and `/leap` says how it is
+   built. `brief` set → show the plan of what is about to start before
    building: `flow.py --brief "<brief>"` for a release, `--brief <pack ids>` for the pack you took from
    the priority list (`brief: pack`), pasted as it prints, then one line of what the author will be
    able to try. In `auto` go on; in `semi` it is the stop (`run` is null, `then` is what the yes runs):
@@ -94,6 +95,7 @@ With no argument, show this table:
 |---|---|---|---|
 | `/roadmap` | fills `todo` | collects a prompt into the backlog, or unfolds a release level by level; ends with the next 10 | `unfold <release>` |
 | `/feature [ids]` | `todo → built` | a plan, your yes, the build of the batch, local commits; with no id, the next of the list | `--verify`, `--release` |
+| `/leap [id]` | the pointer; `todo → dev` | bare, the track; with an id, moves the pointer of the release there and builds up to it, one by one or all by the mode | `--dont-ask`, the flags of `/feature` |
 | `/pr` | `built → review → dev` | the PR text for you to open; reads comments and drafts replies | `merge <id>` |
 | `/release` | `dev → done` | where the release stands; `--plan` composes one, `--close` checks the gate | `--plan`, `--close` |
 | `/test-notes <notes>` | notes → `todo` | triages the notes of your hand test; builds nothing | |
@@ -138,6 +140,8 @@ automatic `/flow` does not.
 - `/flow config`: the flags this project keeps (contract, section 3): `flow.py --config`, pasted as it prints.
   `/flow config --subagents --no-hostile` → `flow.py --config subagents,no-hostile`, which writes them in
   `flow.json` and prints the same table; the author typing it is the yes. A refusal is relayed as it prints.
+  `/flow config --effort low` → `flow.py --config --effort low` keeps the effort (low, medium, high: contract,
+  section 3); `/flow --effort high` holds for one call: `flow.py --auto --effort high`, which puts it in `run`.
 - `/flow manual`: writes `"mode": "manual"`; nothing to check. The author moves between the three as
   the project moves (decision 0009): `auto` to prototype fast, `semi` and `manual` to work the details.
 

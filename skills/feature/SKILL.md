@@ -11,7 +11,7 @@ this file leaves to the project (where the code and the rules live, how behavior
 validation, the measurement, the version files, the build, the commit policy, the recipe for
 `--subagents`, the closing report), and wins when the two disagree.
 
-With no id, take the first of the priority list (`/roadmap`). A feature leaves the idea working in the
+With no id, take the first of the track (`FLOW --leap`), or of the priority list (`/roadmap`) when there is none. A feature leaves the idea working in the
 code, in the doc of decisions and in the plan at once. A list is a **batch**: one plan, one answer, one
 report, built in the order given (a feature that waits for another of the list runs after it).
 
@@ -64,7 +64,8 @@ not depend on it.
 
 **Bare, the batch accumulates.** The author tests releases, not batches. With `ship: direct` the
 features stay in `dev`, and the report keeps its **Teste** steps (they are gathered when the release is
-composed) but ends with `/feature` (bare, it takes the next of the priority list), with one line saying how
+composed) but ends with the command of `FLOW --next` (with a pointer, the next of the track; in `manual`, called by `/leap`,
+the report carries the plan of that next one), with one line saying how
 many features wait in `dev` for the next release. With `ship: pr` the features stop at `built` and the next
 command is `/pr`.
 
@@ -120,7 +121,9 @@ for a feature that changes only text or the plan, or with `hostile` off (`FLOW -
 
 - Follow `${CLAUDE_SKILL_DIR}/../hostile/SKILL.md`, sections 1 to 3, with the feature's id: 3 files at most, one
   angle, one fresh agent. When the diff touches a file of `core` (`flow.json`), two angles, each with its own agent,
-  at the same time: one of them is `promise` until it was spent on that file.
+  at the same time: one of them is `promise` until it was spent on that file. With `effort` high (typed, or shown by
+  `FLOW --config --json`), two angles on every feature that changes code, and every agent of this skill (the
+  hostile ones, the verifier) opened with `effort: high`.
 - **Old or new.** Run each red test on the commit the feature started from too. Red there → the bug was there
   before: it becomes an item of the plan, never fixed inside this feature. Green or without meaning there → it is of
   this feature.
@@ -160,7 +163,8 @@ docs. Launch only what the dependencies allow.
         file of `flow.md`; build with the project's build command and test the build.
 16. **The ledger:** `FLOW --ledger <base> --ids <ids> --model <model of this session> --tests <p/f/s>`,
     with `--hostile bugs=<n>,old=<n>,known=<n>,hypotheses=<n>,questions=<n>,tokens=<n>` when the batch was
-    reviewed (the sum of its features).
+    reviewed (the sum of its features), and the `--effort` and `--flags` the author typed for this batch.
+    Its ⚡ line (the energy the batch really cost, F3) goes in the report, as it prints.
     Under its JSON line it prints the canon block of the batch (F32), against the last release's canon.
 17. **The report,** for someone about to try it, in the author's language, 40 lines at most, in the
     template of `flow.md`. With no template:

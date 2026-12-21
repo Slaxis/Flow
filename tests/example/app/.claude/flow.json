@@ -2,6 +2,7 @@
   "title": "🧺 Feira",
   "preset": "indie",
   "mode": "semi",
+  "effort": "high",
   "flags": {"subagents": true},
   "ids": "FT",
   "version": "VERSION",

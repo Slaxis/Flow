@@ -19,6 +19,12 @@
 | P4 | Dividir | F6, F7, F8 | Contas divididas |
 | P5 | Arrumação | T2 | |
 
+## Trilha
+
+| Ponteiro | Trilha |
+|---|---|
+| F5 | F4, F6, F5, F7, F8, T2, F9 |
+
 ## Backlog
 
 | Id | Item | Release |

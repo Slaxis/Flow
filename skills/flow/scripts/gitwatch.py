@@ -7,6 +7,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 
@@ -37,22 +38,28 @@ def _github_prs(p) -> tuple[dict, set, list[str]]:
 
 
 def _observed_state(p, names: list[str], prs: dict, merged_prs: set, merge_parents: set) -> str:
-    """What git and the provider prove of one feature's branch."""
-    local = next((n for n in names if not n.startswith("origin/")), names[0])
-    branch = local.removeprefix("origin/")
-    if git(p.root, "rev-parse", local) in merge_parents or branch in merged_prs:
+    """What git and the provider prove of one feature's branch. Every copy counts, local and remote, and a
+    leftover of the same id: the one a merge brought is the proof, and `dev` beats an open PR (F99)."""
+    branches = {n.removeprefix("origin/") for n in names}
+    if any(git(p.root, "rev-parse", n) in merge_parents for n in names) or branches & merged_prs:
         return "dev"
-    return "review" if branch in prs else "doing"
+    return "review" if branches & set(prs) else "doing"
 
 
 def _merge_parents(repo: Path, integ: str | None) -> set[str]:
     """The tips merge commits of the integration branch brought in. A branch is in dev when a merge commit
     brought it (not a fast-forward, which git cannot tell from a branch just cut from dev), or when the
-    provider says its PR was merged."""
+    provider says its PR was merged. Both the local branch and its remote count: a merge not pushed yet is a
+    merge (F97)."""
     if not integ:
         return set()
-    lines = (git(repo, "log", "--merges", "--format=%P", integ) or "").splitlines()
-    return {sha for line in lines for sha in line.split()[1:]}
+    name = integ.removeprefix("origin/")
+    heads = [r for r in dict.fromkeys((name, f"origin/{name}")) if git(repo, "rev-parse", "--verify", "--quiet", r)]
+    lines = (git(repo, "log", "--merges", "--format=%P", *heads) or "").splitlines()
+    # a commit of the integration branch's own line is no feature's work, even when a merge names it: a branch
+    # just cut from it, or a copy that never moved, would read as merged (found by the hostile review of F99)
+    own = set((git(repo, "rev-list", "--first-parent", *heads) or "").split())
+    return {sha for line in lines for sha in line.split()[1:]} - own
 
 
 def _branches_of(refs: list[str], prefix: str, i: str) -> list[str]:
@@ -93,13 +100,26 @@ def keep_out_of_git(path: Path) -> str | None:
     top = git(path.parent, "rev-parse", "--show-toplevel")
     if top is None:
         return None
-    if subprocess.run(["git", "-C", str(path.parent), "check-ignore", "-q", str(path)]).returncode == 0:
+    # --no-index: a ledger an older Flow committed is tracked, and git never calls a tracked file ignored (F98)
+    if subprocess.run(["git", "-C", str(path.parent), "check-ignore", "--no-index", "-q", str(path)]).returncode == 0:
         return None
     top = Path(top)
     rel = path.resolve().relative_to(top.resolve()).as_posix()
+    tracked = git(top, "ls-files", "--error-unmatch", "--", rel) is not None
+    rel = re.sub(r"([\\\[\]*?!#])", r"\\\1", rel)  # a pattern in .gitignore, so each special character is escaped
     ignore = top / ".gitignore"
-    text = ignore.read_text(encoding="utf-8") if ignore.is_file() else ""
-    sep = "" if not text or text.endswith("\n") else "\n"
-    ignore.write_text(f"{text}{sep}# Flow's ledger: written after each batch, never committed\n/{rel}\n",
-                      encoding="utf-8")
+    # The file is the repo's (F93): only the two lines are added, in its own line ending, and the rest stays the
+    # same bytes, whatever their encoding. A file that cannot be written stops nothing; it is said once.
+    try:
+        old = ignore.read_bytes() if ignore.is_file() else b""
+        eol = b"\r\n" if b"\r\n" in old else b"\n"
+        sep = b"" if not old or old.endswith(b"\n") else eol
+        with ignore.open("ab") as f:
+            f.write(sep + b"# Flow's ledger: written after each batch, never committed" + eol + f"/{rel}".encode() + eol)
+    except OSError as e:
+        print(f"⚠️ não consegui pôr o ledger no .gitignore: {e.strerror or e}", file=sys.stderr)
+        return None
+    if tracked:
+        print(f'⚠️ o ledger está no git: git rm --cached "{path.resolve().relative_to(top.resolve()).as_posix()}" o tira',
+              file=sys.stderr)
     return str(ignore)

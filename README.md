@@ -25,7 +25,8 @@ test. `/flow semi`: it stops for your yes on the plan of each release before bui
 it shows where you are and you run each skill. Move between them as the project moves: auto to prototype
 fast, semi and manual to work the details. `/flow help` makes every stop say, in plain words, why it
 stopped and where you are in the cycle; `/flow help off` takes it out. `/flow config
---subagents` keeps a flag on in the project, in any level; `/flow config` shows what is on.
+--subagents` keeps a flag on in the project, in any level; `/flow config` shows what is on. `/flow config
+--effort low` turns every extra off in one word (`high` turns them all on; `medium`, the default, is today's Flow).
 
 ## The cycle
 
@@ -46,7 +47,8 @@ stopped and where you are in the cycle; `/flow help off` takes it out. `/flow co
 - **The project wins.** The skills are generic; a project's `.claude/flow.md` says what it does
   differently.
 - **The numbers come from a script.** `skills/flow/scripts/flow.py` reads the plan and git, and spends no
-  model tokens: the piles, the next step, the priority list, the ledger of each batch, how satisfied the
+  model tokens: the piles, the next step, the priority list, the ledger of each batch and what it really
+  cost (`flow.py --energy`: by mode and effort), how satisfied the
   author was with each test, and the canon of each release.
 - **One Flow, the project decides how.** `/flow init` asks who works there and fills the few fields that
   differ (`indie`, `client`, `team`, `corporate`: PRs or not, reviews, a tracker).
@@ -61,6 +63,7 @@ stopped and where you are in the cycle; `/flow help off` takes it out. `/flow co
 | `/f` | short for `/flow`; alone, `/flow yes`: go on |
 | `/roadmap` | collects ideas into the backlog, or unfolds a release; ends with the next 10 |
 | `/feature` | plans, then builds, a feature or a batch; a feature that changes code goes through the hostile review before `dev` |
+| `/leap` | moves the pointer of the release to a feature and builds everything up to it, one by one or all at once by the mode, then asks for the hand test; alone, it shows the track, the order the features are built in |
 | `/pr` | opens, follows and merges the PRs into the integration branch |
 | `/release` | plans and closes a release, after the hand test |
 | `/test-notes` | turns the notes of a hand test into the plan |
@@ -98,7 +101,10 @@ skills/<skill>/SKILL.md       the skills
 skills/flow/contract.md       the rules every skill reads first
 skills/flow/scripts/flow.py   the commands: the piles, --next, --auto, --sync
 skills/flow/scripts/plan.py   what a project is: its folder, its workspace, its plan
+skills/flow/scripts/track.py   the order of the features, and the pointer of the release on it
 skills/flow/scripts/scoreboard.py   the ledger, the canon's block and score, the satisfaction, the quality of the instructions, the quadrant, the remedy
+skills/flow/scripts/energy.py   what a batch really cost, in tokens, read from the sessions on this machine
+skills/flow/energy.json       how much each kind of token weighs
 skills/flow/scripts/gitwatch.py   what git and gh prove of the plan, for --sync
 skills/flow/scripts/update.py   the daily check for a new release, run by a hook
 skills/hostile/angles.md      the angles of the hostile review

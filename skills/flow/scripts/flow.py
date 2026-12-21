@@ -12,7 +12,9 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --sync [--fix]       compare the states with git and the provider; --fix writes them
     python flow.py --ledger REV --ids A1,A2 [--model M] [--tests P/F/S] [--kind feature|release]
                     [--hostile bugs=1,old=2,hypotheses=0,questions=1,accepted=0,tokens=90000]
-                                        append one line for a closed batch, counted from REV to HEAD; a
+                    [--effort low|medium|high] [--flags verify]
+                                        append one line for a closed batch, counted from REV to HEAD, with what
+                                        it really cost, read from the sessions of the agent; a
                                         batch also prints its canon block, against the last release's
     python flow.py --canon RELEASE      measure the canon when a release is composed: one `kind: canon` line in
                                         the ledger, and what changed since the canon of the release before
@@ -20,6 +22,10 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
                                         worse, that pulls the score most; tests first when their reach is 🔴
     python flow.py --quadrant           the last 3 releases in the quadrant: the score, S̄, ρ, and the reserve
                                         or the brake when they fell in the debt
+    python flow.py --energy             the energy of a feature, by mode and effort
+    python flow.py --leap [ID] [--flags dont-ask,verify] [--effort high] [--go]
+                                        the track: what is left up to the pointer of the release, and after it;
+                                        with ID, moves the pointer there first; then the command that builds it
     python flow.py --json               everything, as JSON
     python flow.py --preset NAME        a flow.json to start from: indie, client, team or corporate
     python flow.py --workspace          one row per project of the workspace
@@ -95,11 +101,13 @@ import re
 import sys
 from pathlib import Path
 
+from energy import energy_line, energy_table, per_feature, short
 from gitwatch import git, observe
 from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order, version, versions_in,
                   write_states)
 from scoreboard import (REVIEWED, _vkey, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
                         instruction_quality, quality_line, quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line, to_correct)
+from track import move_pointer, pointer, refusal, stretch, track_header, track_moves, track_problems, track_table
 
 HERE = Path(__file__).resolve().parent
 ICON = {"todo": "📋", "doing": "🔨", "built": "📦", "review": "👀", "dev": "🧪", "done": "✅"}
@@ -306,6 +314,7 @@ def header(now: Plan, before: dict | None = None) -> list[str]:
     for r in now["releases"]:
         out.append(f"🚀 **{r['name']}** · {r['done']}/{r['features']} feitas"
                    + (f", {r['dev']} em dev" if p.integration else "") + f" · {_bar(r['done'], r['features'], 8)}")
+    out += track_header(now)
     sat = satisfaction_line(satisfaction(p))
     if sat:
         out.append(sat)
@@ -331,13 +340,14 @@ def details(now: dict, before: dict | None) -> list[str]:
                  if i in before.get("state", {}) and before["state"][i] != s and s != "done"]
         if moved:
             out.append(f"- {STILL} andaram: {', '.join(moved)}")
+        out += [f"- {STILL} {line}" for line in track_moves(now, before)]
     if now["doing"]:
         out.append(f"- {STILL} em andamento: {', '.join(now['doing'])}")
     if now["loose"]:
         out.append(f"- {WRONG} fora de pack: {', '.join(now['loose'])}")
     if now["unknown"]:
         out.append(f"- {WRONG} num pack, sem item no Backlog: {', '.join(now['unknown'])}")
-    return out
+    return out + [f"- {WRONG} {line}" for line in track_problems(now)]
 
 
 def request_lines(now: Plan) -> list[str]:
@@ -402,6 +412,11 @@ def _publish_hint(p: Project, pl: dict) -> str | None:
     return None
 
 
+def _request_hint(p: Project, waiting: str = "") -> str | None:
+    new = [r["key"] for r in inbox(p) if r["status"] == ASKED]
+    return f"👉 `/roadmap` · {len(new)} pedido de outro projeto sem adotar ({', '.join(new[:5])}){waiting}." if new else None
+
+
 def _work_hint(p: Project, pl: dict, doing: list[str], todo: list[str], waiting: str) -> str:
     if doing:
         return f"👉 `/feature [{', '.join(doing)}]` · em andamento{waiting}."
@@ -409,9 +424,9 @@ def _work_hint(p: Project, pl: dict, doing: list[str], todo: list[str], waiting:
         return f"👉 teste a versão e mande `/test-notes` · o teste na mão ({', '.join(sorted(p.hand))}) está aberto."
     if p.limits.get("built") and len(pl["built"]) >= p.limits["built"]:
         return "👉 entregue antes de construir mais: a pilha `built` está cheia."
-    new = [r["key"] for r in inbox(p) if r["status"] == ASKED]
-    if new:
-        return f"👉 `/roadmap` · {len(new)} pedido de outro projeto sem adotar ({', '.join(new[:5])}){waiting}."
+    asked = _request_hint(p, waiting)
+    if asked:
+        return asked
     if todo:
         return f"👉 `/feature` · a próxima da lista (ou `/checklist` para escolher){waiting}."
     return "👉 `/roadmap` · o plano está vazio: hora de planejar."
@@ -425,6 +440,10 @@ def suggest(now: Plan) -> str:
     publish = _publish_hint(p, pl)
     if publish:
         return publish
+    leap = _leap_step(now, one=not flags_on(p)["dont-ask"])
+    if leap:
+        return (_starts_new(now, leap) and _request_hint(p)) or \
+            (f"👉 `{leap['run']}` · {leap['why']}." if leap["run"] else f"👉 {leap['why']}.")
     doing, todo = now.planned(pl["doing"]), now.planned(pl["todo"])
     step, waiting = _dev_hint(now, pl, doing, todo)
     return step or _work_hint(p, pl, doing, todo, waiting)
@@ -488,6 +507,9 @@ EVERY_MODE = ("manual", "semi", "auto")
 KEPT_FLAGS = {"subagents": (EVERY_MODE, False), "verify": (EVERY_MODE, False), "hostile": (EVERY_MODE, True),
               "dont-ask": (("manual",), False), "tips": (EVERY_MODE, True)}  # tips: the 💡 and the 💬 of a triage (F95)
 PASS_FLAGS = ("subagents", "verify", "hostile")
+# F103: one word for how much Flow spends; medium is today's Flow. tips, dont-ask and every 🔒 stay out of it.
+EFFORTS = {"low": {"hostile": False, "verify": False, "subagents": False}, "medium": {},
+           "high": {"hostile": True, "verify": True, "subagents": True}}
 TYPED_ONLY = ("act", "tracker")
 
 
@@ -516,13 +538,28 @@ def kept(p: Project) -> dict[str, bool]:
         if isinstance(flags, dict) else {}
 
 
-def flags_on(p: Project, typed: dict[str, bool] | None = None) -> dict[str, bool]:
-    """Each flag on or off: what was typed in this call, else what the project keeps, else the default."""
-    return {f: {**kept(p), **(typed or {})}.get(f, default) for f, (_, default) in KEPT_FLAGS.items()}
+def effort_of(p: Project, typed: str | None = None) -> str:
+    """The effort of this call: typed, else kept in flow.json, else medium (F103)."""
+    kept_one = p.cfg.get("effort")
+    return typed or (kept_one if kept_one in tuple(EFFORTS) else "medium")
+
+
+def flags_on(p: Project, typed: dict[str, bool] | None = None, effort: str | None = None) -> dict[str, bool]:
+    """Each flag on or off: what was typed in this call, else what the project keeps, else the effort, else the
+    default."""
+    on = {**EFFORTS[effort_of(p, effort)], **kept(p), **(typed or {})}
+    return {f: on.get(f, default) for f, (_, default) in KEPT_FLAGS.items()}
 
 
 def flag_warnings(p: Project) -> list[str]:
     """A kept flag Flow cannot follow is wrong; one kept for another mode only waits for it."""
+    effort = p.cfg.get("effort")
+    wrong_effort = [] if effort is None or effort in tuple(EFFORTS) else \
+        [f"{WRONG} `effort: {json.dumps(effort, ensure_ascii=False)}` não é um nível do Flow (low, medium ou high)"]
+    return wrong_effort + _flag_warnings(p)
+
+
+def _flag_warnings(p: Project) -> list[str]:
     flags = p.cfg.get("flags", {})
     if not isinstance(flags, dict):
         return [f"{WRONG} `flags` deveria ser um objeto, como {{\"subagents\": true}}"]
@@ -536,24 +573,46 @@ def flag_warnings(p: Project) -> list[str]:
 
 
 def keep_flags(p: Project, words: dict[str, bool]) -> None:
-    """Writes the flags in flow.json, only where they differ from the default, and the rest of the file as the
-    author laid it out."""
+    """Writes the flags typed now in flow.json; the others kept, and the rest of the file, stay as they are. One
+    typed back to its default leaves the file, unless the effort kept speaks of it: there the default must be
+    said to hold (F103)."""
     old = p.cfg.get("flags")
+    back = {f for f, v in words.items() if f not in EFFORTS[effort_of(p)] and f in KEPT_FLAGS and v == KEPT_FLAGS[f][1]}
     flags = {**(old if isinstance(old, dict) else {}), **words}
-    flags = {f: v for f, v in flags.items() if f not in KEPT_FLAGS or v != KEPT_FLAGS[f][1]}
-    cfg = {**p.cfg, "flags": flags}
+    keep_member(p, "flags", {f: v for f, v in flags.items() if f not in back})
+
+
+def keep_member(p: Project, key: str, value) -> None:
+    """Writes one top-level member of flow.json, and the rest of the file as the author laid it out."""
+    cfg = {**p.cfg, key: value}
     with p.cfg_path.open(encoding="utf-8", newline="") as f:
         text = f.read()
-    member = f'"flags": {json.dumps(flags, ensure_ascii=False)}'
-    new, n = re.subn(r'"flags"\s*:\s*\{[^{}]*\}', lambda _: member, text, count=1)
-    if not n:
-        eol = "\r\n" if "\r\n" in text else "\n"
-        new = re.sub(r"\s*\}\s*$", lambda _: f",{eol}  {member}{eol}}}{eol}", text)
-    try:
-        same = json.loads(new) == cfg
-    except ValueError:
-        same = False
-    if not same:  # laid out in a way the edit above does not know
+    member = f'{json.dumps(key)}: {json.dumps(value, ensure_ascii=False)}'
+
+    def once(pairs):  # json keeps the last of two equal keys, so a doubled one would pass unseen
+        if len({k for k, _ in pairs}) < len(pairs):
+            raise ValueError("a key twice")
+        return dict(pairs)
+
+    def right(t: str) -> bool:
+        try:
+            return json.loads(t, object_pairs_hook=once) == cfg
+        except ValueError:
+            return False
+
+    # The top-level member, whatever its value (an object, or what a hand left: nested or not), replaced in place;
+    # a "flags" elsewhere (a project of `uses` with that name) is not it, so each one is tried (F100).
+    tries = []
+    for m in re.finditer(re.escape(json.dumps(key)) + r'\s*:\s*', text):
+        try:
+            end = json.JSONDecoder().raw_decode(text, m.end())[1]
+        except ValueError:
+            continue
+        tries.append(text[:m.start()] + member + text[end:])
+    eol = "\r\n" if "\r\n" in text else "\n"
+    tries.append(re.sub(r"\s*\}\s*$", lambda _: f",{eol}  {member}{eol}}}{eol}", text))
+    new = next((t for t in tries if right(t)), None)
+    if new is None:  # laid out in a way the edit above does not know
         new = json.dumps(cfg, ensure_ascii=False, indent=2) + "\n"
     with p.cfg_path.open("w", encoding="utf-8", newline="") as f:
         f.write(new)
@@ -561,24 +620,66 @@ def keep_flags(p: Project, words: dict[str, bool]) -> None:
 
 
 def flags_table(p: Project) -> list[str]:
-    held, on = kept(p), flags_on(p)
+    held, on, effort = kept(p), flags_on(p), effort_of(p)
+    by_effort = EFFORTS[effort]
+    origin = lambda f: "guardada no projeto" if f in held else f"effort {effort}" if f in by_effort else "padrão"
     return [f"### ⚙️ As flags de {p.title} · modo `{p.mode}`", "", "| Flag | Agora | De onde |", "|---|:-:|---|",
-            *(f"| `--{f}` | {'✅ ligada' if on[f] else '— desligada'} | {'guardada no projeto' if f in held else 'padrão'} |"
-              for f in KEPT_FLAGS),
-            "", "Guardar: `/flow config --subagents --no-hostile`. Digitada numa chamada, a flag vale só ali. "
+            f"| effort | {effort} | {'guardado no projeto' if p.cfg.get('effort') in tuple(EFFORTS) else 'padrão'} |",
+            *(f"| `--{f}` | {'✅ ligada' if on[f] else '— desligada'} | {origin(f)} |" for f in KEPT_FLAGS),
+            "", "Guardar: `/flow config --subagents --no-hostile`, ou `/flow config --effort low` (low, medium, high). "
+                "Digitada numa chamada, a flag vale só ali; uma flag vence o effort. "
                 "`--act` e `--tracker` se digitam a cada vez."]
 
 
-def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None) -> dict:
+def _leap_step(now: Plan, one: bool = False) -> dict | None:
+    """What the pointer of the release asks for (F106): the stretch up to it, all at once or only the next one; with
+    the stretch built, to compose the release. None when there is no pointer, or the hand test is what comes next."""
+    to, ids = pointer(now), stretch(now)
+    if not to:
+        return None
+    if ids:
+        left = f"falta{'m' if len(ids) != 1 else ''} {len(ids)} até o ponteiro {to}"
+        if one:
+            first = next((i for i in ids if now["state"][i] == "doing"), ids[0])  # finish before starting
+            return _step(f"/feature {first}", False, f"a próxima da trilha; {left}", [first], kind="build")
+        return _step(f"/feature [{', '.join(ids)}] --dont-ask --release", False,
+                     f"constrói a trilha até o ponteiro {to} e monta o release", ids, brief=LEAP, kind="build")
+    ids = now["track"]["ids"]
+    built = [i for i in ids[:ids.index(to) + 1] if now["state"].get(i) in ("dev", "done") and i not in now["closed_in"]]
+    inside = {i for r in now["releases"] for i in r["ids"]}
+    if any(i not in inside for i in built) or (now.piles()["dev"] and not now.ready_releases()):
+        return _step("/feature --release" + ("" if one else " --dont-ask"), False,
+                     f"o ponteiro {to} foi alcançado: monta o release para o seu teste", kind="build")
+    if now.project.integration:
+        return None
+    # With no integration branch what is built is `done`, never in `dev`, until the release takes a version: the test
+    # is asked here, and nothing after the pointer starts.
+    if test_stage(now, []) == "close":
+        return _step("/release --close", True, "o teste aprovou: fecha o release do ponteiro", kind="publish")
+    return _step(None, True, f"o ponteiro {to} foi alcançado: teste a v{now['version']} e me mande as notas: "
+                             "`/flow <notas>`", kind="test")
+
+
+def _starts_new(now: Plan, step: dict) -> bool:
+    """A request of another project comes before starting anything new, and after finishing what is underway."""
+    return bool(step["ids"]) and not any(now["state"][i] == "doing" for i in step["ids"])
+
+
+def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None, effort: str | None = None,
+              leap: bool = False) -> dict:
     """The next step of the automatic /flow (decision 0009): the command it runs, and whether it stops
     there because what comes next is the author's (the hand test, publishing, the ideas). `brief` names
     what a build is about to start (a release, or the pack of the first priority): `auto` shows its plan
-    and goes on, `semi` stops for the author's yes (`go`) first (F24, F25)."""
+    and goes on, `semi` stops for the author's yes (`go`) first (F24, F25). `leap`: the author asked for the stretch
+    now (`/leap`), so it comes before what the priority would put first."""
     p = now.project
-    st = _auto_step(now)
     typed = typed or {}
+    one = p.mode == "manual" and not flags_on(p, typed, effort)["dont-ask"]
+    st = (_leap_step(now, one) if leap else None) or _auto_step(now, one)
     if st["run"] and st["run"].startswith("/feature"):
-        on = flags_on(p, typed)
+        on = flags_on(p, typed, effort)
+        if effort:  # typed for this call: the feature reads the kept one by itself
+            st["run"] += f" --effort {effort}"
         st["run"] += "".join(f" --{'' if on[f] else 'no-'}{f}" for f in PASS_FLAGS
                              if f in typed or on[f] != KEPT_FLAGS[f][1])  # /feature reads the kept ones by itself
     st["ignored"] = [f"--{'' if v else 'no-'}{f}" for f, v in typed.items() if f not in PASS_FLAGS]
@@ -663,14 +764,19 @@ def _pack_step(now: dict, todo: list[str]) -> dict:
                  kind="build")
 
 
-def _auto_step(now: Plan) -> dict:
+def _auto_step(now: Plan, one: bool = False) -> dict:
     """The next step, by the flow's priority: publish, the ready release, what is underway, the requests,
-    the next pack, the release of what is in dev."""
+    the next pack, the release of what is in dev. The pointer of the release comes before a planned one (F106)."""
     p = now.project
     pl = now.piles()
     if pl["review"] or (pl["built"] and p.ship == "pr"):
         return _step("/pr", True, "o texto dos PRs está pronto; abrir, mergear e publicar é seu (`--act`)",
                      kind="publish")
+    asked = _step("/roadmap --dont-ask", False, "adota os pedidos de outros projetos", kind="ask") \
+        if any(r["status"] == ASKED for r in inbox(p)) else None
+    leap = _leap_step(now, one)
+    if leap:
+        return (_starts_new(now, leap) and asked) or leap
     todo = now.planned(pl["todo"])
     ready = now.ready_releases()
     if ready:
@@ -679,8 +785,8 @@ def _auto_step(now: Plan) -> dict:
     if doing:
         return _step(f"/feature [{', '.join(doing)}] --dont-ask", False, "termina o que está em andamento", doing,
                      kind="build")
-    if any(r["status"] == ASKED for r in inbox(p)):
-        return _step("/roadmap --dont-ask", False, "adota os pedidos de outros projetos", kind="ask")
+    if asked:
+        return asked
     if todo:
         return _pack_step(now, todo)
     if pl["dev"]:
@@ -691,6 +797,8 @@ def _auto_step(now: Plan) -> dict:
 
 def briefing(now: Plan, target: str) -> list[str]:
     """The plan of what a build is about to start (F24): a release by its name, or packs by their ids."""
+    if target.strip().lower() == LEAP and pointer(now):
+        return track_table(now)
     rel = next((r for r in now["releases"] if r["name"].lower() == target.strip().lower()), None)
     if rel:
         title, sees, packs = rel["name"], rel["sees"], [k for k, _ in rel["packs"]]
@@ -711,6 +819,9 @@ def briefing(now: Plan, target: str) -> list[str]:
                        f"{now['deps'].get(f, '')} |")
     out += ["", f"{left} a construir em {len(packs)} pack{'s' if len(packs) != 1 else ''}"]
     return out
+
+
+LEAP = "trilha"  # the brief of a leap: the stretch of the track, as `--brief` shows it
 
 
 # Above this many packs left in an open release, one automatic /flow builds them all before it stops (F23).
@@ -767,7 +878,9 @@ def repo_warning(p: Project) -> str | None:
     top, home = Path(top).resolve(), p.home.resolve()
     # A project inside a bigger repo (a monorepo) is fine; the mistake is a repo of its own right below
     # .claude/ that `root` does not name, so git answers from a repo above.
-    own = [d for d in home.iterdir() if d.is_dir() and (d / ".git").exists()]
+    # A checkout of a project of `uses`, or a submodule (its .git is a file), is another project's repo (F101).
+    others = {(home / v).resolve() for v in p.cfg.get("uses", {}).values() if isinstance(v, str)}
+    own = [d for d in home.iterdir() if d.is_dir() and (d / ".git").is_dir() and d.resolve() not in others]
     if own and top != home and top in home.parents:
         return (f"`root` ({p.cfg.get('root', '.')}) cai no git de `{top}`, acima do projeto: aponte `root` em "
                 f"`.claude/flow.json` para a pasta do repo do projeto, ou --sync e --ledger contam o repo errado")
@@ -861,11 +974,55 @@ def cmd_ledger(args, now: Plan) -> None:
         found = counts(args.hostile, REVIEWED, "counts of the hostile review") if args.hostile else None
     except ValueError as e:
         sys.exit(f"flow: --hostile {e}; nothing written")
-    line = ledger(p, now, args.ledger, [i for i in args.ids.split(",") if i], args.model, args.tests, args.kind, found)
+    line = ledger(p, now, args.ledger, [i for i in args.ids.split(",") if i], args.model, args.tests, args.kind, found,
+                  {"mode": p.mode, "effort": effort_of(p, args.effort),
+                   "flags": [f for f in PASS_FLAGS if flags_on(p, flag_words(args.flags), args.effort)[f]]})
     block = line.pop("block", [])
     print(json.dumps(line, ensure_ascii=False, default=int))
+    print("\n" + energy_line(line))
     if block:
         print("\n" + "\n".join(block))
+
+
+def cmd_energy(args, now: Plan) -> None:
+    p = now.project
+    print("\n".join(energy_table(p.title, ledger_lines(p), EVERY_MODE, tuple(EFFORTS))))
+
+
+def cmd_leap(args, now: Plan) -> None:
+    """Bare, the track and where the pointer stands on it; with an id, moves the pointer there first. Then what runs."""
+    p = now.project
+    if args.leap:
+        typed_id = args.leap.strip().lower()
+        to = next((i for i in now["state"] if i.lower() == typed_id), args.leap.strip())
+        why = refusal(now, to)
+        if why:
+            sys.exit(f"flow: {why}; nada foi gravado")
+        move_pointer(p.root / p.cfg.get("roadmap", DEFAULTS["roadmap"]), to)
+        now = Plan.load(p)
+    typed = flag_words(args.flags)
+    st = auto_step(now, args.go or typed.get("dont-ask", False), typed, args.effort, leap=True)
+    ids = stretch(now)
+    cost = estimate(now, len(ids), args.effort)
+    if args.json:
+        return _json({"track": now.get("track"), "stretch": ids, "estimate": cost, "step": st})
+    print("\n".join(track_table(now)))
+    if pointer(now):
+        step = suggest(now) if p.mode == "manual" and not ids else \
+            f"👉 `{st['run'] or st.get('then') or '/flow <notas>'}` · {st['why']}"
+        print("\n" + (f"{cost}\n\n" if cost else "") + step)
+
+
+def estimate(now: Plan, n: int, typed: str | None = None) -> str | None:
+    """What a stretch of n features may cost: the mean measured in this mode and effort, or in all of them (F3)."""
+    p = now.project
+    lines, effort = ledger_lines(p), effort_of(p, typed)
+    here, any_ = per_feature(lines, p.mode, effort), per_feature(lines)
+    if not n or not any_:
+        return None
+    mean, seen = here or any_
+    where = f"em `{p.mode}` × {effort}" if here else "de todos os modos e efforts, por falta de medida neste"
+    return f"⚡ cerca de **{short(mean * n)}** de energia: {short(mean)} por feature, a média de {seen} {where}"
 
 
 def cmd_sync(args, now: Plan) -> None:
@@ -893,7 +1050,7 @@ def cmd_json(args, now: Plan) -> None:
 
 
 def cmd_auto(args, now: Plan) -> None:
-    _json(auto_step(now, args.go, flag_words(args.flags)))
+    _json(auto_step(now, args.go, flag_words(args.flags), args.effort))
 
 
 def cmd_config(args, now: Plan) -> None:
@@ -904,9 +1061,11 @@ def cmd_config(args, now: Plan) -> None:
     why = [w for w in (refused(p, f) for f, on in words.items() if on or f not in KEPT_FLAGS) if w]
     if why:
         sys.exit("flow: nada foi gravado\n" + "\n".join(f"- {w}" for w in why))
+    if args.effort:  # first: the flags typed beside it are written against it
+        keep_member(p, "effort", args.effort)
     if words:
         keep_flags(p, words)
-    _json(flags_on(p)) if args.json else print("\n".join(flags_table(p)))
+    _json({**flags_on(p), "effort": effort_of(p)}) if args.json else print("\n".join(flags_table(p)))
 
 
 def cmd_brief(args, now: Plan) -> None:
@@ -941,7 +1100,8 @@ def cmd_header(args, now: Plan) -> None:
 # part of the behavior: --json comes after the commands that take it as their format.
 ANYWHERE = {"preset": cmd_preset, "workspace": cmd_workspace}  # need no project
 COMMANDS = {"inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
-            "remedy": cmd_remedy, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "sync": cmd_sync, "config": cmd_config,
+            "remedy": cmd_remedy, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "energy": cmd_energy,
+            "leap": cmd_leap, "sync": cmd_sync, "config": cmd_config,
             "json": cmd_json, "auto": cmd_auto, "brief": cmd_brief, "prepare_auto": cmd_prepare_auto, "next": cmd_next}
 
 
@@ -950,11 +1110,20 @@ def command(table: dict, args):
 
 
 def dashed(argv: list[str]) -> list[str]:
-    """`--config --subagents` as `--config=--subagents`: argparse takes a value with dashes for an option."""
+    """`--config --subagents --no-hostile` as `--config=--subagents,--no-hostile`: argparse takes a value with
+    dashes for an option; each flag after the first joins the same value (F96)."""
     out: list[str] = []
-    for a in argv:
-        if out and out[-1] in ("--config", "--flags") and a.lstrip("-").removeprefix("no-") in (*KEPT_FLAGS, *TYPED_ONLY):
-            out[-1] += f"={a}"
+    i = next((k for k, a in enumerate(argv) if a == "--effort"), None)
+    if i is not None:  # `--config --effort low --verify`: the level is no flag, so it goes to the end (F103)
+        argv = argv[:i] + argv[i + 2:] + argv[i:i + 2]
+    for a, after in zip(argv, [*argv[1:], ""]):
+        if a == "--hostile" and "=" in after and not after.startswith("-"):
+            out.append(a)  # the counts of the ledger, not the flag of the same name (F3)
+        elif out and out[-1] in ("--config", "--flags") and not a.startswith("-"):
+            out[-1] += f"={a}"  # `--config a,b` is `--config=a,b`, so a dashed flag after it joins too
+        elif out and out[-1].split("=", 1)[0] in ("--config", "--flags") \
+                and a.lstrip("-").removeprefix("no-") in (*KEPT_FLAGS, *TYPED_ONLY):
+            out[-1] += f"{',' if '=' in out[-1] else '='}{a}"
         else:
             out.append(a)
     return out
@@ -971,6 +1140,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--flags", default="")
     ap.add_argument("--brief")
     ap.add_argument("--config", nargs="?", const="", metavar="FLAGS")
+    ap.add_argument("--effort", choices=tuple(EFFORTS))
     ap.add_argument("--prepare-auto", action="store_true")
     ap.add_argument("--sync", action="store_true")
     ap.add_argument("--fix", action="store_true")
@@ -978,6 +1148,8 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--ledger", metavar="REV")
     ap.add_argument("--canon", metavar="RELEASE")
     ap.add_argument("--quadrant", action="store_true")
+    ap.add_argument("--energy", action="store_true")
+    ap.add_argument("--leap", nargs="?", const="", metavar="ID")
     ap.add_argument("--remedy", action="store_true")
     ap.add_argument("--notes", metavar="VERSION")
     ap.add_argument("--fates", default="")

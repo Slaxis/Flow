@@ -96,6 +96,12 @@ class TrackTest(unittest.TestCase):
                              encoding="utf-8")
         self.assertEqual(self.leap()["stretch"], ["F1", "F2"])
 
+    def test_after_the_pointer_too_a_feature_comes_after_what_it_depends_on_and_the_hand_test_is_no_work(self):
+        self.plan("F1", "F1, F2, F4, T1, F5, F3", deps={"F4": "F5"})
+        out = self.flow("--leap")
+        self.assertLess(out.index("| F5 |"), out.index("| F4 |"))
+        self.assertNotIn("| T1 |", out)
+
 
 if __name__ == "__main__":
     unittest.main()

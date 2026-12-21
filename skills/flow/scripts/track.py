@@ -21,7 +21,13 @@ def stretch(now, to: str | None = None) -> list[str]:
     to = to or pointer(now)
     if not to:
         return []
-    ids, out, seen = now["track"]["ids"], [], set()
+    ids = now["track"]["ids"]
+    return in_order(now, ids[:ids.index(to) + 1])
+
+
+def in_order(now, ids: list[str]) -> list[str]:
+    """What is left to build of these ids, each after what it depends on; the hand test is no work."""
+    out, seen = [], set()
 
     def visit(i: str) -> None:
         if i in seen or i not in now["state"] or now["state"][i] in BUILT:
@@ -31,7 +37,7 @@ def stretch(now, to: str | None = None) -> list[str]:
             visit(d)
         out.append(i)
 
-    for i in ids[:ids.index(to) + 1]:
+    for i in ids:
         visit(i)
     return now.planned(out)
 
@@ -79,7 +85,7 @@ def track_table(now) -> list[str]:
         return ["nenhuma trilha neste plano ainda: `/roadmap` grava a ordem, e o ponteiro anda sobre ela"]
     to = pointer(now)
     ahead = stretch(now)
-    rest = [i for i in dict.fromkeys(t["ids"]) if i not in ahead and now["state"].get(i, "done") not in BUILT]
+    rest = [i for i in in_order(now, t["ids"]) if i not in ahead]
     out = [f"### ◆ A trilha · {len(ahead)} até o ponteiro, {len(rest)} depois", "", "| # | Id | O quê | Estado | Depende de |",
            "|:-:|---|---|---|---|"]
     row = lambda n, i: (f"| {n} | {i} | {now['names'].get(i) or now['titles'].get(i, '')[:80]} | {now['state'][i]} | "

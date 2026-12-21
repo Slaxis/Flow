@@ -101,13 +101,13 @@ import re
 import sys
 from pathlib import Path
 
-from energy import energy_line, energy_table, per_feature, short
+from energy import energy_line, energy_table, moment, per_feature, short
 from gitwatch import git, observe
 from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order, version, versions_in,
                   write_states)
 from scoreboard import (REVIEWED, _vkey, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
                         instruction_quality, quality_line, quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line, to_correct)
-from rc import (ASKED_FIX, MOVED_ON, NO_RC, PROVEN, holds, proof, proof_lines, prover_test, tally, users, verdict_lines,
+from rc import (ASKED_FIX, MOVED_ON, NO_RC, PROVEN, holds, move_lines, move_problems, proof, proof_lines, prover_test, tally, users, verdict_lines,
                 verdicts)
 from track import move_pointer, pointer, refusal, stretch, track_header, track_moves, track_problems, track_table
 
@@ -354,7 +354,7 @@ def details(now: dict, before: dict | None) -> list[str]:
         out.append(f"- {WRONG} fora de pack: {', '.join(now['loose'])}")
     if now["unknown"]:
         out.append(f"- {WRONG} num pack, sem item no Backlog: {', '.join(now['unknown'])}")
-    return out + [f"- {WRONG} {line}" for line in track_problems(now)]
+    return out + [f"- {WRONG} {line}" for line in track_problems(now) + move_problems(now)]
 
 
 def request_lines(now: Plan) -> list[str]:
@@ -369,7 +369,7 @@ def request_lines(now: Plan) -> list[str]:
     pr = proof(p)
     if pr:
         out.append(f"- 🧪 `{pr['tag']}` em prova: {tally(pr)}")
-    return out
+    return out + move_lines(now)
 
 
 def top(now: dict, n: int) -> str:
@@ -403,13 +403,11 @@ def _ready_hint(now: Plan, names: str, doing: list[str], todo: list[str]) -> str
     """What a release that waits only for its test asks of the author, after what the last test said (F61)."""
     dev, v = now.project.integration or "dev", now["version"]
     build = f" [{', '.join(doing)}]" if doing else ""
-    wait, pv = proof_wait(now), proved(now)
-    if wait and not own_test(now):  # a library that names provers: what its proof waits for (F113)
+    wait = proof_wait(now, doing + todo)
+    if wait:  # a library that names provers: what its proof waits for (F113)
         return f"👉 {wait} · ou teste aqui e mande `/test-notes`; fecha {names}."
-    by = f"`{pv['tag']}` foi provada por {', '.join(now.project.provers)}" if pv and not own_approval(now) else \
-        f"o teste da v{v} aprovou"
     return {
-        "close": f"👉 `/release --close` · {by}: fecha {names}.",
+        "close": f"👉 `/release --close` · {closed_by(now)}: fecha {names}.",
         "test": f"👉 teste a build de `{dev}` e mande `/test-notes`, depois `/release --close` · fecha {names}.",
         "yes": f"👉 `/test-notes {v}: tá bom` · o teste da v{v} não trouxe correção, nem disse se aprova {names}.",
         "retest": f"👉 teste de novo a build de `{dev}` e mande `/test-notes` · o teste da v{v} não aprovou {names}"
@@ -502,14 +500,40 @@ def tested(now: Plan) -> bool:
 
 
 def approved(now: Plan) -> bool:
-    """The hand test approves the version: the author's own, or the ok of every prover of its newest rc (F113)."""
-    return own_approval(now) or (proved(now) or {}).get("state") == PROVEN
+    """The hand test approves the version: the author's own, or the ok of every prover of its newest rc (F113).
+    Neither closes over the other: a request a prover opened against that rc holds the release the author approved,
+    and a correction the author typed here holds it until an rc cut after those notes is proven."""
+    pv = proved(now) or {}
+    if own_approval(now):
+        return pv.get("state") != ASKED_FIX
+    if pv.get("state") != PROVEN:
+        return False
+    lines = hand_tests(now.project, now["version"])
+    return not lines or to_correct(lines[-1]) == 0 or _after(pv.get("cut"), lines[-1].get("at"))
 
 
-def proof_wait(now: Plan) -> str | None:
-    """What the proof of a library waits for, when it names provers and the release is not approved; else None."""
+def _after(a: str | None, b: str | None) -> bool:
+    try:
+        return moment(a) > moment(b)
+    except (TypeError, ValueError, AttributeError):
+        return False
+
+
+def closed_by(now: Plan) -> str:
+    """Whose hand test lets the release close: the author's own, or the provers' (the words `/release` looks for)."""
     pv = proved(now)
-    if not pv or pv["state"] == PROVEN:
+    if pv and pv["state"] == PROVEN and not own_approval(now):
+        return f"`{pv['tag']}` foi provada por {', '.join(now.project.provers)}"
+    return f"o teste da v{now['version']} aprovou"
+
+
+def proof_wait(now: Plan, work: list[str]) -> str | None:
+    """What the proof of a library waits for, when it names provers, the release is not approved and the author
+    typed no test of this version here; else None. A correction a prover asked, already in the plan (`work`), waits
+    for nobody: it is built, as one the author's own test asked."""
+    pv = proved(now)
+    asked = bool(pv) and pv["state"] == ASKED_FIX
+    if not pv or pv["state"] == PROVEN or (asked and work) or (own_test(now) and not asked):
         return None
     dev, v, who = now.project.integration or "dev", now["version"], ", ".join(pv["waits"])
     if pv["state"] == NO_RC:
@@ -765,7 +789,7 @@ def test_stage(now: Plan, work: list[str]) -> str:
     if not tested(now):
         return "test"
     lines = hand_tests(now.project, now["version"])
-    if lines and to_correct(lines[-1]) == 0:
+    if lines and to_correct(lines[-1]) == 0 and (proved(now) or {}).get("state") != ASKED_FIX:
         return "yes"
     return "fix" if work else "retest"
 
@@ -776,10 +800,10 @@ def _release_step(now: Plan, ready: list[dict], todo: list[str]) -> dict:
     v = now["version"]
     stage = test_stage(now, todo)
     if stage == "close":
-        return _step("/release --close", True, f"fecha {ready[0]['name']}; o PR e a tag são seus (`--act`)",
-                     kind="publish")
-    wait = proof_wait(now)
-    if wait and not own_test(now):  # a library that names provers waits for them, not for notes typed here (F113)
+        return _step("/release --close", True, f"{closed_by(now)}, fecha {ready[0]['name']}; o PR e a tag são seus "
+                                               "(`--act`)", kind="publish")
+    wait = proof_wait(now, todo)
+    if wait:  # a library that names provers waits for them, not for notes typed here (F113)
         return _step(None, True, f"{wait}; ou teste aqui e me mande as notas: `/flow <notas>`", kind="test")
     if stage == "test":
         return _step(None, True, f"teste a build de `{p.integration or 'dev'}` e me mande as notas: `/flow <notas>`",
@@ -991,7 +1015,8 @@ def asked_of(now: Plan, typed: str) -> dict[str, list[str]]:
     for i in [w.strip() for w in typed.split(",") if w.strip()]:
         if i not in open_:
             raise ValueError(f"--asked {i}: no open request of this plan has that id")
-        out.setdefault(open_[i], []).append(i)
+        if i not in out.setdefault(open_[i], []):  # two notes that fell on one request name it once
+            out[open_[i]].append(i)
     return out
 
 

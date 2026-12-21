@@ -386,6 +386,21 @@ class ProverTest(Arcade):
         self.assertNotIn("/release --close", out)
         self.assertIn("v0.3.0-rc1", out)  # the rc the author is told to cut
 
+    def test_the_final_cut_on_the_proven_rc_keeps_the_proof(self):
+        """The author may cut the final on the commit of the rc before closing here: the proof is still of that rc."""
+        self.provers("one")
+        self.rc(1)
+        self.proven(self.one)
+        sh(self.lib, "git", "tag", "v0.3.0")
+        self.assertIn("`v0.3.0-rc1` foi provada por one", self.next())
+
+    def test_an_rc_of_a_later_version_does_not_hide_the_one_of_this_version(self):
+        self.provers("one")
+        self.rc(1)
+        self.proven(self.one)
+        sh(self.lib, "git", "tag", "v0.4.0-rc1", "main")  # a leftover of another line
+        self.assertIn("`v0.3.0-rc1` foi provada por one", self.next())
+
     def test_a_prover_that_does_not_use_the_library_is_wrong_and_proves_nothing(self):
         self.provers("ghost")
         self.rc(1)
@@ -418,6 +433,52 @@ class ProverTest(Arcade):
         out = self.flow(self.lib, "--inbox")
         self.assertIn("| One · provador |", out)
         self.assertIn("| Two |", out)
+
+
+class MoveTest(Arcade):
+    """F115: one open item per library moves the project to it. A new rc enters the item that is still open."""
+
+    def items(self, *rows):
+        road = self.one / "docs" / "ROADMAP.md"
+        road.write_text(road.read_text().replace("| G1 | the first screen | |\n",
+                                                 "| G1 | the first screen | |\n" + "".join(r + "\n" for r in rows)))
+
+    def test_a_new_rc_is_said_on_the_open_item_of_moving(self):
+        self.items("| G2 | move to lib@v0.3.0-rc1 | |")
+        self.rc(1)
+        self.assertNotIn("📦 lib", self.flow(self.one))
+        self.rc(2)
+        self.assertIn("- 📦 lib soltou `v0.3.0-rc2`: G2 ainda diz `v0.3.0-rc1`", self.flow(self.one))
+
+    def test_the_final_of_the_library_is_newer_than_its_rc(self):
+        self.items("| G2 | move to lib@v0.3.0-rc1 | |")
+        self.rc(1)
+        sh(self.lib, "git", "tag", "v0.3.0")
+        self.assertIn("- 📦 lib soltou `v0.3.0`: G2 ainda diz `v0.3.0-rc1`", self.flow(self.one))
+
+    def test_two_open_items_that_move_to_one_library_are_a_problem_of_the_plan(self):
+        self.items("| G2 | move to lib@v0.3.0-rc1 | |", "| G3 | move to lib@v0.3.0-rc2 | |")
+        out = self.flow(self.one)
+        self.assertIn("🔴 G2 e G3 movem para `lib`", out)
+
+    def test_an_item_already_done_and_a_new_one_are_no_problem(self):
+        self.items("| G2 | move to lib@v0.3.0-rc1 | 0.1.0 |", "| G3 | move to lib@v0.3.0-rc2 | |")
+        self.rc(1)
+        self.rc(2)
+        out = self.flow(self.one)
+        self.assertNotIn("movem para", out)
+        self.assertNotIn("📦 lib", out)
+
+    def test_a_mark_of_something_the_project_does_not_use_is_no_move(self):
+        self.items("| G2 | mail ana@v1.0.0 about lib | |", "| G3 | write to engine@v2.0.0-rc1 | |")
+        self.rc(1)
+        out = self.flow(self.one)
+        self.assertNotIn("📦", out)
+        self.assertNotIn("movem para", out)
+
+    def test_a_library_with_no_tag_says_nothing(self):
+        self.items("| G2 | move to lib@v0.3.0-rc1 | |")
+        self.assertNotIn("📦 lib", self.flow(self.one))
 
 
 if __name__ == "__main__":

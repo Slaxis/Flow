@@ -50,6 +50,19 @@ out of every pack, a pack naming an id the backlog lacks) before replying.
 7. **💡 Dica de instrução** (F92, F94), unless `--tips` is off (F95), as `/test-notes` writes it: one part of the prompt beside a sharper way of saying it, about the
    words and never about who wrote them.
 
+## The item of moving to a library (F115)
+
+An item that moves this project to a version of a library of `uses` (its rc, its release) carries the mark
+`<lib>@<tag>` in its row: `move to lib@v1.2.0-rc1`, with the library's name in `uses`.
+
+- **One open item per library.** When the library cuts a new rc, or its final, while that item is still `todo` or
+  `doing`, the new version enters **the same item**: its row is rewritten under its id, the tag changed and the
+  change dated. Never a second item. With the item already built, a new one.
+- The header says when the library is ahead of the item (`📦 lib soltou ...`); two open items for one library are a
+  problem of the plan (🔴), fixed before replying, like every other warning of `--since`.
+- It holds for whoever writes the item: the project's own session, or the session that leads the workspace when the
+  author has it write the items of the projects below.
+
 ## Adopt: what the other projects ask
 
 In a workspace, `flow.py --inbox` lists the open requests made of this project. For each one nobody

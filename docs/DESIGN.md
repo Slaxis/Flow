@@ -231,6 +231,10 @@ freelance/<project>/         a client project, with no level between; a workspac
   the tag in the asker's checkout: asked → adopted → delivered → in use.
 - A library checked out inside a game (`uses`, a submodule) is read-only there: only the session of the
   library's own clone changes it.
+- **An rc of a library is proven by who uses it** (decision 0019). The author cuts `v1.2.0-rc2` in the engine; the
+  hand test of each game on that commit writes its verdict in the game's own notes line; the engine reads, from git
+  and from the ledgers, who moved, tested and said ok, and its release closes on the ok of the games it names as
+  `provers`. Nothing is typed twice, and nobody writes in another project.
 - `CLAUDE.md` is inherited from every folder above. Skills are not, beyond the root of a git repo, so
   a game opens with `--add-dir` on `Arcade` to see the engine's skills.
 - A project never redefines a skill of Flow by name (the personal one would win): it uses `flow.md`.

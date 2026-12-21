@@ -16,3 +16,4 @@
 - 📬 R2 → lib: F3, v0.2.0: atualize `vendor/lib`
 - 🔴 R5 → site: a pasta de `site` não existe
 - 🔴 R7 → blog: `blog` ainda não tem Flow: `/flow init` lá
+- 📦 lib soltou `v0.2.1-rc1`: F7 ainda diz `v0.2.0`; o mesmo item passa a dizer a versão nova

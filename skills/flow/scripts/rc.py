@@ -210,7 +210,8 @@ def newest(repo: Path) -> str | None:
 
 def moving(now) -> dict[str, list[tuple[str, str]]]:
     """The open items that move the project to a version of a library of `uses`: the mark `lib@v1.2.0-rc2` in the
-    row of an item not built yet. By library, the items and the tag each one names."""
+    row of an item not built yet. By library, the items and the tag each one names: the first of its row, so a row
+    rewritten to a new rc may keep the old one in its dated note."""
     p = now.project
     if not p.uses:
         return {}
@@ -219,7 +220,9 @@ def moving(now) -> dict[str, list[tuple[str, str]]]:
     for item, text in now["titles"].items():
         if now["state"].get(item, "todo") in ("todo", "doing"):
             for lib, tag in mark.findall(text or ""):
-                out.setdefault(lib.lower(), []).append((item, tag.lower()))  # the tags Flow reads are lower case
+                rows = out.setdefault(lib.lower(), [])
+                if all(i != item for i, _ in rows):  # the first mark of a row is where it moves to; a later one is its note
+                    rows.append((item, tag.lower()))  # the tags Flow reads are lower case
     return out
 
 

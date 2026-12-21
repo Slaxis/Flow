@@ -54,6 +54,11 @@ class LocksTest(unittest.TestCase):
         for pattern in ("refs/*", "*", "refs/tags", "refs/heads/*", "refs/tags/v", "refs/tags/v?"):
             self.assertEqual(tags(pattern), "off", pattern)
 
+    def test_a_ruleset_with_no_name_is_still_named_in_the_reason(self):
+        (_, _, why), = [l for l in locks.locks(ON_MAIN, [{**TAGS, "name": ""}], {}) if "tag" in l[0]]
+        self.assertNotIn("no active ruleset covers it", why)
+        self.assertIn("ruleset 2", why)
+
     def test_locks_says_it_could_not_ask_instead_of_saying_off(self):
         self.assertEqual(states("GitHub answered 403", "GitHub answered 403", on_main="GitHub answered 403"), ["?", "?", "?"])
         self.assertEqual(states([MAIN, TAGS], {"message": "Not Found"}), ["on", "on", "?"])

@@ -72,7 +72,7 @@ def held(rulesets: list, target: str, ref: str, needed: set[str]) -> tuple[str, 
     mine = [r for r in rulesets if isinstance(r, dict) and r.get("target") == target
             and r.get("enforcement") == "active" and covers(r, ref)]
     rules = {rule.get("type") for r in mine for rule in r.get("rules") or [] if isinstance(rule, dict)}
-    names = ", ".join(str(r.get("name")) for r in mine) or "no active ruleset covers it"
+    names = ", ".join(str(r.get("name") or f"ruleset {r.get('id')}") for r in mine) if mine else "no active ruleset covers it"
     missing = sorted(needed - rules)
     return ("off", f"{names}; missing: {', '.join(missing)}") if missing else ("on", names)
 

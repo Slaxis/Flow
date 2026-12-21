@@ -278,7 +278,8 @@ works on. `flow.py --workspace` shows them all at once, with each project's conf
   then the row says why, and the asker decides.
 - **Where it stands is read, never typed:** asked (no item names it) → adopted (the item and its state) →
   delivered (the item is `done`, with the version of its release) → in use (the asker's checkout of
-  `uses` has the tag `v<version>`). The asker updates its checkout itself, and closes the row with
+  `uses` has the tag `v<version>`, or the commit that tag names in the library's own repo: a final cut on the commit
+  of the rc is in use where the rc is, F114). The asker updates its checkout itself, and closes the row with
   `done`.
 - **An rc is proven by who uses it (P59).** Flow never cuts an rc: it reads the tags `v<version>-rc<n>` the author
   cut in the library. The hand test of a project (`flow.py --notes`) writes, for each library of `uses` whose checkout

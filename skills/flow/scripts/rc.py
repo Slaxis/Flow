@@ -36,6 +36,15 @@ def rc_at(checkout: Path) -> dict | None:
     return {"tag": rcs[-1], "commit": git(checkout, "rev-parse", "HEAD")}
 
 
+def holds(checkout: Path, repo: Path, tag: str) -> bool:
+    """The checkout holds the commit that the tag names in the library's own repo (F114). A final cut on the commit of
+    an rc is already where the rc is, though the tag itself never reached the checkout."""
+    if not own_repo(repo):
+        return False
+    sha = git(repo, "rev-parse", "-q", "--verify", f"refs/tags/{tag}^{{commit}}")
+    return bool(sha) and git(checkout, "merge-base", "--is-ancestor", sha, "HEAD") is not None
+
+
 def verdicts(p, asked: dict[str, list[str]]) -> dict[str, dict]:
     """What a hand test of this project says of each library of `uses` that stands on an rc (F111): ok when no note
     fell on it, or the requests the triage opened for it (`asked`, by the name of the library)."""

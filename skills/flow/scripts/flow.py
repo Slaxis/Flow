@@ -991,7 +991,8 @@ def asked_of(now: Plan, typed: str) -> dict[str, list[str]]:
     for i in [w.strip() for w in typed.split(",") if w.strip()]:
         if i not in open_:
             raise ValueError(f"--asked {i}: no open request of this plan has that id")
-        out.setdefault(open_[i], []).append(i)
+        if i not in out.setdefault(open_[i], []):  # two notes that fell on one request name it once
+            out[open_[i]].append(i)
     return out
 
 

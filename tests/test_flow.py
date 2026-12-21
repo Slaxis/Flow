@@ -422,6 +422,66 @@ class FlowTest(unittest.TestCase):
         on = json.loads(self.run_flow("--config", "subagents,no-verify", "--tips", "--json"))
         self.assertEqual((on["subagents"], on["verify"], on["tips"]), (True, False, True))
 
+    def cfg_with(self, **fields):
+        path = self.dir / ".claude" / "flow.json"
+        path.write_text(json.dumps({**json.loads(path.read_text(encoding="utf-8")), **fields}), encoding="utf-8")
+
+    def test_effort_low_turns_every_extra_off_and_high_turns_them_on(self):
+        """F103: "O low desliga todos os extras, hostile, verify, etc. o high liga tudo. o medium é o recomendado"."""
+        extras = lambda d: (d["hostile"], d["verify"], d["subagents"])
+        self.assertEqual(extras(json.loads(self.run_flow("--config", "--json"))), (True, False, False))
+        self.assertEqual(json.loads(self.run_flow("--config", "--json"))["effort"], "medium")
+        self.assertEqual(extras(json.loads(self.run_flow("--config", "--effort", "low", "--json"))), (False, False, False))
+        self.assertIn("| `--hostile` | — desligada | effort low |", self.run_flow("--config"))
+        self.assertEqual(extras(json.loads(self.run_flow("--config", "--effort", "high", "--json"))), (True, True, True))
+        self.assertIn("| effort | high | guardado no projeto |", self.run_flow("--config"))
+
+    def test_a_flag_typed_or_kept_wins_over_the_effort(self):
+        self.run_flow("--config", "--effort", "low")
+        self.assertTrue(json.loads(self.run_flow("--config", "--hostile", "--json"))["hostile"])  # kept beats effort
+        self.assertIn("| `--hostile` | ✅ ligada | guardada no projeto |", self.run_flow("--config"))
+        self.direct()
+        self.set_states(F2="dev", F3="todo", F4="todo")
+        run = json.loads(self.run_flow("--auto", "--flags", "verify"))["run"]
+        self.assertIn("--verify", run)  # typed beats effort
+        self.assertNotIn(" --subagents", run)
+
+    def test_the_effort_is_kept_in_flow_json_as_the_author_laid_it_out(self):
+        path = self.dir / ".claude" / "flow.json"
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+        path.write_text('{"title": "Test",\n' + json.dumps({k: v for k, v in cfg.items() if k != "title"})[1:],
+                        encoding="utf-8")
+        self.run_flow("--config", "--effort", "high", "--verify")
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith('{"title": "Test",\n'), text)
+        self.assertEqual((json.loads(text)["effort"], json.loads(text)["flags"]), ("high", {"verify": True}))
+        self.run_flow("--config", "--effort", "medium")
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["effort"], "medium")
+
+    def test_an_effort_typed_in_one_call_goes_to_the_feature_and_is_not_kept(self):
+        self.direct()
+        self.set_states(F2="dev", F3="todo", F4="todo")
+        run = json.loads(self.run_flow("--auto", "--effort", "high"))["run"]
+        self.assertTrue(run.startswith("/feature"), run)
+        for word in ("--effort high", "--verify", "--subagents"):
+            self.assertIn(word, run)
+        self.assertNotIn("effort", json.loads((self.dir / ".claude" / "flow.json").read_text()))
+        self.assertEqual(json.loads(self.run_flow("--config", "--json"))["effort"], "medium")
+        run = json.loads(self.run_flow("--auto", "--effort", "low"))["run"]
+        self.assertIn("--no-hostile", run)
+
+    def test_a_wrong_effort_is_warned_about(self):
+        self.cfg_with(effort="max")
+        self.assertIn('`effort: "max"` não é um nível do Flow (low, medium ou high)', self.run_flow())
+        out = subprocess.run([sys.executable, str(SCRIPT), "--config", "--effort", "max"], cwd=self.dir,
+                             capture_output=True, text=True, encoding="utf-8")
+        self.assertNotEqual(out.returncode, 0)
+
+    def test_tips_and_dont_ask_are_out_of_the_effort(self):
+        for level in ("low", "high"):
+            on = json.loads(self.run_flow("--config", "--effort", level, "--json"))
+            self.assertEqual((on["tips"], on["dont-ask"]), (True, False), level)
+
     def test_one_flag_with_its_dashes_is_read_as_typed(self):
         # found by the hostile review of F53: argparse took the value for an option
         self.direct()

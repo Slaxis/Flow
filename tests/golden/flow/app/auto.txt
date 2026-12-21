@@ -1,1 +1,1 @@
-{"run": null, "stop": true, "why": "o plano antes de construir: `/flow yes` constrói, `/flow <o que mudar>` ajusta o plano", "ids": null, "brief": "pack", "kind": "plan", "ignored": [], "then": "/feature <o pack do 1º da lista> --dont-ask --subagents"}
+{"run": null, "stop": true, "why": "o plano antes de construir: `/flow yes` constrói, `/flow <o que mudar>` ajusta o plano", "ids": null, "brief": "pack", "kind": "plan", "ignored": [], "then": "/feature <o pack do 1º da lista> --dont-ask --subagents --verify"}

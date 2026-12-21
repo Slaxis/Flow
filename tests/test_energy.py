@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parents[1] / "skills" / "flow" / "scripts" / "flow.py"
 NOW = dt.datetime.now(dt.timezone.utc)
@@ -134,6 +135,28 @@ class EnergyTest(unittest.TestCase):
 
     def test_with_nothing_measured_the_table_says_how_it_starts(self):
         self.assertIn("nada medido ainda", self.flow("--energy"))
+
+    def test_the_answer_that_calls_the_ledger_counts_in_one_line_only(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        import scoreboard
+        from plan import Project
+        called = (NOW - dt.timedelta(minutes=10)).replace(microsecond=700_000)
+
+        def line(at):
+            clock = type("Clock", (dt.datetime,), {"now": classmethod(lambda cls, tz=None: at.astimezone(tz))})
+            with mock.patch.object(scoreboard.dt, "datetime", clock), \
+                    mock.patch.dict(os.environ, CLAUDE_CONFIG_DIR=str(self.agent)):
+                return scoreboard.ledger(Project(self.dir, self.dir / ".claude" / "flow.json"), {"version": "0.1.0"},
+                                         "HEAD", ["F1"], "", "", "release")
+
+        def answer(i, at, out):
+            d = json.loads(said(0, i, out=out))
+            self.session(json.dumps({**d, "timestamp": at.isoformat()}))
+
+        answer("calls", called - dt.timedelta(milliseconds=400), 100)
+        self.assertEqual(line(called)["cost"]["energy"], 500)
+        answer("next", called + dt.timedelta(minutes=2), 1)
+        self.assertEqual(line(called + dt.timedelta(minutes=3))["cost"]["energy"], 5)
 
 
 if __name__ == "__main__":

@@ -592,6 +592,8 @@ class FlowTest(unittest.TestCase):
         import importlib.util
         spec = importlib.util.spec_from_file_location("flow_mod", SCRIPT)
         mod = importlib.util.module_from_spec(spec)
+        sys.path.insert(0, str(SCRIPT.parent))
+        self.addCleanup(sys.path.remove, str(SCRIPT.parent))
         spec.loader.exec_module(mod)
         kinds = set(re.findall(r'kind="(\w+)"', SCRIPT.read_text(encoding="utf-8")))
         self.assertEqual(kinds, set(mod.PLACE), "every step has its place in the cycle")

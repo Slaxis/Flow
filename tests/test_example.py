@@ -25,7 +25,7 @@ STATES = ["todo", "doing", "built", "review", "dev", "done"]
 # The commands that only read, per folder of the example. The ones that write (--ledger, --canon, --notes,
 # --sync --fix) stay out: they would change the example itself.
 READS = [[], ["--json"], ["--next"], ["--auto"], ["--auto", "--go"], ["--top", "10"], ["--sync"],
-         ["--quadrant"], ["--remedy"], ["--prepare-auto"], ["--config"]]
+         ["--quadrant"], ["--remedy"], ["--prepare-auto"], ["--config"], ["--energy"]]
 COMMANDS = {
     "app": READS + [["--brief", "A feira no bolso"], ["--brief", "P4"], ["--requests"]],
     "lib": READS + [["--brief", "Moedas"], ["--inbox"]],

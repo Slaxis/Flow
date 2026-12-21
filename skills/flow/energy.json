@@ -1,0 +1,14 @@
+{
+  "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+  "read_on": "2026-12-21",
+  "unit": "one fresh input token of the same model; each weight is the price of that kind of token over it",
+  "weights": {"in": 1, "w5": 1.25, "w1h": 2, "read": 0.1, "out": 5},
+  "models": {
+    "claude-opus-5-5": {"read": 0.05},
+    "claude-sonnet-5-5": {"read": 0.05},
+    "claude-fable-5-1": {"read": 0.025},
+    "claude-fable-5-2": {"read": 0.025},
+    "claude-mythos-5-1": {"read": 0.025},
+    "claude-mythos-5-2": {"read": 0.025}
+  }
+}

@@ -592,6 +592,8 @@ class FlowTest(unittest.TestCase):
         import importlib.util
         spec = importlib.util.spec_from_file_location("flow_mod", SCRIPT)
         mod = importlib.util.module_from_spec(spec)
+        sys.path.insert(0, str(SCRIPT.parent))
+        self.addCleanup(sys.path.remove, str(SCRIPT.parent))
         spec.loader.exec_module(mod)
         kinds = set(re.findall(r'kind="(\w+)"', SCRIPT.read_text(encoding="utf-8")))
         self.assertEqual(kinds, set(mod.PLACE), "every step has its place in the cycle")
@@ -774,8 +776,9 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(Plan.load(p).piles()["dev"], ["F3"])
 
     def test_the_scoreboard_never_asks_flow_for_anything(self):
-        # T45: flow.py → scoreboard.py → gitwatch.py, one way only
-        self.assertEqual(self.own_modules("scoreboard.py"), {"gitwatch"})
+        # T45: flow.py → scoreboard.py → gitwatch.py and energy.py (F3), one way only
+        self.assertEqual(self.own_modules("scoreboard.py"), {"energy", "gitwatch"})
+        self.assertEqual(self.own_modules("energy.py"), set())
 
     def test_every_command_of_the_table_is_an_option(self):
         # T46: a name of the table that no option sets would never run, or would break every call

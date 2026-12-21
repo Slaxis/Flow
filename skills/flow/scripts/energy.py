@@ -72,7 +72,7 @@ def _answer(line: str) -> tuple[str, dt.datetime, str, dict[str, int]] | None:
         n = {k: int(u.get(field) or 0) for k, field in KINDS.items()}
         n["w1h"] = int((u.get("cache_creation") or {}).get("ephemeral_1h_input_tokens") or 0)
         n["w5"] = int(u.get("cache_creation_input_tokens") or 0) - n["w1h"]
-        return str(m["id"]), at, str(m.get("model")), n
+        return (str(m["id"]), at, str(m.get("model")), n) if any(n.values()) else None  # none read: not a cost of 0
     except (ValueError, KeyError, TypeError, AttributeError):
         return None
 

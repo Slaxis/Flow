@@ -175,6 +175,13 @@ class EnergyTest(unittest.TestCase):
         self.session(said(20, "agent of theirs", out=1000), agent="agent-1")
         self.assertEqual(self.ledger()["cost"]["energy"], 10)
 
+    def test_answers_whose_counters_it_cannot_read_are_no_cost_of_zero(self):
+        d = json.loads(said(30, "a"))
+        d["message"]["usage"] = {"inputTokens": 900, "outputTokens": 4000}
+        self.session(json.dumps(d))
+        self.assertNotIn("cost", self.ledger())
+        self.assertIn("⚡ sem custo", self.printed)
+
 
 if __name__ == "__main__":
     unittest.main()

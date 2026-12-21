@@ -164,6 +164,17 @@ class EnergyTest(unittest.TestCase):
         (self.dir / ".claude" / "flow-ledger.jsonl").write_text(line(1000000) + "\n" + line(200000) + "\n")
         self.assertIn("| `semi` | — | 1.2M · 1 | — |", self.flow("--energy"))
 
+    def test_a_session_of_another_folder_with_the_same_name_there_is_not_counted(self):
+        # my-repo and my_repo keep their sessions in one folder; each says where it was opened
+        opened = lambda line, cwd: json.dumps({**json.loads(line), "cwd": str(cwd)})
+        self.sessions = self.sessions.with_name(self.sessions.name.replace("-repo", "-my-repo"))
+        self.dir = self.dir.rename(self.dir.with_name("my-repo"))
+        self.session(opened(said(30, "mine", out=1), self.dir), opened(said(29, "moved", out=1), self.dir / "src"))
+        self.sessions.joinpath("s1.jsonl").rename(self.sessions / "s0.jsonl")
+        self.session(opened(said(20, "theirs", out=1000), self.dir.with_name("my_repo")))
+        self.session(said(20, "agent of theirs", out=1000), agent="agent-1")
+        self.assertEqual(self.ledger()["cost"]["energy"], 10)
+
 
 if __name__ == "__main__":
     unittest.main()

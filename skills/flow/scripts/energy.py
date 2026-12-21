@@ -23,14 +23,42 @@ def moment(text) -> dt.datetime | None:
     return t if t.tzinfo else None
 
 
+def _name(folder) -> str:
+    """The folder Claude Code keeps the sessions of a folder in: two different ones may share it (`a/b`, `a-b`)."""
+    return re.sub(r"[^A-Za-z0-9]", "-", str(folder))
+
+
+def _opened_in(session: Path) -> str | None:
+    """The folder a session was opened in: the first `cwd` it names."""
+    try:
+        with session.open(encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if '"cwd"' in line:
+                    try:
+                        return str(json.loads(line)["cwd"])
+                    except (ValueError, KeyError, TypeError):
+                        continue
+    except OSError:
+        pass
+    return None
+
+
 def session_files(folders: list[Path], since: dt.datetime | None) -> list[tuple[Path, bool]]:
     """The sessions opened in these folders and touched since then, and whether each is of an agent of one."""
     root = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
-    out = {}
-    for name in {re.sub(r"[^A-Za-z0-9]", "-", str(f)) for f in folders}:
+    own = {os.path.normcase(str(f)) for f in folders}
+    out, others = {}, {}
+    for name in {_name(f) for f in folders}:
         for path in (root / name).glob("**/*.jsonl"):
-            if since is None or path.stat().st_mtime >= since.timestamp():
-                out[path] = "subagents" in path.relative_to(root).parts
+            if since is not None and path.stat().st_mtime < since.timestamp():
+                continue
+            parts = path.relative_to(root / name).parts
+            session = root / name / (parts[0] if len(parts) == 1 else parts[0] + ".jsonl")
+            if session not in others:
+                cwd = _opened_in(session)
+                others[session] = cwd is not None and _name(cwd) == name and os.path.normcase(cwd) not in own
+            if not others[session]:
+                out[path] = "subagents" in parts
     return sorted(out.items())
 
 

@@ -234,6 +234,12 @@ class TrackTest(unittest.TestCase):
         self.flow("--notes", "0.1.0", "--fates", "aprovou=1")
         self.assertEqual(at("| Um | P1 | o primeiro |\n")["run"], "/release --close")
 
+    def test_of_two_tracks_the_first_is_read_and_written(self):
+        path = self.dir / "docs" / "ROADMAP.md"
+        path.write_text(path.read_text(encoding="utf-8") + "\n| Ponteiro | Trilha |\n|---|---|\n| F5 | F5, F4 |\n", encoding="utf-8")
+        self.assertEqual(self.leap("F1")["stretch"], ["F2", "F1"])
+        self.assertIn("é o teste na mão", self.flow("--leap", "T1", ok=False))
+
 
 if __name__ == "__main__":
     unittest.main()

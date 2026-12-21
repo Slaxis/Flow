@@ -50,6 +50,8 @@ def refusal(now, to: str) -> str | None:
         return "nenhuma trilha neste plano: `/roadmap` a grava primeiro"
     if to not in now["state"]:
         return f"{to} não está no Backlog"
+    if to in now.project.hand:
+        return f"{to} é o teste na mão: o ponteiro fica numa feature"
     if to in now["closed_in"]:
         return f"{to} já está feita, num release fechado"
     if to not in t["ids"]:

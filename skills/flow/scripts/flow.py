@@ -107,7 +107,7 @@ from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order,
                   write_states)
 from scoreboard import (REVIEWED, _vkey, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
                         instruction_quality, quality_line, quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line, to_correct)
-from rc import holds, verdict_lines, verdicts
+from rc import holds, proof, proof_lines, tally, verdict_lines, verdicts
 from track import move_pointer, pointer, refusal, stretch, track_header, track_moves, track_problems, track_table
 
 HERE = Path(__file__).resolve().parent
@@ -272,7 +272,11 @@ def workspace_table(ws: Workspace) -> list[str]:
         nxt = next_line(now, short=True)
         out.append(f"| {name} | {p.title} | {now['version']} | " + " | ".join(str(len(pl[k])) for k in STATES[:5])
                    + f" | {new or ''} | {count} | {nxt} |")
-    return out + ([""] + reds if reds else [])
+    out += [""] + reds if reds else []
+    for name in ws.projects:  # under the table: the rc each library has in proof, and who proved it (F112)
+        pr = (p := ws.project(name)) and proof(p)
+        out += [""] + proof_lines(pr) if pr else []
+    return out
 
 
 # ---------------------------------------------------------------- printing
@@ -361,6 +365,9 @@ def request_lines(now: Plan) -> list[str]:
     for r in own_requests(now):
         if r["status"] in (DELIVERED, IN_USE, LOST):
             out.append(f"- {REQ_ICON[r['status']]} {r['id']} → {r['to']}: {r['note']}")
+    pr = proof(p)
+    if pr:
+        out.append(f"- 🧪 `{pr['tag']}` em prova: {tally(pr)}")
     return out
 
 
@@ -913,13 +920,16 @@ def cmd_requests(args, now: Plan) -> None:
         sys.exit(f"flow: {p.title} is in no workspace (.claude/{WORKSPACE} above it, naming its folder)")
     rows, way, column = (inbox(p), "para", "from") if args.inbox else (own_requests(now), "de", "to")
     if args.json:
-        _json(rows, 1)
-    elif not rows:
+        return _json(rows, 1)
+    if not rows:
         print(f"nenhum pedido aberto {way} `{p.name}`")
     else:
         new = sum(1 for r in rows if r["status"] == ASKED)
         print(f"📨 {len(rows)} pedido(s) {way} `{p.name}`, {new} sem adotar\n")
         print("\n".join(request_table(rows, column)))
+    pr = proof(p) if args.inbox else None
+    if pr:  # the rc this library has in proof, and where each project that uses it stands (F112)
+        print("\n" + "\n".join(proof_lines(pr)))
 
 
 def cmd_top(args, now: Plan) -> None:

@@ -4,6 +4,7 @@
 
 | Release | Packs | O que o autor vê |
 |---|---|---|
+| The leap and the energy | P55, P57, P58 | harvested · 2026-12-21 · what was in `dev` at 0.12.4: `/leap <id>` moves the pointer of the release along the track, the order now saved in the roadmap, and builds up to it by the mode (F105, F106); each batch keeps what it really cost and `--energy` crosses mode × effort (F3); `--effort low`, `medium` or `high` sets the extras in one word (F103); and the repo's own files are kept as they are: `.gitignore`, `flow.json`, the states read from every copy of a branch (F93, F96 to F101) |
 | 0.11.8 The care for the instruction | P50, P52, P53, P54 | harvested · what was in `dev`: the hostile review skips what is already on the list (F88); each feature moves the last digit, and the test is asked once per release (F90); the quadrant is one chip of one word (F91); every triage shows one note said more sharply, and the quality of the instructions of this repo is estimated as it goes (F92, F21) |
 | 0.11.3 The hostile review | P38, P26, P32, P33, P39, P42, P27, P45, P46 | planned · [D] 2026-12-19 · "eu quero q vc prepare o proximo release [...] até a revisão hostil": every feature that changes code is read by an agent that did not write it, before `dev`; each project keeps its own flags; the test tells what was wrong (correction) from what is a new idea (expansion) · [D] 2026-12-20 · "vale a pena fazer um release pra galera, já com o auto-install apontando pro gitub": anyone installs it from GitHub with one line, and it keeps itself up to date |
 | 0.9.7 The first remedy | P31, P34, P35 | harvested · 2026-12-19 · what is in `dev` at 0.9.7: Flow took the remedy of its own canon (modularizar, the reserve of the quadrant) and answers as before, from four files that depend one way; the canon block counts large files by their excess and says "massa" |
@@ -69,10 +70,10 @@
 | P52 | One version per step | F90 | 0.11.8 The care for the instruction |
 | P53 | The quadrant in one word | F91 | 0.11.8 The care for the instruction |
 | P54 | The instruction, sharper (the focus, before the carousel: [D] 2026-12-20 "vamos focar no education com flow") | F92, F21, F94, F95 | 0.11.8 The care for the instruction |
-| P55 | The repo's own files, kept as they are | F93, F96, F97, F98, F99, F100, F101 | |
+| P55 | The repo's own files, kept as they are | F93, F96, F97, F98, F99, F100, F101 | The leap and the energy |
 | P56 | The plans speak the domain's language (split from P54: F57 waits for F56) | F57 | |
-| P57 | One word for how much Flow spends | F103 | |
-| P58 | The pointer of the release: leap, then adjust (before the release of P55 and P57 closes: [D] 2026-12-20) | F3, F105, F106 | |
+| P57 | One word for how much Flow spends | F103 | The leap and the energy |
+| P58 | The pointer of the release: leap, then adjust (before the release of P55 and P57 closes: [D] 2026-12-20) | F3, F105, F106 | The leap and the energy |
 
 ## Trilha
 

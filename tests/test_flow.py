@@ -1452,7 +1452,7 @@ class DocsTest(unittest.TestCase):
     def test_the_docs_a_reader_opens_carry_no_version_number(self):
         # skills/flow/VERSION is the only place the version is written; a number copied into a doc goes stale.
         repo = SCRIPT.parents[3]
-        for name in ("README.md", "TESTING.md", "CLAUDE.md", "docs/DESIGN.md"):
+        for name in ("README.md", "TESTING.md", "CLAUDE.md", "SECURITY.md", "docs/DESIGN.md"):
             text = (repo / name).read_text(encoding="utf-8")
             self.assertIsNone(re.search(r"\b\d+\.\d+\.\d+\b", text), f"{name} carries a version number")
 
@@ -1471,6 +1471,72 @@ class DocsTest(unittest.TestCase):
         layout = readme[readme.index("## Layout"):readme.index("## Status")]
         for path in re.findall(r"^([\w./-]+[\w/])\s{2,}", layout, re.M):
             self.assertTrue((repo / path).exists(), f"the README lists {path}, which does not exist")
+
+    # T69: SECURITY.md says what Flow runs, reads, writes and calls on a machine. These hold the page to the code.
+    # In Python, a verb of git that goes to a remote, quoted in a call, `gh`, or a module of the network; in the
+    # installers, the same verbs typed, or a download.
+    NETWORK = {".py": re.compile(r'\bgit\b[^\n]*"(ls-remote|fetch|clone|push|pull)"|\[\s*"gh"'
+                                 r'|^\s*(import|from)\s+(urllib|http|socket|requests|ftplib|smtplib|xmlrpc|ssl|asyncio)\b', re.M),
+               "": re.compile(r'\bgit( -C \S+)? (clone|pull|fetch|push|ls-remote)\b'
+                              r'|\b(curl|wget|irm|iwr|Invoke-WebRequest|Invoke-RestMethod)\b')}
+    HOME = re.compile(r"Path\.home\(\)|expanduser|\$HOME\b|USERPROFILE")
+
+    def _runs_on_a_machine(self):
+        repo = SCRIPT.parents[3]
+        return [*sorted((repo / "skills").rglob("*.py")), repo / "install.sh", repo / "install.ps1"]
+
+    def test_security_md_names_every_script_that_calls_the_network(self):
+        repo = SCRIPT.parents[3]
+        page = (repo / "SECURITY.md").read_text(encoding="utf-8")
+        calls = [f.relative_to(repo).as_posix() for f in self._runs_on_a_machine()
+                 if self.NETWORK.get(f.suffix, self.NETWORK[""]).search(f.read_text(encoding="utf-8"))]
+        self.assertEqual(calls, ["skills/flow/scripts/gitwatch.py", "skills/flow/scripts/update.py", "install.sh",
+                                 "install.ps1"], "a call to the network came or went: SECURITY.md says each one")
+        for name in calls:
+            self.assertTrue(f"`{name.rpartition('/')[2] if name.startswith('install') else name}`" in page,
+                            f"{name} calls the network, and SECURITY.md does not say so")
+
+    def test_security_md_names_every_file_flow_keeps_outside_the_project(self):
+        repo = SCRIPT.parents[3]
+        page = (repo / "SECURITY.md").read_text(encoding="utf-8")
+        reach = [f.relative_to(repo).as_posix() for f in self._runs_on_a_machine()
+                 if self.HOME.search(f.read_text(encoding="utf-8"))]
+        self.assertIn("skills/flow/scripts/energy.py", reach, "the search no longer sees the reach it was written for")
+        for name in reach:
+            self.assertTrue(f"`{name}`" in page, f"{name} reaches into the home folder, and SECURITY.md does not say so")
+        update = (SCRIPT.parent / "update.py").read_text(encoding="utf-8")
+        kept = re.findall(r'^[A-Z]+ = CLAUDE / "([^"]+)"', update, re.M)
+        self.assertEqual(sorted(kept), ["flow-update.json", "settings.json"])
+        for name in (*kept, "skills/", "skills-backup-", "flow/", "projects/"):
+            self.assertTrue(f"`~/.claude/{name}" in page, f"SECURITY.md does not name ~/.claude/{name}")
+
+    def test_security_md_gives_only_the_commands_update_py_accepts(self):
+        repo = SCRIPT.parents[3]
+        page = (repo / "SECURITY.md").read_text(encoding="utf-8")
+        helped = subprocess.run([sys.executable, str(SCRIPT.parent / "update.py"), "--help"], capture_output=True,
+                                text=True, encoding="utf-8").stdout
+        given = set(re.findall(r"update\.py (--\w+)", page)) | set(re.findall(r"`(--o\w+)` brings", page))
+        self.assertEqual(given, {"--off", "--on"})
+        for flag in given:
+            self.assertIn(flag, helped, f"SECURITY.md gives {flag}, which update.py does not take")
+
+    def test_the_pages_a_user_opens_point_to_security_md(self):
+        repo = SCRIPT.parents[3]
+        for name in ("README.md", "TESTING.md", "CLAUDE.md"):
+            self.assertTrue("SECURITY.md" in (repo / name).read_text(encoding="utf-8"), f"{name} never names SECURITY.md")
+        claude = (repo / "CLAUDE.md").read_text(encoding="utf-8")
+        asked = claude[claude.index("## When the user asks whether Flow is safe"):]
+        asked = asked[:asked.index("\n## ")]
+        for word in ("SECURITY.md", "in the user's language", "not signed", "update.py --off"):
+            self.assertIn(word, asked)
+        # Asked from a project, the answer comes through /flow: the CLAUDE.md of the Flow folder is not read there.
+        skill = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")
+        said = skill[skill.index("- **Whether Flow is safe** (T69)"):]
+        said = said[:said.index("\n- `/flow <skill>`")]
+        for word in ("../../SECURITY.md", "in the author's language", "not signed", "update.py --off"):
+            self.assertIn(word, said)
+        self.assertTrue((SCRIPT.parents[1] / "../../SECURITY.md").resolve().exists())
+        self.assertIn('"o flow é seguro?"', skill.split("---")[1], "the description is what makes the question reach /flow")
 
     def test_the_canon_reaches_the_author_in_one_block_in_one_place(self):
         # F32: the canon was told "creatively", in the middle of the explanations; now it is a block, pasted as is.
@@ -1802,10 +1868,11 @@ class DocsTest(unittest.TestCase):
                             "HEAD"], capture_output=True, check=True)
             with zipfile.ZipFile(out) as z:
                 packed = {n for n in z.namelist() if not n.endswith("/")}
-        allowed = re.compile(r"(skills/.+|LICENSE|install\.(ps1|sh)|CLAUDE\.md|README\.md|TESTING\.md|flow-cheat-sheet\.html|docs/CHANGES\.md)$")
+        allowed = re.compile(r"(skills/.+|LICENSE|install\.(ps1|sh)|CLAUDE\.md|README\.md|TESTING\.md|SECURITY\.md|flow-cheat-sheet\.html|docs/CHANGES\.md)$")
         self.assertEqual(sorted(f for f in packed if not allowed.match(f)), [])
         self.assertIn("skills/flow/scripts/flow.py", packed)
         self.assertIn("docs/CHANGES.md", packed)
+        self.assertIn("SECURITY.md", packed, "T69: who installs from the zip reads what Flow does on the machine")
         self.assertIn("flow-cheat-sheet.html", packed)
 
 

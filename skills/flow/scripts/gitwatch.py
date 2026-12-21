@@ -38,12 +38,12 @@ def _github_prs(p) -> tuple[dict, set, list[str]]:
 
 
 def _observed_state(p, names: list[str], prs: dict, merged_prs: set, merge_parents: set) -> str:
-    """What git and the provider prove of one feature's branch."""
-    local = next((n for n in names if not n.startswith("origin/")), names[0])
-    branch = local.removeprefix("origin/")
-    if git(p.root, "rev-parse", local) in merge_parents or branch in merged_prs:
+    """What git and the provider prove of one feature's branch. Every copy counts, local and remote, and a
+    leftover of the same id: the one a merge brought is the proof, and `dev` beats an open PR (F99)."""
+    branches = {n.removeprefix("origin/") for n in names}
+    if any(git(p.root, "rev-parse", n) in merge_parents for n in names) or branches & merged_prs:
         return "dev"
-    return "review" if branch in prs else "doing"
+    return "review" if branches & set(prs) else "doing"
 
 
 def _merge_parents(repo: Path, integ: str | None) -> set[str]:
@@ -56,7 +56,10 @@ def _merge_parents(repo: Path, integ: str | None) -> set[str]:
     name = integ.removeprefix("origin/")
     heads = [r for r in dict.fromkeys((name, f"origin/{name}")) if git(repo, "rev-parse", "--verify", "--quiet", r)]
     lines = (git(repo, "log", "--merges", "--format=%P", *heads) or "").splitlines()
-    return {sha for line in lines for sha in line.split()[1:]}
+    # a commit of the integration branch's own line is no feature's work, even when a merge names it: a branch
+    # just cut from it, or a copy that never moved, would read as merged (found by the hostile review of F99)
+    own = set((git(repo, "rev-list", "--first-parent", *heads) or "").split())
+    return {sha for line in lines for sha in line.split()[1:]} - own
 
 
 def _branches_of(refs: list[str], prefix: str, i: str) -> list[str]:

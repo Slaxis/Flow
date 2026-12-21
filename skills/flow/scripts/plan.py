@@ -354,8 +354,9 @@ def write_states(p: Project, changes: dict[str, str]) -> list[str]:
             col = state_column(row)
             continue
         if col is not None and row and row[0] in left and len(row) > col:
-            row[col] = left.pop(row[0])
-            lines[k] = "| " + " | ".join(row) + " |"
+            parts = re.split(r"(?<!\\)\|", line)  # only the cell of the state is rewritten: a row with no closing
+            parts[col + 1] = f" {left.pop(row[0])} "  # bar keeps its last cell, where the proof is (F71)
+            lines[k] = "|".join(parts)
     missing = sorted(left, key=_order)
     if len(left) < len(changes):
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")

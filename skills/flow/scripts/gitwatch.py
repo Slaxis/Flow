@@ -56,7 +56,10 @@ def _merge_parents(repo: Path, integ: str | None) -> set[str]:
     name = integ.removeprefix("origin/")
     heads = [r for r in dict.fromkeys((name, f"origin/{name}")) if git(repo, "rev-parse", "--verify", "--quiet", r)]
     lines = (git(repo, "log", "--merges", "--format=%P", *heads) or "").splitlines()
-    return {sha for line in lines for sha in line.split()[1:]}
+    # a commit of the integration branch's own line is no feature's work, even when a merge names it: a branch
+    # just cut from it, or a copy that never moved, would read as merged (found by the hostile review of F99)
+    own = set((git(repo, "rev-list", "--first-parent", *heads) or "").split())
+    return {sha for line in lines for sha in line.split()[1:]} - own
 
 
 def _branches_of(refs: list[str], prefix: str, i: str) -> list[str]:

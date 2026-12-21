@@ -1,0 +1,73 @@
+"""F93: the ledger adds its one path to the repo's .gitignore and leaves the rest of the file as the repo has it:
+the same bytes, line endings and encoding; a .gitignore it cannot write stops nothing (decision 0005). The cases
+came from the hostile reviews of F21 and F95."""
+import json
+import os
+import stat
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / "skills" / "flow" / "scripts" / "flow.py"
+
+
+class LedgerKeepsTheGitignoreTest(unittest.TestCase):
+    def repo(self, gitignore: bytes):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        (self.dir / ".claude").mkdir()
+        (self.dir / "docs").mkdir()
+        (self.dir / ".claude" / "flow.json").write_text(json.dumps({"title": "Test", "ids": "F", "version": "version.txt"}))
+        (self.dir / "version.txt").write_text('version = "0.1.0"\n')
+        (self.dir / "docs" / "ROADMAP.md").write_text("| Id | Item | Release |\n|---|---|---|\n| F1 | one | |\n")
+        (self.dir / ".gitignore").write_bytes(gitignore)
+        for args in (["init", "-q", "-b", "main"], ["config", "user.email", "t@t"], ["config", "user.name", "t"],
+                     ["config", "core.autocrlf", "false"], ["add", "-A"], ["commit", "-qm", "base"]):
+            subprocess.run(["git", *args], cwd=self.dir, check=True, capture_output=True)
+
+    def flow(self, *args):
+        return subprocess.run([sys.executable, str(SCRIPT), *args], cwd=self.dir, capture_output=True, encoding="utf-8")
+
+    def notes_lines(self):
+        path = self.dir / ".claude" / "flow-ledger.jsonl"
+        return [l for l in map(json.loads, path.read_text(encoding="utf-8").splitlines()) if l["kind"] == "notes"]
+
+    def test_the_first_ledger_line_only_adds_to_the_gitignore(self):
+        for eol in (b"\n", b"\r\n"):
+            with self.subTest(eol=eol):
+                before = eol.join([b"node_modules/", b"*.log", b"dist/"]) + eol
+                self.repo(before)
+                out = self.flow("--notes", "0.1.0", "--fates", "aprovou=1")
+                self.assertEqual(out.returncode, 0, out.stderr)
+                after = (self.dir / ".gitignore").read_bytes()
+                self.assertTrue(after.startswith(before), f"the lines the repo had were rewritten: {after!r}")
+                self.assertTrue(after.endswith(b"/.claude/flow-ledger.jsonl" + eol), after)
+                self.assertEqual(after.count(b"\r\n"), after.count(b"\n") if eol == b"\r\n" else 0)
+
+    def test_a_gitignore_in_another_encoding_neither_breaks_nor_changes(self):
+        before = "# configuração local\nbuild/\n".encode("cp1252")
+        self.repo(before)
+        out = self.flow("--notes", "0.1.0", "--fates", "aprovou=1")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("Sₜ", out.stdout)
+        self.assertEqual(len(self.notes_lines()), 1)
+        self.assertTrue((self.dir / ".gitignore").read_bytes().startswith(before))
+
+    def test_a_gitignore_that_cannot_be_written_does_not_stop_the_ledger(self):
+        self.repo(b"dist/\n")
+        ignore = self.dir / ".gitignore"
+        ignore.chmod(stat.S_IREAD)
+        self.addCleanup(ignore.chmod, stat.S_IREAD | stat.S_IWRITE)
+        if os.access(ignore, os.W_OK):
+            self.skipTest("this system lets the owner write a read-only file")
+        out = self.flow("--notes", "0.1.0", "--fates", "aprovou=1")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(len(self.notes_lines()), 1)
+        self.assertIn("não consegui pôr o ledger no .gitignore", out.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

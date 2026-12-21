@@ -63,6 +63,7 @@ stopped and where you are in the cycle; `/flow help off` takes it out. `/flow co
 | `/f` | short for `/flow`; alone, `/flow yes`: go on |
 | `/roadmap` | collects ideas into the backlog, or unfolds a release; ends with the next 10 |
 | `/feature` | plans, then builds, a feature or a batch; a feature that changes code goes through the hostile review before `dev` |
+| `/leap` | moves the pointer of the release to a feature and builds everything up to it, one by one or all at once by the mode, then asks for the hand test; alone, it shows the track, the order the features are built in |
 | `/pr` | opens, follows and merges the PRs into the integration branch |
 | `/release` | plans and closes a release, after the hand test |
 | `/test-notes` | turns the notes of a hand test into the plan |
@@ -100,6 +101,7 @@ skills/<skill>/SKILL.md       the skills
 skills/flow/contract.md       the rules every skill reads first
 skills/flow/scripts/flow.py   the commands: the piles, --next, --auto, --sync
 skills/flow/scripts/plan.py   what a project is: its folder, its workspace, its plan
+skills/flow/scripts/track.py   the order of the features, and the pointer of the release on it
 skills/flow/scripts/scoreboard.py   the ledger, the canon's block and score, the satisfaction, the quality of the instructions, the quadrant, the remedy
 skills/flow/scripts/energy.py   what a batch really cost, in tokens, read from the sessions on this machine
 skills/flow/energy.json       how much each kind of token weighs

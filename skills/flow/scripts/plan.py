@@ -208,6 +208,8 @@ def _read_releases(p: Project, header: list[str], rows: list[list[str]], road: d
 
 def _read_track(p: Project, header: list[str], rows: list[list[str]], road: dict) -> None:
     """The order the author left the features in, and the pointer of the release on it (F105)."""
+    if "track" in road:  # the first is the one: the pointer is written in it
+        return
     for r in rows[:1]:
         ids = [x.strip("`* ") for x in (r[1] if len(r) > 1 else "").split(",")]
         road["track"] = {"pointer": r[0].strip("`* ").strip("—-"), "ids": [i for i in ids if i]}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from difflib import SequenceMatcher
+from pathlib import Path
 
 BUILT = ("built", "review", "dev", "done")  # what no longer waits to be built
 
@@ -40,6 +41,32 @@ def in_order(now, ids: list[str]) -> list[str]:
     for i in ids:
         visit(i)
     return now.planned(out)
+
+
+def refusal(now, to: str) -> str | None:
+    """Why the pointer cannot stand on this id, or None."""
+    t = now.get("track")
+    if not t:
+        return "nenhuma trilha neste plano: `/roadmap` a grava primeiro"
+    if to not in now["state"]:
+        return f"{to} não está no Backlog"
+    if to in now.project.hand:
+        return f"{to} é o teste na mão: o ponteiro fica numa feature"
+    if to in now["closed_in"]:
+        return f"{to} já está feita, num release fechado"
+    if to not in t["ids"]:
+        return f"{to} não está na trilha: `/roadmap` a põe no lugar dela"
+    return None
+
+
+def move_pointer(path: Path, to: str) -> None:
+    """Writes the pointer in the row of the track, and nothing else of the roadmap."""
+    with path.open(encoding="utf-8", newline="") as f:
+        lines = f.read().splitlines(keepends=True)
+    head = next(k for k, line in enumerate(lines) if re.match(r"\s*\|\s*(Ponteiro|Pointer)\s*\|\s*(Trilha|Track)\s*\|", line))
+    lines[head + 2] = re.sub(r"^(\s*\|)[^|]*\|", lambda m: f"{m[1]} {to} |", lines[head + 2])
+    with path.open("w", encoding="utf-8", newline="") as f:
+        f.write("".join(lines))
 
 
 def track_header(now) -> list[str]:

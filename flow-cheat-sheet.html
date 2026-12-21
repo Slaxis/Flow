@@ -18,11 +18,11 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--fg);
     font: 14.5px/1.45 -apple-system, "Segoe UI", Roboto, system-ui, sans-serif; }
-  main { max-width: 1480px; margin: 0 auto; padding: 18px 20px 28px; }
+  main { max-width: 2400px; margin: 0 auto; padding: 18px 20px 28px; }
   header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 12px; }
   h1 { font-size: 1.5rem; margin: 0; }
   header p { margin: 0; color: var(--muted); }
-  /* deitada: três colunas no monitor, duas no notebook estreito, uma no celular */
+  /* deitada: quatro colunas ou mais no monitor (abaixo), três no notebook, duas na janela estreita, uma no celular */
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: stretch; }
   .wide { grid-column: 1 / -1; }
   .stack { display: flex; flex-direction: column; gap: 12px; }
@@ -55,6 +55,7 @@
   ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 7px; width: 22px; height: 22px; border-radius: 50%;
     background: var(--tray); color: var(--bg); font-weight: 700; font-size: .8rem; display: flex; align-items: center; justify-content: center; }
   ol.steps li.you::before { background: var(--you); }
+  ol.steps code { white-space: normal; }
   .says { display: block; color: var(--muted); font-size: .92rem; }
   .tag { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
     border-radius: 4px; padding: 0 5px; margin-right: 4px; color: var(--bg); background: var(--tray); vertical-align: 1px; }
@@ -66,6 +67,14 @@
   dd { margin: 0; }
   .lock { border-left: 4px solid var(--you); }
   .foot { color: var(--muted); font-size: .85rem; margin-top: 12px; }
+  /* no monitor as caixas têm a altura do que dizem e se empilham, para a página caber deitada */
+  @media screen and (min-width: 1400px) {
+    .grid { display: block; columns: 4; column-gap: 12px; }
+    .grid .wide { column-span: all; }
+    .stack { display: contents; }
+    .grid section { break-inside: avoid; margin-bottom: 12px; }
+  }
+  @media screen and (min-width: 1850px) { .grid { columns: 5; } }
   @page { size: A4 landscape; margin: 9mm; }
   @media print {
     body { font-size: 10px; background: #fff; color: #000; }
@@ -174,7 +183,7 @@
     <tr><td>"Ele quer fazer demais"</td><td><code>/flow semi</code>: ele passa a pedir o seu sim antes</td></tr>
     <tr><td>"Quero voltar a conduzir"</td><td><code>/flow manual</code></td></tr>
     <tr><td>"Não entendo por que ele parou"</td><td><code>/flow help</code>: cada parada passa a dizer por que existe (<code>/flow help off</code> volta)</td></tr>
-    <tr><td>"Quero que seja sempre assim"</td><td><code>/flow config --subagents</code> deixa ligado no projeto (a tabela abaixo); <code>/flow config</code> mostra o que está ligado</td></tr>
+    <tr><td>"Quero que seja sempre assim"</td><td><code>/flow config --subagents</code> deixa ligado no projeto (a tabela ⚙️); <code>/flow config</code> mostra o que está ligado</td></tr>
     <tr><td>"/flow não aparece"</td><td><code>/reload-skills</code> ou abra uma sessão nova</td></tr>
   </table>
 </section>

@@ -411,6 +411,17 @@ class FlowTest(unittest.TestCase):
         for old in ("Then stop.", "The author says which are bugs", "H1 sim"):
             self.assertNotIn(old, end)
 
+    def test_two_flags_with_their_dashes_are_kept_as_typed(self):
+        """Found by the hostile review of F95: the contract's own example, `/flow config --subagents --no-hostile`."""
+        on = json.loads(self.run_flow("--config", "--subagents", "--no-hostile", "--json"))
+        self.assertTrue(on["subagents"])
+        self.assertFalse(on["hostile"])
+        on = json.loads(self.run_flow("--config", "--verify", "--no-tips", "--no-subagents", "--json"))
+        self.assertEqual((on["verify"], on["tips"], on["subagents"]), (True, False, False))
+        # found by the hostile review of F96: `--config a,b --c` is `--config=a,b --c`, as in argparse
+        on = json.loads(self.run_flow("--config", "subagents,no-verify", "--tips", "--json"))
+        self.assertEqual((on["subagents"], on["verify"], on["tips"]), (True, False, True))
+
     def test_one_flag_with_its_dashes_is_read_as_typed(self):
         # found by the hostile review of F53: argparse took the value for an option
         self.direct()

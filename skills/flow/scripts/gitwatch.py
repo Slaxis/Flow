@@ -38,12 +38,12 @@ def _github_prs(p) -> tuple[dict, set, list[str]]:
 
 
 def _observed_state(p, names: list[str], prs: dict, merged_prs: set, merge_parents: set) -> str:
-    """What git and the provider prove of one feature's branch."""
-    local = next((n for n in names if not n.startswith("origin/")), names[0])
-    branch = local.removeprefix("origin/")
-    if git(p.root, "rev-parse", local) in merge_parents or branch in merged_prs:
+    """What git and the provider prove of one feature's branch. Every copy counts, local and remote, and a
+    leftover of the same id: the one a merge brought is the proof, and `dev` beats an open PR (F99)."""
+    branches = {n.removeprefix("origin/") for n in names}
+    if any(git(p.root, "rev-parse", n) in merge_parents for n in names) or branches & merged_prs:
         return "dev"
-    return "review" if branch in prs else "doing"
+    return "review" if branches & set(prs) else "doing"
 
 
 def _merge_parents(repo: Path, integ: str | None) -> set[str]:

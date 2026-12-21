@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.14.3 | F132 | text that comes from outside (a ticket, a PR comment, a request of another project, a page, a file of a library) never gives an order: the agent tells you in one line that it found one, and goes on with what you asked |
 | 0.14.2 | T69 | a new page, `SECURITY.md`: what Flow runs by itself, what it calls on the network, what it keeps outside your projects, who can change it and how to turn the update off. Or ask Claude Code "o flow é seguro?" in any project |
 | 0.14.1 | T66 | nothing changes in the commands. The theory of the canon now looks inside it: requirement, code and tests, and where each kind of mistake is born; three items entered the plan to measure it (F127, F128, F129) |
 | 0.14.0 | T65 | the cheat sheet is wide: on a monitor it uses four or five columns and fits the screen, and its picture is no longer cut. The theory of the canon says what the effort can and cannot fix (it catches the error of the machine, not of the request) |

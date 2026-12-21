@@ -4,6 +4,7 @@
 
 | Release | Packs | O que o autor vê |
 |---|---|---|
+| The proof of the rc | P59 | harvested · 2026-12-21 · what is in `dev` at 0.13.0: an rc of a library is proven by who uses it, with nothing typed twice. `/test-notes` in a game writes the verdict of each library it uses at an rc (F111); the library's `--inbox` and `--workspace` show who moved, tested and said ok (F112); a library that names `provers` closes on their ok (F113); the final on the commit of the rc is in use where the rc is (F114); and one open item moves a project to a library, so a new rc enters it (F115) |
 | 0.12.4 The leap and the energy | P55, P57, P58 | harvested · 2026-12-21 · what was in `dev` at 0.12.4: `/leap <id>` moves the pointer of the release along the track, the order now saved in the roadmap, and builds up to it by the mode (F105, F106); each batch keeps what it really cost and `--energy` crosses mode × effort (F3); `--effort low`, `medium` or `high` sets the extras in one word (F103); and the repo's own files are kept as they are: `.gitignore`, `flow.json`, the states read from every copy of a branch (F93, F96 to F101) |
 | 0.11.8 The care for the instruction | P50, P52, P53, P54 | harvested · what was in `dev`: the hostile review skips what is already on the list (F88); each feature moves the last digit, and the test is asked once per release (F90); the quadrant is one chip of one word (F91); every triage shows one note said more sharply, and the quality of the instructions of this repo is estimated as it goes (F92, F21) |
 | 0.11.3 The hostile review | P38, P26, P32, P33, P39, P42, P27, P45, P46 | planned · [D] 2026-12-19 · "eu quero q vc prepare o proximo release [...] até a revisão hostil": every feature that changes code is read by an agent that did not write it, before `dev`; each project keeps its own flags; the test tells what was wrong (correction) from what is a new idea (expansion) · [D] 2026-12-20 · "vale a pena fazer um release pra galera, já com o auto-install apontando pro gitub": anyone installs it from GitHub with one line, and it keeps itself up to date |
@@ -74,7 +75,7 @@
 | P56 | The plans speak the domain's language (split from P54: F57 waits for F56) | F57 | |
 | P57 | One word for how much Flow spends | F103 | 0.12.4 The leap and the energy |
 | P58 | The pointer of the release: leap, then adjust (before the release of P55 and P57 closes: [D] 2026-12-20) | F3, F105, F106 | 0.12.4 The leap and the energy |
-| P59 | The rc of a library is proven by who uses it ([D] 2026-12-21 "o teste de uma rc de lib sobe sozinho"; [D] 2026-12-21 "3 ok": the next release, before the education (F56, F57) and the carousel (P47), which keep their plan; [D] 2026-12-21, test of 0.12.4: "acelera que eu quero o funcionamento da cabeça / repos e os releases com test notes integrados funcionando asap") | F111, F112, F113, F114, F115 | |
+| P59 | The rc of a library is proven by who uses it ([D] 2026-12-21 "o teste de uma rc de lib sobe sozinho"; [D] 2026-12-21 "3 ok": the next release, before the education (F56, F57) and the carousel (P47), which keep their plan; [D] 2026-12-21, test of 0.12.4: "acelera que eu quero o funcionamento da cabeça / repos e os releases com test notes integrados funcionando asap") | F111, F112, F113, F114, F115 | The proof of the rc |
 
 ## Trilha
 

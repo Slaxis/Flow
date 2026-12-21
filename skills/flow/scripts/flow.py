@@ -101,12 +101,14 @@ import re
 import sys
 from pathlib import Path
 
-from energy import energy_line, energy_table, per_feature, short
+from energy import energy_line, energy_table, moment, per_feature, short
 from gitwatch import git, observe
 from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order, version, versions_in,
-                  write_states)
+                  versions_proved, write_states)
 from scoreboard import (REVIEWED, _vkey, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
                         instruction_quality, quality_line, quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line, to_correct)
+from rc import (ASKED_FIX, MOVED_ON, NO_RC, PROVEN, holds, move_lines, move_problems, proof, proof_lines, prover_test, tally, users, verdict_lines,
+                verdicts)
 from track import move_pointer, pointer, refusal, stretch, track_header, track_moves, track_problems, track_table
 
 HERE = Path(__file__).resolve().parent
@@ -135,19 +137,19 @@ def preset_drift(p: "Project") -> list[str]:
     """What flow.json says against the preset it declares: a value Flow cannot read is wrong; a field that
     differs is the project's own choice, shown so it is a choice and not a leftover."""
     name = p.cfg.get("preset")
-    if not name:
-        return []
-    if name not in PRESETS:
-        return [f"{WRONG} preset `{name}` não existe (há {', '.join(PRESETS)})"]
     out, differs, wrong = [], [], set()
+    if name and name not in PRESETS:  # the values beside it are still checked (F64)
+        out.append(f"{WRONG} preset `{name}` não existe (há {', '.join(PRESETS)})")
     for key, allowed in ALLOWED.items():
         value = p.cfg.get(key)
         if value is not None and value not in allowed:
             wrong.add(key)
             out.append(f"{WRONG} `{key}: {value}` não é um valor do Flow ({' ou '.join(allowed)})")
     review = p.cfg.get("review")
-    if review is not None and not (isinstance(review, int) and review >= 0):
+    if review is not None and not (isinstance(review, int) and not isinstance(review, bool) and review >= 0):
         out.append(f"{WRONG} `review: {review}` deveria ser um número de aprovações, 0 ou mais")
+    if name not in PRESETS:  # a wrong value is wrong with or without a preset (F64); only the comparison needs one
+        return out
     expected = PRESETS[name]
     for key in ("ship", "provider", "review", "tracker", "origin", "size"):
         if key in p.cfg and key not in wrong and p.cfg[key] != expected.get(key):
@@ -211,7 +213,8 @@ def request_status(asker: Project, req: dict, cache: dict | None = None) -> dict
     path = asker.uses.get(req["to"]) or next((v for k, v in asker.uses.items() if k.lower() == req["to"]), None)
     if ver and path:
         checkout = asker.home / path
-        if git(checkout, "merge-base", "--is-ancestor", f"v{ver}", "HEAD") is not None:
+        if git(checkout, "merge-base", "--is-ancestor", f"v{ver}", "HEAD") is not None \
+                or holds(checkout, target.root, f"v{ver}"):
             out.update(status=IN_USE, note=f"{item}, v{ver}: já está em `{path}`; feche o pedido com `done`")
         else:
             out["note"] = f"{item}, v{ver}: atualize `{path}`"
@@ -270,7 +273,11 @@ def workspace_table(ws: Workspace) -> list[str]:
         nxt = next_line(now, short=True)
         out.append(f"| {name} | {p.title} | {now['version']} | " + " | ".join(str(len(pl[k])) for k in STATES[:5])
                    + f" | {new or ''} | {count} | {nxt} |")
-    return out + ([""] + reds if reds else [])
+    out += [""] + reds if reds else []
+    for name in ws.projects:  # under the table: the rc each library has in proof, and who proved it (F112)
+        pr = (p := ws.project(name)) and proof(p)
+        out += [""] + proof_lines(pr) if pr else []
+    return out
 
 
 # ---------------------------------------------------------------- printing
@@ -347,7 +354,7 @@ def details(now: dict, before: dict | None) -> list[str]:
         out.append(f"- {WRONG} fora de pack: {', '.join(now['loose'])}")
     if now["unknown"]:
         out.append(f"- {WRONG} num pack, sem item no Backlog: {', '.join(now['unknown'])}")
-    return out + [f"- {WRONG} {line}" for line in track_problems(now)]
+    return out + [f"- {WRONG} {line}" for line in track_problems(now) + move_problems(now)]
 
 
 def request_lines(now: Plan) -> list[str]:
@@ -359,7 +366,10 @@ def request_lines(now: Plan) -> list[str]:
     for r in own_requests(now):
         if r["status"] in (DELIVERED, IN_USE, LOST):
             out.append(f"- {REQ_ICON[r['status']]} {r['id']} → {r['to']}: {r['note']}")
-    return out
+    pr = proof(p)
+    if pr:
+        out.append(f"- 🧪 `{pr['tag']}` em prova: {tally(pr)}")
+    return out + move_lines(now)
 
 
 def top(now: dict, n: int) -> str:
@@ -384,17 +394,27 @@ def _dev_hint(now: Plan, pl: dict, doing: list[str], todo: list[str]) -> tuple[s
     ready = [r["name"] for r in now.ready_releases()]
     if ready:
         return _ready_hint(now, ", ".join(ready), doing, todo), ""
+    unfold = now.unfolding()
+    if unfold and not doing:
+        return f"👉 `/roadmap unfold {unfold[0]}` · {_packs(unfold[1])} ainda não tem features: {unfold[0]} espera por ele.", ""
     if not doing and not todo:
         return f"👉 `/feature --release` · {len(pl['dev'])} em dev: monta o release e pede o teste na mão.", ""
     return None, f" · 🧪 {len(pl['dev'])} em dev; `/feature --release` quando quiser testar"
+
+
+def _packs(ids: list[str]) -> str:
+    return f"o pack {ids[0]}" if len(ids) == 1 else f"os packs {', '.join(ids)}"
 
 
 def _ready_hint(now: Plan, names: str, doing: list[str], todo: list[str]) -> str:
     """What a release that waits only for its test asks of the author, after what the last test said (F61)."""
     dev, v = now.project.integration or "dev", now["version"]
     build = f" [{', '.join(doing)}]" if doing else ""
+    wait = proof_wait(now, doing + todo)
+    if wait:  # a library that names provers: what its proof waits for (F113)
+        return f"👉 {wait} · ou teste aqui e mande `/test-notes`; fecha {names}."
     return {
-        "close": f"👉 `/release --close` · o teste da v{v} aprovou: fecha {names}.",
+        "close": f"👉 `/release --close` · {closed_by(now)}: fecha {names}.",
         "test": f"👉 teste a build de `{dev}` e mande `/test-notes`, depois `/release --close` · fecha {names}.",
         "yes": f"👉 `/test-notes {v}: tá bom` · o teste da v{v} não trouxe correção, nem disse se aprova {names}.",
         "retest": f"👉 teste de novo a build de `{dev}` e mande `/test-notes` · o teste da v{v} não aprovou {names}"
@@ -444,7 +464,7 @@ def suggest(now: Plan) -> str:
     if leap:
         return (_starts_new(now, leap) and _request_hint(p)) or \
             (f"👉 `{leap['run']}` · {leap['why']}." if leap["run"] else f"👉 {leap['why']}.")
-    doing, todo = now.planned(pl["doing"]), now.planned(pl["todo"])
+    doing, todo = now.underway(), now.planned(pl["todo"])
     step, waiting = _dev_hint(now, pl, doing, todo)
     return step or _work_hint(p, pl, doing, todo, waiting)
 
@@ -454,25 +474,83 @@ def hand_tests(p: Project, version: str) -> list[dict]:
             and _vkey(l.get("version")) == _vkey(version)]
 
 
-def tested(now: Plan) -> bool:
+def own_test(now: Plan) -> bool:
     """The author's hand test of the version dev is at is recorded: its notes line in the ledger (F20), or
     the version named in the proof of the hand-test item."""
     p = now.project
     v = now["version"]
     if hand_tests(p, v):
         return True
-    return any(version(v) in versions_in(t) for t in now.get("hand_proofs", {}).values())
+    return any(version(v) in versions_proved(t) for t in now.get("hand_proofs", {}).values())
 
 
-def approved(now: Plan) -> bool:
+def own_approval(now: Plan) -> bool:
     """The hand test approves the version (F27): its last notes line has an approval and no
     correction left to build; an expansion goes to the next plan and holds nothing (F49).
     A proof written before the notes lines existed (F20) still counts as it did."""
-    p = now.project
-    lines = hand_tests(p, now["version"])
+    lines = hand_tests(now.project, now["version"])
     if lines:
         return lines[-1].get("approve", 0) > 0 and to_correct(lines[-1]) == 0
-    return tested(now)
+    return own_test(now)
+
+
+def proved(now: Plan) -> dict | None:
+    """Where the proof of a library by its provers stands (F113), read once per run; None when it names none."""
+    if not hasattr(now, "_proved"):
+        now._proved = prover_test(now.project, now["version"])
+    return now._proved
+
+
+def tested(now: Plan) -> bool:
+    """A hand test of this version is recorded: the author's, here, or the one of every prover the library names."""
+    return own_test(now) or (proved(now) or {}).get("state") in (PROVEN, ASKED_FIX)
+
+
+def approved(now: Plan) -> bool:
+    """The hand test approves the version: the author's own, or the ok of every prover of its newest rc (F113).
+    Neither closes over the other: a request a prover opened against that rc holds the release the author approved,
+    and a correction the author typed here holds it until an rc cut after those notes is proven."""
+    pv = proved(now) or {}
+    if own_approval(now):
+        return pv.get("state") != ASKED_FIX
+    if pv.get("state") != PROVEN:
+        return False
+    lines = hand_tests(now.project, now["version"])
+    return not lines or to_correct(lines[-1]) == 0 or _after(pv.get("cut"), lines[-1].get("at"))
+
+
+def _after(a: str | None, b: str | None) -> bool:
+    try:
+        return moment(a) > moment(b)
+    except (TypeError, ValueError, AttributeError):
+        return False
+
+
+def closed_by(now: Plan) -> str:
+    """Whose hand test lets the release close: the author's own, or the provers' (the words `/release` looks for)."""
+    pv = proved(now)
+    if pv and pv["state"] == PROVEN and not own_approval(now):
+        return f"`{pv['tag']}` foi provada por {', '.join(now.project.provers)}"
+    return f"o teste da v{now['version']} aprovou"
+
+
+def proof_wait(now: Plan, work: list[str]) -> str | None:
+    """What the proof of a library waits for, when it names provers, the release is not approved and the author
+    typed no test of this version here; else None. A correction a prover asked, already in the plan (`work`), waits
+    for nobody: it is built, as one the author's own test asked."""
+    pv = proved(now)
+    asked = bool(pv) and pv["state"] == ASKED_FIX
+    if not pv or pv["state"] == PROVEN or (asked and work) or (own_test(now) and not asked):
+        return None
+    dev, v, who = now.project.integration or "dev", now["version"], ", ".join(pv["waits"])
+    if pv["state"] == NO_RC:
+        return f"a prova de {who} espera uma rc: a tag `v{v}-rc1` em `{dev}` abre a prova"
+    if pv["state"] == MOVED_ON:
+        return f"`{dev}` mudou depois de `{pv['tag']}`: a prova de {', '.join(now.project.provers)} vale para uma rc nova"
+    if pv["state"] == ASKED_FIX:
+        asked = ", ".join(f"{r['name']}:{i}" for r in pv["rows"] for i in r["requests"])
+        return f"o teste de `{pv['tag']}` pediu {asked}: a correção vai numa rc nova"
+    return f"`{pv['tag']}` espera a prova de {who}"
 
 
 # Why each stop of the automatic /flow exists, in everyday words, for a project with `explain: plain` (F17).
@@ -647,10 +725,11 @@ def _leap_step(now: Plan, one: bool = False) -> dict | None:
     ids = now["track"]["ids"]
     built = [i for i in ids[:ids.index(to) + 1] if now["state"].get(i) in ("dev", "done") and i not in now["closed_in"]]
     inside = {i for r in now["releases"] for i in r["ids"]}
-    if any(i not in inside for i in built) or (now.piles()["dev"] and not now.ready_releases()):
+    waits = now.unfolding()  # composed, and one of its packs has no feature yet: the unfold is the step, not this one
+    if any(i not in inside for i in built) or (now.piles()["dev"] and not now.ready_releases() and not waits):
         return _step("/feature --release" + ("" if one else " --dont-ask"), False,
                      f"o ponteiro {to} foi alcançado: monta o release para o seu teste", kind="build")
-    if now.project.integration:
+    if now.project.integration or waits:
         return None
     # With no integration branch what is built is `done`, never in `dev`, until the release takes a version: the test
     # is asked here, and nothing after the pointer starts.
@@ -718,19 +797,22 @@ def test_stage(now: Plan, work: list[str]) -> str:
     if not tested(now):
         return "test"
     lines = hand_tests(now.project, now["version"])
-    if lines and to_correct(lines[-1]) == 0:
+    if lines and to_correct(lines[-1]) == 0 and (proved(now) or {}).get("state") != ASKED_FIX:
         return "yes"
     return "fix" if work else "retest"
 
 
-def _release_step(now: Plan, ready: list[dict], todo: list[str]) -> dict:
+def _release_step(now: Plan, ready: list[dict], todo: list[str], doing: list[str]) -> dict:
     """A release is ready: close it when approved, else ask for the test, else build the corrections the test asked."""
     p = now.project
     v = now["version"]
-    stage = test_stage(now, todo)
+    stage = test_stage(now, doing + todo)  # a correction already started is still to build (F70)
     if stage == "close":
-        return _step("/release --close", True, f"fecha {ready[0]['name']}; o PR e a tag são seus (`--act`)",
-                     kind="publish")
+        return _step("/release --close", True, f"{closed_by(now)}, fecha {ready[0]['name']}; o PR e a tag são seus "
+                                               "(`--act`)", kind="publish")
+    wait = proof_wait(now, doing + todo)
+    if wait:  # a library that names provers waits for them, not for notes typed here (F113)
+        return _step(None, True, f"{wait}; ou teste aqui e me mande as notas: `/flow <notas>`", kind="test")
     if stage == "test":
         return _step(None, True, f"teste a build de `{p.integration or 'dev'}` e me mande as notas: `/flow <notas>`",
                      kind="test")
@@ -740,6 +822,10 @@ def _release_step(now: Plan, ready: list[dict], todo: list[str]) -> dict:
     if stage == "retest":
         return _step(None, True, f"o teste da v{v} não aprovou e não há nada a construir: teste de novo e "
                                  "me mande as notas, `/flow <notas>`", kind="retest")
+    if doing and not todo:  # nothing new starts: what is underway is all there is to build
+        return _step(f"/feature [{', '.join(doing)}] --dont-ask", False,
+                     f"o teste da v{v} pediu correções: termina o que está em andamento; "
+                     f"{ready[0]['name']} espera o teste seguinte", doing, kind="build")
     return _step("/feature <o pack do 1º da lista> --dont-ask", False,
                  f"o teste da v{v} pediu correções: constrói o pack do primeiro da lista; "
                  f"{ready[0]['name']} espera o teste seguinte", brief="pack", kind="build")
@@ -777,14 +863,17 @@ def _auto_step(now: Plan, one: bool = False) -> dict:
     leap = _leap_step(now, one)
     if leap:
         return (_starts_new(now, leap) and asked) or leap
-    todo = now.planned(pl["todo"])
+    todo, doing = now.planned(pl["todo"]), now.underway()
     ready = now.ready_releases()
     if ready:
-        return _release_step(now, ready, todo)
-    doing = now.planned(pl["doing"])
+        return _release_step(now, ready, todo, doing)
     if doing:
         return _step(f"/feature [{', '.join(doing)}] --dont-ask", False, "termina o que está em andamento", doing,
                      kind="build")
+    unfold = now.unfolding()
+    if unfold:
+        return _step(None, True, f"{_packs(unfold[1])} de {unfold[0]} ainda não tem features: me conte o que ele "
+                                 "traz, `/flow <ideias>`", kind="empty")
     if asked:
         return asked
     if todo:
@@ -867,7 +956,14 @@ def warnings(p: Project) -> list[str]:
     """What is wrong or chosen in the project's config: the git `root` lands in, and its preset.
     The header prints them; the workspace counts them and lists the red ones."""
     why = repo_warning(p)
-    return ([f"{WRONG} {why}"] if why else []) + preset_drift(p) + flag_warnings(p)
+    return ([f"{WRONG} {why}"] if why else []) + preset_drift(p) + flag_warnings(p) + prover_warnings(p)
+
+
+def prover_warnings(p: Project) -> list[str]:
+    """A prover is a project of the workspace that checks this library out (F113): any other name proves nothing."""
+    using = {other.name.lower() for other, _ in users(p)} if p.ws and p.name else set()
+    return [f"{WRONG} `provers: {n}` não é um projeto do workspace que usa `{p.name or p.title}`"
+            for n in p.provers if n not in using]
 
 
 def repo_warning(p: Project) -> str | None:
@@ -911,17 +1007,32 @@ def cmd_requests(args, now: Plan) -> None:
         sys.exit(f"flow: {p.title} is in no workspace (.claude/{WORKSPACE} above it, naming its folder)")
     rows, way, column = (inbox(p), "para", "from") if args.inbox else (own_requests(now), "de", "to")
     if args.json:
-        _json(rows, 1)
-    elif not rows:
+        return _json(rows, 1)
+    if not rows:
         print(f"nenhum pedido aberto {way} `{p.name}`")
     else:
         new = sum(1 for r in rows if r["status"] == ASKED)
         print(f"📨 {len(rows)} pedido(s) {way} `{p.name}`, {new} sem adotar\n")
         print("\n".join(request_table(rows, column)))
+    pr = proof(p) if args.inbox else None
+    if pr:  # the rc this library has in proof, and where each project that uses it stands (F112)
+        print("\n" + "\n".join(proof_lines(pr)))
 
 
 def cmd_top(args, now: Plan) -> None:
     print(top(now, args.top))
+
+
+def asked_of(now: Plan, typed: str) -> dict[str, list[str]]:
+    """The requests a triage opened (`--asked R7,R8`), by the project asked. Each is an open request of the plan."""
+    open_ = {r["id"]: r["to"] for r in now["requests"] if not r["closed"]}
+    out: dict[str, list[str]] = {}
+    for i in [w.strip() for w in typed.split(",") if w.strip()]:
+        if i not in open_:
+            raise ValueError(f"--asked {i}: no open request of this plan has that id")
+        if i not in out.setdefault(open_[i], []):  # two notes that fell on one request name it once
+            out[open_[i]].append(i)
+    return out
 
 
 def cmd_notes(args, now: Plan) -> None:
@@ -933,10 +1044,13 @@ def cmd_notes(args, now: Plan) -> None:
         fates, kinds = parse_notes(args.fates, args.kinds)
         if args.conflicts < 0:
             raise ValueError(f"--conflicts {args.conflicts}: a count is 0 or more")
+        asked = asked_of(now, args.asked)
     except ValueError as e:
         sys.exit(f"flow: --notes {e}; nothing written")
     tested_version = ".".join(map(str, named.pop())) if named else now["version"]
-    print(notes_line(*hand_test(p, now, tested_version, fates, kinds, args.conflicts)))
+    rcs = verdicts(p, asked)
+    print(notes_line(*hand_test(p, now, tested_version, fates, kinds, args.conflicts, rcs)))
+    print("\n".join(verdict_lines(rcs)), end="\n" if rcs else "")
     sat = satisfaction_line(satisfaction(p))
     if sat:
         print(sat)
@@ -1155,6 +1269,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--fates", default="")
     ap.add_argument("--kinds", default="")
     ap.add_argument("--conflicts", type=int, default=0)
+    ap.add_argument("--asked", default="", metavar="R7,R8")
     ap.add_argument("--ids", default="")
     ap.add_argument("--model", default="")
     ap.add_argument("--tests", default="")

@@ -58,8 +58,8 @@ user's language, without asking them to read anything:
    they are; `/reload-skills` or a new session; and, when the links moved, that the old folder can be
    deleted. The same version → "já está na última".
 
-When the user asks to uninstall: `install.ps1 -Uninstall` or `sh install.sh --uninstall` (the links and the hook
-go); then say that the folder itself can be deleted, what is
+When the user asks to uninstall: `install.ps1 -Uninstall` or `sh install.sh --uninstall` (the links that
+folder made and the hook go; the links of another folder of Flow stay, with its hook); then say that the folder itself can be deleted, what is
 in the backup folder, if anything, and offer to move it back.
 
 ## When working on Flow itself

@@ -9,7 +9,7 @@
 #                               date) and runs the installer of the clone. FLOW_HOME names another folder.
 #   sh install.sh               from a folder of Flow: install or refresh
 #   sh install.sh --copy        copy instead of linking
-#   sh install.sh --uninstall   remove the links this script made
+#   sh install.sh --uninstall   remove the links this folder made
 set -eu
 
 stop() { echo "$1" >&2; exit 1; }
@@ -49,12 +49,22 @@ from_folder() {
     backup="$HOME/.claude/skills-backup-$(date +%Y-%m-%d-%H%M)"
     mkdir -p "$target"
 
+    others=0  # links of another folder of Flow: an uninstall leaves them, and the hook that updates that folder
     for skill in "$repo"/*/; do
         skill="${skill%/}"
         name="$(basename "$skill")"
         dest="$target/$name"
         if [ "$mode" = "--uninstall" ]; then
-            if [ -L "$dest" ]; then rm "$dest"; echo "removed  $name"; fi
+            if [ -L "$dest" ]; then
+                # Its own link, or one that points nowhere (this folder was moved after it was installed).
+                if [ ! -e "$dest" ] || [ "$(cd "$dest" 2>/dev/null && pwd -P)" = "$(cd "$skill" && pwd -P)" ]; then
+                    rm "$dest"
+                    echo "removed  $name"
+                else
+                    others=$((others + 1))
+                    echo "kept     $name -> $(readlink "$dest") (the link of another folder)"
+                fi
+            fi
             continue
         fi
         if [ -L "$dest" ]; then
@@ -73,7 +83,9 @@ from_folder() {
         fi
     done
 
-    if python="$(find_python)"; then
+    if [ "$mode" = "--uninstall" ] && [ "$others" -gt 0 ]; then
+        echo "kept     the update hook: it is of the folder those links point to"
+    elif python="$(find_python)"; then
         case "$mode" in "") hook=--install ;; *) hook=--remove ;; esac
         "$python" "$repo/flow/scripts/update.py" "$hook"
     elif [ "$mode" != "--uninstall" ]; then

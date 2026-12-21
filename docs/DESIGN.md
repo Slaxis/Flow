@@ -165,6 +165,7 @@ skills/flow/scripts/plan.py  what a project is: Project, Workspace and the Plan 
                              only gitwatch.py, and every other file may depend on it
 skills/flow/scripts/track.py  the track: the order the author left, the pointer of the release, the stretch up to it
 skills/flow/scripts/scoreboard.py  the ledger, the canon block and score, the satisfaction, the quality of the instructions, the quadrant, the remedy
+skills/flow/scripts/rc.py     the rc of a library (P59): the tags `v<version>-rc<n>` the author cut, the verdict of who uses it
 skills/flow/scripts/energy.py  what a batch really cost, read from the sessions of the agent, for scoreboard.py; energy.json
                              holds the weights
 skills/flow/scripts/gitwatch.py  what git and gh prove, for flow.py: it knows nothing of the plan
@@ -230,6 +231,10 @@ freelance/<project>/         a client project, with no level between; a workspac
   the tag in the asker's checkout: asked → adopted → delivered → in use.
 - A library checked out inside a game (`uses`, a submodule) is read-only there: only the session of the
   library's own clone changes it.
+- **An rc of a library is proven by who uses it** (decision 0019). The author cuts `v1.2.0-rc2` in the engine; the
+  hand test of each game on that commit writes its verdict in the game's own notes line; the engine reads, from git
+  and from the ledgers, who moved, tested and said ok, and its release closes on the ok of the games it names as
+  `provers`. Nothing is typed twice, and nobody writes in another project.
 - `CLAUDE.md` is inherited from every folder above. Skills are not, beyond the root of a git repo, so
   a game opens with `--add-dir` on `Arcade` to see the engine's skills.
 - A project never redefines a skill of Flow by name (the personal one would win): it uses `flow.md`.

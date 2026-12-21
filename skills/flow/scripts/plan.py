@@ -65,6 +65,9 @@ class Project:
         self.limits = {k: int(v) for k, v in c.get("limits", {"built": 5, "review": 3}).items()}
         self.provider = c.get("provider", "none")
         self.uses = c.get("uses", {})
+        # the projects whose hand test is this library's own (F113), by their names in the workspace
+        named = c.get("provers", [])
+        self.provers = [n.lower() for n in named if isinstance(n, str)] if isinstance(named, list) else []
 
     @classmethod
     def at(cls, folder: Path, ws: Workspace | None = None) -> "Project | None":
@@ -138,6 +141,21 @@ def version(text: str) -> tuple[int, int, int] | None:
 def versions_in(text: str) -> set[tuple[int, int, int]]:
     """Every version a text of the author names, with a `v` or not, also at the end of a sentence (F61)."""
     return {tuple(map(int, m)) for m in VERSION_NAMED.findall(text or "")}
+
+
+STARTS_WITH_VERSION = re.compile(r"\W*v?" + VERSION.pattern + r"(?!\.?\d)")
+
+
+def versions_proved(proof: str) -> set[tuple[int, int, int]]:
+    """The versions the proof of the hand-test item proves. Its entries are separated by `;`, each one
+    `date · version · what was used · the author's words`: an entry proves the version it starts with, the one its
+    first or second field opens with, not one its words mention (F77). So a `;` inside the words proves nothing: what
+    follows it does not open with a version. A proof with no `·` at all is free text, read as a person writes it."""
+    proof = proof or ""
+    if "·" not in proof:
+        return versions_in(proof)
+    heads = (STARTS_WITH_VERSION.match(field) for entry in proof.split(";") for field in entry.split("·")[:2])
+    return {tuple(map(int, m.groups())) for m in heads if m}
 
 
 def project_version(text: str) -> str:
@@ -334,8 +352,28 @@ class Plan(dict):
         return [i for i in ids if i not in self.project.hand]
 
     def ready_releases(self) -> list[dict]:
-        """The open releases whose features are all in dev and not all done: they wait for the hand test."""
-        return [r for r in self["releases"] if r["features"] and r["dev"] == r["features"] > r["done"]]
+        """The open releases whose features are all in dev and not all done: they wait for the hand test. A pack with
+        no feature yet (an unfold underway) is work nobody built: its release is not ready (F70)."""
+        return [r for r in self["releases"] if r["features"] and r["dev"] == r["features"] > r["done"]
+                and not self.to_unfold(r)]
+
+    @staticmethod
+    def to_unfold(release: dict) -> list[str]:
+        """The packs of a release that have no feature yet."""
+        return [k for k, features in release.get("packs", []) if not features]
+
+    def unfolding(self) -> tuple[str, list[str]] | None:
+        """The release that only waits for a pack to be unfolded: everything it has is in dev."""
+        for r in self["releases"]:
+            if r["features"] and r["dev"] == r["features"] > r["done"] and self.to_unfold(r):
+                return r["name"], self.to_unfold(r)
+        return None
+
+    def underway(self) -> list[str]:
+        """What was started and not finished: `doing`, and with `ship: direct` also `built`, which no PR will carry
+        to the integration branch (F70)."""
+        pl = self.piles()
+        return self.planned(pl["doing"] + ([] if self.project.ship == "pr" else pl["built"]))
 
 
 def write_states(p: Project, changes: dict[str, str]) -> list[str]:
@@ -351,8 +389,9 @@ def write_states(p: Project, changes: dict[str, str]) -> list[str]:
             col = state_column(row)
             continue
         if col is not None and row and row[0] in left and len(row) > col:
-            row[col] = left.pop(row[0])
-            lines[k] = "| " + " | ".join(row) + " |"
+            parts = re.split(r"(?<!\\)\|", line)  # only the cell of the state is rewritten: a row with no closing
+            parts[col + 1] = f" {left.pop(row[0])} "  # bar keeps its last cell, where the proof is (F71)
+            lines[k] = "|".join(parts)
     missing = sorted(left, key=_order)
     if len(left) < len(changes):
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")

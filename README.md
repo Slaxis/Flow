@@ -53,7 +53,9 @@ stopped and where you are in the cycle; `/flow help off` takes it out. `/flow co
 - **One Flow, the project decides how.** `/flow init` asks who works there and fills the few fields that
   differ (`indie`, `client`, `team`, `corporate`: PRs or not, reviews, a tracker).
 - **Several projects, one writer each.** In a workspace, a game asks its engine for a change with a row of
-  its own roadmap, the engine adopts it, and the script says where it stands.
+  its own roadmap, the engine adopts it, and the script says where it stands. An rc of the engine (a tag
+  `v1.2.0-rc2`) is proven by the games that use it: the hand test of each game records its verdict, the engine sees
+  who moved, tested and said ok, and closes on the ok of the games it names as `provers`.
 
 ## Skills
 
@@ -91,7 +93,7 @@ clone is on `main` and you changed nothing in it; otherwise it only tells you. T
 `~/.claude/settings.json`. To stop it: `python ~/.claude/skills/flow/scripts/update.py --off`.
 
 To install from a folder of your own, clone the repo there and run its `install.ps1` or `install.sh`; with
-`-Uninstall` or `--uninstall`, they take out the links and the hook. Or open Claude Code in the clone and say
+`-Uninstall` or `--uninstall`, they take out the links that folder made, and the hook with them. Or open Claude Code in the clone and say
 "install flow", "update flow" or "uninstall flow".
 
 ## Layout
@@ -103,6 +105,7 @@ skills/flow/scripts/flow.py   the commands: the piles, --next, --auto, --sync
 skills/flow/scripts/plan.py   what a project is: its folder, its workspace, its plan
 skills/flow/scripts/track.py   the order of the features, and the pointer of the release on it
 skills/flow/scripts/scoreboard.py   the ledger, the canon's block and score, the satisfaction, the quality of the instructions, the quadrant, the remedy
+skills/flow/scripts/rc.py       the rc of a library, read from its tags: who uses it, where each stands, what its test said
 skills/flow/scripts/energy.py   what a batch really cost, in tokens, read from the sessions on this machine
 skills/flow/energy.json       how much each kind of token weighs
 skills/flow/scripts/gitwatch.py   what git and gh prove of the plan, for --sync

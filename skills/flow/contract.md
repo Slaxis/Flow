@@ -35,7 +35,8 @@ for that project.** No project yet → `/flow init`.
 version file, ids, the hand-test item, `ship` (`pr` or `direct`), `branches` (`integration`, `stable`,
 `feature`), `limits`, `size`, `provider` (`github` or `none`), `review` (approvals of someone else a PR
 needs), `tracker` (`none`, `github`, `jira`), `origin` (what a new release is: `harvested` or `planned`),
-`uses` (checkouts of other projects, section 10), `ledger`, `mode` (`auto`: bare `/flow` runs the steps
+`uses` (checkouts of other projects, section 10), `provers` (in a library: the projects of the workspace whose
+hand test is the library's own, section 10), `ledger`, `mode` (`auto`: bare `/flow` runs the steps
 itself; `semi`: the same, after the author's yes on the plan of each release; `manual`, or no field: it
 shows where you are and you run each skill; decision 0009), `explain` (`plain` for someone who is not a
 developer: section 9; `short`, or no field, for one who is), `flags` (the flags kept on or off, section 3), `core` (the files
@@ -77,11 +78,11 @@ instead of counting by hand.
 | `flow.py --leap [ID] [--flags ...] [--effort X] [--go]` | the track: what is left up to the pointer of the release, and after it, and the command that builds it; with an id, moves the pointer there first (refused, with nothing written, when the id is closed, unknown or out of the track) |
 | `flow.py --energy` | the energy of a feature in this project, by mode × effort |
 | `flow.py --canon RELEASE` | the canon of a release: one `kind: canon` line of the ledger, and what changed since the one before |
-| `flow.py --notes VERSION --fates ... --kinds ... --conflicts N [--flags no-tips]` | the hand test of a version (`1.2.0` or `v1.2.0`; text that names no version, or more than one, is refused): one `kind: notes` line with the fates of its triage, the kind of each note that became work (`correção`, `expansão`, `hostil`) and the satisfaction `S = (a+x)/(a+x+c)`, which only a correction lowers (decision 0013), and how it moved since the test before Under it, the quality of the instructions of this repo (F21, decision 0016): `q ← q + α (y − q)`, from 0.3, `y` the share of the triage's notes with no noise (`já estava`, `fundido`, a conflict), `α = n/(n+5)`; it belongs to the repo and names no one |
+| `flow.py --notes VERSION --fates ... --kinds ... --conflicts N [--asked R7,R8] [--flags no-tips]` | the hand test of a version (`1.2.0` or `v1.2.0`; text that names no version, or more than one, is refused): one `kind: notes` line with the fates of its triage, the kind of each note that became work (`correção`, `expansão`, `hostil`) and the satisfaction `S = (a+x)/(a+x+c)`, which only a correction lowers (decision 0013), and how it moved since the test before Under it, the quality of the instructions of this repo (F21, decision 0016): `q ← q + α (y − q)`, from 0.3, `y` the share of the triage's notes with no noise (`já estava`, `fundido`, a conflict), `α = n/(n+5)`; it belongs to the repo and names no one. `--asked` names the requests this triage opened: with them, the line gets the verdict of each library of `uses` that stands on an rc (`rcs`, section 10), printed as `🧪 lib `v1.2.0-rc2`: ok` or `pediu R7`; an id that is no open request of the plan is refused |
 | `flow.py --config [subagents,no-hostile]` | the flags that hold in this project and where each comes from; with flags, keeps them in `flow.json` (`/flow config`) |
 | `flow.py --preset NAME` | a `flow.json` to start from |
-| `flow.py --workspace` | one row per project of the workspace |
-| `flow.py --inbox` / `--requests` | what the other projects ask of this one; what this one asked |
+| `flow.py --workspace` | one row per project of the workspace; under the table, the rc each library has in proof (section 10) |
+| `flow.py --inbox` / `--requests` | what the other projects ask of this one, and the rc it has in proof, per project that uses it; what this one asked |
 | `flow.py --project NAME ...` | any call, on a project of the workspace by its name |
 
 ## 3. Flags: what never happens without the author, and what a flag opens
@@ -162,7 +163,9 @@ anything in the tracker; deploy to production.
   (`main`), tagged. A batch may share one branch named for its first id when its features cannot be
   split.
 - **The hand test is the gate from `dev` to `main`.** The author tries the build of `dev` and writes
-  `/test-notes`; a release goes to `main` only after that.
+  `/test-notes`; a release goes to `main` only after that. In the hand-test item each test is one entry, separated
+  by `;`: `date · version · what was used · the author's words`. An entry proves the version it starts with (the
+  one its first or second field opens with); a version its words mention is not tested by it (F77).
 - **Approval:** the user's merge is the approval, unless `flow.json` requires a review from someone else.
 - **Versions** `x.y.z` (decision 0015): every feature or batch merged into the integration branch moves `z`, in
   every mode, and so does a fix after a test. The first merge after a release closed opens the next one: it moves
@@ -213,7 +216,7 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
 | G2 verifier | before `built` | a fresh agent that gets the plan and the diff, not the builder's report, and tries to refute | with `--verify` |
 | G2h hostile review | the feature committed and green, before `built` (or the merge into `dev`) | a fresh agent that gets the files, one angle and what is already known of those files, never the plan, and tries to break them (`/hostile`) | yes, in a feature that changes code; off with `--no-hostile` |
 | G3 review | in `review` | the PR: CI, reviewers, or the user's merge | when `ship` is `pr` |
-| G4 hand test | from `dev` to `main` | the author, by hand: an approval and no correction left; an expansion goes to the next plan | yes |
+| G4 hand test | from `dev` to `main` | the author, by hand: an approval and no correction left; an expansion goes to the next plan. In a library that names `provers`, the ok of each of them for its newest rc is that hand test (section 10) | yes |
 
 ## 9. Shared habits
 
@@ -278,7 +281,27 @@ works on. `flow.py --workspace` shows them all at once, with each project's conf
   then the row says why, and the asker decides.
 - **Where it stands is read, never typed:** asked (no item names it) → adopted (the item and its state) →
   delivered (the item is `done`, with the version of its release) → in use (the asker's checkout of
-  `uses` has the tag `v<version>`). The asker updates its checkout itself, and closes the row with
+  `uses` has the tag `v<version>`, or the commit that tag names in the library's own repo: a final cut on the commit
+  of the rc is in use where the rc is, F114). The asker updates its checkout itself, and closes the row with
   `done`.
+- **An rc is proven by who uses it (P59).** Flow never cuts an rc: it reads the tags `v<version>-rc<n>` the author
+  cut in the library. The hand test of a project (`flow.py --notes`) writes, for each library of `uses` whose checkout
+  stands on an rc, its verdict in the notes line (`rcs`): the tag, the commit, and `ok`, or the requests that triage
+  opened for it (`--asked`). A note whose cause is in the library is already a request, so ok means that no note
+  fell on it. The library's newest rc is **in proof** until the final of its version is cut: `flow.py --inbox`
+  there, and `--workspace`, show each project that uses it: moved (its checkout is on the commit of the rc), tested
+  (the last hand test recorded with that commit), and ok or the request it opened. Read, never typed (F112).
+- **The prover (F113).** A library names in its `flow.json` the projects whose hand test is its own:
+  `"provers": ["game"]`, by their names in the workspace. The ok of every one of them, for the newest rc of the
+  version the library is at, is its hand test (G4), in place of notes typed in the library: it is still the author
+  testing by hand, the same commit, through who uses it. It holds while the library's branch is the code of that rc:
+  only the roadmap, the checklist and Flow's own files (`.claude/`) may change after the tag; anything else asks for
+  a new rc. A request opened by
+  a prover's test holds the release; notes typed in the library itself still count as they always did. `--next`
+  says what the proof waits for.
+- **One item moves a project to a library (F115).** The item that takes a version of a library carries the mark
+  `<lib>@<tag>` (`move to lib@v1.2.0-rc1`). A new rc, or the final, that comes out while the item is still open
+  enters the same item, never a second one: the header of `flow.py` says when the library is ahead of the item
+  (`📦`), and two open items for one library are a problem of the plan (🔴).
 - The header of `flow.py` shows the requests nobody adopted yet and the deliveries waiting to be taken;
   `--next` puts an unadopted request before starting anything new.

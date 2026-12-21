@@ -219,6 +219,21 @@ class FlowTest(unittest.TestCase):
             f.write(f"| T1 | teste na mão | | doing | {text} |\n")
         return self.auto()["run"]
 
+    def test_a_version_mentioned_in_passing_is_no_hand_test(self):
+        """An entry of the hand test is `date · version · what · words`: the version it proves is the one it starts
+        with, not one its words mention (F77)."""
+        mention = "2026-12-14 · 0.1.9 · tudo ok, falta uma correção (construída na 0.2.0)"
+        self.proof(mention)
+        for mode in ("auto", "semi", "manual"):
+            with self.subTest(mode):
+                self.set_cfg(mode=mode)
+                self.assertNotEqual(self.auto()["run"], "/release --close")
+                self.assertNotIn("👉 `/release --close`", self.run_flow("--next"))
+
+    def test_the_entry_that_starts_with_the_version_is_its_hand_test(self):
+        entries = "2026-12-13 · 0.1.9 · ok (a 0.2.0 vem depois) ; 2026-12-14 · 0.2.0 · tudo ok"
+        self.assertEqual(self.proof(entries), "/release --close")
+
     def test_the_version_tested_is_read_as_a_person_writes_it(self):
         for text in ("testei a 0.2.0, tudo ok", "testei a 0.2.0. Tudo ok", "testei a v0.2.0", "a 0.1.9 não, a 0.2.0."):
             with self.subTest(text):
@@ -779,6 +794,7 @@ class FlowTest(unittest.TestCase):
         # T45: flow.py → scoreboard.py → gitwatch.py and energy.py (F3), one way only
         self.assertEqual(self.own_modules("scoreboard.py"), {"energy", "gitwatch"})
         self.assertEqual(self.own_modules("energy.py"), set())
+        self.assertLessEqual(self.own_modules("rc.py"), {"gitwatch", "plan", "scoreboard"})  # P59: under the commands
 
     def test_every_command_of_the_table_is_an_option(self):
         # T46: a name of the table that no option sets would never run, or would break every call

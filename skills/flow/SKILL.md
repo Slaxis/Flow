@@ -70,7 +70,8 @@ writes nothing without `--fix`; offer it). No project found → say so and offer
 **In a workspace** (a `.claude/flow-workspace.json` here or above, contract section 10): start with
 `flow.py --workspace`, pasted as it prints, so the author sees every project at once: its ⚠️ column
 counts each project's config warnings (🔴 wrong, ⚪ a field changed from the preset), and the red ones
-are listed under the table; then the header of
+are listed under the table, and under them the rc each library has in proof (`🧪 lib `v1.2.0-rc2` em prova`: who
+moved to it, who tested, who said ok; paste it as it prints); then the header of
 the project this session works on. When the header shows requests (`📨`, `📬`), run `--inbox` or
 `--requests` and paste the table: an unadopted request goes to `/roadmap`, a delivery waiting to be taken
 is the author's to pull.

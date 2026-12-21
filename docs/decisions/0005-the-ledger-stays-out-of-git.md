@@ -15,6 +15,8 @@ above, and `--ledger` refused every base.
 
 1. **The ledger is never committed.** `flow.py --ledger` adds its path to the `.gitignore` of the repo that
    holds it, the first time, unless it is already ignored. `/flow init` writes it that way from the start.
+   [P] 2026-12-20 (F93): it adds only its two lines, in the file's own line ending, and leaves the rest the same
+   bytes, whatever their encoding; a `.gitignore` it cannot write stops nothing and is said once on stderr.
 2. **`root` must land in the project's own repo.** When the git of `root` is a repo above the project,
    `flow.py` says so in the header, in `--sync` and in the refusal of `--ledger`.
 

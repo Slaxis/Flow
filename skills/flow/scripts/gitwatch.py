@@ -7,6 +7,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 
@@ -98,8 +99,15 @@ def keep_out_of_git(path: Path) -> str | None:
     top = Path(top)
     rel = path.resolve().relative_to(top.resolve()).as_posix()
     ignore = top / ".gitignore"
-    text = ignore.read_text(encoding="utf-8") if ignore.is_file() else ""
-    sep = "" if not text or text.endswith("\n") else "\n"
-    ignore.write_text(f"{text}{sep}# Flow's ledger: written after each batch, never committed\n/{rel}\n",
-                      encoding="utf-8")
+    # The file is the repo's (F93): only the two lines are added, in its own line ending, and the rest stays the
+    # same bytes, whatever their encoding. A file that cannot be written stops nothing; it is said once.
+    try:
+        old = ignore.read_bytes() if ignore.is_file() else b""
+        eol = b"\r\n" if b"\r\n" in old else b"\n"
+        sep = b"" if not old or old.endswith(b"\n") else eol
+        with ignore.open("ab") as f:
+            f.write(sep + b"# Flow's ledger: written after each batch, never committed" + eol + f"/{rel}".encode() + eol)
+    except OSError as e:
+        print(f"⚠️ não consegui pôr o ledger no .gitignore: {e.strerror or e}", file=sys.stderr)
+        return None
     return str(ignore)

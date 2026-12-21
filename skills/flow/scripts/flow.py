@@ -394,9 +394,16 @@ def _dev_hint(now: Plan, pl: dict, doing: list[str], todo: list[str]) -> tuple[s
     ready = [r["name"] for r in now.ready_releases()]
     if ready:
         return _ready_hint(now, ", ".join(ready), doing, todo), ""
+    unfold = now.unfolding()
+    if unfold and not doing:
+        return f"👉 `/roadmap unfold {unfold[0]}` · {_packs(unfold[1])} ainda não tem features: {unfold[0]} espera por ele.", ""
     if not doing and not todo:
         return f"👉 `/feature --release` · {len(pl['dev'])} em dev: monta o release e pede o teste na mão.", ""
     return None, f" · 🧪 {len(pl['dev'])} em dev; `/feature --release` quando quiser testar"
+
+
+def _packs(ids: list[str]) -> str:
+    return f"o pack {ids[0]}" if len(ids) == 1 else f"os packs {', '.join(ids)}"
 
 
 def _ready_hint(now: Plan, names: str, doing: list[str], todo: list[str]) -> str:
@@ -457,7 +464,7 @@ def suggest(now: Plan) -> str:
     if leap:
         return (_starts_new(now, leap) and _request_hint(p)) or \
             (f"👉 `{leap['run']}` · {leap['why']}." if leap["run"] else f"👉 {leap['why']}.")
-    doing, todo = now.planned(pl["doing"]), now.planned(pl["todo"])
+    doing, todo = now.underway(), now.planned(pl["todo"])
     step, waiting = _dev_hint(now, pl, doing, todo)
     return step or _work_hint(p, pl, doing, todo, waiting)
 
@@ -718,10 +725,11 @@ def _leap_step(now: Plan, one: bool = False) -> dict | None:
     ids = now["track"]["ids"]
     built = [i for i in ids[:ids.index(to) + 1] if now["state"].get(i) in ("dev", "done") and i not in now["closed_in"]]
     inside = {i for r in now["releases"] for i in r["ids"]}
-    if any(i not in inside for i in built) or (now.piles()["dev"] and not now.ready_releases()):
+    waits = now.unfolding()  # composed, and one of its packs has no feature yet: the unfold is the step, not this one
+    if any(i not in inside for i in built) or (now.piles()["dev"] and not now.ready_releases() and not waits):
         return _step("/feature --release" + ("" if one else " --dont-ask"), False,
                      f"o ponteiro {to} foi alcançado: monta o release para o seu teste", kind="build")
-    if now.project.integration:
+    if now.project.integration or waits:
         return None
     # With no integration branch what is built is `done`, never in `dev`, until the release takes a version: the test
     # is asked here, and nothing after the pointer starts.
@@ -794,15 +802,15 @@ def test_stage(now: Plan, work: list[str]) -> str:
     return "fix" if work else "retest"
 
 
-def _release_step(now: Plan, ready: list[dict], todo: list[str]) -> dict:
+def _release_step(now: Plan, ready: list[dict], todo: list[str], doing: list[str]) -> dict:
     """A release is ready: close it when approved, else ask for the test, else build the corrections the test asked."""
     p = now.project
     v = now["version"]
-    stage = test_stage(now, todo)
+    stage = test_stage(now, doing + todo)  # a correction already started is still to build (F70)
     if stage == "close":
         return _step("/release --close", True, f"{closed_by(now)}, fecha {ready[0]['name']}; o PR e a tag são seus "
                                                "(`--act`)", kind="publish")
-    wait = proof_wait(now, todo)
+    wait = proof_wait(now, doing + todo)
     if wait:  # a library that names provers waits for them, not for notes typed here (F113)
         return _step(None, True, f"{wait}; ou teste aqui e me mande as notas: `/flow <notas>`", kind="test")
     if stage == "test":
@@ -814,6 +822,10 @@ def _release_step(now: Plan, ready: list[dict], todo: list[str]) -> dict:
     if stage == "retest":
         return _step(None, True, f"o teste da v{v} não aprovou e não há nada a construir: teste de novo e "
                                  "me mande as notas, `/flow <notas>`", kind="retest")
+    if doing and not todo:  # nothing new starts: what is underway is all there is to build
+        return _step(f"/feature [{', '.join(doing)}] --dont-ask", False,
+                     f"o teste da v{v} pediu correções: termina o que está em andamento; "
+                     f"{ready[0]['name']} espera o teste seguinte", doing, kind="build")
     return _step("/feature <o pack do 1º da lista> --dont-ask", False,
                  f"o teste da v{v} pediu correções: constrói o pack do primeiro da lista; "
                  f"{ready[0]['name']} espera o teste seguinte", brief="pack", kind="build")
@@ -851,14 +863,17 @@ def _auto_step(now: Plan, one: bool = False) -> dict:
     leap = _leap_step(now, one)
     if leap:
         return (_starts_new(now, leap) and asked) or leap
-    todo = now.planned(pl["todo"])
+    todo, doing = now.planned(pl["todo"]), now.underway()
     ready = now.ready_releases()
     if ready:
-        return _release_step(now, ready, todo)
-    doing = now.planned(pl["doing"])
+        return _release_step(now, ready, todo, doing)
     if doing:
         return _step(f"/feature [{', '.join(doing)}] --dont-ask", False, "termina o que está em andamento", doing,
                      kind="build")
+    unfold = now.unfolding()
+    if unfold:
+        return _step(None, True, f"{_packs(unfold[1])} de {unfold[0]} ainda não tem features: me conte o que ele "
+                                 "traz, `/flow <ideias>`", kind="empty")
     if asked:
         return asked
     if todo:

@@ -206,6 +206,13 @@ def _read_releases(p: Project, header: list[str], rows: list[list[str]], road: d
             road["releases"].append({"name": r[0], "packs": ps, "sees": r[2] if len(r) > 2 else ""})
 
 
+def _read_track(p: Project, header: list[str], rows: list[list[str]], road: dict) -> None:
+    """The order the author left the features in, and the pointer of the release on it (F105)."""
+    for r in rows[:1]:
+        ids = [x.strip("`* ") for x in (r[1] if len(r) > 1 else "").split(",")]
+        road["track"] = {"pointer": r[0].strip("`* ").strip("—-"), "ids": [i for i in ids if i]}
+
+
 # T25: each table of the roadmap has its reader, picked by its header; the first that matches reads it
 READERS = [
     (lambda h: h[:2] == ["Id", "Item"], _read_items),
@@ -213,6 +220,7 @@ READERS = [
      _read_requests),
     (lambda h: h[:2] == ["Id", "Pack"] and "Features" in h, _read_packs),
     (lambda h: h[:2] == ["Release", "Packs"], _read_releases),
+    (lambda h: h[:2] in (["Ponteiro", "Trilha"], ["Pointer", "Track"]), _read_track),
 ]
 
 
@@ -310,6 +318,7 @@ class Plan(dict):
             "deps": deps,
             "all_packs": road["packs"],
             "listed": sorted(states, key=_order),
+            **({"track": road["track"]} if "track" in road else {}),
         })
 
     def piles(self) -> dict[str, list[str]]:

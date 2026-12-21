@@ -12,7 +12,7 @@ Only reads: it never edits the plan. Read `${CLAUDE_SKILL_DIR}/../flow/contract.
 
 | Call | Shows |
 |---|---|
-| `/checklist` | `FLOW` (the piles and the open releases), what is `doing`, and the next 10 priorities with their bar |
+| `/checklist` | `FLOW` (the piles, the open releases, the pointer), what is `doing`, and the next 10: with a track, `FLOW --leap` (it is read, never written here); with none, the priorities with their bar |
 | `/checklist <release>` | that release: its packs, the features of each by state, what blocks it from closing (features not in `dev`, the hand test) |
 | `/checklist P57` or a pack's name | that pack: its open features in build order, then how many are done, and its release |
 | `/checklist A4` | that feature: its words, state, branch and PR when it has them, pack, release, what it depends on, what waits on it, its proof |

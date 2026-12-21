@@ -114,7 +114,27 @@ Paste the bar in a code block, right above the table:
   its own.
 - An item never comes before the one it depends on; a cheap item that unlocks others earns their gain.
 - **Espera** names the open question or the item that holds it. 🆕 marks what came in this run.
-- It is a recommendation and changes no file. The author builds by naming items: `/feature [A1, A2]`.
+- The author builds by naming items, `/feature [A1, A2]`, or by moving the pointer, `/leap <id>`.
+
+### The track (F105)
+
+The order is saved in the roadmap, in a section of its own, so that every session sees the same one:
+
+```
+## Trilha
+| Ponteiro | Trilha |
+|---|---|
+| F71 | F102, F70, F71, F77 |
+```
+
+- **The track** holds every open feature, in the order they will be built. **The pointer** is the last feature of the
+  release underway: up to it is this release, after it the next ones. What is in `dev` or done leaves the count by itself.
+- `/roadmap` and `/test-notes` write the order; `/checklist` only reads it; only `/leap` moves the pointer. A plan
+  with no track and more than a few open features → write one, from the priority list, and say so in one line.
+- **Where a new item enters:** a correction of what was tested goes before the pointer, for this release to carry; an
+  expansion, an idea or an old bug after it, at the place its gain ÷ cost gives. An item the track holds moves only
+  when what decided its place changed. `flow.py --since` says what moved: that line goes in the reply.
+- The priority list is then the first 10 of `flow.py --leap`, with their gain, cost and why.
 
 ## Keep the difference
 

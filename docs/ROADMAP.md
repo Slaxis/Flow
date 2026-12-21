@@ -74,6 +74,14 @@
 | P57 | One word for how much Flow spends | F103 | |
 | P58 | The pointer of the release: leap, then adjust (before the release of P55 and P57 closes: [D] 2026-12-20) | F3, F105, F106 | |
 
+## Trilha
+
+The order the features are built in, and the pointer of the release on it (F105). `/roadmap` and `/test-notes` write it.
+
+| Ponteiro | Trilha |
+|---|---|
+| F106 | F3, F105, F106, F71, F70, F64, F77, F74, F104, F102, F56, F57, F58, F62, F63, F65, F72, F66, F67, F86, F87, F85, F68, F69, F89, T59, T60, T61, F76, F10, T12, F4, F13, F14, F16, F5, T58, F78, F79, F80, F81, F82, F83, T51, T48, T35, T39, F47, F48, T40, T41, T42, F2, T11, T23, F6, F7, F8, T63 |
+
 ## Backlog
 
 `[P]` marca proposta do Claude; `[D]` decisão do autor.

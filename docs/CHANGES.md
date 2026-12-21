@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.12.3 | F103 | `--effort low`, `medium` or `high` sets the extras in one word: low turns off the hostile review, the verifier and the subagents; medium is the default; high turns the three on, with more rigor. `/flow config --effort low` keeps it, `/flow --effort high` holds for one call, and a flag typed or kept wins |
 | 0.12.2 | F99, F100, F101 | `--sync` sees a feature merged from any copy of its branch, and a branch just cut from `dev` is never taken for merged; `/flow config` fixes a broken `flags` field in place, without doubling it or rewriting the file; a project in a monorepo with a checkout of its `uses` (or a submodule) below it gets no false red warning, and `--ledger` writes |
 | 0.12.1 | F96, F97, F98 | `/flow config --subagents --no-hostile` keeps both flags, as the contract shows; `--sync` sees a feature merged into your local `dev` before you push; a ledger an older Flow committed adds its lines to `.gitignore` once, and the warning says how to take it out of git |
 | 0.12.0 | F93 | the first line of the ledger adds only its two lines to the `.gitignore` of your repo, in the file's own line ending, and leaves the rest as it was, whatever its encoding; a `.gitignore` it cannot write no longer stops a command |

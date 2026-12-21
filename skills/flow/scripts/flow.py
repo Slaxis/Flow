@@ -107,7 +107,8 @@ from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order,
                   write_states)
 from scoreboard import (REVIEWED, _vkey, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
                         instruction_quality, quality_line, quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line, to_correct)
-from rc import holds, proof, proof_lines, tally, verdict_lines, verdicts
+from rc import (ASKED_FIX, MOVED_ON, NO_RC, PROVEN, holds, proof, proof_lines, prover_test, tally, users, verdict_lines,
+                verdicts)
 from track import move_pointer, pointer, refusal, stretch, track_header, track_moves, track_problems, track_table
 
 HERE = Path(__file__).resolve().parent
@@ -402,8 +403,13 @@ def _ready_hint(now: Plan, names: str, doing: list[str], todo: list[str]) -> str
     """What a release that waits only for its test asks of the author, after what the last test said (F61)."""
     dev, v = now.project.integration or "dev", now["version"]
     build = f" [{', '.join(doing)}]" if doing else ""
+    wait, pv = proof_wait(now), proved(now)
+    if wait and not own_test(now):  # a library that names provers: what its proof waits for (F113)
+        return f"👉 {wait} · ou teste aqui e mande `/test-notes`; fecha {names}."
+    by = f"`{pv['tag']}` foi provada por {', '.join(now.project.provers)}" if pv and not own_approval(now) else \
+        f"o teste da v{v} aprovou"
     return {
-        "close": f"👉 `/release --close` · o teste da v{v} aprovou: fecha {names}.",
+        "close": f"👉 `/release --close` · {by}: fecha {names}.",
         "test": f"👉 teste a build de `{dev}` e mande `/test-notes`, depois `/release --close` · fecha {names}.",
         "yes": f"👉 `/test-notes {v}: tá bom` · o teste da v{v} não trouxe correção, nem disse se aprova {names}.",
         "retest": f"👉 teste de novo a build de `{dev}` e mande `/test-notes` · o teste da v{v} não aprovou {names}"
@@ -463,7 +469,7 @@ def hand_tests(p: Project, version: str) -> list[dict]:
             and _vkey(l.get("version")) == _vkey(version)]
 
 
-def tested(now: Plan) -> bool:
+def own_test(now: Plan) -> bool:
     """The author's hand test of the version dev is at is recorded: its notes line in the ledger (F20), or
     the version named in the proof of the hand-test item."""
     p = now.project
@@ -473,15 +479,47 @@ def tested(now: Plan) -> bool:
     return any(version(v) in versions_in(t) for t in now.get("hand_proofs", {}).values())
 
 
-def approved(now: Plan) -> bool:
+def own_approval(now: Plan) -> bool:
     """The hand test approves the version (F27): its last notes line has an approval and no
     correction left to build; an expansion goes to the next plan and holds nothing (F49).
     A proof written before the notes lines existed (F20) still counts as it did."""
-    p = now.project
-    lines = hand_tests(p, now["version"])
+    lines = hand_tests(now.project, now["version"])
     if lines:
         return lines[-1].get("approve", 0) > 0 and to_correct(lines[-1]) == 0
-    return tested(now)
+    return own_test(now)
+
+
+def proved(now: Plan) -> dict | None:
+    """Where the proof of a library by its provers stands (F113), read once per run; None when it names none."""
+    if not hasattr(now, "_proved"):
+        now._proved = prover_test(now.project, now["version"])
+    return now._proved
+
+
+def tested(now: Plan) -> bool:
+    """A hand test of this version is recorded: the author's, here, or the one of every prover the library names."""
+    return own_test(now) or (proved(now) or {}).get("state") in (PROVEN, ASKED_FIX)
+
+
+def approved(now: Plan) -> bool:
+    """The hand test approves the version: the author's own, or the ok of every prover of its newest rc (F113)."""
+    return own_approval(now) or (proved(now) or {}).get("state") == PROVEN
+
+
+def proof_wait(now: Plan) -> str | None:
+    """What the proof of a library waits for, when it names provers and the release is not approved; else None."""
+    pv = proved(now)
+    if not pv or pv["state"] == PROVEN:
+        return None
+    dev, v, who = now.project.integration or "dev", now["version"], ", ".join(pv["waits"])
+    if pv["state"] == NO_RC:
+        return f"a prova de {who} espera uma rc: a tag `v{v}-rc1` em `{dev}` abre a prova"
+    if pv["state"] == MOVED_ON:
+        return f"`{dev}` mudou depois de `{pv['tag']}`: a prova de {', '.join(now.project.provers)} vale para uma rc nova"
+    if pv["state"] == ASKED_FIX:
+        asked = ", ".join(f"{r['name']}:{i}" for r in pv["rows"] for i in r["requests"])
+        return f"o teste de `{pv['tag']}` pediu {asked}: a correção vai numa rc nova"
+    return f"`{pv['tag']}` espera a prova de {who}"
 
 
 # Why each stop of the automatic /flow exists, in everyday words, for a project with `explain: plain` (F17).
@@ -740,6 +778,9 @@ def _release_step(now: Plan, ready: list[dict], todo: list[str]) -> dict:
     if stage == "close":
         return _step("/release --close", True, f"fecha {ready[0]['name']}; o PR e a tag são seus (`--act`)",
                      kind="publish")
+    wait = proof_wait(now)
+    if wait and not own_test(now):  # a library that names provers waits for them, not for notes typed here (F113)
+        return _step(None, True, f"{wait}; ou teste aqui e me mande as notas: `/flow <notas>`", kind="test")
     if stage == "test":
         return _step(None, True, f"teste a build de `{p.integration or 'dev'}` e me mande as notas: `/flow <notas>`",
                      kind="test")
@@ -876,7 +917,14 @@ def warnings(p: Project) -> list[str]:
     """What is wrong or chosen in the project's config: the git `root` lands in, and its preset.
     The header prints them; the workspace counts them and lists the red ones."""
     why = repo_warning(p)
-    return ([f"{WRONG} {why}"] if why else []) + preset_drift(p) + flag_warnings(p)
+    return ([f"{WRONG} {why}"] if why else []) + preset_drift(p) + flag_warnings(p) + prover_warnings(p)
+
+
+def prover_warnings(p: Project) -> list[str]:
+    """A prover is a project of the workspace that checks this library out (F113): any other name proves nothing."""
+    using = {other.name.lower() for other, _ in users(p)} if p.ws and p.name else set()
+    return [f"{WRONG} `provers: {n}` não é um projeto do workspace que usa `{p.name or p.title}`"
+            for n in p.provers if n not in using]
 
 
 def repo_warning(p: Project) -> str | None:

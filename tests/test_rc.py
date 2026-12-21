@@ -301,5 +301,124 @@ class ProofTest(Arcade):
         self.assertNotIn("\n| Two |", out)
 
 
+class ProverTest(Arcade):
+    """F113: the gate G4 of a library takes, as its hand test, the ok of the projects it names as provers."""
+
+    def provers(self, *names):
+        cfg = self.lib / ".claude" / "flow.json"
+        cfg.write_text(json.dumps({**json.loads(cfg.read_text()), "provers": list(names)}))
+
+    def proven(self, game, n=1):
+        self.move(game, f"v0.3.0-rc{n}")
+        self.notes(game)
+
+    def next(self):
+        return self.flow(self.lib, "--next")
+
+    def test_the_ok_of_the_prover_closes_the_hand_test_of_the_library(self):
+        self.provers("one")
+        self.rc(1)
+        self.move(self.one, "v0.3.0-rc1")
+        before = self.next()
+        self.assertNotIn("/release --close", before)
+        self.assertIn("`v0.3.0-rc1` espera a prova de one", before)
+        self.notes(self.one)
+        after = self.next()
+        self.assertIn("`/release --close`", after)
+        self.assertIn("`v0.3.0-rc1` foi provada por one", after)
+
+    def test_with_no_prover_named_the_ok_of_a_game_closes_nothing(self):
+        self.rc(1)
+        self.proven(self.one)
+        self.assertTrue(self.next().startswith("👉 teste a build de `dev` e mande `/test-notes`"), self.next())
+
+    def test_a_request_of_the_prover_holds_the_release(self):
+        self.provers("one")
+        self.rc(1)
+        self.move(self.one, "v0.3.0-rc1")
+        self.notes(self.one, "--asked", "R1")
+        self.assertNotIn("/release --close", self.next())
+
+    def test_the_ok_of_an_older_rc_closes_nothing(self):
+        self.provers("one")
+        self.rc(1)
+        self.proven(self.one)
+        self.rc(2)
+        out = self.next()
+        self.assertNotIn("/release --close", out)
+        self.assertIn("`v0.3.0-rc2` espera a prova de one", out)
+
+    def test_code_changed_after_the_rc_asks_for_a_new_rc(self):
+        self.provers("one")
+        self.rc(1)
+        self.proven(self.one)
+        self.commit("a fix after the rc")
+        out = self.next()
+        self.assertNotIn("/release --close", out)
+        self.assertIn("mudou depois de `v0.3.0-rc1`", out)
+
+    def test_the_plan_changed_after_the_rc_keeps_the_proof(self):
+        self.provers("one")
+        self.rc(1)
+        self.proven(self.one)
+        for doc in ("ROADMAP.md", "CHECKLIST.md"):
+            with (self.lib / "docs" / doc).open("a") as f:
+                f.write("\n")
+        sh(self.lib, "git", "commit", "-qam", "the plan")
+        self.assertIn("`/release --close`", self.next())
+
+    def test_every_prover_named_has_to_say_ok(self):
+        self.provers("one", "two")
+        self.rc(1)
+        self.proven(self.one)
+        out = self.next()
+        self.assertNotIn("/release --close", out)
+        self.assertIn("espera a prova de two", out)
+        self.proven(self.two)
+        self.assertIn("foi provada por one, two", self.next())
+
+    def test_an_rc_of_another_version_proves_nothing(self):
+        self.provers("one")
+        self.rc(1, version="0.2.9")
+        self.move(self.one, "v0.2.9-rc1")
+        self.notes(self.one)
+        out = self.next()
+        self.assertNotIn("/release --close", out)
+        self.assertIn("v0.3.0-rc1", out)  # the rc the author is told to cut
+
+    def test_a_prover_that_does_not_use_the_library_is_wrong_and_proves_nothing(self):
+        self.provers("ghost")
+        self.rc(1)
+        self.proven(self.one)
+        self.assertNotIn("/release --close", self.next())
+        self.assertIn("🔴 `provers: ghost`", self.flow(self.lib))
+
+    def test_the_test_of_the_library_itself_still_closes_it(self):
+        self.provers("one")
+        self.flow(self.lib, "--notes", "0.3.0", "--fates", "aprovou=1")
+        out = self.next()
+        self.assertIn("`/release --close`", out)
+        self.assertIn("o teste da v0.3.0 aprovou", out)
+
+    def test_the_automatic_flow_closes_on_the_proof_and_waits_without_it(self):
+        self.provers("one")
+        cfg = self.lib / ".claude" / "flow.json"
+        cfg.write_text(json.dumps({**json.loads(cfg.read_text()), "mode": "auto"}))
+        self.rc(1)
+        self.move(self.one, "v0.3.0-rc1")
+        step = json.loads(self.flow(self.lib, "--auto"))
+        self.assertIsNone(step["run"])
+        self.assertIn("espera a prova de one", step["why"])
+        self.notes(self.one)
+        self.assertEqual(json.loads(self.flow(self.lib, "--auto"))["run"], "/release --close")
+
+    def test_the_prover_is_marked_in_the_proof(self):
+        self.provers("one")
+        self.rc(1)
+        out = self.flow(self.lib, "--inbox")
+        self.assertIn("| One · provador |", out)
+        self.assertIn("| Two |", out)
+
+
 if __name__ == "__main__":
     unittest.main()

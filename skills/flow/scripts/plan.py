@@ -65,6 +65,9 @@ class Project:
         self.limits = {k: int(v) for k, v in c.get("limits", {"built": 5, "review": 3}).items()}
         self.provider = c.get("provider", "none")
         self.uses = c.get("uses", {})
+        # the projects whose hand test is this library's own (F113), by their names in the workspace
+        named = c.get("provers", [])
+        self.provers = [n.lower() for n in named if isinstance(n, str)] if isinstance(named, list) else []
 
     @classmethod
     def at(cls, folder: Path, ws: Workspace | None = None) -> "Project | None":

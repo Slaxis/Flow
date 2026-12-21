@@ -35,7 +35,8 @@ for that project.** No project yet → `/flow init`.
 version file, ids, the hand-test item, `ship` (`pr` or `direct`), `branches` (`integration`, `stable`,
 `feature`), `limits`, `size`, `provider` (`github` or `none`), `review` (approvals of someone else a PR
 needs), `tracker` (`none`, `github`, `jira`), `origin` (what a new release is: `harvested` or `planned`),
-`uses` (checkouts of other projects, section 10), `ledger`, `mode` (`auto`: bare `/flow` runs the steps
+`uses` (checkouts of other projects, section 10), `provers` (in a library: the projects of the workspace whose
+hand test is the library's own, section 10), `ledger`, `mode` (`auto`: bare `/flow` runs the steps
 itself; `semi`: the same, after the author's yes on the plan of each release; `manual`, or no field: it
 shows where you are and you run each skill; decision 0009), `explain` (`plain` for someone who is not a
 developer: section 9; `short`, or no field, for one who is), `flags` (the flags kept on or off, section 3), `core` (the files
@@ -213,7 +214,7 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
 | G2 verifier | before `built` | a fresh agent that gets the plan and the diff, not the builder's report, and tries to refute | with `--verify` |
 | G2h hostile review | the feature committed and green, before `built` (or the merge into `dev`) | a fresh agent that gets the files, one angle and what is already known of those files, never the plan, and tries to break them (`/hostile`) | yes, in a feature that changes code; off with `--no-hostile` |
 | G3 review | in `review` | the PR: CI, reviewers, or the user's merge | when `ship` is `pr` |
-| G4 hand test | from `dev` to `main` | the author, by hand: an approval and no correction left; an expansion goes to the next plan | yes |
+| G4 hand test | from `dev` to `main` | the author, by hand: an approval and no correction left; an expansion goes to the next plan. In a library that names `provers`, the ok of each of them for its newest rc is that hand test (section 10) | yes |
 
 ## 9. Shared habits
 
@@ -288,5 +289,12 @@ works on. `flow.py --workspace` shows them all at once, with each project's conf
   fell on it. The library's newest rc is **in proof** until the final of its version is cut: `flow.py --inbox`
   there, and `--workspace`, show each project that uses it: moved (its checkout is on the commit of the rc), tested
   (the last hand test recorded with that commit), and ok or the request it opened. Read, never typed (F112).
+- **The prover (F113).** A library names in its `flow.json` the projects whose hand test is its own:
+  `"provers": ["game"]`, by their names in the workspace. The ok of every one of them, for the newest rc of the
+  version the library is at, is its hand test (G4), in place of notes typed in the library: it is still the author
+  testing by hand, the same commit, through who uses it. It holds while the library's branch is the code of that rc:
+  only the roadmap and the checklist may change after the tag; anything else asks for a new rc. A request opened by
+  a prover's test holds the release; notes typed in the library itself still count as they always did. `--next`
+  says what the proof waits for.
 - The header of `flow.py` shows the requests nobody adopted yet and the deliveries waiting to be taken;
   `--next` puts an unadopted request before starting anything new.

@@ -25,7 +25,7 @@
 | F43 | quando um remédio roda | F42, F34, F36 | done | 0.6.0: `flow.py --remedy`, a medida 🔴 ou 🟡 piorando de maior puxão, a cobertura 🔴 primeiro; o `/release --plan` enche com ele o pack reservado; no Flow, simplificar (complexidade 22 🔴, puxão 3) (`test_the_remedy_is_the_heaviest_pull_among_the_bad_and_tests_come_first`) |
 | F1 | aviso de preset destoante | | done | um `indie` com `size` aparece no cabeçalho (⚪); um valor que o Flow não lê, em 🔴 (`test_a_field_that_differs_from_the_preset_is_shown_as_a_choice` e mais 3) |
 | F2 | pedido ao Flow de fora | | todo | |
-| F3 | tokens e tempo no ledger | | todo | |
+| F3 | the real cost of each batch in the ledger, and the energy by mode × effort | | dev | 0.12.4: `energy.py` and `energy.json`; `flow.py --energy` (`tests/test_energy.py`) |
 | F4 | /retro | F3, F10, F11 | todo | |
 | F5 | proteção dos testes | | todo | |
 | F6 | revisão de PR de um par | | todo | |
@@ -141,8 +141,12 @@
 | F102 | a request split into two items is delivered when both are | | todo | its red test in a workspace passes, or the hypothesis leaves |
 | F103 | `--effort` low, medium or high sets the extras in one word, kept or typed | | dev | 0.12.3: `EFFORTS`, `effort_of` and `flags_on` in `flow.py`; the effort kept or typed, a flag beside it wins (the `effort` tests of `tests/test_flow.py`) |
 | F104 | the bar of `--top` keeps its width | | todo | `.flow/hostile/2026-12-20/effort/` red test passes in `tests/` |
-| F105 | the sequence is saved, and the release has a pointer on it | | todo | the same sequence shows in two sessions; the header says where the pointer stands and what is left up to it |
-| F106 | `/leap <id>` moves the pointer and builds up to it | F105 | todo | `/leap F71` builds what is between, one by one or all, by the mode, and stops for the hand test |
+| F105 | the sequence is saved, and the release has a pointer on it | | dev | 0.12.4: `## Trilha` in the roadmap, `track.py`, ◆ in the header (`tests/test_track.py`) |
+| F106 | `/leap <id>` moves the pointer and builds up to it | F105 | dev | 0.12.4: `skills/leap/`, `flow.py --leap` (`tests/test_track.py`) |
+| F107 | `--ids` with a space after the comma | | todo | the red test of `.flow/hostile/2026-12-21/track/` passes in `tests/` |
+| F108 | an item in two tables of the checklist has one state | | todo | the red test of `.flow/hostile/2026-12-21/leap/` passes in `tests/` |
+| F109 | three doubts about the energy, settled | | todo | each has a red test and its fix, or is dropped with the reason |
+| F110 | three doubts about names and versions, settled | | todo | each has a red test and its fix, or is dropped with the reason |
 | F44 | o "Próximo" do `--workspace` segue o modo | | done | `8d092a1` em dev (0.8.4): `next_line`, a mesma frase do `--next`, cortada nos dois pontos (`auto`, `semi`) ou no ` · ` (`manual`); na Vila mudaram só as linhas da `app` e da `lib` do `workspace.txt`; na Arcade, 4 dos 8 projetos mudaram, 1,30 s contra 1,32 s; `test_the_workspace_says_next_what_next_says_in_each_project`, `test_a_manual_project_keeps_the_short_suggestion` |
 | F45 | um projeto sem pasta é dito sem pasta | | done | `adfba07` em dev (0.8.3): `why_missing`; a Vila ganhou o `blog` (pasta sem Flow) e o pedido R7, e o diff gravado mudou só as linhas do R5 e do R7; `test_a_request_to_a_named_project_with_no_folder_says_the_folder_is_missing`, `test_a_request_to_a_folder_with_no_flow_says_to_start_flow_there` |
 | T38 | o `/canon` grava `.flow/` fora do git | | done | `c40a721` em dev (0.7.1): 4 testes de `CanonOutOfGitTest`, 3 falham sem a mudança; `.flow/canon/` e o histórico no `.git/info/exclude`, o `layers.toml` visível |

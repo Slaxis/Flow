@@ -107,7 +107,7 @@ from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order,
                   write_states)
 from scoreboard import (REVIEWED, _vkey, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
                         instruction_quality, quality_line, quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line, to_correct)
-from rc import verdict_lines, verdicts
+from rc import holds, verdict_lines, verdicts
 from track import move_pointer, pointer, refusal, stretch, track_header, track_moves, track_problems, track_table
 
 HERE = Path(__file__).resolve().parent
@@ -212,7 +212,8 @@ def request_status(asker: Project, req: dict, cache: dict | None = None) -> dict
     path = asker.uses.get(req["to"]) or next((v for k, v in asker.uses.items() if k.lower() == req["to"]), None)
     if ver and path:
         checkout = asker.home / path
-        if git(checkout, "merge-base", "--is-ancestor", f"v{ver}", "HEAD") is not None:
+        if git(checkout, "merge-base", "--is-ancestor", f"v{ver}", "HEAD") is not None \
+                or holds(checkout, target.root, f"v{ver}"):
             out.update(status=IN_USE, note=f"{item}, v{ver}: já está em `{path}`; feche o pedido com `done`")
         else:
             out["note"] = f"{item}, v{ver}: atualize `{path}`"

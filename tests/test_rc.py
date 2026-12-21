@@ -180,5 +180,43 @@ class VerdictTest(Arcade):
         self.assertNotIn("rcs", self.ledger(self.one)[-1])
 
 
+class FinalTest(Arcade):
+    """F114: the final cut on the commit of the rc is in use where the rc is, with no new step in the game."""
+
+    def setUp(self):
+        super().setUp()
+        road = self.lib / "docs" / "ROADMAP.md"
+        road.write_text(road.read_text() + "| F2 | the count past 99 (one:R1) | 0.3.0 |\n")
+
+    def request(self):
+        return json.loads(self.flow(self.one, "--requests", "--json"))[0]
+
+    def test_the_final_on_the_commit_of_the_rc_is_in_use_where_the_rc_is(self):
+        self.rc(1)
+        self.move(self.one, "v0.3.0-rc1")
+        self.assertEqual(self.request()["status"], "delivered")
+        sh(self.lib, "git", "tag", "v0.3.0")  # the author cuts the final on the rc; the game fetches nothing
+        row = self.request()
+        self.assertEqual(row["status"], "in use")
+        self.assertIn("feche o pedido", row["note"])
+
+    def test_a_final_on_a_later_commit_still_asks_for_the_update(self):
+        self.rc(1)
+        self.move(self.one, "v0.3.0-rc1")
+        self.commit("one more fix")
+        sh(self.lib, "git", "tag", "v0.3.0")
+        row = self.request()
+        self.assertEqual(row["status"], "delivered")
+        self.assertIn("atualize", row["note"])
+
+    def test_a_checkout_past_the_final_is_in_use_too(self):
+        self.rc(1)
+        sh(self.lib, "git", "tag", "v0.3.0")
+        self.commit("the next thing")
+        sh(self.one / "addons" / "lib", "git", "fetch", "-q", "--no-tags", "origin")  # the commits, not the tags
+        sh(self.one / "addons" / "lib", "git", "-c", "advice.detachedHead=false", "checkout", "-q", "origin/dev")
+        self.assertEqual(self.request()["status"], "in use")
+
+
 if __name__ == "__main__":
     unittest.main()

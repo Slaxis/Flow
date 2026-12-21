@@ -8,7 +8,7 @@
 #                     runs the installer of the clone. FLOW_HOME names another folder.
 #   powershell -ExecutionPolicy Bypass -File install.ps1            # from a folder of Flow: install or refresh
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -Copy      # copy instead of linking
-#   powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall # remove the junctions this repo made
+#   powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall # remove the junctions this folder made
 param([switch]$Copy, [switch]$Uninstall)
 
 # A block of its own: run by `iex`, what is set here must not stay in the user's terminal.
@@ -58,12 +58,17 @@ param([switch]$Copy, [switch]$Uninstall)
     $python = Find-Python
     $update = Join-Path $repo "flow\scripts\update.py"
 
+    $others = 0  # links of another folder of Flow: an uninstall leaves them, and the hook that updates that folder
     foreach ($skill in Get-ChildItem -Directory $repo) {
         $dest = Join-Path $target $skill.Name
         $item = Get-Item $dest -ErrorAction SilentlyContinue
         $isLink = $item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)
         if ($Uninstall) {
-            if ($isLink) { $item.Delete(); Write-Host "removed  $($skill.Name)" }
+            if ($isLink) {
+                $to = "$(@($item.Target)[0])".TrimEnd("\")
+                if ($to -ieq $skill.FullName.TrimEnd("\")) { $item.Delete(); Write-Host "removed  $($skill.Name)" }
+                else { $others++; Write-Host "kept     $($skill.Name) -> $to (the link of another folder)" }
+            }
             continue
         }
         if ($isLink) { $item.Delete() }
@@ -81,7 +86,8 @@ param([switch]$Copy, [switch]$Uninstall)
         }
     }
     if ($python) {
-        if ($Copy -or $Uninstall) { & $python $update --remove } else { & $python $update --install }
+        if ($Uninstall -and $others) { Write-Host "kept     the update hook: it is of the folder those links point to" }
+        elseif ($Copy -or $Uninstall) { & $python $update --remove } else { & $python $update --install }
     } elseif (-not $Uninstall) {
         Write-Host "missing  Python 3.10 or newer: Flow needs it. Install it and run this again."
     }

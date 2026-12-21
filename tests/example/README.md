@@ -8,7 +8,7 @@ com a gravada em `tests/golden/flow/`.
   na mão (que pediu uma correção e abriu uma ideia), um colhido com parte em `dev`; pedidos à `lib` em cada estado, e ao `blog` e ao `site`, que não podem recebê-los; um ledger com canon e
   notas (as de antes dos tipos e as de depois), para o quadrante e o remédio, e lotes com e sem custo medido, para a energia. A trilha tem o ponteiro já alcançado. Guarda `--subagents` ligada.
 - `lib` (🧮 Contas): `client`, `mode: auto`, `explain: plain`, `ship: pr`. Uma feature `built` com a pilha no
-  limite, uma em `review` já mergeada em `dev` (o `--sync` vê), e os pedidos da `app` adotados. Uma rc em prova (`v0.2.1-rc1`, cortada em `dev`), para a qual a `app` ainda não moveu. Guarda `--verify`, deixa a revisão hostil desligada, e um `--dont-ask` que só vale em `manual`.
+  limite, uma em `review` já mergeada em `dev` (o `--sync` vê), e os pedidos da `app` adotados. Uma rc em prova (`v0.2.1-rc1`, cortada em `dev`), para a qual a `app` ainda não moveu: o item da `app` que move para a `lib` (`lib@v0.2.0`, na F7) ainda diz a versão de antes. Guarda `--verify`, deixa a revisão hostil desligada, e um `--dont-ask` que só vale em `manual`.
 - `blog`: uma pasta nomeada na workspace, ainda sem Flow.
 - `site`: nomeado na workspace, sem pasta.
 

@@ -296,5 +296,9 @@ works on. `flow.py --workspace` shows them all at once, with each project's conf
   only the roadmap and the checklist may change after the tag; anything else asks for a new rc. A request opened by
   a prover's test holds the release; notes typed in the library itself still count as they always did. `--next`
   says what the proof waits for.
+- **One item moves a project to a library (F115).** The item that takes a version of a library carries the mark
+  `<lib>@<tag>` (`move to lib@v1.2.0-rc1`). A new rc, or the final, that comes out while the item is still open
+  enters the same item, never a second one: the header of `flow.py` says when the library is ahead of the item
+  (`📦`), and two open items for one library are a problem of the plan (🔴).
 - The header of `flow.py` shows the requests nobody adopted yet and the deliveries waiting to be taken;
   `--next` puts an unadopted request before starting anything new.

@@ -36,7 +36,7 @@
 | F4 | guardar a lista no aparelho | |
 | F5 | abrir a lista sem internet | |
 | F6 | quem foi à feira | |
-| F7 | dividir o total em partes iguais | |
+| F7 | dividir o total em partes iguais, com a `lib` nova (lib@v0.2.0) | |
 | F8 | arredondar a parte de cada um | |
 | T2 | o build do aparelho num comando | |
 | F9 | uma ideia solta, ainda fora de todo pack | |

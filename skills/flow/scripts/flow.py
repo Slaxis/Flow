@@ -107,7 +107,7 @@ from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order,
                   write_states)
 from scoreboard import (REVIEWED, _vkey, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
                         instruction_quality, quality_line, quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line, to_correct)
-from rc import (ASKED_FIX, MOVED_ON, NO_RC, PROVEN, holds, proof, proof_lines, prover_test, tally, users, verdict_lines,
+from rc import (ASKED_FIX, MOVED_ON, NO_RC, PROVEN, holds, move_lines, move_problems, proof, proof_lines, prover_test, tally, users, verdict_lines,
                 verdicts)
 from track import move_pointer, pointer, refusal, stretch, track_header, track_moves, track_problems, track_table
 
@@ -354,7 +354,7 @@ def details(now: dict, before: dict | None) -> list[str]:
         out.append(f"- {WRONG} fora de pack: {', '.join(now['loose'])}")
     if now["unknown"]:
         out.append(f"- {WRONG} num pack, sem item no Backlog: {', '.join(now['unknown'])}")
-    return out + [f"- {WRONG} {line}" for line in track_problems(now)]
+    return out + [f"- {WRONG} {line}" for line in track_problems(now) + move_problems(now)]
 
 
 def request_lines(now: Plan) -> list[str]:
@@ -369,7 +369,7 @@ def request_lines(now: Plan) -> list[str]:
     pr = proof(p)
     if pr:
         out.append(f"- 🧪 `{pr['tag']}` em prova: {tally(pr)}")
-    return out
+    return out + move_lines(now)
 
 
 def top(now: dict, n: int) -> str:

@@ -190,3 +190,50 @@ def prover_test(lib, version: str) -> dict | None:
     if any(r["ok"] is False for r in rows):
         return {**out, "state": ASKED_FIX}
     return {**out, "state": WAITING if out["waits"] else PROVEN}
+
+
+# ---------------------------------------------------------------- the item of moving (F115)
+
+def _rank(tag: str) -> tuple:
+    """A final comes after every rc of its version."""
+    return _order(tag) if RC.fullmatch(tag) else (*map(int, FINAL.fullmatch(tag).groups()), float("inf"))
+
+
+def newest(repo: Path) -> str | None:
+    """The newest version the library cut, an rc or a final."""
+    tags = (git(repo, "tag", "--list", "v*") or "").split() if own_repo(repo) else []
+    return max((t for t in tags if RC.fullmatch(t) or FINAL.fullmatch(t)), key=_rank, default=None)
+
+
+def moving(now) -> dict[str, list[tuple[str, str]]]:
+    """The open items that move the project to a version of a library of `uses`: the mark `lib@v1.2.0-rc2` in the
+    row of an item not built yet. By library, the items and the tag each one names."""
+    p = now.project
+    if not p.uses:
+        return {}
+    mark = re.compile(r"(?<![\w.@-])(" + "|".join(re.escape(n) for n in p.uses) + r")@(v\d+\.\d+\.\d+(?:-rc\.?\d+)?)(?![\w.-])", re.I)
+    out: dict[str, list[tuple[str, str]]] = {}
+    for item, text in now["titles"].items():
+        if now["state"].get(item, "todo") in ("todo", "doing"):
+            for lib, tag in mark.findall(text or ""):
+                out.setdefault(lib.lower(), []).append((item, tag))
+    return out
+
+
+def move_problems(now) -> list[str]:
+    """One open item per library (F115): a new rc enters the item that is still open, never a second one."""
+    return [f"{' e '.join(dict.fromkeys(i for i, _ in items))} movem para `{lib}`: a versão nova entra no item ainda "
+            "aberto, não num segundo" for lib, items in moving(now).items() if len({i for i, _ in items}) > 1]
+
+
+def move_lines(now) -> list[str]:
+    """The library cut a version newer than the one its open item of moving names."""
+    p = now.project
+    out = []
+    for lib, items in moving(now).items():
+        path = next(v for k, v in p.uses.items() if k.lower() == lib)
+        other = p.ws.project(lib) if p.ws else None
+        new = newest(other.root if other else p.home / path)
+        out += [f"- 📦 {lib} soltou `{new}`: {item} ainda diz `{tag}`; o mesmo item passa a dizer a versão nova"
+                for item, tag in items if new and _rank(tag) < _rank(new)]
+    return out

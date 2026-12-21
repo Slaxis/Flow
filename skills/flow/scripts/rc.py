@@ -219,7 +219,7 @@ def moving(now) -> dict[str, list[tuple[str, str]]]:
     for item, text in now["titles"].items():
         if now["state"].get(item, "todo") in ("todo", "doing"):
             for lib, tag in mark.findall(text or ""):
-                out.setdefault(lib.lower(), []).append((item, tag))
+                out.setdefault(lib.lower(), []).append((item, tag.lower()))  # the tags Flow reads are lower case
     return out
 
 

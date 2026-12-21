@@ -219,8 +219,9 @@ def moving(now) -> dict[str, list[tuple[str, str]]]:
     out: dict[str, list[tuple[str, str]]] = {}
     for item, text in now["titles"].items():
         if now["state"].get(item, "todo") in ("todo", "doing"):
-            for lib, tag in mark.findall(text or ""):
-                rows = out.setdefault(lib.lower(), [])
+            for typed, tag in mark.findall(text or ""):
+                lib = next(k for k in p.uses if re.fullmatch(re.escape(k), typed, re.I))  # the name as `uses` has it
+                rows = out.setdefault(lib, [])
                 if all(i != item for i, _ in rows):  # the first mark of a row is where it moves to; a later one is its note
                     rows.append((item, tag.lower()))  # the tags Flow reads are lower case
     return out
@@ -237,9 +238,8 @@ def move_lines(now) -> list[str]:
     p = now.project
     out = []
     for lib, items in moving(now).items():
-        path = next(v for k, v in p.uses.items() if k.lower() == lib)
         other = p.ws.project(lib) if p.ws else None
-        new = newest(other.root if other else p.home / path)
+        new = newest(other.root if other else p.home / p.uses[lib])
         out += [f"- 📦 {lib} soltou `{new}`: {item} ainda diz `{tag}`; o mesmo item passa a dizer a versão nova"
                 for item, tag in items if new and _rank(tag) < _rank(new)]
     return out

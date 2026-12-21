@@ -104,7 +104,7 @@ from pathlib import Path
 from energy import energy_line, energy_table, moment, per_feature, short
 from gitwatch import git, observe
 from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order, version, versions_in,
-                  write_states)
+                  versions_proved, write_states)
 from scoreboard import (REVIEWED, _vkey, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
                         instruction_quality, quality_line, quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line, to_correct)
 from rc import (ASKED_FIX, MOVED_ON, NO_RC, PROVEN, holds, move_lines, move_problems, proof, proof_lines, prover_test, tally, users, verdict_lines,
@@ -474,7 +474,7 @@ def own_test(now: Plan) -> bool:
     v = now["version"]
     if hand_tests(p, v):
         return True
-    return any(version(v) in versions_in(t) for t in now.get("hand_proofs", {}).values())
+    return any(version(v) in versions_proved(t) for t in now.get("hand_proofs", {}).values())
 
 
 def own_approval(now: Plan) -> bool:

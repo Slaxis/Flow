@@ -143,6 +143,16 @@ def versions_in(text: str) -> set[tuple[int, int, int]]:
     return {tuple(map(int, m)) for m in VERSION_NAMED.findall(text or "")}
 
 
+def versions_proved(proof: str) -> set[tuple[int, int, int]]:
+    """The versions the proof of the hand-test item proves. Its entries are separated by `;`, each one
+    `date · version · what was used · the author's words`: an entry proves the version it starts with, not one its
+    words mention (F77). An entry with no `·` is free text, read as a person writes it."""
+    out = set()
+    for entry in (proof or "").split(";"):
+        out |= versions_in("·".join(entry.split("·")[:2]))
+    return out
+
+
 def project_version(text: str) -> str:
     for pattern in (r'config/version\s*=\s*"([^"]+)"', r'(?m)^version\s*=\s*"([^"]+)"', r'"version"\s*:\s*"([^"]+)"'):
         m = re.search(pattern, text)

@@ -158,6 +158,12 @@ class EnergyTest(unittest.TestCase):
         answer("next", called + dt.timedelta(minutes=2), 1)
         self.assertEqual(line(called + dt.timedelta(minutes=3))["cost"]["energy"], 5)
 
+    def test_a_feature_built_and_then_merged_is_one_feature(self):
+        line = lambda energy: json.dumps({"kind": "feature", "mode": "semi", "effort": "medium", "ids": ["F1"],
+                                          "cost": {"energy": energy, "talk": 0}})
+        (self.dir / ".claude" / "flow-ledger.jsonl").write_text(line(1000000) + "\n" + line(200000) + "\n")
+        self.assertIn("| `semi` | — | 1.2M · 1 | — |", self.flow("--energy"))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -120,7 +120,7 @@ def measured(lines: list[dict]) -> list[dict]:
 def per_feature(lines: list[dict], mode: str | None = None, effort: str | None = None) -> tuple[float, int] | None:
     """The mean energy of a feature and how many it comes from, in one mode and effort when they are given."""
     found = [l for l in measured(lines) if mode in (None, l.get("mode")) and effort in (None, l.get("effort"))]
-    n = sum(len(l["ids"]) for l in found)
+    n = len({i for l in found for i in l["ids"]})  # built and then merged are two lines of one feature
     return (sum(l["cost"]["energy"] for l in found) / n, n) if n else None
 
 

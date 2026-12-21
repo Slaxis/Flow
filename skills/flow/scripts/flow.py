@@ -950,11 +950,13 @@ def command(table: dict, args):
 
 
 def dashed(argv: list[str]) -> list[str]:
-    """`--config --subagents` as `--config=--subagents`: argparse takes a value with dashes for an option."""
+    """`--config --subagents --no-hostile` as `--config=--subagents,--no-hostile`: argparse takes a value with
+    dashes for an option; each flag after the first joins the same value (F96)."""
     out: list[str] = []
     for a in argv:
-        if out and out[-1] in ("--config", "--flags") and a.lstrip("-").removeprefix("no-") in (*KEPT_FLAGS, *TYPED_ONLY):
-            out[-1] += f"={a}"
+        if out and out[-1].split("=", 1)[0] in ("--config", "--flags") \
+                and a.lstrip("-").removeprefix("no-") in (*KEPT_FLAGS, *TYPED_ONLY):
+            out[-1] += f"{',' if '=' in out[-1] else '='}{a}"
         else:
             out.append(a)
     return out

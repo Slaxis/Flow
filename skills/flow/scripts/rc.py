@@ -28,15 +28,20 @@ def own_repo(folder: Path) -> bool:
     return git(folder, "rev-parse", "--show-prefix") == ""
 
 
-def rc_at(checkout: Path) -> dict | None:
-    """The rc a checkout stands on: the newest rc tag of its HEAD, unless the final of that version is there too."""
+def rc_at(checkout: Path, repo: Path | None = None) -> dict | None:
+    """The rc a checkout stands on: the newest rc tag of its HEAD, unless the final of that version is there too.
+    The tags are the checkout's own and those the library's own repo (`repo`) has on that commit: a checkout that
+    was pulled to the commit of an rc stands on it, though the tag itself was never fetched."""
     if not own_repo(checkout):
         return None
-    tags = (git(checkout, "tag", "--points-at", "HEAD") or "").split()
+    sha = git(checkout, "rev-parse", "HEAD")
+    tags = set((git(checkout, "tag", "--points-at", "HEAD") or "").split())
+    if sha and repo and own_repo(repo):
+        tags |= set((git(repo, "tag", "--points-at", sha) or "").split())
     rcs = sorted((t for t in tags if RC.fullmatch(t)), key=_order)
     if not rcs or final_of(rcs[-1]) in tags:
         return None
-    return {"tag": rcs[-1], "commit": git(checkout, "rev-parse", "HEAD")}
+    return {"tag": rcs[-1], "commit": sha}
 
 
 def holds(checkout: Path, repo: Path, tag: str) -> bool:
@@ -53,7 +58,8 @@ def verdicts(p, asked: dict[str, list[str]]) -> dict[str, dict]:
     fell on it, or the requests the triage opened for it (`asked`, by the name of the library)."""
     out = {}
     for name, path in p.uses.items():
-        at = rc_at(p.home / path)
+        lib = p.ws.project(name) if p.ws else None
+        at = rc_at(p.home / path, lib.root if lib else None)
         if at:
             mine = asked.get(name.lower(), [])
             out[name] = {**at, "ok": not mine, **({"requests": mine} if mine else {})}

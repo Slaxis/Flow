@@ -11,6 +11,7 @@ Every command, with two examples, is in `flow-commands.html`. Testing it? `TESTI
 
 ```
 /flow <ideas>              in a new project, one yes prepares it first; it plans, builds the first piece and stops for your test
+/flow init                 only to choose how the project works (alone, in a team, step by step)
 /flow yes                  approves the plan waiting for you (in semi); /f alone does the same
 /flow <what you felt>      after testing: your notes become the next items, and it goes on
 /flow                      where you are, or the next step

@@ -55,6 +55,11 @@ again with the provenance scan.
   run `python scripts/exposure.py --cloners <n> --visitors <n>` and put what it says in the report. A level it turns on
   brings its items to the top of the track (decision 0020). No numbers at hand → run it without them.
 
+- How people get a release, for the last line of the message of `/release --close` (T68). Their Flow follows GitHub:
+  "Não precisa fazer nada: ele se atualiza sozinho." It came from a zip, or they never had it, one sentence to paste in
+  Claude Code: "Leia o README de https://github.com/Slaxis/Flow e instale o Flow para mim." Not known who has which →
+  both messages, each in its block.
+
 ## The hand test (T1)
 
 `dev` stays checked out in this folder, and the skills installed on this machine are links to it: every

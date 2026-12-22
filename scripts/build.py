@@ -36,6 +36,7 @@ TERMS = Path(".claude") / "scan-terms.txt"
 SHARE = {"flow-cheat-sheet.html": "flow-cheat-sheet.html",
          "research/canon-theory-folha.html": "flow-canon-theory.html"}
 PICTURE = ("flow-cheat-sheet.html", "flow-cheat-sheet.png", "1200,900")
+TONGUE = "#pt"  # the picture is the one the author sends: never the language of the machine that builds
 BROWSERS = [r"C:\Program Files\Google\Chrome\Application\chrome.exe",
             r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -171,7 +172,7 @@ def share(repo: Path) -> list[str]:
             png = dist / picture
             png.unlink(missing_ok=True)
             subprocess.run([b, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--window-size={size}",
-                            f"--screenshot={png}", (dist / page).as_uri()], capture_output=True, timeout=60)
+                            f"--screenshot={png}", (dist / page).as_uri() + TONGUE], capture_output=True, timeout=60)
             out.append(picture if png.is_file() else f"(the browser made no {picture})")
     return out
 

@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.14.9 | T75 | a primeira tela e o site falam português e inglês: abrem na língua do seu navegador, e EN / PT no canto troca |
 | 0.14.8 | T73, T74 | a primeira tela é só a onda e um pedido. Embaixo, um painel com a instalação e o 101 do surfista: mudar a marcha, configurar e pedir ajuda |
 | 0.14.7 | T72, T73, T74 | o Flow ganhou cara própria: a onda e os azuis do mar em todas as páginas. A primeira tela mostra quatro comandos: criar, configurar, pedir ajuda e mudar a marcha; os quatro respondem mesmo numa pasta sem projeto. Peça grande: o sonho inteiro fica no plano e o Flow começa pelo menor pedaço que já dá para usar. E o Flow tem um site |
 | 0.14.6 | T67, T68 | a cheat sheet é uma tela só, e todos os comandos estão em `flow-commands.html`. Num projeto novo, `/flow` e o que você quer já basta: um sim prepara tudo e ele segue com o seu pedido. `/release --close` termina com uma mensagem curta, pronta para mandar a quem usa o seu projeto |

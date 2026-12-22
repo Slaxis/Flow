@@ -254,7 +254,7 @@ freelance/<project>/         a client project, with no level between; a workspac
   and the suite holds the ones of the CI (T70). `scripts/exposure.py`, run when a release closes, says which level is
   on (T71).
 - **The first screen (T67, T68, T72, T73).** `flow-cheat-sheet.html` is one screen for who never saw Flow: the wave and a
-  bold wish, with nothing explained, and a panel below, 🏄 Surfer (the sentence that
+  bold wish, with nothing explained, and a panel below, 🏄 Surfer Advice (what to do with it, and the sentence that
   installs) and Tips (change gear, configure, ask for help) [D] 2026-12-22. Every command is in `flow-commands.html`, linked by one word.
   Each of the four answers in a folder with no Flow: `/flow <a wish>` prepares the
   project with one yes, in `auto` with plain words, and goes on with the wish; the others explain and write nothing. A

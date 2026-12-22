@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.14.12 | T73 | o painel da primeira tela se chama 🏄 Surfer Advice e diz o que fazer com a frase: colar no Claude Code, que instala o Flow |
 | 0.14.11 | T73 | o exemplo da primeira tela virou um jogo de surfe retrô com manobras aéreas: um pedido que o Flow construiu de verdade, na primeira rodada, antes de ir para a tela |
 | 0.14.10 | T73 | o painel da primeira tela tem dois títulos: 🏄 Surfer, com a frase que instala, e Tips, com os três comandos |
 | 0.14.9 | T75 | a primeira tela e o site falam português e inglês: abrem na língua do seu navegador, e EN / PT no canto troca |

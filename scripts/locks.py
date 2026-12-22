@@ -11,6 +11,7 @@ author's word for it.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import re
 import subprocess
@@ -46,7 +47,7 @@ def ask(api: str, repo: str, path: str):
             return (data, None) if data is not None else (None, "GitHub answered nothing")
     except urllib.error.HTTPError as e:
         return None, f"GitHub answered {e.code}"
-    except (OSError, ValueError) as e:
+    except (OSError, ValueError, http.client.HTTPException) as e:
         return None, f"GitHub did not answer ({type(e).__name__})"
 
 

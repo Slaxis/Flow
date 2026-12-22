@@ -1869,12 +1869,13 @@ class DocsTest(unittest.TestCase):
         page, body, _ = self.lean_sheet()
         said = lambda part: " ".join(html.unescape(re.sub(r"<[^>]+>", " ", part)).split())
         self.assertIn('<h1 aria-label="Flow">🌊</h1>', body, "who does not see the wave hears the name")
-        for tongue, wish in (("pt", "/flow quero "), ("en", "/flow I want ")):
+        for tongue, wish, titles in (("pt", "/flow quero ", ["Conselho de surfista", "Dicas"]),
+                                     ("en", "/flow I want ", ["Surfer Advice", "Tips"])):
             with self.subTest(tongue):
                 block = re.search(rf'(?s)<main class="{tongue}" lang="{tongue}\b[^"]*">(.*?)</main>', body)[1]
                 top, panel = block.split('<section class="panel">', 1)
                 self.assertRegex(said(top), rf"^{re.escape(wish)}[^.]+$", "the wish, with nothing explained")
-                self.assertEqual(re.findall(r"<h2>(.*?)</h2>", panel), ["<span>🏄</span>Surfer Advice", "Tips"])
+                self.assertEqual(re.findall(r"<h2>(.*?)</h2>", panel), ["<span>🏄</span>" + titles[0], titles[1]])
                 self.assertRegex(re.search(r"</h2>\s*<p>(.*?)</p>\s*<code>", panel)[1], r"Claude Code .*(?:instala|installs) ",
                                  "what to do with the sentence is said right above it")
                 self.assertIn("https://github.com/Slaxis/Flow", re.search(r"<code>(.*?)</code>", panel)[1])

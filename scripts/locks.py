@@ -27,7 +27,7 @@ A_RELEASE = "refs/tags/v1.2.3"
 
 def repo_of(url: str | None) -> str | None:
     """`owner/name` of a GitHub remote, by https or by ssh; None for anything else."""
-    m = re.fullmatch(r"(?:https://github\.com/|git@github\.com:)([^/\s]+/[^/\s]+?)(?:\.git)?/?", (url or "").strip())
+    m = re.fullmatch(r"(?:https://github\.com/|(?:ssh://)?git@github\.com[:/])([^/\s]+/[^/\s]+?)(?:\.git)?/?", (url or "").strip())
     return m.group(1) if m and a_repo(m.group(1)) else None
 
 

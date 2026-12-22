@@ -30,7 +30,7 @@ class TurnTest(unittest.TestCase):
         self.assertEqual(rows, {
             "Pedido": ("**F2** riscar o que comprei", ""), "Mudança": ("+40 −5 · 3 arquivos", ""),
             "Energia": ("300k · 4 min", "🟢 na média"), "Revisão": ("3 bugs · 🔧 1 corrigido · 📋 2 no plano", "🟡"),
-            "Testes": ("12 passaram · 0 falharam · 1 pulados", "🟢"), "Projeto": ("95% → 95%", "🟢 ="),
+            "Testes": ("12 passaram · 0 falharam · 1 pulados", "🟢"), "Projeto": ("95% → 95%", "🟢 igual"),
             "Satisfação": ("🫵 sua vez", "⚪ primeiro teste")})
 
     def test_a_row_with_nothing_to_say_says_why_and_stays(self):
@@ -54,14 +54,22 @@ class TurnTest(unittest.TestCase):
         high = [built(i + 5, 900_000, effort="high") for i in range(3)]
         self.assertEqual(light(900_000, usual + high, effort="high")[1], "🟢 na média", "high is read against high")
 
+    def test_a_feature_that_comes_back_is_read_by_all_it_cost(self):
+        usual = [built(i) for i in range(3)]
+        merge = {**LINE, "cost": {"energy": 30_000, "active_minutes": 1}}
+        self.assertEqual(self.rows(merge, usual + [built(9, 900_000, ids=["F2"])])["Energia"],
+                         ("30k · 1 min", "🔴 +210% da média · já soma 930k"))
+        self.assertEqual(self.rows(merge, usual + [built(9, 370_000, ids=["F2", "F3"])])["Energia"][1],
+                         "🟢 −33% da média · já soma 400k", "two features share what they cost together")
+
     def test_the_canon_of_a_batch_is_read_against_the_batch_before(self):
         worse = {**CLEAN, "complexity_excess_over_10": 103}
         release = {"kind": "canon", "summary": {**CLEAN, "complexity_excess_over_10": 50}}
         self.assertEqual(self.rows({**LINE, "canon": worse}, [release, built(1)])["Projeto"][1],
-                         "🟡 ▲ pior: excesso de complexidade 100 → 103")
+                         "🟡 piorou: excesso de complexidade 100 → 103")
         fell = {**CLEAN, "complexity_excess_over_10": 250, "propagation_cost": 0.2}
-        self.assertEqual(self.rows({**LINE, "canon": fell}, [built(1)])["Projeto"][1], "🔴 ▲ pior: propagação 5% → 20% (+1)")
-        self.assertEqual(self.rows({**LINE, "canon": CLEAN}, [built(1, canon=fell)])["Projeto"][1], "🟢 ▼ melhor")
+        self.assertEqual(self.rows({**LINE, "canon": fell}, [built(1)])["Projeto"][1], "🔴 piorou: propagação 5% → 20% (+1)")
+        self.assertEqual(self.rows({**LINE, "canon": CLEAN}, [built(1, canon=fell)])["Projeto"][1], "🟢 melhorou")
         self.assertEqual(self.rows(LINE)["Projeto"], ("95%", "⚪ primeira medida"))
 
     def test_a_red_suite_and_a_review_that_found_nothing_have_their_light(self):
@@ -71,6 +79,22 @@ class TurnTest(unittest.TestCase):
     def test_the_last_satisfaction_stands_beside_the_turn_of_the_author(self):
         notes = {"kind": "notes", "approve": 1, "demand": 1, "kinds": {"correção": 1}}
         self.assertEqual(self.rows(LINE, [notes])["Satisfação"], ("🫵 sua vez", "😐 0.50 no último"))
+
+
+    def test_a_test_with_no_score_is_not_the_first_nor_hidden_by_an_older_one(self):
+        scored = {"kind": "notes", "approve": 1, "demand": 0, "kinds": {}}
+        self.assertEqual(self.rows(LINE, [scored, {"kind": "notes", "approve": 0, "demand": 0, "kinds": {}}])["Satisfação"][1],
+                         "⚪ o último não teve nota")
+
+    def test_a_score_that_rose_says_so_beside_the_measure_that_got_worse(self):
+        was, now = {**CLEAN, "propagation_cost": 0.3}, {**CLEAN, "complexity_excess_over_10": 110}
+        self.assertEqual(self.rows({**LINE, "canon": now}, [built(1, canon=was)])["Projeto"][1],
+                         "🟡 melhorou, mas piorou: excesso de complexidade 100 → 110")
+
+    def test_a_new_cycle_counts_once(self):
+        now = {**CLEAN, "module_cycles": 1, "modules_in_cycles": 2}
+        self.assertEqual(self.rows({**LINE, "canon": now}, [built(1, canon={**CLEAN, "modules_in_cycles": 0})])["Projeto"][1],
+                         "🔴 piorou: ciclos 0 → 1")
 
 
 if __name__ == "__main__":

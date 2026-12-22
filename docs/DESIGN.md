@@ -213,7 +213,8 @@ the text of a request. It stays out of git (decision 0005).
 máquina"; "mais enxuto em texto e usar mais ícones e cores". `--ledger` prints it and the report opens with it. The project is
 compared with the turn before, and the ten measures of the canon print only when a release is composed (it changes F32).
 The energy of a feature is read against the mean of its mode × effort, or of the project when that has fewer than 3
-features: up to 1.25 times 🟢, up to 2 times 🟡, above 🔴 [P].
+features: up to 1.25 times 🟢, up to 2 times 🟡, above 🔴 [P]. One that comes
+back is read by all it cost so far.
 
 ## 8. The workspace
 

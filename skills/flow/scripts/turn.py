@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import re
 
-from energy import per_feature, short
-from scoreboard import CANON_EPS, CANON_MEASURES, _measure, canon_score, face, measured, score, tally
+from energy import measured as costed, per_feature, short
+from scoreboard import CANON_EPS, CANON_MEASURES, SAME_FACT, _measure, canon_score, face, measured, score, tally
 
 # The energy of a feature against the usual of the project: up to CLOSE times it 🟢, up to FAR times 🟡, above it 🔴. With
 # fewer than ENOUGH features measured there is no usual yet.
@@ -33,20 +33,28 @@ def _changed(line: dict) -> str:
 
 
 def _energy(line: dict, before: list[dict]) -> tuple[str, str]:
+    """What this turn cost, and its features against the usual of the others. A feature that comes back (merged after it was
+    built, corrected after a test) is read by all it cost so far, as the usual counts it, never by its last turn alone."""
     c = line.get("cost")
     if not c:
         return "não medida: não achei as sessões do agente", "⚪"
-    n = max(1, len(set(line["ids"])))
-    each = c["energy"] / n
-    said = f"{short(c['energy'])}{f' · {short(each)} por feature' if n > 1 else ''} · {c['active_minutes']} min"
-    alike = per_feature(before, line.get("mode"), line.get("effort"))
-    usual = alike if alike and alike[1] >= ENOUGH else per_feature(before)
+    ids = set(line["ids"])
+    n = max(1, len(ids))
+    apiece = f" · {short(c['energy'] / n)} por feature" if n > 1 else ""
+    said = f"{short(c['energy'])}{apiece} · {c['active_minutes']} min"
+    own = [l for l in costed(before) if ids & set(l["ids"])]
+    others = [l for l in before if l not in own]
+    whole = c["energy"] + sum(l["cost"]["energy"] for l in own)
+    each = whole / max(1, len(ids.union(*(l["ids"] for l in own))))
+    alike = per_feature(others, line.get("mode"), line.get("effort"))
+    usual = alike if alike and alike[1] >= ENOUGH else per_feature(others)
+    again = f" · já soma {short(whole)}" if own else ""
     if not usual or usual[1] < ENOUGH or not usual[0]:
-        return said, "⚪ ainda sem média"
+        return said, f"⚪ ainda sem média{again}"
     times = each / usual[0]
     light = "🟢" if times <= CLOSE else "🟡" if times <= FAR else "🔴"
     off = round(100 * (times - 1))
-    return said, f"{light} {f'{off:+d}% da média' if off else 'na média'}".replace("-", "−")
+    return said, f"{light} {f'{off:+d}% da média' if off else 'na média'}{again}".replace("-", "−")
 
 
 def _review(found: dict | None) -> tuple[str, str]:
@@ -86,16 +94,20 @@ def _canon(line: dict, before: list[dict], why: str | None) -> tuple[str, str]:
         q = canon_score(now)
         return ("—" if q is None else f"{q:.0%}"), "⚪ primeira medida"
     worse = [f"{name} {_measure(was[k], unit)} → {_measure(now[k], unit)}" for k, name, _, good, unit, *_ in CANON_MEASURES
-             if k in both and _measure(was[k], unit) != _measure(now[k], unit) and (now[k] > was[k]) == (good == "down")]
+             if k in both - SAME_FACT and _measure(was[k], unit) != _measure(now[k], unit) and (now[k] > was[k]) == (good == "down")]
     light = "🔴" if a - b >= CANON_EPS else "🟡" if worse else "🟢"
     more = f" (+{len(worse) - 1})" if len(worse) > 1 else ""
-    how = f"▲ pior: {worse[0]}{more}" if worse else "▼ melhor" if b - a >= CANON_EPS else "="
+    trend = "melhorou" if b - a >= CANON_EPS else "piorou" if a - b >= CANON_EPS else "igual"
+    how = f"{'melhorou, mas ' if trend == 'melhorou' else ''}piorou: {worse[0]}{more}" if worse else trend
     return f"{a:.0%} → {b:.0%}", f"{light} {how}"
 
 
 def _pleased(before: list[dict]) -> str:
-    last = next((s for l in reversed(before) if l.get("kind") == "notes" and (s := score(tally(l))) is not None), None)
-    return "⚪ primeiro teste" if last is None else f"{face(last)} {last:.2f} no último"
+    last = next((l for l in reversed(before) if l.get("kind") == "notes"), None)
+    if last is None:
+        return "⚪ primeiro teste"
+    s = score(tally(last))
+    return "⚪ o último não teve nota" if s is None else f"{face(s)} {s:.2f} no último"
 
 
 def turn_block(line: dict, before: list[dict], names: dict, why: str | None = None) -> list[str]:

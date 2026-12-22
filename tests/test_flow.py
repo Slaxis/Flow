@@ -1298,7 +1298,7 @@ class FlowTest(unittest.TestCase):
         sh(self.dir, "git", "add", "-A")
         sh(self.dir, "git", "commit", "-qm", "tangle")
         out = self.run_flow("--ledger", base, "--ids", "F2,F3")
-        self.assertRegex(out, r"\| Projeto \| [^|]+ \| [🟡🔴] ▲ pior: [^|]*excesso de complexidade 0 → 3")
+        self.assertRegex(out, r"\| Projeto \| [^|]+ \| [🟡🔴] piorou: [^|]*excesso de complexidade 0 → 3")
         self.assertNotIn("#### 🔬 Canon", out)
         self.assertIn("#### 🔬 Canon", self.run_flow("--canon", "Second"))
         line = [json.loads(l) for l in (self.dir / ".claude" / "flow-ledger.jsonl").read_text(encoding="utf-8").splitlines()][1]

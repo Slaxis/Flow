@@ -186,6 +186,7 @@
 | F126 | eight doubts about the config and the installers, settled | | todo | each has a red test and its fix, or is dropped with why |
 | F135 | the ledger edited by hand | | todo | red first: a line in another encoding is left out and the rest is read; a line added to a ledger with no line break at the end is a line of its own |
 | F141 | the scan and the build at their edges | - | todo | the four red tests of `.flow/hostile/2026-12-22/` go green |
+| F143 | the edge of one point of the score | - | todo | a change of exactly one point reads the same whatever the numbers |
 | F44 | o "Próximo" do `--workspace` segue o modo | | done | `8d092a1` em dev (0.8.4): `next_line`, a mesma frase do `--next`, cortada nos dois pontos (`auto`, `semi`) ou no ` · ` (`manual`); na Vila mudaram só as linhas da `app` e da `lib` do `workspace.txt`; na Arcade, 4 dos 8 projetos mudaram, 1,30 s contra 1,32 s; `test_the_workspace_says_next_what_next_says_in_each_project`, `test_a_manual_project_keeps_the_short_suggestion` |
 | F45 | um projeto sem pasta é dito sem pasta | | done | `adfba07` em dev (0.8.3): `why_missing`; a Vila ganhou o `blog` (pasta sem Flow) e o pedido R7, e o diff gravado mudou só as linhas do R5 e do R7; `test_a_request_to_a_named_project_with_no_folder_says_the_folder_is_missing`, `test_a_request_to_a_folder_with_no_flow_says_to_start_flow_there` |
 | T38 | o `/canon` grava `.flow/` fora do git | | done | `c40a721` em dev (0.7.1): 4 testes de `CanonOutOfGitTest`, 3 falham sem a mudança; `.flow/canon/` e o histórico no `.git/info/exclude`, o `layers.toml` visível |
@@ -235,4 +236,4 @@
 
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
-| F142 | the report of a batch opens with one block, from C_t to C_{t+1} | F3, F32 | todo | two batches print the same rows in the same order; the author reads each number with no help |
+| F142 | the report of a batch opens with one block, from C_t to C_{t+1} | F3, F32 | dev | 0.14.16: the 92 batches of the ledger print the same seven rows in the same order, and what was not measured is ⚪, never a zero. By hand: the author reads each number with no help |

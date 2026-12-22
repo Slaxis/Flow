@@ -95,12 +95,31 @@ def answers(folders: list[Path], since: dt.datetime | None) -> list[dict]:
     return sorted(seen.values(), key=lambda a: a["at"])
 
 
+def _own_weights(model: str) -> dict | None:
+    """What a model weighs of its own, by its name with no date nor provider around it; None when nobody read its prices."""
+    m = re.search(r"claude-[a-z]+-\d+(?:-\d{1,2})?(?!\d)", model)
+    return DATA["models"].get(m[0]) if m else None
+
+
 def energy(by_model: dict[str, dict[str, int]]) -> float:
-    total = 0.0
-    for model, n in by_model.items():
-        own = next((w for name, w in DATA["models"].items() if model.startswith(name)), {})
-        total += sum({**DATA["weights"], **own}[k] * v for k, v in n.items())
-    return total
+    return sum({**DATA["weights"], **(_own_weights(model) or {})}[k] * v for model, n in by_model.items() for k, v in n.items())
+
+
+def unweighed(*costs: dict | None) -> list[str]:
+    """The models of these costs that weigh by the common weights only because their own were never read (F146)."""
+    return sorted({m for c in costs if c for who in ("main", "agents") for m in c.get(who) or {} if _own_weights(m) is None})
+
+
+def weighed(cost: dict) -> dict:
+    """A cost of the ledger by the weights of today: the line keeps the tokens, so a weight that was wrong is put right in
+    every batch before it (F146). The talk keeps only its sum, and stays."""
+    if not cost.get("main") and not cost.get("agents"):
+        return cost
+    try:
+        main, agents = energy(cost.get("main") or {}), energy(cost.get("agents") or {})
+    except (AttributeError, KeyError, TypeError):  # tokens it cannot read: the number of the day stands
+        return cost
+    return {**cost, "energy": round(main + agents), "agents_energy": round(agents)}
 
 
 def _sum(found: list[dict]) -> dict[str, dict[str, int]]:
@@ -155,7 +174,10 @@ def per_feature(lines: list[dict], mode: str | None = None, effort: str | None =
 def energy_line(line: dict) -> str:
     """The energy of a release that closes; a batch prints its own in the block of the turn (F142)."""
     c = line.get("cost")
-    return f"⚡ {short(c['energy'])} · {c['active_minutes']} min" if c else "⚡ não medida: não achei as sessões do agente"
+    if not c:
+        return "⚡ não medida: não achei as sessões do agente"
+    names = unweighed(c)
+    return f"⚡ {short(c['energy'])} · {c['active_minutes']} min" + (f" · ⚠️ sem peso: {', '.join(names)}" if names else "")
 
 
 def energy_table(title: str, lines: list[dict], modes: tuple, efforts: tuple) -> list[str]:
@@ -168,6 +190,8 @@ def energy_table(title: str, lines: list[dict], modes: tuple, efforts: tuple) ->
         out.append(f"| `{m}` | " + " | ".join(f"{short(c[0])} · {c[1]}" if c else "—" for c in cells) + " |")
     out += ["", "Cada casa: a energia média de uma feature · quantas features. A unidade é um token de entrada; os "
                 "outros pesam pelo preço deles (saída 5×, reler o cache até 0,1×)."]
+    if names := unweighed(*(l["cost"] for l in measured(lines))):
+        out.append(f"⚠️ sem peso próprio, na conta pelo peso comum: {', '.join(names)}.")
     unmeasured = sum(1 for l in lines if l.get("kind") == "feature" and not l.get("cost"))
     if unmeasured:
         out.append(f"{unmeasured} lote{'s' if unmeasured != 1 else ''} sem custo medido fica{'m' if unmeasured != 1 else ''} de fora.")

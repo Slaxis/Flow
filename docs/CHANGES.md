@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.14.17 | F144, F146 | o bloco da volta ficou só com títulos, números e ícones, e a revisão mostra corrigidos/achados; a energia usa o preço certo dos modelos 5.6, também nos lotes antigos, e avisa quando não conhece um modelo |
 | 0.14.16 | F142 | o relatório de cada lote abre com um bloco fixo de sete linhas: 📥 pedido, 🔨 mudança, ⚡ energia, 🥊 revisão, ✅ testes, 🔬 projeto e 🧪 a sua vez, com uma cor de sinal; o quadro das dez medidas fica para o fechamento do release |
 | 0.14.15 | T78 | a imagem do README mostra a tela nova; para quem mantém o Flow, a varredura do pacote não confunde mais os pixels de uma imagem com texto |
 | 0.14.14 | T75 | em português, os títulos do painel são 🏄 Conselho de surfista e Dicas |

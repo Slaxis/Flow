@@ -10,7 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from energy import cost, moment, skills_tokens
+from energy import cost, moment, skills_tokens, weighed
 from gitwatch import git, keep_out_of_git
 
 HERE = Path(__file__).resolve().parent
@@ -18,8 +18,8 @@ HERE = Path(__file__).resolve().parent
 
 # What a batch keeps of its hostile reviews (F52): the bugs with a red test in what the batch wrote, those that were
 # there before it, those already on the list that came back (F88), the hypotheses, the design questions, the findings
-# the author accepted, and what they cost.
-REVIEWED = ("bugs", "old", "known", "hypotheses", "questions", "accepted", "tokens")
+# the author accepted, the items it put in the plan (F144), and what they cost.
+REVIEWED = ("bugs", "old", "known", "hypotheses", "questions", "accepted", "items", "tokens")
 
 
 def ledger(p, now: dict, base: str, ids: list[str], model: str, tests: str, kind: str,
@@ -82,9 +82,12 @@ def ledger_lines(p) -> list[dict]:
     out = []
     for line in path.read_text(encoding="utf-8").splitlines():
         try:
-            out.append(json.loads(line))
+            found = json.loads(line)
         except json.JSONDecodeError:
             continue
+        if isinstance(found, dict) and isinstance(found.get("cost"), dict):
+            found["cost"] = weighed(found["cost"])
+        out.append(found)
     return out
 
 
@@ -361,8 +364,12 @@ def _vkey(v) -> tuple:
 
 
 def satisfaction(p, upto: str | None = None) -> dict | None:
+    return pooled(ledger_lines(p), upto)
+
+
+def pooled(lines: list[dict], upto: str | None = None) -> dict | None:
     """S̄ of the last tests; with `upto`, of the last tests of that version and the ones before it."""
-    last = [l for l in ledger_lines(p) if l.get("kind") == "notes"
+    last = [l for l in lines if l.get("kind") == "notes"
             and (upto is None or _vkey(l.get("version")) <= _vkey(upto))][-SAT_WINDOW:]
     t = tally(*last)
     s = score(t)

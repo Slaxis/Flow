@@ -215,6 +215,9 @@ compared with the turn before, and the ten measures of the canon print only when
 The energy of a feature is read against the mean of its mode × effort, or of the project when that has fewer than 3
 features: up to 1.25 times 🟢, up to 2 times 🟡, above 🔴 [P]. One that comes
 back is read by all it cost so far.
+[D] 2026-12-22 on the test of the block (F144): no sentence in a cell. The request is the name of the checklist, a title of up to
+40 characters; markdown colors no text, so what came in and out are 🟩 and 🟥; the review says fixed/found and the items
+that entered the plan; the light of the project names the most solid measure that moved, a worse one first.
 
 ## 8. The workspace
 

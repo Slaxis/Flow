@@ -28,6 +28,11 @@ Status: accepted · 2026-12-21 · built 2026-12-21 (F3)
    An empty cell says so. It is a mean of what was built there, not an experiment: features differ in size.
 6. **It is never a target** for the agent, as the rest of the ledger.
 
+7. **A model with no price read is said, never silent (F146).** `energy.json` names every model whose prices were read. One
+   that is not there weighs by the common weights, and the block of the turn, the line of a release that closes and `--energy` name it. The energy of a line
+   is weighed again from its tokens each time it is read, so a weight put right corrects the batches before it, with the
+   file untouched. On 2026-12-22 the 5.6 models were missing: reading their cache counted at 0.1 instead of 0.05.
+
 ## What the batches before it cost
 
 Measured on 2026-12-21 by the same code; their lines did not keep mode nor effort, so they are in no cell.

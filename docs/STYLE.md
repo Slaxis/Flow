@@ -18,7 +18,7 @@ reading a word, and reads as little as before.
 
 - 🏄 is who uses Flow: the operator. [D] 2026-12-22: "o surfer representa o operador (e agora vou intercambiar operador /
   surfer de vez em quando)". Both words are right, in the pages and in the theory.
-- It opens the panel of the first screen: **Surfer**, the sentence that installs, and **Tips**, the three commands to get
+- It opens the panel of the first screen: **Surfer Advice**, a line that says what to do with the sentence below it and the sentence that installs, and **Tips**, the three commands to get
   by. [D] 2026-12-22: the two titles are in English in every language.
 
 ## The blues

@@ -11,7 +11,7 @@
 <style>
   :root { --foam: #f3fafc; --bg: #cfe9f1; --card: #ffffff; --line: #a9d3e0; --fg: #0b3a50; --muted: #2d5a6d; --tray: #17627f; }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; padding: 48px 24px 230px; position: relative; color: var(--fg);
+  body { margin: 0; min-height: 100vh; padding: 32px 24px 210px; position: relative; color: var(--fg);
     font: 19px/1.5 -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='20'%3E%3Cpath d='M0 10q20-12 40 0t40 0' fill='none' stroke='%234fa3bf' stroke-opacity='.12' stroke-width='1.5'/%3E%3C/svg%3E"), linear-gradient(var(--foam), var(--bg)); }
@@ -26,11 +26,12 @@
   b { color: var(--tray); }
   .prompt { width: 100%; max-width: 720px; margin: 0; padding: 22px 32px; border: 1px solid var(--line); border-radius: 38px;
     background: var(--card); box-shadow: 0 10px 30px rgba(11, 58, 80, .13); font-size: 1.3rem; font-weight: 500; }
-  .panel { width: 100%; max-width: 720px; margin: 84px 0 0; padding: 26px 32px; border: 1px solid var(--line); border-radius: 22px;
+  .panel { width: 100%; max-width: 720px; margin: 64px 0 0; padding: 26px 32px; border: 1px solid var(--line); border-radius: 22px;
     background: var(--foam); }
   h2 { margin: 0 0 10px; font-size: 1.15rem; font-weight: 650; line-height: 1.3; }
   code { display: block; margin: 0 0 28px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card);
     font: .82em/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; user-select: all; }
+  .panel p { margin: 0 0 12px; color: var(--muted); }
   h2 span { margin-right: 6px; font-size: 2rem; vertical-align: -5px; }
   dl { margin: 0; }
   dl div { display: grid; grid-template-columns: 9em 1fr; padding: 5px 0; }
@@ -53,7 +54,8 @@
 <main class="pt" lang="pt-BR">
 <p class="prompt"><b>/flow</b> quero um jogo de surfe retrô com manobras aéreas</p>
 <section class="panel">
-  <h2><span>🏄</span>Surfer</h2>
+  <h2><span>🏄</span>Surfer Advice</h2>
+  <p>Primeira vez? Cole esta frase no Claude Code e ele instala o Flow para você:</p>
   <code>Leia o README de https://github.com/Slaxis/Flow e instale o Flow para mim.</code>
   <h2>Tips</h2>
   <dl>
@@ -66,7 +68,8 @@
 <main class="en" lang="en">
 <p class="prompt"><b>/flow</b> I want a retro surfing game with aerial tricks</p>
 <section class="panel">
-  <h2><span>🏄</span>Surfer</h2>
+  <h2><span>🏄</span>Surfer Advice</h2>
+  <p>First time? Paste this into Claude Code and it installs Flow for you:</p>
   <code>Read the README at https://github.com/Slaxis/Flow and install Flow for me.</code>
   <h2>Tips</h2>
   <dl>

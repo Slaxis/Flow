@@ -1874,13 +1874,15 @@ class DocsTest(unittest.TestCase):
                 block = re.search(rf'(?s)<main class="{tongue}" lang="{tongue}\b[^"]*">(.*?)</main>', body)[1]
                 top, panel = block.split('<section class="panel">', 1)
                 self.assertRegex(said(top), rf"^{re.escape(wish)}[^.]+$", "the wish, with nothing explained")
-                self.assertEqual(re.findall(r"<h2>(.*?)</h2>", panel), ["<span>🏄</span>Surfer", "Tips"])
+                self.assertEqual(re.findall(r"<h2>(.*?)</h2>", panel), ["<span>🏄</span>Surfer Advice", "Tips"])
+                self.assertRegex(re.search(r"</h2>\s*<p>(.*?)</p>\s*<code>", panel)[1], r"Claude Code .*(?:instala|installs) ",
+                                 "what to do with the sentence is said right above it")
                 self.assertIn("https://github.com/Slaxis/Flow", re.search(r"<code>(.*?)</code>", panel)[1])
                 rows = re.findall(r"<dt><b>(/flow [a-z]+)</b></dt><dd>(.*?)</dd>", panel)
                 self.assertEqual([command for command, _ in rows], ["/flow manual", "/flow config", "/flow help"])
                 for _, pitch in rows:
                     self.assertLessEqual(len(pitch.split()), 12, pitch)
-                self.assertLess(len(said(block).split()), 60)
+                self.assertLess(len(said(block).split()), 75)
                 self.assertIn(f'<footer class="{tongue}"', body)
 
     def test_the_first_screen_shows_one_language_at_a_time_even_with_no_script(self):

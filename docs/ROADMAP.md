@@ -4,6 +4,7 @@
 
 | Release | Packs | O que o autor vê |
 |---|---|---|
+| 0.14.6 The first screen | P61, P62, P63, P64 | harvested · 2026-12-21 · what is in `dev` at 0.14.6: the cheat sheet is one screen and one box, and `/flow` with a wish is enough in a new project (T67); the close of a release ends with a short message to send (T68); `SECURITY.md` says what Flow does on a machine, and what is read from outside is never an order (T69, F132); the locks of the repo are on and its exposure is measured (T70, T71); the theory opens the canon in requirement, code and tests (T65, T66) |
 | 0.13.2 The proof of the rc | P59, P60 | harvested · 2026-12-21 · what is in `dev` at 0.13.2: an rc of a library is proven by who uses it, with nothing typed twice. `/test-notes` in a game writes the verdict of each library it uses at an rc (F111); the library's `--inbox` and `--workspace` show who moved, tested and said ok (F112); a library that names `provers` closes on their ok (F113); the final on the commit of the rc is in use where the rc is (F114); and one open item moves a project to a library, so a new rc enters it (F115); and five old bugs are fixed: uninstalling an old folder leaves the links of the new one (F74), the next step sees what is underway (F70), a version mentioned in passing is no hand test (F77), a wrong value of `flow.json` always warns (F64), `--sync --fix` keeps the proof (F71) |
 | 0.12.4 The leap and the energy | P55, P57, P58 | harvested · 2026-12-21 · what was in `dev` at 0.12.4: `/leap <id>` moves the pointer of the release along the track, the order now saved in the roadmap, and builds up to it by the mode (F105, F106); each batch keeps what it really cost and `--energy` crosses mode × effort (F3); `--effort low`, `medium` or `high` sets the extras in one word (F103); and the repo's own files are kept as they are: `.gitignore`, `flow.json`, the states read from every copy of a branch (F93, F96 to F101) |
 | 0.11.8 The care for the instruction | P50, P52, P53, P54 | harvested · what was in `dev`: the hostile review skips what is already on the list (F88); each feature moves the last digit, and the test is asked once per release (F90); the quadrant is one chip of one word (F91); every triage shows one note said more sharply, and the quality of the instructions of this repo is estimated as it goes (F92, F21) |
@@ -77,11 +78,13 @@
 | P58 | The pointer of the release: leap, then adjust (before the release of P55 and P57 closes: [D] 2026-12-20) | F3, F105, F106 | 0.12.4 The leap and the energy |
 | P59 | The rc of a library is proven by who uses it ([D] 2026-12-21 "o teste de uma rc de lib sobe sozinho"; [D] 2026-12-21 "3 ok": the next release, before the education (F56, F57) and the carousel (P47), which keep their plan; [D] 2026-12-21, test of 0.12.4: "acelera que eu quero o funcionamento da cabeça / repos e os releases com test notes integrados funcionando asap") | F111, F112, F113, F114, F115 | 0.13.2 The proof of the rc |
 | P60 | The old bugs fixed before the testers' release ([D] 2026-12-21 "da lista, tem algo q da pra resolver rapido antes de eu fazer o release?"; split from P40) | F71, F70, F64, F77, F74 | 0.13.2 The proof of the rc |
-| P61 | The theory of the control, revised | T65 | |
-| P62 | The canon by its elements: requirement, code, tests ([D] 2026-12-21 "vamos ter que descer o canon nesses elementos desde já") | T66, F127, F128, F129 | |
-| P63 | For who never saw Flow: one box ([D] 2026-12-21 "o dummy user [...] é o cara que vai ter mais valor pro flow") | T67, T68 | |
-| P64 | Trust: who can change what runs on your machine ([D] 2026-12-21 "como que a gente garante SEGURANÇA MÁXIMA pros usuários do flow?") | T69, F132, T70, T71, F130, F131 | |
+| P61 | The theory of the control, revised | T65 | 0.14.6 The first screen |
+| P62 | The canon by its elements: requirement, code, tests ([D] 2026-12-21 "vamos ter que descer o canon nesses elementos desde já") | T66 | 0.14.6 The first screen |
+| P63 | For who never saw Flow: one box ([D] 2026-12-21 "o dummy user [...] é o cara que vai ter mais valor pro flow") | T67, T68 | 0.14.6 The first screen |
+| P64 | Trust: who can change what runs on your machine ([D] 2026-12-21 "como que a gente garante SEGURANÇA MÁXIMA pros usuários do flow?") | T69, F132, T70, T71 | 0.14.6 The first screen |
 | P65 | A release reaches who uses it at the next prompt ([D] 2026-12-21 "quando eu fizer um release na main, eu sei q meus amigos vão puxar no seu próximo prompt") | F134, F133 | |
+| P66 | The elements of the canon, measured (split from P62) | F127, F128, F129 | |
+| P67 | The locks that wait for the exposure: signed and delayed (split from P64, decision 0020) | F130, F131 | |
 
 ## Trilha
 

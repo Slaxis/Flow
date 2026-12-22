@@ -1,4 +1,6 @@
-# Flow
+# 🌊 Flow
+
+[![Flow: four commands over a wave](docs/flow.png)](https://slaxis.github.io/Flow/)
 
 A set of agent skills for [Claude Code](https://code.claude.com) that carries one software process, from
 plan to release, for a developer working with a coding agent: alone, or with a team. You say what you
@@ -122,6 +124,7 @@ TESTING.md                    for the people trying it: what to do, what to send
 SECURITY.md                   what Flow does on a machine, who can change it, how to stop the update
 CLAUDE.md                     what the agent does when asked to install or update Flow, or whether it is safe
 docs/CHANGES.md               what changed, one line per version
+docs/flow.png                 the picture of the first screen, at the top of this page
 LICENSE                       MIT
 ```
 
@@ -129,6 +132,7 @@ Only these travel in the package for testers. The repo also keeps:
 
 ```
 tests/                        the tests; the CI runs them on Windows, macOS and Linux
+index.html                    the site: the first screen, and how to install; GitHub Pages serves it from `main`
 scripts/build.py              the package, the pages to send and a picture of the cheat sheet, in dist/
 scripts/locks.py              which lock of this repo is on, asked of GitHub with no login
 scripts/exposure.py           how exposed this repo is, and the security level that turns on (scripts/levels.json)

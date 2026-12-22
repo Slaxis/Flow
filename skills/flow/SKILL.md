@@ -13,7 +13,7 @@ bare `/flow` is section 0. `manual`, no field, or `/flow --manual` → sections 
 (except `/flow init`, which writes the project's Flow files after a yes). `/flow <skill>`, `--all` and
 `init` are the same in all three.
 
-**No project here yet** (T67: the cheat sheet shows one box, `/flow` and what you want, so that must be enough).
+**No project here yet** (T67, T73: the first screen shows four commands, and each one answers here).
 `/flow <what they want>`, in a folder with no `.claude/flow.json` here or above:
 
 1. Say in one line what will be prepared and where, keep their words as they typed them, and ask for one yes. In
@@ -23,9 +23,22 @@ bare `/flow` is section 0. `manual`, no field, or `/flow --manual` → sections 
    repo. What the repo shows wins over `indie`: other people's commits or a tracker → say so and offer `/flow init`.
 3. Then section 0 with the words of step 1, never asked again.
 
-`/flow help` there writes nothing: say in three lines what happens (you say what you want, you try what it built, you
-tell what you thought) and end with `/flow <o que você quer>`. Bare `/flow` there offers the same line; whoever wants to
-choose how the project works types `/flow init`.
+The other three write nothing there and run no script (it would stop on the missing project). Each answers in three or
+four lines of everyday words, with no file name and no word of the process, and ends with `/flow <o que você quer>`:
+
+- `/flow help`: what happens: you say what you want, you try what it built, you tell what you thought.
+- `/flow config`: what can be chosen once there is a project, as a trade between care and cost: more care (other agents
+  check the work, it spends more) or less spending; the middle is the default.
+- `/flow manual` (and `/flow auto`, `/flow semi`): the gears: it does everything and stops for your test (how a project
+  starts), it asks before each round, or you drive each step; the gear changes at any time.
+
+Bare `/flow` there answers as `/flow help`; whoever wants to choose how the project works types `/flow init`.
+
+**A huge wish is taken whole** (T73, [D] "a gente subestima muito o claude"), here or in any project. Never refuse it,
+shrink it or answer with a list of what is hard. The whole wish stays in the plan, in their words, unfolded in pieces;
+the first release is the smallest piece they can already use and feel (in a surf game with real physics: one wave, one
+board), and it says which piece comes next. What truly cannot be done from here (a paid service, an account, a server
+that stays on) is said when its piece comes, with what the author has to do.
 
 ## 0. Automatic (`mode: auto` or `semi`)
 

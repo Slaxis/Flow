@@ -1865,15 +1865,30 @@ class DocsTest(unittest.TestCase):
         body = page.split("<body>", 1)[1]
         return page, body, " ".join(html.unescape(re.sub(r"<[^>]+>", " ", body)).split())
 
-    def test_the_first_screen_holds_one_box_and_at_most_three_lines(self):
-        page, body, words = self.lean_sheet()
-        self.assertEqual(body.count('class="box"'), 1)
-        self.assertIn("/flow quero", words, "the box shows what to type: the command and a wish")
-        self.assertLessEqual(body.count("<li>"), 3)
-        self.assertLess(len(words.split()), 40)
-        self.assertNotIn("<table", body)
-        self.assertIn("/flow help", words, "who did not understand is told what to type")
-        self.assertIn("background: #fff", page)
+    def test_the_first_screen_is_four_commands_each_with_one_line_of_pitch(self):
+        _, body, words = self.lean_sheet()
+        rows = re.findall(r"<dt><b>(/flow[a-z ]*)</b>(.*?)</dt><dd>(.*?)</dd>", body)
+        self.assertEqual([command for command, _, _ in rows], ["/flow", "/flow config", "/flow help", "/flow manual"])
+        self.assertTrue(rows[0][1].strip(), "the first one shows a wish")
+        for _, _, pitch in rows:
+            self.assertLessEqual(len(pitch.split()), 12, pitch)
+        self.assertLess(len(words.split()), 60)
+
+    def test_each_command_of_the_first_screen_answers_where_there_is_no_project(self):
+        rule = " ".join(self.no_project().split())
+        self.assertIn("The other three write nothing there and run no script", rule)
+        for command in re.findall(r"<dt><b>(/flow [a-z]+)</b>", self.lean_sheet()[1]):
+            self.assertIn(f"- `{command}`", rule)
+
+    def test_a_huge_wish_is_kept_whole_and_its_first_piece_is_built(self):
+        rule = " ".join(self.no_project().split())
+        for promise in ("Never refuse it, shrink it", "The whole wish stays in the plan, in their words",
+                        "the smallest piece they can already use"):
+            self.assertIn(promise, rule)
+
+    def no_project(self):
+        skill = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")
+        return skill[skill.index("**No project here yet**"):skill.index("## 0. Automatic")]
 
     def test_the_first_screen_uses_no_word_of_the_process(self):
         words = self.lean_sheet()[2].lower()
@@ -1889,10 +1904,9 @@ class DocsTest(unittest.TestCase):
             self.assertIn(command, second)
 
     def test_a_wish_typed_before_init_is_kept_and_built_after_it(self):
-        skill = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")
-        rule = skill[skill.index("**No project here yet**"):skill.index("## 0. Automatic")]
+        rule = self.no_project()
         for promise in ("ask for one yes", "keep their words as they typed them", "`mode: auto`", "`explain: plain`",
-                        "Then section 0 with the words of step 1, never asked again", "`/flow help` there writes nothing"):
+                        "Then section 0 with the words of step 1, never asked again"):
             self.assertIn(promise, " ".join(rule.split()))
 
     def message_step(self):
@@ -1917,7 +1931,7 @@ class DocsTest(unittest.TestCase):
         self.assertIn("Não precisa fazer nada: ele se atualiza sozinho.", how, "where Flow says how it is got")
 
     # The pages of the stylebook (T72). Each names its colors once, as variables: `bg` and `card` go behind, the rest is text.
-    PAGES = ("flow-commands.html", "research/canon-theory-folha.html")
+    PAGES = ("flow-cheat-sheet.html", "flow-commands.html", "research/canon-theory-folha.html")
 
     def colors(self, page):
         """The themes of a page: its variables, light first and then dark when it has one."""
@@ -1947,11 +1961,11 @@ class DocsTest(unittest.TestCase):
             parts = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
             r, g, b = (c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in parts)
             return .2126 * r + .7152 * g + .0722 * b
-        behind = {"bg", "card", "line", "wave"}
+        behind = {"bg", "card", "line", "foam"}
         for page in self.PAGES:
             for theme in self.colors(page)[1]:
                 for name in set(theme) - behind:
-                    for back in behind & set(theme) - {"line", "wave"}:
+                    for back in behind & set(theme) - {"line"}:
                         a, b = sorted((light(theme[name]), light(theme[back])))
                         self.assertGreaterEqual((b + .05) / (a + .05), 4.5, f"{page}: {name} {theme[name]} on {back} {theme[back]}")
 

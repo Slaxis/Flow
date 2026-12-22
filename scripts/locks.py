@@ -11,6 +11,7 @@ author's word for it.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import re
 import subprocess
@@ -26,7 +27,7 @@ A_RELEASE = "refs/tags/v1.2.3"
 
 def repo_of(url: str | None) -> str | None:
     """`owner/name` of a GitHub remote, by https or by ssh; None for anything else."""
-    m = re.fullmatch(r"(?:https://github\.com/|git@github\.com:)([^/\s]+/[^/\s]+?)(?:\.git)?/?", (url or "").strip())
+    m = re.fullmatch(r"(?:https://github\.com/|(?:ssh://)?git@github\.com[:/])([^/\s]+/[^/\s]+?)(?:\.git)?/?", (url or "").strip())
     return m.group(1) if m and a_repo(m.group(1)) else None
 
 
@@ -46,7 +47,7 @@ def ask(api: str, repo: str, path: str):
             return (data, None) if data is not None else (None, "GitHub answered nothing")
     except urllib.error.HTTPError as e:
         return None, f"GitHub answered {e.code}"
-    except (OSError, ValueError) as e:
+    except (OSError, ValueError, http.client.HTTPException) as e:
         return None, f"GitHub did not answer ({type(e).__name__})"
 
 

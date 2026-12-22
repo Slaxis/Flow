@@ -11,7 +11,8 @@ A package leaves only when, in this order:
 3. the scan finds none of the terms of `.claude/scan-terms.txt` (where Flow came from, and what is private
    to its author) in the tree or the path of any file of any commit, in any commit message, author or
    committer, nor in the name, the message or the tagger of any tag. The terms are regular expressions, one per line, matched without case;
-   the file is local and never committed. With no file, nothing is built: a package is never unscanned.
+   the file is local and never committed. Of a whole PNG, only the compressed pixels are left out: two letters in a row
+   there are chance, not text. With no file, nothing is built: a package is never unscanned.
 
 The zip is `dist/flow-<version>.zip`, the version read from `skills/flow/VERSION`; older zips in `dist/`
 are removed.
@@ -28,6 +29,7 @@ import re
 import shutil
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
 TERMS = Path(".claude") / "scan-terms.txt"
@@ -88,6 +90,41 @@ def terms(repo: Path) -> list[re.Pattern]:
     return out
 
 
+PNG = b"\x89PNG\r\n\x1a\n"
+
+
+def readable(body: bytes) -> bytes:
+    """What of a blob the terms are searched in: all of it, except the compressed pixels (IDAT) of a PNG (T78). Its text
+    chunks are read, unpacked when they are compressed, and so is what follows its end. A PNG with anything out of place
+    (a size, a checksum, pixels that do not unpack, bytes left after them) is read whole, like any other file."""
+    if not body.startswith(PNG):
+        return body
+    kept, pixels, at, kind = [], b"", len(PNG), b""
+    try:
+        while kind != b"IEND":
+            size = int.from_bytes(body[at:at + 4], "big")
+            end = at + 12 + size
+            kind, data = body[at + 4:at + 8], body[at + 8:end - 4]
+            if end > len(body) or zlib.crc32(kind + data) != int.from_bytes(body[end - 4:end], "big"):
+                return body
+            at = end
+            if kind == b"IDAT":
+                pixels += data
+                continue
+            kept.append(kind + b" " + data)
+            if kind in (b"zTXt", b"iCCP"):
+                kept.append(zlib.decompress(data.split(b"\0", 1)[1][1:]))
+            elif kind == b"iTXt" and data.split(b"\0", 1)[1][0]:
+                kept.append(zlib.decompress(data.split(b"\0", 1)[1][2:].split(b"\0", 2)[2]))
+        image = zlib.decompressobj()
+        image.decompress(pixels)
+        if not image.eof or image.unused_data:
+            return body
+    except (zlib.error, IndexError):
+        return body
+    return b"\n".join([*kept, body[at:]])
+
+
 def scan(repo: Path, found_terms: list[re.Pattern]) -> int:
     """Every blob of every commit and its path, every message, author and committer, and every ref with what a tag
     says. Returns how many blobs were read."""
@@ -108,7 +145,7 @@ def scan(repo: Path, found_terms: list[re.Pattern]) -> int:
         at = eol + 1 + int(size) + 1
         if kind != "blob":
             continue
-        text = body.decode("utf-8", errors="replace")
+        text = readable(body).decode("utf-8", errors="replace")
         for t in found_terms:
             m = t.search(text)
             if m:

@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+import zlib
 from pathlib import Path
 
 BUILD = Path(__file__).resolve().parents[1] / "scripts" / "build.py"
@@ -14,6 +15,19 @@ RED = "import unittest\n\nclass T(unittest.TestCase):\n    def test_no(self):\n 
 
 def sh(cwd, *args):
     subprocess.run(args, cwd=cwd, check=True, capture_output=True)
+
+
+
+def chunk(kind, data):
+    return len(data).to_bytes(4, "big") + kind + data + zlib.crc32(kind + data).to_bytes(4, "big")
+
+
+def png(*extra, after=b"", pixels=None):
+    """A picture of one gray line whose pixels, stored as they are, spell the term by chance."""
+    row = b"\0 secretco "
+    size = (len(row) - 1).to_bytes(4, "big") + (1).to_bytes(4, "big")
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", size + b"\x08\0\0\0\0") + b"".join(chunk(*e) for e in extra)
+            + chunk(b"IDAT", zlib.compress(row, 0) if pixels is None else pixels) + chunk(b"IEND", b"") + after)
 
 
 class BuildTest(unittest.TestCase):
@@ -80,6 +94,38 @@ class BuildTest(unittest.TestCase):
     def test_the_build_stops_when_a_term_is_in_the_tree(self):
         self.commit("notes.md", "made at SecretCo, line two\n")
         self.assert_stopped(self.build(), "notes.md:1")
+
+    def commit_picture(self, data):
+        (self.repo / "wave.png").write_bytes(data)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-qm", "a picture")
+
+    def test_letters_that_meet_by_chance_in_the_pixels_of_a_picture_stop_nothing(self):
+        self.assertIn(b" secretco ", png())
+        self.commit_picture(png())
+        out = self.build()
+        self.assertEqual(out.returncode, 0, out.stderr)
+
+    def test_the_build_stops_when_a_term_is_in_a_picture_outside_its_pixels(self):
+        packed = zlib.compress(b"made at secretco")
+        pictures = {
+            "a text": png((b"tEXt", b"Author\0secretco")),
+            "a compressed text": png((b"zTXt", b"Author\0\0" + packed)),
+            "an international text": png((b"iTXt", b"Author\0\0\0en\0\0secretco")),
+            "a compressed international text": png((b"iTXt", b"Author\0\x01\0en\0\0" + packed)),
+            "a color profile": png((b"iCCP", b"p\0\0" + packed)),
+            "what follows the end": png(after=b"secretco"),
+            "pixels that are no pixels": png(pixels=b"secretco"),
+            "bytes left after the pixels": png(pixels=zlib.compress(b"\0") + b"secretco"),
+            "a picture cut short": png()[:-6],
+            "a wrong checksum": png()[:-1] + b"x",
+        }
+        for where, data in pictures.items():
+            with self.subTest(where):
+                self.commit_picture(data)
+                self.assert_stopped(self.build(), "wave.png")
+                sh(self.repo, "git", "reset", "-q", "--hard", "HEAD~1")
+                sh(self.repo, "git", "reflog", "expire", "--expire=now", "--all")
 
     def test_the_build_stops_when_a_term_is_in_an_old_commit(self):
         self.commit("notes.md", "made at secretco\n")

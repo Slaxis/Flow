@@ -53,5 +53,5 @@ file that opens with no network.
 ## The pages
 
 `flow-cheat-sheet.html` (the first screen) and `index.html` (the site), the same screen; `flow-commands.html`, and
-`research/canon-theory-folha.html`. `docs/flow.png` is the picture of the first screen on the README: `scripts/build.py`
-takes the same one into `dist/`, so when the screen changes, copy it from there.
+`research/canon-theory-folha.html`. `docs/flow.png` is the picture of the first screen on the README, 1200 × 900 and in English
+like the README; `scripts/build.py` takes the one in Portuguese into `dist/`, to be sent. When the screen changes, take both again.

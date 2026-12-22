@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.14.15 | T78 | a imagem do README mostra a tela nova; para quem mantém o Flow, a varredura do pacote não confunde mais os pixels de uma imagem com texto |
 | 0.14.14 | T75 | em português, os títulos do painel são 🏄 Conselho de surfista e Dicas |
 | 0.14.13 | T75 | a página com todos os comandos também está em inglês, e a língua escolhida acompanha você de uma página para a outra |
 | 0.14.12 | T73 | o painel da primeira tela se chama 🏄 Surfer Advice e diz o que fazer com a frase: colar no Claude Code, que instala o Flow |

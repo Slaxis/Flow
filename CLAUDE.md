@@ -34,7 +34,7 @@ user's language, without asking them to read anything:
    - Flow looks for a new release once a day, by the hook the installer added to `~/.claude/settings.json`, and
      follows it by itself when this folder is a clone on `main` with no change of theirs. "pare de atualizar
      sozinho" → `<python> ~/.claude/skills/flow/scripts/update.py --off` (`--on` brings it back).
-   - `flow-cheat-sheet.html` in this folder is the four commands that cover almost everything, on one screen: offer to open it. Every command is in
+   - `flow-cheat-sheet.html` in this folder is a wish, the installation and the three commands to get by, on one screen: offer to open it. Every command is in
      `flow-commands.html`: name it, no more.
    - `SECURITY.md` says what Flow does on the machine and how to stop the update: one line, not the page.
    - If this is a test, `TESTING.md` lists what the author wants to hear back.

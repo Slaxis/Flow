@@ -9,9 +9,16 @@ reading a word, and reads as little as before.
 
 ## The wave
 
-- 🌊 beside the name, always: the title of the page, the first header, the header of `flow.py`. Each system draws its own.
+- 🌊 beside the name: the title of the page, the first header, the header of `flow.py`. Each system draws its own.
+- On the first screen the wave stands alone, with no name. [D] 2026-12-22: "em cima do prompt é só a onda, mais nada".
 - On the first screen, three waves at the foot, from the lightest behind to the deepest in front.
 - The texture: a thin wavy line repeated, `#4fa3bf` at 12%. It is felt, not seen; never under small text on its own card.
+
+## The surfer
+
+- 🏄 is who uses Flow: the operator. [D] 2026-12-22: "o surfer representa o operador (e agora vou intercambiar operador /
+  surfer de vez em quando)". Both words are right, in the pages and in the theory.
+- It marks what the operator needs to get by: today, the 101 of the first screen.
 
 ## The blues
 
@@ -36,11 +43,11 @@ file that opens with no network.
 
 - Short sentences, everyday words, one idea each. The reader is not a developer.
 - **Examples are bold.** [D] "sejam megalomaníacos com o flow [...] a gente subestima muito o claude": an example asks for
-  something the reader would not dare to ask, and the line under it says where it starts.
+  something the reader would not dare to ask, and nothing explains it: [D] 2026-12-22 "já tá auto explicativo".
 - No promise the product does not keep: what an example shows is what happens when it is typed.
 
 ## The pages
 
-`flow-cheat-sheet.html` (the first screen), `index.html` (the site), `flow-commands.html`, and
+`flow-cheat-sheet.html` (the first screen) and `index.html` (the site), the same screen; `flow-commands.html`, and
 `research/canon-theory-folha.html`. `docs/flow.png` is the picture of the first screen on the README: `scripts/build.py`
 takes the same one into `dist/`, so when the screen changes, copy it from there.

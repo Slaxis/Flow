@@ -35,7 +35,7 @@ TERMS = Path(".claude") / "scan-terms.txt"
 # The pages that go with the zip, by their path in the repo and their name in dist/ (T20).
 SHARE = {"flow-cheat-sheet.html": "flow-cheat-sheet.html",
          "research/canon-theory-folha.html": "flow-canon-theory.html"}
-PICTURE = ("flow-cheat-sheet.html", "flow-cheat-sheet.png", "1200,800")
+PICTURE = ("flow-cheat-sheet.html", "flow-cheat-sheet.png", "1200,900")
 BROWSERS = [r"C:\Program Files\Google\Chrome\Application\chrome.exe",
             r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",

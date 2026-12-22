@@ -7,7 +7,7 @@ Obrigado por testar! O que você achar aqui decide o que muda no próximo releas
 Você diz ao Claude Code o que quer no seu projeto e testa o resultado. O Flow faz o resto: anota o
 pedido, escreve o código e os testes, monta uma versão nova e para quando é a sua vez de testar.
 
-👉 **Abra a `flow-cheat-sheet.html`, nesta pasta.** É uma tela só: os quatro comandos que cobrem quase tudo.
+👉 **Abra a `flow-cheat-sheet.html`, nesta pasta.** É uma tela só: um pedido, a instalação e os três comandos para você se virar.
 Quando quiser saber mais, `flow-commands.html` tem todos os comandos, dois exemplos e o que quer dizer cada palavra.
 
 ## Instalar (5 minutos)

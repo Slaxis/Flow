@@ -1865,19 +1865,23 @@ class DocsTest(unittest.TestCase):
         body = page.split("<body>", 1)[1]
         return page, body, " ".join(html.unescape(re.sub(r"<[^>]+>", " ", body)).split())
 
-    def test_the_first_screen_is_four_commands_each_with_one_line_of_pitch(self):
+    def test_the_first_screen_is_a_wave_a_wish_and_a_panel_to_get_by(self):
         _, body, words = self.lean_sheet()
-        rows = re.findall(r"<dt><b>(/flow[a-z ]*)</b>(.*?)</dt><dd>(.*?)</dd>", body)
-        self.assertEqual([command for command, _, _ in rows], ["/flow", "/flow config", "/flow help", "/flow manual"])
-        self.assertTrue(rows[0][1].strip(), "the first one shows a wish")
-        for _, _, pitch in rows:
+        top, panel = body.split('<section class="panel">', 1)
+        shown = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", top)).split())
+        self.assertRegex(shown, r"^🌊 /flow quero [^.]+$", "the wave and the wish, with nothing explained")
+        self.assertIn('<h1 aria-label="Flow">', top, "who does not see the wave hears the name")
+        self.assertLess(panel.index("Installation"), panel.index("🏄"))
+        rows = re.findall(r"<dt><b>(/flow [a-z]+)</b></dt><dd>(.*?)</dd>", panel)
+        self.assertEqual([command for command, _ in rows], ["/flow manual", "/flow config", "/flow help"])
+        for _, pitch in rows:
             self.assertLessEqual(len(pitch.split()), 12, pitch)
-        self.assertLess(len(words.split()), 60)
+        self.assertLess(len(words.split()), 70)
 
     def test_the_site_is_the_first_screen_with_what_it_is_and_how_to_install(self):
         root = SCRIPT.parents[3]
         site, sheet = ((root / f).read_text(encoding="utf-8") for f in ("index.html", "flow-cheat-sheet.html"))
-        for part in ("style", "dl", "svg"):
+        for part in ("style", "body"):
             cut = lambda page: re.search(rf"(?s)<{part}\b.*?</{part}>", page)[0]
             self.assertEqual(cut(site), cut(sheet), f"{part}: the site and the first screen are one screen")
         self.assertIn("Leia o README de https://github.com/Slaxis/Flow e instale o Flow para mim.", site)
@@ -1915,7 +1919,7 @@ class DocsTest(unittest.TestCase):
     def test_every_command_left_the_first_screen_for_the_second_page(self):
         _, body, words = self.lean_sheet()
         self.assertEqual(set(re.findall(r"/[a-z][a-z-]*", words)), {"/flow"}, "one command to learn")
-        self.assertEqual(re.findall(r'href="([^"]+)"', body), ["flow-commands.html"])
+        self.assertEqual(re.findall(r'href="(?!https:)([^"]+)"', body), ["flow-commands.html"])
         second = (SCRIPT.parents[3] / "flow-commands.html").read_text(encoding="utf-8")
         for command in ("/flow init", "/flow help", "/roadmap", "/feature", "/release", "/checklist", "/leap", "/canon", "/hostile"):
             self.assertIn(command, second)
@@ -1965,7 +1969,7 @@ class DocsTest(unittest.TestCase):
             for name in ("sea", "deep"):
                 self.assertIn(blues[name], text, f"{page}: {name}")
             self.assertIn("stroke='%23" + blues["wave"][1:], text, f"{page}: the texture")
-            self.assertIn("<h1>🌊 Flow", text, page)
+            self.assertRegex(text, r"<h1[^>]*>🌊", page)
 
     def test_no_page_is_plain_white_or_black(self):
         for page in self.PAGES:

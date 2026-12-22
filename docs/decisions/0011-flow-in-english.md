@@ -14,3 +14,6 @@ they are; new ones are written in English. The conversation with the author stay
 says otherwise. `research/` follows the repo: the theory is translated (T42); `CLAUDE.md` says so when it is.
 
 **Items.** P25 "Flow goes international": T40, T41, T42, F47, F48.
+
+**In question** [D] 2026-12-22, from a tester who asked for all of it in English: "vale um `/flow config --language <language_id>`".
+What `flow.py` prints would follow the language of each project, and not English for everyone (F47). The repo stays in English.

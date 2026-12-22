@@ -133,8 +133,10 @@ def main(argv: list[str] | None = None) -> int:
         print("nothing written")
         return 0
     path.parent.mkdir(parents=True, exist_ok=True)
+    # A ledger edited by hand may end with no line break: the new line would be glued to the last, and both lost.
+    glued = path.is_file() and path.read_bytes()[-1:] not in (b"", b"\n")
     with path.open("a", encoding="utf-8", newline="\n") as f:
-        f.write(json.dumps(line, ensure_ascii=False) + "\n")
+        f.write("\n" * glued + json.dumps(line, ensure_ascii=False) + "\n")
     return 0
 
 

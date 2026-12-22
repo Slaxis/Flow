@@ -1291,22 +1291,21 @@ class FlowTest(unittest.TestCase):
         self.assertEqual((name, unit), ("arquivos grandes", "k"))
         self.assertEqual([scoreboard.zone(x, good, green, red) for x in (0, 5000, 5001, 30000, 30001)], list("🟢🟢🟡🟡🔴"))
 
-    def test_a_batch_prints_its_canon_block_against_the_last_release(self):
+    def test_a_batch_keeps_its_canon_and_the_ten_measures_print_only_when_a_release_is_composed(self):
         self.run_flow("--canon", "First")
         base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.dir, capture_output=True, text=True).stdout.strip()
         (self.dir / "tangle.py").write_text("def f(x):\n" + "".join(f"    if x == {i}:\n        return {i}\n" for i in range(12)))
         sh(self.dir, "git", "add", "-A")
         sh(self.dir, "git", "commit", "-qm", "tangle")
         out = self.run_flow("--ledger", base, "--ids", "F2,F3")
-        self.assertIn("#### 🔬 Canon · F2, F3 · v", out)
-        self.assertIn("desde First", out)
-        self.assertIn("|  | excesso de complexidade | 0 → 3 🟢 | ▲ pior |", out)
-        self.assertEqual(self.canon_shape(out), self.canon_shape(self.run_flow("--canon", "Second")))
+        self.assertRegex(out, r"\| Projeto \| [^|]+ \| [🟡🔴] piorou: [^|]*excesso de complexidade 0 → 3")
+        self.assertNotIn("#### 🔬 Canon", out)
+        self.assertIn("#### 🔬 Canon", self.run_flow("--canon", "Second"))
         line = [json.loads(l) for l in (self.dir / ".claude" / "flow-ledger.jsonl").read_text(encoding="utf-8").splitlines()][1]
         self.assertEqual((line["kind"], line["canon"]["complexity_excess_over_10"], line["canon"]["funcs_complexity_over_10"]),
                          ("feature", 3, 1), "the sum of T36, and the count it replaced, for the series")
         self.assertEqual((line["canon"]["file_excess_over_4k_tokens"], line["canon"]["files_over_4k_tokens"]), (0, 0), "F54, the same")
-        self.assertNotIn("block", line)
+        self.assertNotIn("why", line)
         self.assertEqual(len(self.canon_lines()), 2, "a batch keeps its canon in its own line, never a kind: canon")
 
     def test_a_release_measured_again_compares_with_the_release_before_it(self):
@@ -1586,9 +1585,11 @@ class DocsTest(unittest.TestCase):
         for word in ("as it prints", "right above the 🔒 line", "never cut, reordered or retold", "one line per\n  measure that got worse"):
             self.assertIn(word, rule)
         feature = (skills / "feature" / "SKILL.md").read_text(encoding="utf-8")
-        template = feature[feature.index("# <project> <version"):feature.index("<next command")]
-        self.assertIn("<the canon block", template, "the report has a fixed place for the block")
-        self.assertIn("canon block of the batch", feature)
+        template = feature[feature.index("<the block of the turn, as"):feature.index("<next command")]
+        self.assertIn("<with --release, the canon block", template, "the report has a fixed place for the block")
+        self.assertTrue(feature[:feature.index("Uma linha: o que este lote traz.")].rstrip().endswith(
+            "<the block of the turn, as `--ledger` printed it>"), "F142: a report opens with the block of the turn")
+        self.assertIn("- **The block of the turn** (F142)", contract)
         self.assertIn("contract, section 9", (skills / "release" / "SKILL.md").read_text(encoding="utf-8"))
 
     def test_a_first_project_starts_guided_in_auto_with_plain_words(self):

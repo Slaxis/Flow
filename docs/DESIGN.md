@@ -165,6 +165,7 @@ skills/flow/scripts/plan.py  what a project is: Project, Workspace and the Plan 
                              only gitwatch.py, and every other file may depend on it
 skills/flow/scripts/track.py  the track: the order the author left, the pointer of the release, the stretch up to it
 skills/flow/scripts/scoreboard.py  the ledger, the canon block and score, the satisfaction, the quality of the instructions, the quadrant, the remedy
+skills/flow/scripts/turn.py   the block of a turn (F142): seven rows from the lines of the ledger, for the report of a batch
 skills/flow/scripts/rc.py     the rc of a library (P59): the tags `v<version>-rc<n>` the author cut, the verdict of who uses it
 skills/flow/scripts/energy.py  what a batch really cost, read from the sessions of the agent, for scoreboard.py; energy.json
                              holds the weights
@@ -207,6 +208,13 @@ docs/CHECKLIST.md            the state of each feature, with its proof
 One line per batch that closes: date, project, version, ids, model, the version of the skills,
 commits, lines changed, tests, the mode, the effort and the real cost (decision 0017). Only counters and ids, never
 the text of a request. It stays out of git (decision 0005).
+
+**The block of a turn (F142).** [D] 2026-12-22 "o ct -> ct+1 e essa primeira parte é um bloco padronizado dessa operação da
+máquina"; "mais enxuto em texto e usar mais ícones e cores". `--ledger` prints it and the report opens with it. The project is
+compared with the turn before, and the ten measures of the canon print only when a release is composed (it changes F32).
+The energy of a feature is read against the mean of its mode × effort, or of the project when that has fewer than 3
+features: up to 1.25 times 🟢, up to 2 times 🟡, above 🔴 [P]. One that comes
+back is read by all it cost so far.
 
 ## 8. The workspace
 

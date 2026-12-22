@@ -107,7 +107,7 @@ class EnergyTest(unittest.TestCase):
 
     def test_with_no_session_to_read_the_line_has_no_cost_and_says_so(self):
         self.assertNotIn("cost", self.ledger())
-        self.assertIn("⚡ sem custo", self.printed)
+        self.assertIn("| ⚡ | Energia | não medida", self.printed)
 
     def test_a_broken_session_never_stops_the_ledger(self):
         self.session("{broken", '["usage"]', '{"type": "assistant", "usage": 1, "message": null}',
@@ -180,7 +180,7 @@ class EnergyTest(unittest.TestCase):
         d["message"]["usage"] = {"inputTokens": 900, "outputTokens": 4000}
         self.session(json.dumps(d))
         self.assertNotIn("cost", self.ledger())
-        self.assertIn("⚡ sem custo", self.printed)
+        self.assertIn("| ⚡ | Energia | não medida", self.printed)
 
     def test_an_answer_a_forked_agent_repeats_is_of_the_session(self):
         self.session(said(30, "a", out=10))

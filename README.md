@@ -110,6 +110,7 @@ skills/flow/scripts/flow.py   the commands: the piles, --next, --auto, --sync
 skills/flow/scripts/plan.py   what a project is: its folder, its workspace, its plan
 skills/flow/scripts/track.py   the order of the features, and the pointer of the release on it
 skills/flow/scripts/scoreboard.py   the ledger, the canon's block and score, the satisfaction, the quality of the instructions, the quadrant, the remedy
+skills/flow/scripts/turn.py     the block a report opens with: what a batch asked, changed, cost and left
 skills/flow/scripts/rc.py       the rc of a library, read from its tags: who uses it, where each stands, what its test said
 skills/flow/scripts/energy.py   what a batch really cost, in tokens, read from the sessions on this machine
 skills/flow/energy.json       how much each kind of token weighs

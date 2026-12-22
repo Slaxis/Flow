@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.14.16 | F142 | o relatório de cada lote abre com um bloco fixo de sete linhas: 📥 pedido, 🔨 mudança, ⚡ energia, 🥊 revisão, ✅ testes, 🔬 projeto e 🧪 a sua vez, com uma cor de sinal; o quadro das dez medidas fica para o fechamento do release |
 | 0.14.15 | T78 | a imagem do README mostra a tela nova; para quem mantém o Flow, a varredura do pacote não confunde mais os pixels de uma imagem com texto |
 | 0.14.14 | T75 | em português, os títulos do painel são 🏄 Conselho de surfista e Dicas |
 | 0.14.13 | T75 | a página com todos os comandos também está em inglês, e a língua escolhida acompanha você de uma página para a outra |

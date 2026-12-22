@@ -153,14 +153,9 @@ def per_feature(lines: list[dict], mode: str | None = None, effort: str | None =
 
 
 def energy_line(line: dict) -> str:
+    """The energy of a release that closes; a batch prints its own in the block of the turn (F142)."""
     c = line.get("cost")
-    if not c:
-        return "⚡ sem custo: não achei as sessões do agente deste lote"
-    n = max(1, len(line["ids"]))
-    parts = [f"⚡ energia **{short(c['energy'])}** · {short(c['energy'] / n)} por feature · `{line['mode']}` × "
-             f"{line['effort']} · {round(100 * c['agents_energy'] / c['energy']) if c['energy'] else 0}% dos agentes · "
-             f"{c['active_minutes']} min de trabalho"]
-    return parts[0] + (f" · a conversa antes dele: {short(c['talk'])}" if c["talk"] else "")
+    return f"⚡ {short(c['energy'])} · {c['active_minutes']} min" if c else "⚡ não medida: não achei as sessões do agente"
 
 
 def energy_table(title: str, lines: list[dict], modes: tuple, efforts: tuple) -> list[str]:

@@ -24,6 +24,7 @@ import locks
 REPO = locks.REPO
 LEVELS = json.loads((Path(__file__).resolve().parent / "levels.json").read_text(encoding="utf-8"))["levels"]
 NUMBERS = ("cloners", "visitors", "stars", "forks", "issues")
+PAGES = 10  # of 100 issues: GitHub answers 60 questions an hour with no login
 SAID = {"announce": "Flow is about to be announced outside its testers",
         "stranger": "someone the author does not know starred, forked or opened an issue",
         "publisher": "a second person can publish"}
@@ -33,11 +34,24 @@ def whole(value) -> int | None:
     return value if type(value) is int and value >= 0 else None
 
 
+def every_issue(api: str, repo: str) -> tuple[list | None, str | None]:
+    """The issues of every page: a count of the first page alone would be a number that is not true."""
+    out = []
+    for page in range(1, PAGES + 1):
+        some, why = locks.ask(api, repo, f"/issues?state=all&per_page=100&page={page}")
+        if not isinstance(some, list):
+            return None, why
+        out += some
+        if len(some) < 100:
+            return out, None
+    return None, f"more than {PAGES * 100} issues: not counted"
+
+
 def public(api: str, repo: str) -> tuple[dict, list[str]]:
     """What anyone can read of the repo, and why each answer that did not come is missing."""
     about, why = locks.ask(api, repo, "")
     about = about if isinstance(about, dict) else {}
-    issues, why_not = locks.ask(api, repo, "/issues?state=all&per_page=100")
+    issues, why_not = every_issue(api, repo)
     owner = repo.partition("/")[0].lower()
     others = None
     if isinstance(issues, list):

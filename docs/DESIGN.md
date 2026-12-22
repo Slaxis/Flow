@@ -253,11 +253,14 @@ freelance/<project>/         a client project, with no level between; a workspac
   repo itself are listed in decision 0020 with what each one closes; `scripts/locks.py` asks GitHub which are on,
   and the suite holds the ones of the CI (T70). `scripts/exposure.py`, run when a release closes, says which level is
   on (T71).
-- **The first screen (T67, T68).** [D] 2026-12-21, "o mais lean possível": `flow-cheat-sheet.html` is one white screen, one
-  box and three lines at most, for who never saw Flow; every command is in `flow-commands.html`, linked by one word. What
-  the box shows works in a folder with no Flow: `/flow <a wish>` prepares the project with one yes, in `auto` with plain
-  words, and goes on with the wish [D] "lindo demais /f". `/release --close` ends with the message to send: three lines at most and
-  one of how to get it, with no emoji.
+- **The first screen (T67, T68, T72, T73).** `flow-cheat-sheet.html` is one screen for who never saw Flow: four commands,
+  each with one line of pitch (create, configure, ask for help, change gear) [D] 2026-12-21; every command is in
+  `flow-commands.html`, linked by one word. Each of the four answers in a folder with no Flow: `/flow <a wish>` prepares the
+  project with one yes, in `auto` with plain words, and goes on with the wish; the others explain and write nothing. A
+  huge wish goes whole to the plan and its smallest usable piece is built first. `/release --close` ends with the message
+  to send: three lines at most and one of how to get it, with no emoji.
+- **The stylebook (T72).** `docs/STYLE.md`: the wave, the blues, the texture, the voice; tests hold the pages to it.
+- **The site (T74).** `index.html`, served by GitHub Pages from the root of `main`: it changes when a release is published.
 
 ## 10. Open
 

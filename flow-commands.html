@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flow · todos os comandos</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1d1d1b; --muted: #6b6a66; --line: #d9d6cf; --card: #ffffff;
+    --tray: #2f6f8f; --ctrl: #b5562c; --canon: #5b6b2f; --you: #7a4fa0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161614; --fg: #ecebe6; --muted: #a3a19a; --line: #3a3934; --card: #1f1f1c;
+      --tray: #6fb0d2; --ctrl: #e58a5e; --canon: #a9bd6a; --you: #c39be6;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 14.5px/1.45 -apple-system, "Segoe UI", Roboto, system-ui, sans-serif; }
+  main { max-width: 2400px; margin: 0 auto; padding: 18px 20px 28px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 12px; }
+  h1 { font-size: 1.5rem; margin: 0; }
+  header p { margin: 0; color: var(--muted); }
+  /* deitada: quatro colunas ou mais no monitor (abaixo), três no notebook, duas na janela estreita, uma no celular */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: stretch; }
+  .wide { grid-column: 1 / -1; }
+  .stack { display: flex; flex-direction: column; gap: 12px; }
+  .stack section { flex: 1; }
+  @media (max-width: 1100px) { .grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px;
+    display: flex; flex-direction: column; }
+  /* cada linha é uma faixa: o que sobra de altura na caixa se divide entre as linhas */
+  section > table, section > ol.steps, section > dl { flex: 1; }
+  h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 8px; }
+  h2 small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  code { font: .92em/1.3 ui-monospace, "Cascadia Mono", Consolas, monospace; background: var(--bg);
+    border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; white-space: nowrap; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { text-align: left; padding: 5px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td.n { color: var(--tray); font-weight: 700; width: 1.4em; }
+  td.n.you { color: var(--you); }
+  .alt { display: block; margin-top: 3px; color: var(--muted); font-size: .88rem; }
+  .note { color: var(--muted); font-size: .88rem; margin: 8px 0 0; }
+  .cycle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-weight: 600; }
+  .cycle span { background: var(--bg); border: 2px solid var(--tray); border-radius: 8px; padding: 4px 10px; }
+  .cycle span.you { border-color: var(--you); }
+  .cycle i { color: var(--muted); font-style: normal; }
+  .cycle .back { color: var(--ctrl); font-weight: 400; font-size: .92rem; margin-left: 10px; }
+  ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: flex; flex-direction: column; }
+  ol.steps li { flex: 1; counter-increment: s; position: relative; padding: 6px 0 6px 32px; border-bottom: 1px dashed var(--line); }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 7px; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--tray); color: var(--bg); font-weight: 700; font-size: .8rem; display: flex; align-items: center; justify-content: center; }
+  ol.steps li.you::before { background: var(--you); }
+  ol.steps code { white-space: normal; }
+  .says { display: block; color: var(--muted); font-size: .92rem; }
+  .tag { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+    border-radius: 4px; padding: 0 5px; margin-right: 4px; color: var(--bg); background: var(--tray); vertical-align: 1px; }
+  .tag.you { background: var(--you); }
+  a { color: var(--tray); }
+  td.k { white-space: nowrap; font-weight: 700; }
+  dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
+  dt { font-weight: 700; }
+  dd { margin: 0; }
+  .lock { border-left: 4px solid var(--you); }
+  .foot { color: var(--muted); font-size: .85rem; margin-top: 12px; }
+  /* no monitor as caixas têm a altura do que dizem e se empilham, para a página caber deitada */
+  @media screen and (min-width: 1400px) {
+    .grid { display: block; columns: 4; column-gap: 12px; }
+    .grid .wide { column-span: all; }
+    .stack { display: contents; }
+    .grid section { break-inside: avoid; margin-bottom: 12px; }
+  }
+  @media screen and (min-width: 1850px) { .grid { columns: 5; } }
+  @page { size: A4 landscape; margin: 9mm; }
+  @media print {
+    body { font-size: 10px; background: #fff; color: #000; }
+    main { padding: 0; max-width: none; }
+    .grid { grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .stack { gap: 7px; }
+    section { break-inside: avoid; padding: 6px 9px; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>🌊 Flow · todos os comandos</h1>
+  <p>Tudo numa página: como começar, o fluxo dos comandos, dois exemplos, as palavras e a saúde do projeto.</p>
+</header>
+
+<div class="grid">
+
+<section class="wide">
+  <h2>O ciclo</h2>
+  <div class="cycle">
+    <span>📥 pedido</span><i>→</i><span>🔨 faz</span><i>→</i><span>👀 revisa</span><i>→</i><span class="you">🧪 você testa</span><i>→</i><span>📤 pronto</span>
+    <em class="back">↩️ 🔴 o que está errado é corrigido antes de a versão fechar; 🔵 a ideia nova vai para a próxima; com um "tá bom" e nenhum 🔴, a versão fecha.</em>
+  </div>
+</section>
+
+<section>
+  <h2>Começando <small>(o init uma vez; o modo você troca quando quiser)</small></h2>
+  <table>
+    <tr><td><code>/flow init</code></td><td><b>Uma vez por projeto.</b> Pergunta como você trabalha e qual dos três modos abaixo quer, mostra os arquivos e cria depois do seu sim. Numa pasta vazia, ele guia o primeiro projeto.</td></tr>
+    <tr><td><code>/flow auto</code></td><td><b>Rápido.</b> Você manda ideias e testa; ele faz o resto. Bom para começar e prototipar.</td></tr>
+    <tr><td><code>/flow semi</code></td><td><b>Com o seu sim.</b> Antes de cada leva, ele mostra o plano e espera o <code>/flow yes</code>.</td></tr>
+    <tr><td><code>/flow manual</code></td><td><b>Passo a passo.</b> Você conduz cada etapa (<code>/roadmap</code>, <code>/feature</code>, <code>/release</code>...).</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>Fluxo <small>(os comandos na ordem · <code>/f</code> é o atalho de cada um)</small></h2>
+  <table>
+    <tr><td class="n you">1</td><td><code>/flow &lt;ideias&gt;</code><span class="alt">ou <code>/f &lt;ideias&gt;</code></span></td><td>o que você quer, do seu jeito; ele anota no plano</td></tr>
+    <tr><td class="n you">2</td><td><code>/flow yes</code><span class="alt">ou só <code>/f</code></span></td><td>"segue": aprova o plano que ele mostrou (no modo semi) ou faz o próximo passo</td></tr>
+    <tr><td class="n">3</td><td><i>ele faz</i></td><td>código, testes, outro agente tenta quebrar, versão nova; para e pede o seu teste</td></tr>
+    <tr><td class="n you">4</td><td><code>/flow &lt;o que achou&gt;</code><span class="alt">ou <code>/f &lt;o que achou&gt;</code></span></td><td>depois de testar: o que funcionou e o que não; volta ao 2</td></tr>
+    <tr><td class="n you">5</td><td><code>/flow tá bom</code><span class="alt">ou <code>/f tá bom</code></span></td><td>o teste aprovou: a versão fecha</td></tr>
+  </table>
+  <p class="note">A qualquer hora: <code>/flow</code> faz o próximo passo ou diz que é a sua vez · <code>/checklist</code> mostra onde está o plano · <code>/leap F12</code> constrói tudo até a F12 e pede um teste só · <code>/canon</code> revisa como o projeto está organizado · <code>/hostile</code> sugere 5 pontos para um agente de fora tentar quebrar; você escolhe, e o que ele acha entra no plano.</p>
+</section>
+
+<section>
+  <h2>As palavras</h2>
+  <dl>
+    <dt>Feature</dt><dd>um pedido pequeno, uma ideia que funciona sozinha ("entrar com e-mail")</dd>
+    <dt>Pack</dt><dd>um grupo de features que fazem sentido juntas</dd>
+    <dt>Release</dt><dd>uma versão que você testa e fecha (0.1.0, 0.2.0...)</dd>
+    <dt>Teste na mão</dt><dd>você usando de verdade; só ele fecha uma versão</dd>
+    <dt>Branch</dt><dd>uma cópia de trabalho do código, para mexer sem estragar o resto</dd>
+    <dt>PR</dt><dd>o pedido para juntar uma branch ao código principal, para alguém revisar</dd>
+    <dt>dev e main</dt><dd>dev: o que você ainda está testando; main: o que já foi aprovado</dd>
+    <dt>Canon</dt><dd>tudo que define o projeto: código, docs e testes</dd>
+    <dt>Sₜ 😞→😄</dt><dd>a sua satisfação no teste, de 0 a 1: 🟢 aprovação e 🔵 expansão (ideia nova) contam a favor, 🔴 correção conta contra</dd>
+  </dl>
+</section>
+
+<section>
+  <h2>Exemplo 1 · Começando um projeto novo</h2>
+  <ol class="steps">
+    <li class="you"><span class="tag you">você</span>Cria uma pasta vazia, abre o Claude Code nela e digita <code>/flow init</code></li>
+    <li><span class="tag">flow</span>Vê que a pasta está vazia e oferece o início guiado: automático, explicando cada parada. Você diz "sim", e ele prepara tudo (até o <code>git init</code>).
+      <span class="says">Uma pergunta só: "o que você quer construir?"</span></li>
+    <li class="you"><span class="tag you">você</span>"um app de lista de compras: adicionar item, riscar o que comprei"</li>
+    <li><span class="tag">flow</span>Anota, monta a primeira versão, escreve o código e os testes, mostrando onde está: <span class="says">"📍 passo 2 de 5: 📥 pedido → <b>🔨 faz</b> → ..."</span> e para: <span class="says">"🔒 teste a versão 0.1.0. Paro aqui porque só você sabe se ficou bom."</span></li>
+    <li class="you"><span class="tag you">você</span>Testa e conta: <code>/f adicionar funciona, mas riscar não salva</code></li>
+    <li><span class="tag">flow</span>"Riscar não salva" vira pedido, ele corrige e pede um novo teste. <code>/f tá bom</code> fecha a versão, e ele conta a volta que você acabou de dar.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Exemplo 2 · Num projeto que já existe</h2>
+  <ol class="steps">
+    <li class="you"><span class="tag you">você</span>Abre o Claude Code na pasta do projeto e digita <code>/flow init</code></li>
+    <li><span class="tag">flow</span>Lê o README, o código e os planos que já existem, e propõe os arquivos dele aproveitando o que tem. Você diz "sim".</li>
+    <li class="you"><span class="tag you">você</span><code>/flow quero entrar no app com o meu e-mail</code></li>
+    <li><span class="tag">flow</span>Lê o código em volta do login, anota o pedido no plano e mostra o que vai fazer. No modo semi, espera o seu <code>/f</code>.</li>
+    <li><span class="tag">flow</span>Faz: o código, os testes, a versão nova. Para e pede o seu teste.</li>
+    <li class="you"><span class="tag you">você</span><code>/f funciona, mas o botão some no celular</code></li>
+    <li><span class="tag">flow</span>Vira pedido, ele corrige, você testa de novo. <code>/f tá bom</code> fecha a versão.</li>
+  </ol>
+</section>
+
+<div class="stack">
+<section class="lock">
+  <h2>🔒 Só você</h2>
+  <table>
+    <tr><td><b>Testar</b></td><td>nenhuma versão fecha sem o seu teste</td></tr>
+    <tr><td><b>Publicar</b></td><td>enviar ao GitHub, abrir PR, juntar, criar a tag: só com <code>--act</code> ou com você digitando</td></tr>
+    <tr><td><b>Dar as ideias</b></td><td>o Flow nunca corta o que você pediu</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>Quando travar</h2>
+  <table>
+    <tr><td>"Não sei onde estou"</td><td><code>/flow --manual</code> mostra onde está o plano</td></tr>
+    <tr><td>"Ele quer fazer demais"</td><td><code>/flow semi</code>: ele passa a pedir o seu sim antes</td></tr>
+    <tr><td>"Quero voltar a conduzir"</td><td><code>/flow manual</code></td></tr>
+    <tr><td>"Não entendo por que ele parou"</td><td><code>/flow help</code>: cada parada passa a dizer por que existe (<code>/flow help off</code> volta)</td></tr>
+    <tr><td>"Quero que seja sempre assim"</td><td><code>/flow config --subagents</code> deixa ligado no projeto (a tabela ⚙️); <code>/flow config</code> mostra o que está ligado</td></tr>
+    <tr><td>"/flow não aparece"</td><td><code>/reload-skills</code> ou abra uma sessão nova</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>⚙️ O que dá para deixar ligado <small>(<code>/flow config</code>; com <code>--no-</code> na frente, desliga)</small></h2>
+  <table>
+    <tr><td><code>--subagents</code></td><td>vários agentes ao mesmo tempo: mais rápido, gasta mais</td><td>auto, semi, manual</td></tr>
+    <tr><td><code>--verify</code></td><td>outro agente confere se o plano foi cumprido</td><td>auto, semi, manual</td></tr>
+    <tr><td><code>--hostile</code></td><td>outro agente tenta quebrar o código novo, antes de você testar; <b>já vem ligada</b></td><td>auto, semi, manual</td></tr>
+    <tr><td><code>--dont-ask</code></td><td>não para para pedir o seu sim</td><td>só manual (no auto já é assim)</td></tr>
+    <tr><td><code>--act</code></td><td>publicar em seu nome</td><td>nunca: digite a cada vez</td></tr>
+    <tr><td><code>--effort low</code> · <code>high</code></td><td>tudo de uma vez: <b>low</b> desliga hostil, verify e subagents; <b>high</b> liga os três, com mais rigor; <b>medium</b> é o padrão; uma flag digitada vence</td><td>auto, semi, manual</td></tr>
+  </table>
+</section>
+</div>
+
+<section>
+  <h2>📊 O placar <small>(ao fim de cada versão: como ler o quadro do canon)</small></h2>
+  <table>
+    <tr><td class="k">●●●●● … ●○○○○</td><td>a solidez de cada medida, de 5 a 1: quanto mais comprovada pela pesquisa, mais pesa</td></tr>
+    <tr><td class="k">🟢 🟡 🔴</td><td>como a medida está agora: boa, atenção, ruim</td></tr>
+    <tr><td class="k">▲ pior · ▼ melhor · =</td><td>para onde ela foi desde a última versão</td></tr>
+    <tr><td class="k">Nota Q</td><td>o projeto por dentro, de 0 a 1, juntando as dez medidas</td></tr>
+    <tr><td class="k">✅ saudável</td><td>você está satisfeito e o projeto melhora por dentro</td></tr>
+    <tr><td class="k">🟢 estável</td><td>você está satisfeito e o projeto não mudou por dentro: vale vigiar</td></tr>
+    <tr><td class="k">⚠️ dívida</td><td>você está satisfeito, mas o projeto piora por baixo: o Flow reserva espaço na versão seguinte para arrumar; duas seguidas só fecham com o seu sim</td></tr>
+    <tr><td class="k">🔵 ruído</td><td>o projeto melhorou por dentro, mas não era isso que você queria: o pedido chegou com ruído, e a 💡 Dica de instrução da próxima triagem ajuda a tirar</td></tr>
+    <tr><td class="k">💬 alinhar</td><td>o que você pede e o que sai ainda não se encontram: vale conversar sobre o pedido</td></tr>
+    <tr><td class="k">🔴 crítico</td><td>você não está satisfeito e o projeto piora por dentro</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>🪜 A escada <small>(o agente pergunta antes de escrever; para no primeiro "sim")</small></h2>
+  <table>
+    <tr><td class="n">1</td><td>Isto precisa existir?</td><td>se não, não escreve</td></tr>
+    <tr><td class="n">2</td><td>Já existe neste projeto?</td><td>reusa</td></tr>
+    <tr><td class="n">3</td><td>A própria linguagem já faz?</td><td>usa</td></tr>
+    <tr><td class="n">4</td><td>A plataforma já faz?</td><td>usa</td></tr>
+    <tr><td class="n">5</td><td>Uma biblioteca já instalada faz?</td><td>usa</td></tr>
+    <tr><td class="n">6</td><td>Cabe numa linha?</td><td>uma linha</td></tr>
+    <tr><td class="n">7</td><td>Só então</td><td>o mínimo que funciona</td></tr>
+  </table>
+  <p class="note">Nunca corta: o que você pediu, a validação dos dados, a segurança, o tratamento de erros.</p>
+</section>
+
+<section>
+  <h2>💊 Os remédios <small>(quando uma medida fica 🔴, ou 🟡 e piorando)</small></h2>
+  <table>
+    <tr><td>partes sem nenhum teste</td><td class="k">🧪 testar o que existe</td><td>sempre o primeiro</td></tr>
+    <tr><td>código que ninguém usa</td><td class="k">🧹 apagar</td><td></td></tr>
+    <tr><td>funções complicadas demais</td><td class="k">✂️ simplificar</td><td>em pedaços pequenos</td></tr>
+    <tr><td>partes emboladas, mudança que vaza, arquivos enormes</td><td class="k">🧩 modularizar</td><td>as partes do problema primeiro, o código depois</td></tr>
+  </table>
+  <p class="note">O Flow confirma o problema no código, propõe pedidos pequenos e espera o seu <code>/f</code>. Um remédio por versão; na seguinte, a medida tem que ter melhorado. <code>/canon &lt;medida&gt;</code> mostra o remédio de uma medida.</p>
+</section>
+
+</div>
+
+<p class="foot"><a href="flow-cheat-sheet.html">A versão curta</a>, numa tela só. · Para quem testa: o <code>TESTING.md</code>, nesta mesma pasta, diz o que o autor quer ouvir de volta.</p>
+
+</main>
+</body>
+</html>

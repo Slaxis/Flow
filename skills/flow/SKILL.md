@@ -13,6 +13,20 @@ bare `/flow` is section 0. `manual`, no field, or `/flow --manual` → sections 
 (except `/flow init`, which writes the project's Flow files after a yes). `/flow <skill>`, `--all` and
 `init` are the same in all three.
 
+**No project here yet** (T67: the cheat sheet shows one box, `/flow` and what you want, so that must be enough).
+`/flow <what they want>`, in a folder with no `.claude/flow.json` here or above:
+
+1. Say in one line what will be prepared and where, keep their words as they typed them, and ask for one yes. In
+   everyday words, with no preset, mode or file name. A home folder, or one that holds several projects → ask which
+   folder the project is in, or offer a new one, first.
+2. With the yes: section 5 with no other question, `indie`, `mode: auto`, `explain: plain`; `git init` when there is no
+   repo. What the repo shows wins over `indie`: other people's commits or a tracker → say so and offer `/flow init`.
+3. Then section 0 with the words of step 1, never asked again.
+
+`/flow help` there writes nothing: say in three lines what happens (you say what you want, you try what it built, you
+tell what you thought) and end with `/flow <o que você quer>`. Bare `/flow` there offers the same line; whoever wants to
+choose how the project works types `/flow init`.
+
 ## 0. Automatic (`mode: auto` or `semi`)
 
 The author wants the result, not the process: run the skills yourself, taking every recommended answer,
@@ -66,7 +80,7 @@ Paste the first output as it prints (it is markdown, not inside a code block), t
 lines that start with `- ` go as they are, every one: comment after them, never in their place (a
 summary of the requests once dropped the warning under them). When
 `flow.json` names an integration branch, run `--sync` first and say which states it would change (it
-writes nothing without `--fix`; offer it). No project found → say so and offer `/flow init`.
+writes nothing without `--fix`; offer it). No project found → **No project here yet**, above.
 
 **In a workspace** (a `.claude/flow-workspace.json` here or above, contract section 10): start with
 `flow.py --workspace`, pasted as it prints, so the author sees every project at once: its ⚠️ column
@@ -203,7 +217,7 @@ who says it is their first project: offer the guided start instead of the questi
 It is `indie`, `mode: auto` and `explain: plain`; `git init` when there is no repo; the files written as
 above. Then one question, in everyday words: "o que você quer construir? conte do seu jeito, em poucas
 frases". The answer goes to `/flow <answer>` at once: the author learns the cycle by going round it,
-each step saying where it is (📍), never by reading about it first. Point to `flow-cheat-sheet.html` of
+each step saying where it is (📍), never by reading about it first. Point to `flow-commands.html` of
 the Flow folder once, at the end of the first report.
 
 ### `/flow init workspace`

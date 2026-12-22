@@ -261,6 +261,8 @@ freelance/<project>/         a client project, with no level between; a workspac
   huge wish goes whole to the plan and its smallest usable piece is built first. `/release --close` ends with the message
   to send: three lines at most and one of how to get it, with no emoji.
 - **The stylebook (T72).** `docs/STYLE.md`: the wave, the blues, the texture, the voice; tests hold the pages to it.
+- **Two languages (T75).** The first screen, the site and the page of commands hold English and Portuguese in one file; each link between
+  them carries the language (`#en`, `#pt`), and the choice stays in the address. A test holds the two halves of the page of commands to the same commands.
 - **The site (T74, T75).** `index.html`, the first screen in English and Portuguese, by the language of the browser, served by GitHub Pages from the root of `main`: it changes when a release is published.
 
 ## 10. Open

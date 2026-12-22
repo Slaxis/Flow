@@ -84,8 +84,8 @@
   <path fill="#2b80a0" fill-opacity=".7" d="M0 95q100-50 200 0t200 0 200 0 200 0 200 0 200 0V200H0z"/>
   <path fill="#0b3a50" d="M0 132q150-40 300 0t300 0 300 0 300 0V200H0z"/>
 </svg>
-<footer class="pt" lang="pt-BR"><a href="flow-commands.html">todos os comandos</a> · <a href="https://github.com/Slaxis/Flow">GitHub</a> · <a href="https://github.com/Slaxis/Flow/blob/main/SECURITY.md">é seguro?</a></footer>
-<footer class="en" lang="en"><a href="https://github.com/Slaxis/Flow#day-to-day">all the commands</a> · <a href="https://github.com/Slaxis/Flow">GitHub</a> · <a href="https://github.com/Slaxis/Flow/blob/main/SECURITY.md">is it safe?</a></footer>
+<footer class="pt" lang="pt-BR"><a href="flow-commands.html#pt">todos os comandos</a> · <a href="https://github.com/Slaxis/Flow">GitHub</a> · <a href="https://github.com/Slaxis/Flow/blob/main/SECURITY.md">é seguro?</a></footer>
+<footer class="en" lang="en"><a href="flow-commands.html#en">all the commands</a> · <a href="https://github.com/Slaxis/Flow">GitHub</a> · <a href="https://github.com/Slaxis/Flow/blob/main/SECURITY.md">is it safe?</a></footer>
 <script>
   // The language of the link (#en, #pt), or else of the browser; the two letters in the corner change it.
   const read = () => {
@@ -93,7 +93,8 @@
     document.getElementById("in-" + lang).checked = true;
     document.documentElement.lang = lang;
   };
-  document.querySelectorAll("input").forEach(i => i.addEventListener("change", () => document.documentElement.lang = i.id.slice(3)));
+  // The choice stays in the address, so going back or reloading keeps it.
+  document.querySelectorAll("input").forEach(i => i.addEventListener("change", () => location.replace("#" + i.id.slice(3))));
   addEventListener("hashchange", read);
   read();
 </script>

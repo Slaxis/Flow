@@ -7,7 +7,7 @@ plan to release, for a developer working with a coding agent: alone, or with a t
 want and test what it built; Flow plans, builds, keeps the plan and asks for your test.
 
 **New here?** Open `flow-cheat-sheet.html` (one screen, in English and Portuguese): a wish, how to install, and the three commands to get by.
-Every command, with two examples, is in `flow-commands.html` (in Portuguese). Testing it? `TESTING.md` says what to do and what to send back.
+Every command, with two examples, is in `flow-commands.html` (English and Portuguese). Testing it? `TESTING.md` says what to do and what to send back.
 
 ## Day to day
 
@@ -119,7 +119,7 @@ skills/hostile/angles.md      the angles of the hostile review
 skills/hostile/scripts/targets.py   where an attack pays most, what was already attacked, and what is already known
 skills/canon/remedies/        the recipes of the four remedies the canon's scoreboard calls
 flow-cheat-sheet.html         the cheat sheet, one screen in English and Portuguese: a wish, the installation and the tips
-flow-commands.html            every command, one landscape page in Portuguese: the flow, two examples, the words
+flow-commands.html            every command, one landscape page in English and Portuguese: the flow, two examples, the words
 TESTING.md                    for the people trying it: what to do, what to send back
 SECURITY.md                   what Flow does on a machine, who can change it, how to stop the update
 CLAUDE.md                     what the agent does when asked to install or update Flow, or whether it is safe

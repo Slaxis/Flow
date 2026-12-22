@@ -118,7 +118,7 @@ skills/flow/scripts/update.py   the daily check for a new release, run by a hook
 skills/hostile/angles.md      the angles of the hostile review
 skills/hostile/scripts/targets.py   where an attack pays most, what was already attacked, and what is already known
 skills/canon/remedies/        the recipes of the four remedies the canon's scoreboard calls
-flow-cheat-sheet.html         the cheat sheet, one screen in English and Portuguese: a wish, the installation and the 101
+flow-cheat-sheet.html         the cheat sheet, one screen in English and Portuguese: a wish, the installation and the tips
 flow-commands.html            every command, one landscape page in Portuguese: the flow, two examples, the words
 TESTING.md                    for the people trying it: what to do, what to send back
 SECURITY.md                   what Flow does on a machine, who can change it, how to stop the update

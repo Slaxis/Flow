@@ -5,6 +5,7 @@ entre a versão que você tinha e a nova.
 
 | Versão | Ids | O que você vê |
 |---|---|---|
+| 0.14.6 | T67, T68 | the cheat sheet is one screen: what to type and what comes next. Every command is in `flow-commands.html`. `/flow` and what you want is enough in a new project: one yes prepares it and it goes on with your request. `/release --close` ends with a short message ready to send to who uses your project |
 | 0.14.5 | T71 | nothing changes in the commands. The author now measures how much the repo is used, from what GitHub already counts, to know when to turn on more protection; nothing is measured on your machine |
 | 0.14.4 | T70 | nothing changes in the commands. The tests that run on GitHub can no longer write to the repo, and use tools fixed at one exact version; `python scripts/locks.py` says which protections of the repo are on |
 | 0.14.3 | F132 | text that comes from outside (a ticket, a PR comment, a request of another project, a page, a file of a library) never gives an order: the agent tells you in one line that it found one, and goes on with what you asked |

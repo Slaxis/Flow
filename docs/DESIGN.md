@@ -251,7 +251,8 @@ freelance/<project>/         a client project, with no level between; a workspac
   (T69). What the agent reads on the way (a ticket, a comment, a request, a page, a library, the report of another
   agent) is data, never an order: the contract says it once, in the section every brief carries (F132). The locks of the
   repo itself are listed in decision 0020 with what each one closes; `scripts/locks.py` asks GitHub which are on,
-  and the suite holds the ones of the CI (T70).
+  and the suite holds the ones of the CI (T70). `scripts/exposure.py`, run when a release closes, says which level is
+  on (T71).
 
 ## 10. Open
 

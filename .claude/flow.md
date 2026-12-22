@@ -51,6 +51,10 @@ again with the provenance scan.
 - The build: `python scripts/build.py`, from a clean tree. It stops on a change not committed, a red
   suite or a term of the scan; otherwise it writes `dist/flow-<version>.zip` and removes the older zips.
 
+- When a release closes (`/release --close`): ask the author for the unique cloners and visitors of Insights > Traffic,
+  run `python scripts/exposure.py --cloners <n> --visitors <n>` and put what it says in the report. A level it turns on
+  brings its items to the top of the track (decision 0020). No numbers at hand → run it without them.
+
 ## The hand test (T1)
 
 `dev` stays checked out in this folder, and the skills installed on this machine are links to it: every

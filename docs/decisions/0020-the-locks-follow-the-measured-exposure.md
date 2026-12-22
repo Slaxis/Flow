@@ -51,11 +51,24 @@ What each one closes, and how it is checked. `python scripts/locks.py` asks GitH
 
 Signed commits on `main` come with the key of level 2 (F130).
 
+## How the exposure is measured (T71)
+
+`python scripts/exposure.py --cloners <n> --visitors <n>`, run by the author when a release closes. It writes one
+`kind: exposure` line in the ledger of this repo, since the host keeps the traffic for 14 days only, and says the level
+that is on and what turned it on. What turns each one on is in `scripts/levels.json`; a test holds it to the table above.
+
+- The stars, the forks and the issues of other people are public, and are asked with no login. The traffic asks for one:
+  its two numbers are typed, from Insights, Traffic [D] 2026-12-21, `/f` on the plan. No token is kept on the machine.
+- What only the author knows is said by a flag: `--stranger`, `--announce`, `--publisher`.
+- A number that did not come is `?`, never 0.
+- The daily check of the update should not show in the clones: GitHub's page says the graph counts "full clones (not
+  fetches)". So the number says who installs, and nothing about who updated.
+- The level is said here and not in the header of `flow.py`, which runs in everyone's projects [D] 2026-12-21, `/f`.
+
 ## What it leaves open
 
 - The numbers of levels 2 and 3 are guesses [P]: 10 is twice the circle of the testers of today.
-- Whether the daily check of the update (`git ls-remote`) counts as a clone in the host's numbers is not known; T71
-  finds out, since it would make every tester count once a day.
 - A check before a prompt (F133) makes a release reach a machine within the hour instead of the day: a bad one
   spreads as fast. It is one more reason for level 2 to come before Flow is announced.
-- The host keeps its numbers for 14 days: T71 writes them down at each release so that the history stays.
+- The host's page does not say whether `git ls-remote` counts, nor how it tells one cloner from another. A robot or a
+  CI that clones counts too: the number is a sign, not a proof.

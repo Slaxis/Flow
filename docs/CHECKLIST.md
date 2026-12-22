@@ -211,3 +211,12 @@
 | F31 | os argumentos em inglês | F30 | done | `/flow help` e `/flow help off` (a explicação simples), `/flow yes` (o sim do semi; um "sim" em qualquer língua segue valendo), `/f` sozinho é `/flow yes`; a cheat sheet só cita argumentos que o `/flow` conhece (`test_the_cheat_sheet_starts_then_flows_in_order_on_a_landscape_page`) |
 | T20 | o pacote do zap em `dist/` | T18 | done | o `build.py` deixa ao lado do zip `flow-cheat-sheet.html`, `flow-canon-theory.html` (do último commit) e `flow-cheat-sheet.png`, tirada por um Chrome ou Edge sem janela (`test_the_build_leaves_the_pages_to_send_beside_the_zip`) |
 | T21 | o README sempre em dia | F31 | done | o README diz os três modos, os argumentos em inglês, o `/f`, o `/flow help`, o início guiado, o pacote do zap e a teoria; o CLAUDE.md pede o README no mesmo commit de toda mudança que o usuário nota (`test_the_readme_names_every_skill_every_word_of_flow_and_only_files_that_exist`) |
+
+## P68 · The challenges
+
+| Id | Feature | Depende de | Estado | Prova |
+|---|---|---|---|---|
+| F136 | the first yes is about what was understood | T73 | todo | a wish that names no software gets back, before the yes, what will be built, in plain words |
+| T76 | five challenges, built by Flow before each release | F136 | todo | each one built from its sentence alone, in two rounds, with its time and energy by release; the author tries each by hand |
+| F137 | what was built goes on the internet, guided | T76 | todo | someone outside the author's network opens the pelada and confirms |
+| T77 | the challenges turn on the home, and a click opens the one Flow built | T76 | todo | every challenge shown opens its result, with the version that built it |

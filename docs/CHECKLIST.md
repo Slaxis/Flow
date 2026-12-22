@@ -220,3 +220,11 @@
 | T76 | five challenges, built by Flow before each release | F136 | todo | each one built from its sentence alone, in two rounds, with its time and energy by release; the author tries each by hand |
 | F137 | what was built goes on the internet, guided | T76 | todo | someone outside the author's network opens the pelada and confirms |
 | T77 | the challenges turn on the home, and a click opens the one Flow built | T76 | todo | every challenge shown opens its result, with the version that built it |
+
+## P69 · `--cry`
+
+| Id | Feature | Depende de | Estado | Prova |
+|---|---|---|---|---|
+| F139 | the grill: the request is questioned before the plan | - | todo | a vague request gets its questions first, and the plan carries the answers |
+| F138 | `--cry`: one agent writes the tests, another the code, a third reviews by the author's requirements | - | todo | the same feature built with and without it: defects found after, time and energy side by side |
+| F140 | each role in a model of its own | F138 | todo | the ledger shows two models in the agents of one feature |

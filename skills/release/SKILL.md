@@ -69,9 +69,25 @@ Composes the next release, as a proposal the author accepts or cuts.
    line in the report with the asker, the request and the version, and the step that is the asker's own
    (update its checkout to `v<version>`, then close the request). Nothing is written in the asker's
    files.
+8. **The message to send (T68).** The report ends with it, alone in a code block, ready to paste to who uses the
+   project, in their language, for someone who is not a developer:
+
+   ```text
+   <project> novo.
+   <what they will notice, up to three lines>
+   <how to get it, one line>
+   ```
+
+   - **Three lines at most** of what changed, one sentence each, in everyday words: what they will see or can now do.
+     No id, no version number, no word of the process, no emoji, no bold. A command only when they type it.
+   - More than three → the three they will notice first; the rest stays in the changelog. Nothing they would
+     notice → one line: "Só consertos por dentro."
+   - **How to get it** comes from `flow.md` (version and build). Not said there → ask the author, and offer to
+     write it there.
+   - It is sent only after the release is published: say so in one line above the block. The author sends it.
 
 ## Rules
 
 - Never close on green tests alone; never tag without `--act`; never delete a branch.
-- In a project with no integration branch (`ship: direct`), `--close` is steps 1, 2, 3, 6 and 7, and the
+- In a project with no integration branch (`ship: direct`), `--close` is steps 1, 2, 3, 6, 7 and 8, and the
   tag with `--act`.

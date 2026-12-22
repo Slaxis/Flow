@@ -1895,6 +1895,27 @@ class DocsTest(unittest.TestCase):
                         "Then section 0 with the words of step 1, never asked again", "`/flow help` there writes nothing"):
             self.assertIn(promise, " ".join(rule.split()))
 
+    def message_step(self):
+        close = (SCRIPT.parents[2] / "release" / "SKILL.md").read_text(encoding="utf-8").split("## --close", 1)[1]
+        steps, rules = close.split("## Rules", 1)
+        return steps[steps.index("8. **The message to send (T68).**"):], rules
+
+    def test_the_close_of_a_release_ends_with_the_message_to_send(self):
+        step, rules = self.message_step()
+        self.assertNotRegex(step, r"(?m)^9\. ", "it is the last step")
+        self.assertIn("The report ends with it", step)
+        self.assertIn("only after the release is published", step)
+        self.assertIn("6, 7 and 8", rules, "a project with no integration branch sends it too")
+
+    def test_the_message_has_three_lines_at_most_and_one_of_how_to_get_it(self):
+        step, _ = self.message_step()
+        self.assertIn("**Three lines at most**", step)
+        self.assertIn("<how to get it, one line>", step)
+        for out in ("No id", "no version number", "no word of the process", "no emoji"):
+            self.assertIn(out, " ".join(step.split()))
+        how = (SCRIPT.parents[3] / ".claude" / "flow.md").read_text(encoding="utf-8")
+        self.assertIn("Não precisa fazer nada: ele se atualiza sozinho.", how, "where Flow says how it is got")
+
     def test_the_page_of_commands_starts_a_project_works_in_one_and_names_the_words(self):
         text = (SCRIPT.parents[3] / "flow-commands.html").read_text(encoding="utf-8")
         self.assertIn("projeto novo", text)

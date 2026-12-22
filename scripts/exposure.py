@@ -52,7 +52,7 @@ def public(api: str, repo: str) -> tuple[dict, list[str]]:
     about, why = locks.ask(api, repo, "")
     about = about if isinstance(about, dict) else {}
     issues, why_not = every_issue(api, repo)
-    owner = repo.partition("/")[0].lower()
+    owner = str((about.get("owner") or {}).get("login") or repo.partition("/")[0]).lower()  # `origin` may name an old one
     others = None
     if isinstance(issues, list):
         others = sum(1 for i in issues if isinstance(i, dict)

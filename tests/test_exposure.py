@@ -95,6 +95,11 @@ class ExposureTest(unittest.TestCase):
         self.ledger.write_text(json.dumps({"kind": "exposure", "level": 2}) + "\n", encoding="utf-8-sig")
         self.assertIn("\nlevel 2\n", self.run_it("--dry-run"))
 
+    def test_the_owner_is_the_one_github_names_after_the_repo_moved(self):
+        about = {"stargazers_count": 0, "forks_count": 0, "owner": {"login": "new"}}
+        self.assertIn("issues 0", self.run_it(answers={"/repos/o/n": (200, about),
+                                                       "/repos/o/n/issues": (200, [{"user": {"login": "new"}}])}))
+
     def test_the_levels_are_the_ones_of_the_decision(self):
         text = next((REPO / "docs" / "decisions").glob("0020-*.md")).read_text(encoding="utf-8")
         for level in exposure.LEVELS:

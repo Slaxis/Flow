@@ -1874,6 +1874,23 @@ class DocsTest(unittest.TestCase):
             self.assertLessEqual(len(pitch.split()), 12, pitch)
         self.assertLess(len(words.split()), 60)
 
+    def test_the_site_is_the_first_screen_with_what_it_is_and_how_to_install(self):
+        root = SCRIPT.parents[3]
+        site, sheet = ((root / f).read_text(encoding="utf-8") for f in ("index.html", "flow-cheat-sheet.html"))
+        for part in ("style", "dl", "svg"):
+            cut = lambda page: re.search(rf"(?s)<{part}\b.*?</{part}>", page)[0]
+            self.assertEqual(cut(site), cut(sheet), f"{part}: the site and the first screen are one screen")
+        self.assertIn("Leia o README de https://github.com/Slaxis/Flow e instale o Flow para mim.", site)
+        self.assertIn("SECURITY.md", site, "a stranger is told where to read if it is safe")
+        for link in re.findall(r'href="(?!https:)([^"]+)"', site):
+            self.assertTrue((root / link).is_file(), link)
+        self.assertTrue((root / ".nojekyll").is_file(), "the pages are served as they are")
+
+    def test_no_page_loads_anything_from_the_network(self):
+        for page in self.PAGES:
+            text, _ = self.colors(page)
+            self.assertNotRegex(text, r"<script|<iframe|@import|<link|src=[\"']https?:|url\([\"']?https?:", page)
+
     def test_each_command_of_the_first_screen_answers_where_there_is_no_project(self):
         rule = " ".join(self.no_project().split())
         self.assertIn("The other three write nothing there and run no script", rule)
@@ -1931,7 +1948,7 @@ class DocsTest(unittest.TestCase):
         self.assertIn("Não precisa fazer nada: ele se atualiza sozinho.", how, "where Flow says how it is got")
 
     # The pages of the stylebook (T72). Each names its colors once, as variables: `bg` and `card` go behind, the rest is text.
-    PAGES = ("flow-cheat-sheet.html", "flow-commands.html", "research/canon-theory-folha.html")
+    PAGES = ("index.html", "flow-cheat-sheet.html", "flow-commands.html", "research/canon-theory-folha.html")
 
     def colors(self, page):
         """The themes of a page: its variables, light first and then dark when it has one."""
@@ -2038,7 +2055,7 @@ class DocsTest(unittest.TestCase):
                             "HEAD"], capture_output=True, check=True)
             with zipfile.ZipFile(out) as z:
                 packed = {n for n in z.namelist() if not n.endswith("/")}
-        allowed = re.compile(r"(skills/.+|LICENSE|install\.(ps1|sh)|CLAUDE\.md|README\.md|TESTING\.md|SECURITY\.md|flow-(cheat-sheet|commands)\.html|docs/CHANGES\.md)$")
+        allowed = re.compile(r"(skills/.+|LICENSE|install\.(ps1|sh)|CLAUDE\.md|README\.md|TESTING\.md|SECURITY\.md|flow-(cheat-sheet|commands)\.html|docs/CHANGES\.md|docs/flow\.png)$")
         self.assertEqual(sorted(f for f in packed if not allowed.match(f)), [])
         self.assertIn("skills/flow/scripts/flow.py", packed)
         self.assertIn("docs/CHANGES.md", packed)

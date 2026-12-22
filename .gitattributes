@@ -13,3 +13,6 @@
 /tests export-ignore
 /docs/** export-ignore
 /docs/CHANGES.md -export-ignore
+/docs/flow.png -export-ignore
+/index.html export-ignore
+/.nojekyll export-ignore

@@ -91,6 +91,10 @@ class ExposureTest(unittest.TestCase):
             self.run_it("--cloners", "11")
             self.assertEqual([flow(*a) for a in asked], before)
 
+    def test_a_ledger_saved_with_a_mark_in_front_keeps_its_first_line(self):
+        self.ledger.write_text(json.dumps({"kind": "exposure", "level": 2}) + "\n", encoding="utf-8-sig")
+        self.assertIn("\nlevel 2\n", self.run_it("--dry-run"))
+
     def test_the_levels_are_the_ones_of_the_decision(self):
         text = next((REPO / "docs" / "decisions").glob("0020-*.md")).read_text(encoding="utf-8")
         for level in exposure.LEVELS:

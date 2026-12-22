@@ -44,6 +44,7 @@ file that opens with no network.
 - Short sentences, everyday words, one idea each. The reader is not a developer.
 - **Examples are bold.** [D] "sejam megalomaníacos com o flow [...] a gente subestima muito o claude": an example asks for
   something the reader would not dare to ask, and nothing explains it: [D] 2026-12-22 "já tá auto explicativo".
+- The first screen says the same in English and in Portuguese, each as someone would say it there, never word by word.
 - No promise the product does not keep: what an example shows is what happens when it is typed.
 
 ## The pages

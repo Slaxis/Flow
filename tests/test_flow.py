@@ -1862,21 +1862,33 @@ class DocsTest(unittest.TestCase):
     def lean_sheet(self):
         """T67: the first screen, as its reader sees it."""
         page = (SCRIPT.parents[3] / "flow-cheat-sheet.html").read_text(encoding="utf-8")
-        body = page.split("<body>", 1)[1]
+        body = re.sub(r"(?s)<script>.*?</script>", "", page.split("<body>", 1)[1])
         return page, body, " ".join(html.unescape(re.sub(r"<[^>]+>", " ", body)).split())
 
-    def test_the_first_screen_is_a_wave_a_wish_and_a_panel_to_get_by(self):
-        _, body, words = self.lean_sheet()
-        top, panel = body.split('<section class="panel">', 1)
-        shown = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", top)).split())
-        self.assertRegex(shown, r"^🌊 /flow quero [^.]+$", "the wave and the wish, with nothing explained")
-        self.assertIn('<h1 aria-label="Flow">', top, "who does not see the wave hears the name")
-        self.assertLess(panel.index("Installation"), panel.index("🏄"))
-        rows = re.findall(r"<dt><b>(/flow [a-z]+)</b></dt><dd>(.*?)</dd>", panel)
-        self.assertEqual([command for command, _ in rows], ["/flow manual", "/flow config", "/flow help"])
-        for _, pitch in rows:
-            self.assertLessEqual(len(pitch.split()), 12, pitch)
-        self.assertLess(len(words.split()), 70)
+    def test_the_first_screen_is_a_wave_a_wish_and_a_panel_to_get_by_in_each_language(self):
+        page, body, _ = self.lean_sheet()
+        said = lambda part: " ".join(html.unescape(re.sub(r"<[^>]+>", " ", part)).split())
+        self.assertIn('<h1 aria-label="Flow">🌊</h1>', body, "who does not see the wave hears the name")
+        for tongue, wish in (("pt", "/flow quero "), ("en", "/flow I want ")):
+            with self.subTest(tongue):
+                block = re.search(rf'(?s)<main class="{tongue}" lang="{tongue}\b[^"]*">(.*?)</main>', body)[1]
+                top, panel = block.split('<section class="panel">', 1)
+                self.assertRegex(said(top), rf"^{re.escape(wish)}[^.]+$", "the wish, with nothing explained")
+                self.assertLess(panel.index("Installation"), panel.index("🏄"))
+                self.assertIn("https://github.com/Slaxis/Flow", re.search(r"<code>(.*?)</code>", panel)[1])
+                rows = re.findall(r"<dt><b>(/flow [a-z]+)</b></dt><dd>(.*?)</dd>", panel)
+                self.assertEqual([command for command, _ in rows], ["/flow manual", "/flow config", "/flow help"])
+                for _, pitch in rows:
+                    self.assertLessEqual(len(pitch.split()), 12, pitch)
+                self.assertLess(len(said(block).split()), 60)
+                self.assertIn(f'<footer class="{tongue}"', body)
+
+    def test_the_first_screen_shows_one_language_at_a_time_even_with_no_script(self):
+        page, body, _ = self.lean_sheet()
+        self.assertIn("#in-en:checked ~ .pt, #in-pt:checked ~ .en { display: none; }", page)
+        self.assertEqual(len(re.findall(r'<input type="radio" name="lang" id="in-(?:en|pt)"( checked)?>', body)), 2)
+        self.assertNotRegex(body, r'id="(?:en|pt)"', "a link with #en would scroll the page to it")
+        self.assertEqual(body.count(" checked>"), 1)
 
     def test_the_site_is_the_first_screen_with_what_it_is_and_how_to_install(self):
         root = SCRIPT.parents[3]
@@ -1893,7 +1905,7 @@ class DocsTest(unittest.TestCase):
     def test_no_page_loads_anything_from_the_network(self):
         for page in self.PAGES:
             text, _ = self.colors(page)
-            self.assertNotRegex(text, r"<script|<iframe|@import|<link|src=[\"']https?:|url\([\"']?https?:", page)
+            self.assertNotRegex(text, r"<script[^>]|<iframe|@import|<link|src=[\"']https?:|url\([\"']?https?:", page)
 
     def test_each_command_of_the_first_screen_answers_where_there_is_no_project(self):
         rule = " ".join(self.no_project().split())

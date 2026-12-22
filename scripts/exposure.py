@@ -75,7 +75,7 @@ def turned_on(numbers: dict, said: list[str]) -> list[tuple[dict, str]]:
 def history(path: Path) -> list[dict]:
     """The earlier `kind: exposure` lines; a line that cannot be read is left out."""
     out = []
-    for text in path.read_text(encoding="utf-8").splitlines() if path.is_file() else []:
+    for text in path.read_text(encoding="utf-8", errors="replace").splitlines() if path.is_file() else []:
         try:
             line = json.loads(text)
         except ValueError:

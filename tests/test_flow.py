@@ -1916,6 +1916,45 @@ class DocsTest(unittest.TestCase):
         how = (SCRIPT.parents[3] / ".claude" / "flow.md").read_text(encoding="utf-8")
         self.assertIn("Não precisa fazer nada: ele se atualiza sozinho.", how, "where Flow says how it is got")
 
+    # The pages of the stylebook (T72). Each names its colors once, as variables: `bg` and `card` go behind, the rest is text.
+    PAGES = ("flow-commands.html", "research/canon-theory-folha.html")
+
+    def colors(self, page):
+        """The themes of a page: its variables, light first and then dark when it has one."""
+        text = (SCRIPT.parents[3] / page).read_text(encoding="utf-8")
+        blocks = re.findall(r":root\s*\{([^}]*)\}", text)
+        return text, [dict(re.findall(r"--(\w+): (#[0-9a-f]{6})", b)) for b in blocks]
+
+    def test_every_page_wears_the_blues_of_the_stylebook(self):
+        style = (SCRIPT.parents[3] / "docs" / "STYLE.md").read_text(encoding="utf-8")
+        blues = dict(re.findall(r"(?m)^\| (\w+) \| `(#[0-9a-f]{6})` \|", style))
+        self.assertEqual(set(blues), {"foam", "shallow", "wave", "sea", "deep"})
+        for page in self.PAGES:
+            text, _ = self.colors(page)
+            for name in ("sea", "deep"):
+                self.assertIn(blues[name], text, f"{page}: {name}")
+            self.assertIn("stroke='%23" + blues["wave"][1:], text, f"{page}: the texture")
+            self.assertIn("<h1>🌊 Flow", text, page)
+
+    def test_no_page_is_plain_white_or_black(self):
+        for page in self.PAGES:
+            for theme in self.colors(page)[1]:
+                r, g, b = (int(theme["bg"][i:i + 2], 16) for i in (1, 3, 5))
+                self.assertGreater(b - r, 8, f"{page}: the background {theme['bg']} is not a blue")
+
+    def test_the_text_of_each_page_passes_the_contrast_of_wcag_aa(self):
+        def light(color):
+            parts = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+            r, g, b = (c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in parts)
+            return .2126 * r + .7152 * g + .0722 * b
+        behind = {"bg", "card", "line", "wave"}
+        for page in self.PAGES:
+            for theme in self.colors(page)[1]:
+                for name in set(theme) - behind:
+                    for back in behind & set(theme) - {"line", "wave"}:
+                        a, b = sorted((light(theme[name]), light(theme[back])))
+                        self.assertGreaterEqual((b + .05) / (a + .05), 4.5, f"{page}: {name} {theme[name]} on {back} {theme[back]}")
+
     def test_the_page_of_commands_starts_a_project_works_in_one_and_names_the_words(self):
         text = (SCRIPT.parents[3] / "flow-commands.html").read_text(encoding="utf-8")
         self.assertIn("projeto novo", text)

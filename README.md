@@ -4,7 +4,7 @@ A set of agent skills for [Claude Code](https://code.claude.com) that carries on
 plan to release, for a developer working with a coding agent: alone, or with a team. You say what you
 want and test what it built; Flow plans, builds, keeps the plan and asks for your test.
 
-**New here?** Open `flow-cheat-sheet.html` (one screen, in Portuguese): what to type, and what comes next.
+**New here?** Open `flow-cheat-sheet.html` (one screen, in Portuguese): the four commands that cover almost everything.
 Every command, with two examples, is in `flow-commands.html`. Testing it? `TESTING.md` says what to do and what to send back.
 
 ## Day to day
@@ -116,7 +116,7 @@ skills/flow/scripts/update.py   the daily check for a new release, run by a hook
 skills/hostile/angles.md      the angles of the hostile review
 skills/hostile/scripts/targets.py   where an attack pays most, what was already attacked, and what is already known
 skills/canon/remedies/        the recipes of the four remedies the canon's scoreboard calls
-flow-cheat-sheet.html         the cheat sheet, one screen in Portuguese: what to type, and what comes next
+flow-cheat-sheet.html         the cheat sheet, one screen in Portuguese: four commands, each with its pitch
 flow-commands.html            every command, one landscape page in Portuguese: the flow, two examples, the words
 TESTING.md                    for the people trying it: what to do, what to send back
 SECURITY.md                   what Flow does on a machine, who can change it, how to stop the update

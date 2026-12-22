@@ -127,6 +127,15 @@ class BuildTest(unittest.TestCase):
                 sh(self.repo, "git", "reset", "-q", "--hard", "HEAD~1")
                 sh(self.repo, "git", "reflog", "expire", "--expire=now", "--all")
 
+    def test_the_build_stops_when_an_accented_term_is_in_the_text_of_a_picture(self):
+        (self.repo / ".claude" / "scan-terms.txt").write_text("caf\u00e9co\n", encoding="utf-8")
+        said = "caf\u00e9co".encode("latin-1")
+        for data in (png((b"tEXt", b"Author\0" + said)), png((b"zTXt", b"Author\0\0" + zlib.compress(said)))):
+            self.commit_picture(data)
+            self.assert_stopped(self.build(), "wave.png")
+            sh(self.repo, "git", "reset", "-q", "--hard", "HEAD~1")
+            sh(self.repo, "git", "reflog", "expire", "--expire=now", "--all")
+
     def test_the_build_stops_when_a_term_is_in_an_old_commit(self):
         self.commit("notes.md", "made at secretco\n")
         self.commit("notes.md", "made here\n")

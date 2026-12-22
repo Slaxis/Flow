@@ -111,11 +111,14 @@ def readable(body: bytes) -> bytes:
             if kind == b"IDAT":
                 pixels += data
                 continue
-            kept.append(kind + b" " + data)
+            said = [kind + b" " + data]
             if kind in (b"zTXt", b"iCCP"):
-                kept.append(zlib.decompress(data.split(b"\0", 1)[1][1:]))
+                said.append(zlib.decompress(data.split(b"\0", 1)[1][1:]))
             elif kind == b"iTXt" and data.split(b"\0", 1)[1][0]:
-                kept.append(zlib.decompress(data.split(b"\0", 1)[1][2:].split(b"\0", 2)[2]))
+                said.append(zlib.decompress(data.split(b"\0", 1)[1][2:].split(b"\0", 2)[2]))
+            kept += said
+            if kind in (b"tEXt", b"zTXt"):  # Latin-1 by the format; the terms are searched in UTF-8
+                kept += [text.decode("latin-1").encode("utf-8") for text in said]
         image = zlib.decompressobj()
         image.decompress(pixels)
         if not image.eof or image.unused_data:

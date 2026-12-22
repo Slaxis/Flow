@@ -99,6 +99,12 @@ class TurnTest(unittest.TestCase):
         self.assertEqual(review(bugs=1, old=3, known=1, items=2), ("🔧 1/5 bugs · 🆕 2 itens", "🟡"))
         self.assertEqual(review(bugs=0, items=1), ("0 bugs · 🆕 1 item", "🟢"), "a hypothesis alone enters too")
 
+    def test_a_model_with_no_weight_of_its_own_is_named(self):
+        tokens = {"in": 1000, "w5": 0, "w1h": 0, "read": 0, "out": 0}
+        cost = lambda model: {"energy": 1000, "active_minutes": 1, "main": {model: tokens}, "agents": {}}
+        self.assertEqual(self.rows({**LINE, "cost": cost("claude-opus-9-1")})["Energia"][0], "1k · 1 min · ⚠️ sem peso: claude-opus-9-1")
+        self.assertEqual(self.rows({**LINE, "cost": cost("claude-haiku-4-5-20251001")})["Energia"][0], "1k · 1 min")
+
     def test_a_million_has_two_decimals(self):
         self.assertEqual(self.rows({**LINE, "cost": {"energy": 1_060_000, "active_minutes": 11}})["Energia"][0], "1.06M · 11 min")
 

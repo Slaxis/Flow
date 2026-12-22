@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 
-from energy import measured as costed, per_feature, short
+from energy import measured as costed, per_feature, short, unweighed
 from scoreboard import CANON_EPS, CANON_MEASURES, SAME_FACT, _measure, canon_score, face, measured, pooled
 
 # The energy of a feature against the usual of the project: up to CLOSE times it 🟢, up to FAR times 🟡, above it 🔴. With
@@ -47,6 +47,8 @@ def _energy(line: dict, before: list[dict]) -> tuple[str, str]:
     n = max(1, len(ids))
     apiece = f" ({_big(c['energy'] / n)} cada)" if n > 1 else ""
     said = f"{_big(c['energy'])}{apiece} · {c['active_minutes']} min"
+    if names := unweighed(c):
+        said += f" · ⚠️ sem peso: {', '.join(names)}"
     own = [l for l in costed(before) if ids & set(l["ids"])]
     others = [l for l in before if l not in own]
     whole = c["energy"] + sum(l["cost"]["energy"] for l in own)

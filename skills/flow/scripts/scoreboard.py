@@ -10,7 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from energy import cost, moment, skills_tokens
+from energy import cost, moment, skills_tokens, weighed
 from gitwatch import git, keep_out_of_git
 
 HERE = Path(__file__).resolve().parent
@@ -82,9 +82,12 @@ def ledger_lines(p) -> list[dict]:
     out = []
     for line in path.read_text(encoding="utf-8").splitlines():
         try:
-            out.append(json.loads(line))
+            found = json.loads(line)
         except json.JSONDecodeError:
             continue
+        if isinstance(found, dict) and isinstance(found.get("cost"), dict):
+            found["cost"] = weighed(found["cost"])
+        out.append(found)
     return out
 
 

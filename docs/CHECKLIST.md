@@ -236,9 +236,9 @@
 
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
-| F142 | the report of a batch opens with one block, from C_t to C_{t+1} | F3, F32 | dev | 0.14.16: the 92 batches of the ledger print the same seven rows in the same order, and what was not measured is ⚪, never a zero. By hand: the author reads each number with no help |
-| F144 | the block of the turn, shorter | F142 | todo | no sentence in a cell: the request is a title, the lines and the tests are numbers with an icon, the review says fixed/found and the items that entered |
-| F146 | the weights of the 5.6 models | | todo | F142 weighs 1.06M; a model with no weight of its own is named |
+| F142 | o bloco da volta | F3, F32 | dev | 0.14.16: the 92 batches of the ledger print the same seven rows in the same order, and what was not measured is ⚪, never a zero. By hand: the author reads each number with no help |
+| F144 | o bloco mais curto | F142 | todo | no sentence in a cell: the request is a title, the lines and the tests are numbers with an icon, the review says fixed/found and the items that entered |
+| F146 | o peso dos modelos 5.6 | | todo | F142 weighs 1.06M; a model with no weight of its own is named |
 
 ## P71 · Why a turn cost what it cost
 

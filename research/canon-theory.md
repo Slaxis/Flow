@@ -62,9 +62,9 @@ Cada volta sai no relatório como um bloco de sete linhas, impresso pelo Flow (F
 | 📥 Pedido | $I_t$ |
 | 🔨 Mudança | $\Delta_t$ |
 | ⚡ Energia | $e_t$ |
-| 🥊 Revisão, ✅ Testes | o que segurou os erros antes do autor |
+| 🥊 Revisão, 🧪 Testes | o que segurou os erros antes do autor |
 | 🔬 Projeto | $C_t \to C_{t+1}$, pela nota do canon |
-| 🧪 Satisfação | $S_{t+1}$, ainda por medir; ao lado, $S_t$ |
+| 🏄 Satisfação | $S_{t+1}$, ainda por medir; ao lado, $\bar S$ dos últimos testes |
 
 [D] 2026-12-16 · "A principal evolução da .4 pra .5 é a incorporação do ponytail e os remédios." A mesa e
 o controle continuam os mesmos. O que a 0.5 traz são três instrumentos sobre eles:

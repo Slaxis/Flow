@@ -41,6 +41,8 @@ out of every pack, a pack naming an id the backlog lacks) before replying.
    that letter. Ids never change and are never reused.
 3. **Put every item in a pack** (`P` and the next free number). When no pack fits, open one. A pack may
    belong to a release, or to none yet.
+   **Its name in the checklist is a title,** 40 characters at most, in the author's language: it is what the block of the
+   turn shows (F144).
 4. **Keep the author's words** in the item, cut to what they recognize, dated. Say what they asked, not
    how you would build it. When the code tells something the words do not (today's behavior, the
    cause), add it after the words, in one line.

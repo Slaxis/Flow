@@ -111,6 +111,11 @@ class EnergyTest(unittest.TestCase):
         path.write_text(kept.replace("20000000", '"many"'), encoding="utf-8")
         self.assertIn("3.0M · 1", self.flow("--energy"), "tokens it cannot read: the number of the day stands")
 
+    def test_a_release_that_closes_names_the_model_it_has_no_weight_for(self):
+        self.session(said(30, "a", read=1_000_000, model="claude-opus-9-1"))
+        self.ledger("--kind", "release")
+        self.assertIn("⚡ 100k · 0 min · ⚠️ sem peso: claude-opus-9-1", self.printed)
+
     def test_the_talk_before_the_batch_is_kept_apart_and_nothing_counts_twice(self):
         self.session(said(90, "old", out=1))
         self.ledger()

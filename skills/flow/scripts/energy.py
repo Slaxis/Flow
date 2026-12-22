@@ -174,7 +174,10 @@ def per_feature(lines: list[dict], mode: str | None = None, effort: str | None =
 def energy_line(line: dict) -> str:
     """The energy of a release that closes; a batch prints its own in the block of the turn (F142)."""
     c = line.get("cost")
-    return f"⚡ {short(c['energy'])} · {c['active_minutes']} min" if c else "⚡ não medida: não achei as sessões do agente"
+    if not c:
+        return "⚡ não medida: não achei as sessões do agente"
+    names = unweighed(c)
+    return f"⚡ {short(c['energy'])} · {c['active_minutes']} min" + (f" · ⚠️ sem peso: {', '.join(names)}" if names else "")
 
 
 def energy_table(title: str, lines: list[dict], modes: tuple, efforts: tuple) -> list[str]:

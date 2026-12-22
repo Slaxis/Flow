@@ -1874,7 +1874,7 @@ class DocsTest(unittest.TestCase):
                 block = re.search(rf'(?s)<main class="{tongue}" lang="{tongue}\b[^"]*">(.*?)</main>', body)[1]
                 top, panel = block.split('<section class="panel">', 1)
                 self.assertRegex(said(top), rf"^{re.escape(wish)}[^.]+$", "the wish, with nothing explained")
-                self.assertLess(panel.index("Installation"), panel.index("🏄"))
+                self.assertEqual(re.findall(r"<h2>(.*?)</h2>", panel), ["<span>🏄</span>Surfer", "Tips"])
                 self.assertIn("https://github.com/Slaxis/Flow", re.search(r"<code>(.*?)</code>", panel)[1])
                 rows = re.findall(r"<dt><b>(/flow [a-z]+)</b></dt><dd>(.*?)</dd>", panel)
                 self.assertEqual([command for command, _ in rows], ["/flow manual", "/flow config", "/flow help"])

@@ -47,11 +47,11 @@ def ledger(p, now: dict, base: str, ids: list[str], model: str, tests: str, kind
     if hostile is not None:
         line["hostile"] = hostile
     if kind == "feature":
-        line["block"] = feature_canon(p, line)
+        line["why"] = feature_canon(p, line)
     path = p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl")
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps({k: v for k, v in line.items() if k != "block"}, ensure_ascii=False, default=int) + "\n")
+        f.write(json.dumps({k: v for k, v in line.items() if k != "why"}, ensure_ascii=False, default=int) + "\n")
     keep_out_of_git(path)
     return line
 
@@ -195,7 +195,7 @@ def score_line(q: float | None, before: float | None, same: tuple | None = None,
 
 
 def canon_block(what: str, version: str, summary: dict, prev: dict | None) -> list[str]:
-    """The canon block (F32, F33): one shape, whatever happened, at the feature and at the release. The
+    """The canon block (F32, F33): one shape, whatever happened, when a release is composed. The
     measures from the most solid to the softest, before → now with the zone of now, and the trend since
     the release before, judged by the principle: ▲ pior, ▼ melhor, = igual. It is pasted as it prints,
     right above the 🔒 line of the report; the rows that got worse are the canon's notes for /test-notes.
@@ -235,18 +235,17 @@ def canon_delta(line: dict, prev: dict | None) -> list[str]:
     return canon_block(line["release"], line["version"], line["summary"], prev)
 
 
-def feature_canon(p, line: dict) -> list[str]:
-    """The canon at the end of a batch (F32): measured now, against the last release's canon, and kept in
-    the batch's ledger line. A repo canon_stats cannot read says so in the block's place."""
-    what = ", ".join(line["ids"]) or line["kind"]
+def feature_canon(p, line: dict) -> str | None:
+    """The canon at the end of a batch (F32): measured now and kept in the batch's ledger line, for the block of the turn
+    (F142). A repo canon_stats cannot read: why, instead."""
     try:
         summary = measure_canon(p)["summary"]
     except Exception as e:  # the canon never stops the batch: it is a measure, not a gate
-        return [f"#### 🔬 Canon · {what} · v{line['version']} · não medido: {e}"]
+        return str(e) or type(e).__name__
     line["canon"] = {m[0]: summary.get(m[0]) for m in CANON_MEASURES}
     for k in ("funcs_complexity_over_10", "files_over_4k_tokens"):  # the series before T36 and F54
         line["canon"][k] = summary.get(k)
-    return canon_block(what, line["version"], summary, last_canon(p))
+    return None
 
 
 # The fates of the triage of /test-notes, and what each is for the satisfaction (F20): an approval, work to build

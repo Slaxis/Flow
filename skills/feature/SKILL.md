@@ -164,13 +164,13 @@ docs. Launch only what the dependencies allow.
 16. **The ledger:** `FLOW --ledger <base> --ids <ids> --model <model of this session> --tests <p/f/s>`,
     with `--hostile bugs=<n>,old=<n>,known=<n>,hypotheses=<n>,questions=<n>,tokens=<n>` when the batch was
     reviewed (the sum of its features), and the `--effort` and `--flags` the author typed for this batch.
-    Its ⚡ line (the energy the batch really cost, F3) goes in the report, as it prints.
-    Under its JSON line it prints the canon block of the batch (F32), against the last release's canon.
+    Under its JSON line it prints **the block of the turn** (F142): the report opens with it, as it prints.
 17. **The report,** for someone about to try it, in the author's language, 40 lines at most, in the
     template of `flow.md`. With no template:
 
 ```
-# <project> <version, or "construído: <ids>">
+<the block of the turn, as `--ledger` printed it>
+
 Uma linha: o que este lote traz.
 
 ## O que mudou
@@ -181,7 +181,7 @@ Uma linha: o que este lote traz.
 ## Para quem mexe
 - `<arquivo>`, `campo`: o que faz, o valor, um valor para tentar e o que ele causa
 
-<the canon block, as `--ledger` (or `--canon`, with --release) printed it>
+<with --release, the canon block, as `--canon` printed it>
 
 <next command: /pr with ship pr; /feature with ship direct; /test-notes <version> with --release>
 ```

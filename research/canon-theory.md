@@ -55,6 +55,17 @@ $$
 | 👀 reviso | `review → dev` | `/pr`, o teste na mão | a satisfação $S_{t+1}$ |
 | 📤 saída | `done` | `/release --close` | um ponto $t$ da série |
 
+Cada volta sai no relatório como um bloco de sete linhas, impresso pelo Flow (F142):
+
+| Linha do bloco | Símbolo |
+|---|---|
+| 📥 Pedido | $I_t$ |
+| 🔨 Mudança | $\Delta_t$ |
+| ⚡ Energia | $e_t$ |
+| 🥊 Revisão, ✅ Testes | o que segurou os erros antes do autor |
+| 🔬 Projeto | $C_t \to C_{t+1}$, pela nota do canon |
+| 🧪 Satisfação | $S_{t+1}$, ainda por medir; ao lado, $S_t$ |
+
 [D] 2026-12-16 · "A principal evolução da .4 pra .5 é a incorporação do ponytail e os remédios." A mesa e
 o controle continuam os mesmos. O que a 0.5 traz são três instrumentos sobre eles:
 

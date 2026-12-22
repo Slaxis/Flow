@@ -247,8 +247,14 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   committed either: written after the commit it counts, it could never be in it, so `flow.py` keeps it
   in the `.gitignore` of the repo that holds it.
 
-- **The canon block** (F32): the canon reaches the author in one shape only, the block `flow.py` prints
-  (`--ledger` at the end of a batch, `--canon` when a release is composed): the ten measures from the
+- **The block of the turn** (F142): the report of a batch opens with the block `flow.py --ledger` prints, as it prints:
+  from one version to the next, seven rows always in the same order (📥 what was asked, 🔨 what changed, ⚡ what it cost,
+  🥊 what the hostile review found, ✅ the tests, 🔬 the project inside, 🧪 the author's test, still to come), with a light
+  (🟢 🟡 🔴, ⚪ when there is nothing to compare). Never retell its numbers in prose below it: under it goes only what it
+  cannot say (why the review did not run, the likely cause of a measure that got worse), one short line each. The rest of
+  the report is lean too: short sentences, an icon where it replaces words.
+- **The canon block** (F32): when a release is composed, the canon reaches the author in one shape only, the block
+  `flow.py --canon` prints: the ten measures from the
   most solid to the softest (●●●●● to ●○○○○, the table "Solidez e zonas" of the canon's
   `principles.md`), before → now with the zone of now (🟢 🟡 🔴), and the trend since the last release's canon (▲ pior,
   ▼ melhor, = igual), under one line with the score of the canon (F34: the healths of the measures,

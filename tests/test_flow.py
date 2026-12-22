@@ -1918,7 +1918,7 @@ class DocsTest(unittest.TestCase):
 
     def test_every_command_left_the_first_screen_for_the_second_page(self):
         _, body, words = self.lean_sheet()
-        self.assertEqual(set(re.findall(r"/[a-z][a-z-]*", words)), {"/flow"}, "one command to learn")
+        self.assertEqual(set(re.findall(r"(?<!\S)/[a-z][a-z-]*", words)), {"/flow"}, "one command to learn")
         self.assertEqual(re.findall(r'href="(?!https:)([^"]+)"', body), ["flow-commands.html"])
         second = (SCRIPT.parents[3] / "flow-commands.html").read_text(encoding="utf-8")
         for command in ("/flow init", "/flow help", "/roadmap", "/feature", "/release", "/checklist", "/leap", "/canon", "/hostile"):

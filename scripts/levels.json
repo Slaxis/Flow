@@ -1,0 +1,7 @@
+{
+  "about": "What turns each security level of decision 0020 on. `cloners_over`: more unique cloners than this in 14 days. `said`: what only the author knows, typed as a flag of exposure.py.",
+  "levels": [
+    {"level": 2, "name": "signed", "items": ["F130"], "cloners_over": 10, "said": ["announce", "stranger"]},
+    {"level": 3, "name": "delayed", "items": ["F131"], "cloners_over": 100, "said": ["publisher"]}
+  ]
+}

@@ -1,5 +1,6 @@
 """flow.py on a throwaway project: the plan, the piles, the releases, --next, --sync --fix, the ledger."""
 import ast
+import html
 import json
 import os
 import re
@@ -1156,7 +1157,7 @@ class FlowTest(unittest.TestCase):
         sys.path.insert(0, str(SCRIPT.parent))
         import scoreboard
         legend = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")
-        sheet = (SCRIPT.parents[3] / "flow-cheat-sheet.html").read_text(encoding="utf-8")
+        sheet = (SCRIPT.parents[3] / "flow-commands.html").read_text(encoding="utf-8")
         for chip in scoreboard.QUADRANTS.values():
             self.assertIn(f"| {chip} |", legend)
             self.assertIn(f'<td class="k">{chip}</td>', sheet)
@@ -1595,7 +1596,7 @@ class DocsTest(unittest.TestCase):
         guided = skill[skill.index("**The first project, guided (F18).**"):]
         guided = guided[:guided.index("\n\n")]
         for word in ("`mode: auto`", "`explain: plain`", "`git init`", "o que você quer construir?",
-                     "flow-cheat-sheet.html"):
+                     "flow-commands.html"):
             self.assertIn(word, guided)
         self.assertIn("**O que você acabou de fazer**", skill, "the first release ends telling the cycle it went round")
 
@@ -1608,7 +1609,7 @@ class DocsTest(unittest.TestCase):
         self.assertIn("`/f` alone → `/flow yes`", f)
         self.assertIn("../flow/SKILL.md", f)
         self.assertLess(len(f.splitlines()), 20, "the smallest skill there is")
-        for doc in ("flow-cheat-sheet.html", "TESTING.md", "README.md"):
+        for doc in ("flow-commands.html", "TESTING.md", "README.md"):
             self.assertIn("/f", (root / doc).read_text(encoding="utf-8"), doc)
 
     def test_a_tester_meets_the_cheat_sheet_before_any_jargon(self):
@@ -1858,8 +1859,44 @@ class DocsTest(unittest.TestCase):
         for entry in entries:
             self.assertTrue("http" in entry or "a conferir (T11)" in entry or "a buscar (T11)" in entry, entry[:60])
 
-    def test_the_cheat_sheet_starts_a_project_works_in_one_and_names_the_words(self):
-        text = (SCRIPT.parents[3] / "flow-cheat-sheet.html").read_text(encoding="utf-8")
+    def lean_sheet(self):
+        """T67: the first screen, as its reader sees it."""
+        page = (SCRIPT.parents[3] / "flow-cheat-sheet.html").read_text(encoding="utf-8")
+        body = page.split("<body>", 1)[1]
+        return page, body, " ".join(html.unescape(re.sub(r"<[^>]+>", " ", body)).split())
+
+    def test_the_first_screen_holds_one_box_and_at_most_three_lines(self):
+        page, body, words = self.lean_sheet()
+        self.assertEqual(body.count('class="box"'), 1)
+        self.assertIn("/flow quero", words, "the box shows what to type: the command and a wish")
+        self.assertLessEqual(body.count("<li>"), 3)
+        self.assertLess(len(words.split()), 40)
+        self.assertNotIn("<table", body)
+        self.assertIn("/flow help", words, "who did not understand is told what to type")
+        self.assertIn("background: #fff", page)
+
+    def test_the_first_screen_uses_no_word_of_the_process(self):
+        words = self.lean_sheet()[2].lower()
+        for word in ("feature", "pack", "release", "branch", "commit", "canon", "init", "mode", "modo", "versão", "teste na mão"):
+            self.assertNotRegex(words, rf"\b{word}\b")
+
+    def test_every_command_left_the_first_screen_for_the_second_page(self):
+        _, body, words = self.lean_sheet()
+        self.assertEqual(set(re.findall(r"/[a-z][a-z-]*", words)), {"/flow"}, "one command to learn")
+        self.assertEqual(re.findall(r'href="([^"]+)"', body), ["flow-commands.html"])
+        second = (SCRIPT.parents[3] / "flow-commands.html").read_text(encoding="utf-8")
+        for command in ("/flow init", "/flow help", "/roadmap", "/feature", "/release", "/checklist", "/leap", "/canon", "/hostile"):
+            self.assertIn(command, second)
+
+    def test_a_wish_typed_before_init_is_kept_and_built_after_it(self):
+        skill = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")
+        rule = skill[skill.index("**No project here yet**"):skill.index("## 0. Automatic")]
+        for promise in ("ask for one yes", "keep their words as they typed them", "`mode: auto`", "`explain: plain`",
+                        "Then section 0 with the words of step 1, never asked again", "`/flow help` there writes nothing"):
+            self.assertIn(promise, " ".join(rule.split()))
+
+    def test_the_page_of_commands_starts_a_project_works_in_one_and_names_the_words(self):
+        text = (SCRIPT.parents[3] / "flow-commands.html").read_text(encoding="utf-8")
         self.assertIn("projeto novo", text)
         self.assertIn("já existe", text)
         self.assertGreaterEqual(text.count("/flow init"), 2, "both examples start with /flow init")
@@ -1869,8 +1906,8 @@ class DocsTest(unittest.TestCase):
             self.assertIn(f"<dt>{word}</dt>", text)
         self.assertNotIn("research/", text, "the package carries no research/")
 
-    def test_the_cheat_sheet_starts_then_flows_in_order_on_a_landscape_page(self):
-        text = (SCRIPT.parents[3] / "flow-cheat-sheet.html").read_text(encoding="utf-8")
+    def test_the_page_of_commands_starts_then_flows_in_order_on_a_landscape_page(self):
+        text = (SCRIPT.parents[3] / "flow-commands.html").read_text(encoding="utf-8")
         start, flow = text.index("<h2>Começando"), text.index("<h2>Fluxo")
         self.assertLess(start, flow)
         starting = text[start:flow]
@@ -1894,7 +1931,7 @@ class DocsTest(unittest.TestCase):
         self.assertIn("landscape", text, "and prints lying down")
 
     def test_the_sheets_of_0_5_name_the_scoreboard_the_ladder_and_the_remedies_in_plain_words(self):
-        sheet = (SCRIPT.parents[3] / "flow-cheat-sheet.html").read_text(encoding="utf-8")
+        sheet = (SCRIPT.parents[3] / "flow-commands.html").read_text(encoding="utf-8")
         leaf = (SCRIPT.parents[3] / "research" / "canon-theory-folha.html").read_text(encoding="utf-8")
         plain = leaf.split("<details>", 1)[0]
         for page in (sheet, plain):
@@ -1905,7 +1942,7 @@ class DocsTest(unittest.TestCase):
         self.assertEqual(len(re.findall(r'<tr><td class="n">\d</td>', sheet.split("A escada", 1)[1].split("</section>", 1)[0])), 7,
                          "the seven rungs of the ladder")
         self.assertEqual(plain.split('<ol class="ladder">', 1)[1].split("</ol>", 1)[0].count("<li>"), 7)
-        self.assertIn('<span class="tag new">0.5</span>', sheet, "what is not built yet says so")
+        self.assertNotIn("em construção", sheet, "all of it works already (T67)")
 
     def test_the_findings_of_the_canon_reach_the_plan_with_their_principle_and_number(self):
         skills = SCRIPT.parents[2]
@@ -1927,12 +1964,13 @@ class DocsTest(unittest.TestCase):
                             "HEAD"], capture_output=True, check=True)
             with zipfile.ZipFile(out) as z:
                 packed = {n for n in z.namelist() if not n.endswith("/")}
-        allowed = re.compile(r"(skills/.+|LICENSE|install\.(ps1|sh)|CLAUDE\.md|README\.md|TESTING\.md|SECURITY\.md|flow-cheat-sheet\.html|docs/CHANGES\.md)$")
+        allowed = re.compile(r"(skills/.+|LICENSE|install\.(ps1|sh)|CLAUDE\.md|README\.md|TESTING\.md|SECURITY\.md|flow-(cheat-sheet|commands)\.html|docs/CHANGES\.md)$")
         self.assertEqual(sorted(f for f in packed if not allowed.match(f)), [])
         self.assertIn("skills/flow/scripts/flow.py", packed)
         self.assertIn("docs/CHANGES.md", packed)
         self.assertIn("SECURITY.md", packed, "T69: who installs from the zip reads what Flow does on the machine")
         self.assertIn("flow-cheat-sheet.html", packed)
+        self.assertIn("flow-commands.html", packed, "the cheat sheet links to it")
 
 
 LIB_ROADMAP = """# Roadmap

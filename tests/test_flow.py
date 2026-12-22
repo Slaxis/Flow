@@ -1885,12 +1885,35 @@ class DocsTest(unittest.TestCase):
                 self.assertLess(len(said(block).split()), 75)
                 self.assertIn(f'<footer class="{tongue}"', body)
 
-    def test_the_first_screen_shows_one_language_at_a_time_even_with_no_script(self):
-        page, body, _ = self.lean_sheet()
-        self.assertIn("#in-en:checked ~ .pt, #in-pt:checked ~ .en { display: none; }", page)
-        self.assertEqual(len(re.findall(r'<input type="radio" name="lang" id="in-(?:en|pt)"( checked)?>', body)), 2)
-        self.assertNotRegex(body, r'id="(?:en|pt)"', "a link with #en would scroll the page to it")
-        self.assertEqual(body.count(" checked>"), 1)
+    TWO_TONGUES = ("index.html", "flow-cheat-sheet.html", "flow-commands.html")
+
+    def test_each_page_shows_one_language_at_a_time_even_with_no_script(self):
+        for name in self.TWO_TONGUES:
+            page = (SCRIPT.parents[3] / name).read_text(encoding="utf-8")
+            body = page.split("<body>", 1)[1]
+            with self.subTest(name):
+                self.assertIn("#in-en:checked ~ .pt, #in-pt:checked ~ .en { display: none; }", page)
+                self.assertEqual(len(re.findall(r'<input type="radio" name="lang" id="in-(?:en|pt)"( checked)?>', body)), 2)
+                self.assertNotRegex(body, r'id="(?:en|pt)"', "a link with #en would scroll the page to it")
+                self.assertEqual(body.count(" checked>"), 1)
+
+    def test_a_link_between_the_pages_keeps_the_language(self):
+        for name in self.TWO_TONGUES:
+            page = (SCRIPT.parents[3] / name).read_text(encoding="utf-8")
+            for tongue in ("pt", "en"):
+                blocks = re.findall(rf'(?s)<(main|footer) class="{tongue}"[^>]*>(.*?)</\1>', page)
+                links = re.findall(r'href="(?!https:)([^"]+)"', " ".join(text for _, text in blocks))
+                self.assertTrue(links, f"{name}: {tongue}")
+                for link in links:
+                    self.assertTrue(link.endswith(f".html#{tongue}"), f"{name}: {link} leaves the {tongue} reader in another language")
+
+    def test_the_page_of_commands_says_the_same_in_both_languages(self):
+        page = (SCRIPT.parents[3] / "flow-commands.html").read_text(encoding="utf-8")
+        pt, en = (re.search(rf'(?s)<main class="{t}".*?</main>', page)[0] for t in ("pt", "en"))
+        for mark in ("<section", "<tr>", "<li", "<dt>", "<code>"):
+            self.assertEqual(pt.count(mark), en.count(mark), mark)
+        typed = lambda block: re.findall(r"<code>(/flow (?:init|auto|semi|manual|yes|help off|help|config)\b|(?:/|--)[a-z-]+)", block)
+        self.assertEqual(typed(pt), typed(en), "the same commands, in the same order")
 
     def test_the_site_is_the_first_screen_with_what_it_is_and_how_to_install(self):
         root = SCRIPT.parents[3]
@@ -1901,7 +1924,7 @@ class DocsTest(unittest.TestCase):
         self.assertIn("Leia o README de https://github.com/Slaxis/Flow e instale o Flow para mim.", site)
         self.assertIn("SECURITY.md", site, "a stranger is told where to read if it is safe")
         for link in re.findall(r'href="(?!https:)([^"]+)"', site):
-            self.assertTrue((root / link).is_file(), link)
+            self.assertTrue((root / link.split("#")[0]).is_file(), link)
         self.assertTrue((root / ".nojekyll").is_file(), "the pages are served as they are")
 
     def test_no_page_loads_anything_from_the_network(self):
@@ -1933,7 +1956,7 @@ class DocsTest(unittest.TestCase):
     def test_every_command_left_the_first_screen_for_the_second_page(self):
         _, body, words = self.lean_sheet()
         self.assertEqual(set(re.findall(r"(?<!\S)/[a-z][a-z-]*", words)), {"/flow"}, "one command to learn")
-        self.assertEqual(re.findall(r'href="(?!https:)([^"]+)"', body), ["flow-commands.html"])
+        self.assertEqual(re.findall(r'href="(?!https:)([^"]+)"', body), ["flow-commands.html#pt", "flow-commands.html#en"])
         second = (SCRIPT.parents[3] / "flow-commands.html").read_text(encoding="utf-8")
         for command in ("/flow init", "/flow help", "/roadmap", "/feature", "/release", "/checklist", "/leap", "/canon", "/hostile"):
             self.assertIn(command, second)

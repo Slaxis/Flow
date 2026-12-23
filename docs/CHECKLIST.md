@@ -223,7 +223,7 @@
 
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
-| F136 | the first yes is about what was understood | T73 | todo | a wish that names no software gets back, before the yes, what will be built, in plain words |
+| F136 | o começo: três perguntas, plano e sim | T73 | dev | 0.16.0: in a folder with no Flow, `/flow <wish>`, `/flow init` and the guided first project are one start: three questions to mark, the plan in three lines, one yes, nothing written before it; the answers kept in the project (the tests of the start in `tests/test_flow.py`, one of them running each option of care through `flow.py --config`). Measured with three fresh agents in empty folders, one plain wish each: the three asked the three at once, numbered, with no word of the process, and wrote nothing; one went on with the answers and the yes: the plan came in three lines, and the folder got `mode: auto`, `explain: plain`, `verify` kept, the kind in `flow.md` and the three lines in the row of `P1`. One run each: a sign, not a proof |
 | T76 | five challenges, built by Flow before each release | F136 | todo | each one built from its sentence alone, in two rounds, with its time and energy by release; the author tries each by hand |
 | F137 | what was built goes on the internet, guided | T76 | todo | someone outside the author's network opens the pelada and confirms |
 | T77 | the challenges turn on the home, and a click opens the one Flow built | T76 | todo | every challenge shown opens its result, with the version that built it |

@@ -254,4 +254,4 @@
 
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
-| T79 | as páginas abrem em inglês | T75 | dev | 0.15.0: opened with no `#` by a browser in Portuguese, the three pages are in English, with no script too; `#pt` and the letters still give Portuguese, and the title of the page of commands follows |
+| T79 | as páginas abrem em inglês | T75 | done | 0.15.0: opened with no `#` by a browser in Portuguese, the three pages are in English, with no script too; `#pt` and the letters still give Portuguese, and the title of the page of commands follows |

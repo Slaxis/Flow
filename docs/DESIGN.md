@@ -267,8 +267,8 @@ freelance/<project>/         a client project, with no level between; a workspac
 - **The first screen (T67, T68, T72, T73).** `flow-cheat-sheet.html` is one screen for who never saw Flow: the wave and a
   bold wish, with nothing explained, and a panel below, 🏄 Surfer Advice (what to do with it, and the sentence that
   installs) and Tips (change gear, configure, ask for help) [D] 2026-12-22. Every command is in `flow-commands.html`, linked by one word.
-  Each of the four answers in a folder with no Flow: `/flow <a wish>` prepares the
-  project with one yes, in `auto` with plain words, and goes on with the wish; the others explain and write nothing. A
+  Each of the four answers in a folder with no Flow: `/flow <a wish>` is the start
+  (F136), the same as `/flow init` and the guided first project; the others explain and write nothing. A
   huge wish goes whole to the plan and its smallest usable piece is built first. `/release --close` ends with the message
   to send: three lines at most and one of how to get it, with no emoji.
 - **The stylebook (T72).** `docs/STYLE.md`: the wave, the blues, the texture, the voice; tests hold the pages to it.

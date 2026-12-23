@@ -14,14 +14,45 @@ bare `/flow` is section 0. `manual`, no field, or `/flow --manual` → sections 
 `init` are the same in all three.
 
 **No project here yet** (T67, T73: the first screen shows four commands, and each one answers here).
-`/flow <what they want>`, in a folder with no `.claude/flow.json` here or above:
+`/flow <what they want>` or `/flow init`, in a folder with no `.claude/flow.json` here or above, is **the start** (F136,
+[D] 2026-12-23: "deveriam ter umas perguntas de setup, ao invés da ambição de single prompt"): three questions, one
+plan, one yes. Nothing is written before that yes.
 
-1. Say in one line what will be prepared and where, keep their words as they typed them, and ask for one yes. In
-   everyday words, with no preset, mode or file name. A home folder, or one that holds several projects → ask which
-   folder the project is in, or offer a new one, first.
-2. With the yes: section 5 with no other question, `indie`, `mode: auto`, `explain: plain`; `git init` when there is no
-   repo. What the repo shows wins over `indie`: other people's commits or a tracker → say so and offer `/flow init`.
-3. Then section 0 with the words of step 1, never asked again.
+1. **The three questions,** asked at once, in everyday words, with no preset, mode or file name. Each is a choice the
+   person marks among numbered options, the recommended one first: by the harness's tool for questions when it has
+   one, as numbered text otherwise (answered "1 2 2"). A wish typed is kept in their words and never asked again; with
+   none, ask it before the three: "o que você quer construir? conte do seu jeito, em poucas frases". A home folder, or
+   one that holds several projects → ask which folder the project is in, or offer a new one, first.
+
+   | Question | Options | What it sets in this project |
+   |---|---|---|
+   | Do you program? | never · a little · I am a developer | never, a little → `explain: plain`, `mode: auto`. Developer → `explain: short`, and one more question, step 0 of section 5: who else works here, and the mode |
+   | What is it? | a game · something several people use · a tool of my own | a line of `flow.md`, where things live. It shapes the first piece: for several people, putting it online is a piece of the plan, said in "Depois" |
+   | How much care? | fast and cheap · balanced · careful, which costs more | `effort`: low · medium with `verify` kept (`flow.py --config verify`) · high. Each option says what it turns on: the choice is the first config |
+
+   The option the wish or the repo reads as comes first, marked as the guess ("um jogo (foi o que entendi)"). A repo
+   that already has code answers "What is it?" by itself: say it, do not ask it.
+2. **The plan,** three lines in their language and one question:
+
+   ```text
+   🎯 Entendi: <what they asked, in one line of everyday words>
+   🏄 Primeiro: <the first piece they will be able to try>
+   ⏭️ Depois: <what waits for the next rounds>
+
+   Preparo tudo nesta pasta e começo?
+   ```
+
+   A vague wish is not interrogated: assume, and say what was assumed in "Entendi". Text instead of a yes corrects the
+   lines: show them again.
+3. **With the yes:** section 5 with no other question, `indie` and what the answers set; `git init` when there is no
+   repo. What the repo shows wins over `indie`: other people's commits or a tracker → say so and ask who else works
+   here. The three lines go in the roadmap, in the row of the first pack, as the author's decision (`[D]`, dated): they
+   are what the yes approved, and what `--verify` reads the build against.
+4. Then section 0 with the wish, never asked again.
+
+**The answers are of this project.** They are kept in its `.claude/flow.json` and `.claude/flow.md`, never in the
+agent's memory nor in a setting of the machine: another folder is asked again and may answer differently. `/flow config`
+shows them and changes them.
 
 The other three write nothing there and run no script (it would stop on the missing project). Each answers in three or
 four lines of everyday words, with no file name and no word of the process, and ends with `/flow <o que você quer>`:
@@ -32,7 +63,7 @@ four lines of everyday words, with no file name and no word of the process, and 
 - `/flow manual` (and `/flow auto`, `/flow semi`): the gears: it does everything and stops for your test (how a project
   starts), it asks before each round, or you drive each step; the gear changes at any time.
 
-Bare `/flow` there answers as `/flow help`; whoever wants to choose how the project works types `/flow init`.
+Bare `/flow` there answers as `/flow help`.
 
 **A huge wish is taken whole** (T73, [D] "a gente subestima muito o claude"), here or in any project. Never refuse it,
 shrink it or answer with a list of what is hard. The whole wish stays in the plan, in their words, unfolded in pieces;
@@ -182,11 +213,13 @@ automatic `/flow` does not.
 
 ## 5. `/flow init`
 
-Starts Flow in the current repo. Read first: the README, the manifest (`pyproject.toml`,
+Starts Flow in the current repo, by the start of **No project here yet**, above: its three questions come first, and
+their answers fill what follows. Read first: the README, the manifest (`pyproject.toml`,
 `project.godot`, `package.json`...), `CLAUDE.md`, the git branches and remotes, the plan and process
 files the repo already keeps (in `.claude/` or `docs/`), and a workspace above. Then propose, and write only after a yes:
 
-0. **The preset** (contract, section 2). `/flow init <preset>` takes it; with none, ask one question,
+0. **The preset** (contract, section 2). `/flow init <preset>` takes it. With none, it is `indie`, and one question is
+   asked only of who answered "developer" at the start, or when the repo shows other people,
    recommending the one the repo suggests: who else works here, and where does the scope come from?
    Alone on your own project → `indie`; alone for a client → `client`; a few people → `team`; inside a
    company's process, with a tracker → `corporate`. `flow.py --preset <name>` prints the `flow.json` to
@@ -206,7 +239,7 @@ files the repo already keeps (in `.claude/` or `docs/`), and a workspace above. 
    in `.claude/` becomes `flow.json`, its fields kept where they match. `mode`: ask in the same question
    as the preset, recommending `auto` (you say what you want and test; Flow does the rest), `semi` when
    the author wants to approve the plan of each release first, `manual` to drive each step; a new
-   project starts `auto`. In the same question: is the author a developer? No, or "learning" →
+   project starts `auto`. `explain` and `effort` come from the answers of the start: who does not program gets
    `"explain": "plain"` (contract, section 9: each stop says why it exists, each word is explained once).
 2. **`.claude/flow.md`**, short, with the sections the contract lists as the project's (where things
    live, ids and areas, how behavior is written, validation, version and build, commits, subagents,
@@ -225,13 +258,11 @@ files the repo already keeps (in `.claude/` or `docs/`), and a workspace above. 
 
 End with `flow.py` run once on the new files, and `/roadmap` as the next step.
 
-**The first project, guided (F18).** A folder with no code yet (empty, or only a README), or an author
-who says it is their first project: offer the guided start instead of the questions above, in one yes.
-It is `indie`, `mode: auto` and `explain: plain`; `git init` when there is no repo; the files written as
-above. Then one question, in everyday words: "o que você quer construir? conte do seu jeito, em poucas
-frases". The answer goes to `/flow <answer>` at once: the author learns the cycle by going round it,
-each step saying where it is (📍), never by reading about it first. Point to `flow-commands.html` of
-the Flow folder once, at the end of the first report.
+**The first project, guided (F18).** It is the start (**No project here yet**, F136) answered "never": `indie`,
+`mode: auto` and `explain: plain`; `git init` when there is no repo; the files written as above. With no wish typed,
+its question comes before the three: "o que você quer construir? conte do seu jeito, em poucas frases". The author
+learns the cycle by going round it, each step saying where it is (📍), never by reading about it first. Point to
+`flow-commands.html` of the Flow folder once, at the end of the first report.
 
 ### `/flow init workspace`
 

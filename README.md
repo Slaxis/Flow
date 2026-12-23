@@ -12,7 +12,7 @@ Every command, with two examples, is in `flow-commands.html` (English and Portug
 ## Day to day
 
 ```
-/flow <ideas>              in a new project, one yes prepares it first; it plans, builds the first piece and stops for your test
+/flow <ideas>              in a new project it asks three things first, shows what it understood and waits for your yes; then it builds the first piece and stops for your test
 /flow init                 only to choose how the project works (alone, in a team, step by step)
 /flow yes                  approves the plan waiting for you (in semi); /f alone does the same
 /flow <what you felt>      after testing: your notes become the next items, and it goes on

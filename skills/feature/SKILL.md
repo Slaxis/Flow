@@ -143,6 +143,10 @@ that would pass with the feature broken, rules of the contract broken, facts of 
 contradicts. It returns findings `severity · file:line · claim · evidence`. Critical ones go back to the
 builder once; what remains goes in the report.
 
+**What a yes approved (F136).** In a project that began by the start of `/flow`, the roadmap keeps, in the row of its
+first pack, the three lines the first yes approved (🎯 Entendi, 🏄 Primeiro, ⏭️ Depois). The verifier gets them with
+the plan, and its first finding answers one question: is what was built what "Primeiro" promised?
+
 ### `--subagents`
 
 The features are built by agents at the same time, following the recipe of `flow.md` (worktrees, or

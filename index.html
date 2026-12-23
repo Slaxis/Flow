@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🌊 Flow</title>
+<meta name="description" content="Você diz o que quer. O Claude Code constrói. Você testa.">
+<meta property="og:title" content="🌊 Flow">
+<meta property="og:description" content="Você diz o que quer. O Claude Code constrói. Você testa.">
+<meta property="og:image" content="https://slaxis.github.io/Flow/docs/flow.png">
+<style>
+  :root { --foam: #f3fafc; --bg: #cfe9f1; --card: #ffffff; --line: #a9d3e0; --fg: #0b3a50; --muted: #2d5a6d; --tray: #17627f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; padding: 32px 24px 210px; position: relative; color: var(--fg);
+    font: 19px/1.5 -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='20'%3E%3Cpath d='M0 10q20-12 40 0t40 0' fill='none' stroke='%234fa3bf' stroke-opacity='.12' stroke-width='1.5'/%3E%3C/svg%3E"), linear-gradient(var(--foam), var(--bg)); }
+  main { width: 100%; display: flex; flex-direction: column; align-items: center; }
+  input { position: absolute; top: 24px; right: 24px; opacity: 0; }
+  nav { position: absolute; top: 18px; right: 24px; color: var(--muted); font-size: 1rem; }
+  label { padding: 4px; cursor: pointer; }
+  #in-en:checked ~ nav [for=in-en], #in-pt:checked ~ nav [for=in-pt] { color: var(--tray); font-weight: 700; }
+  input:focus-visible ~ nav { outline: 2px solid var(--tray); outline-offset: 4px; border-radius: 4px; }
+  #in-en:checked ~ .pt, #in-pt:checked ~ .en { display: none; }
+  h1 { margin: 0 0 30px; font-size: 5.4rem; font-weight: 400; line-height: 1; }
+  b { color: var(--tray); }
+  .prompt { width: 100%; max-width: 720px; margin: 0; padding: 22px 32px; border: 1px solid var(--line); border-radius: 38px;
+    background: var(--card); box-shadow: 0 10px 30px rgba(11, 58, 80, .13); font-size: 1.3rem; font-weight: 500; }
+  .panel { width: 100%; max-width: 720px; margin: 64px 0 0; padding: 26px 32px; border: 1px solid var(--line); border-radius: 22px;
+    background: var(--foam); }
+  h2 { margin: 0 0 10px; font-size: 1.15rem; font-weight: 650; line-height: 1.3; }
+  code { display: block; margin: 0 0 28px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card);
+    font: .82em/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; user-select: all; }
+  .panel p { margin: 0 0 12px; color: var(--muted); }
+  h2 span { margin-right: 6px; font-size: 2rem; vertical-align: -5px; }
+  dl { margin: 0; }
+  dl div { display: grid; grid-template-columns: 9em 1fr; padding: 5px 0; }
+  dd { margin: 0; color: var(--muted); }
+  .sea { position: absolute; inset: auto 0 0 0; width: 100%; height: 200px; display: block; }
+  footer { position: absolute; inset: auto 0 16px 0; text-align: center; font-size: 1rem; color: var(--foam); }
+  footer a { color: var(--foam); }
+  @media (max-width: 560px) {
+    h1 { font-size: 4.4rem; }
+    .prompt { padding: 18px 24px; border-radius: 30px; }
+    .panel { margin-top: 56px; padding: 22px; }
+    dl div { grid-template-columns: 1fr; padding: 7px 0; }
+  }
+</style>
+</head>
+<body>
+<input type="radio" name="lang" id="in-en"><input type="radio" name="lang" id="in-pt" checked>
+<nav><label for="in-en">EN</label> / <label for="in-pt">PT</label></nav>
+<h1 aria-label="Flow">🌊</h1>
+<main class="pt" lang="pt-BR">
+<p class="prompt"><b>/flow</b> quero um jogo de surfe retrô com manobras aéreas</p>
+<section class="panel">
+  <h2><span>🏄</span>Conselho de surfista</h2>
+  <p>Primeira vez? Cole esta frase no Claude Code e ele instala o Flow para você:</p>
+  <code>Leia o README de https://github.com/Slaxis/Flow e instale o Flow para mim.</code>
+  <h2>Dicas</h2>
+  <dl>
+    <div><dt><b>/flow manual</b></dt><dd>Você troca a marcha e conduz. /flow auto devolve.</dd></div>
+    <div><dt><b>/flow config</b></dt><dd>Mais capricho ou menos gasto: você escolhe.</dd></div>
+    <div><dt><b>/flow help</b></dt><dd>Ele explica cada passo em palavras simples.</dd></div>
+  </dl>
+</section>
+</main>
+<main class="en" lang="en">
+<p class="prompt"><b>/flow</b> I want a retro surfing game with aerial tricks</p>
+<section class="panel">
+  <h2><span>🏄</span>Surfer Advice</h2>
+  <p>First time? Paste this into Claude Code and it installs Flow for you:</p>
+  <code>Read the README at https://github.com/Slaxis/Flow and install Flow for me.</code>
+  <h2>Tips</h2>
+  <dl>
+    <div><dt><b>/flow manual</b></dt><dd>You shift gears and drive. /flow auto takes over again.</dd></div>
+    <div><dt><b>/flow config</b></dt><dd>More care or less spending: you choose.</dd></div>
+    <div><dt><b>/flow help</b></dt><dd>It explains every step in plain words.</dd></div>
+  </dl>
+</section>
+</main>
+<svg class="sea" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
+  <path fill="#4fa3bf" fill-opacity=".45" d="M0 60q150-60 300 0t300 0 300 0 300 0V200H0z"/>
+  <path fill="#2b80a0" fill-opacity=".7" d="M0 95q100-50 200 0t200 0 200 0 200 0 200 0 200 0V200H0z"/>
+  <path fill="#0b3a50" d="M0 132q150-40 300 0t300 0 300 0 300 0V200H0z"/>
+</svg>
+<footer class="pt" lang="pt-BR"><a href="flow-commands.html#pt">todos os comandos</a> · <a href="https://github.com/Slaxis/Flow">GitHub</a> · <a href="https://github.com/Slaxis/Flow/blob/main/SECURITY.md">é seguro?</a></footer>
+<footer class="en" lang="en"><a href="flow-commands.html#en">all the commands</a> · <a href="https://github.com/Slaxis/Flow">GitHub</a> · <a href="https://github.com/Slaxis/Flow/blob/main/SECURITY.md">is it safe?</a></footer>
+<script>
+  // The language of the link (#en, #pt), or else of the browser; the two letters in the corner change it.
+  const read = () => {
+    const lang = /^#(en|pt)$/.test(location.hash) ? location.hash.slice(1) : /^pt/i.test(navigator.language) ? "pt" : "en";
+    document.getElementById("in-" + lang).checked = true;
+    document.documentElement.lang = lang;
+  };
+  // The choice stays in the address, so going back or reloading keeps it.
+  document.querySelectorAll("input").forEach(i => i.addEventListener("change", () => location.replace("#" + i.id.slice(3))));
+  addEventListener("hashchange", read);
+  read();
+</script>
+</body>
+</html>

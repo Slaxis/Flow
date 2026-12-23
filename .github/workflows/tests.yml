@@ -1,6 +1,11 @@
 # The suite on every push and pull request, on the three systems the testers use (T5).
+# The locks (T70): the token only reads, the checkout keeps no credential, and each action is fixed by the commit
+# of its release, since a tag such as v4 can be moved by whoever keeps the action. To move one forward, take the
+# commit of the new release (`git ls-remote --tags https://github.com/actions/checkout`) and its name in the comment.
 name: tests
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   suite:
     strategy:
@@ -10,10 +15,11 @@ jobs:
         python: ["3.10", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
         with:
           python-version: ${{ matrix.python }}
       - run: git config --global user.name ci && git config --global user.email ci@localhost

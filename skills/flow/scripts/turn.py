@@ -1,0 +1,124 @@
+"""The block of a turn (F142): what `flow.py --ledger` prints when a batch closes, and the report opens with. One turn of
+the machine takes the project from one version to the next, C_t to C_{t+1} in the theory. Always the same seven rows, in
+the order of the turn: a row with nothing to say says so and stays. A light only where the number has something to be read
+against. A cell is a title or numbers with an icon, never a sentence (F144). It reads lines of the ledger and writes nothing."""
+from __future__ import annotations
+
+import re
+
+from energy import measured as costed, per_feature, short, unweighed
+from scoreboard import CANON_EPS, CANON_MEASURES, SAME_FACT, _measure, canon_score, face, measured, pooled
+
+# The energy of a feature against the usual of the project: up to CLOSE times it 🟢, up to FAR times 🟡, above it 🔴. With
+# fewer than ENOUGH features measured there is no usual yet.
+CLOSE, FAR, ENOUGH = 1.25, 2, 3
+TITLE = 40  # what fits of the title of a feature, cut at a word
+
+
+def _plain(text: str, most: int | None = None) -> str:
+    """A text inside a cell: one line, with no bar of the table."""
+    text = " ".join(str(text).replace("|", "/").split())
+    return text if most is None or len(text) <= most else (text[:most].rsplit(" ", 1)[0].rstrip(" ,;:.") or text[:most]) + "…"
+
+
+def _big(n: float) -> str:
+    """The energy with the two decimals a million needs to be told from the next."""
+    return f"{n / 1e6:.2f}M" if n >= 999_500 else short(n)
+
+
+def _asked(ids: list[str], names: dict) -> str:
+    if len(ids) > 3:
+        return ", ".join(f"**{i}**" for i in ids)
+    return " · ".join(f"**{i}** {_plain(names.get(i) or '', TITLE)}".strip() for i in ids) or "sem id"
+
+
+def _changed(line: dict) -> str:
+    n = line["files"]
+    return f"🟩 +{line['insertions']} 🟥 −{line['deletions']} · 📄 {n}" if n else "📄 0"
+
+
+def _energy(line: dict, before: list[dict]) -> tuple[str, str]:
+    """What this turn cost, and its features against the usual of the others. A feature that comes back (merged after it was
+    built, corrected after a test) is read by all it cost so far, as the usual counts it, never by its last turn alone."""
+    c = line.get("cost")
+    if not c:
+        return "não medida", "⚪"
+    ids = set(line["ids"])
+    n = max(1, len(ids))
+    apiece = f" ({_big(c['energy'] / n)} cada)" if n > 1 else ""
+    said = f"{_big(c['energy'])}{apiece} · {c['active_minutes']} min"
+    if names := unweighed(c):
+        said += f" · ⚠️ sem peso: {', '.join(names)}"
+    own = [l for l in costed(before) if ids & set(l["ids"])]
+    others = [l for l in before if l not in own]
+    whole = c["energy"] + sum(l["cost"]["energy"] for l in own)
+    each = whole / max(1, len(ids.union(*(l["ids"] for l in own))))
+    alike = per_feature(others, line.get("mode"), line.get("effort"))
+    usual = alike if alike and alike[1] >= ENOUGH else per_feature(others)
+    again = f" · soma {_big(whole)}" if own else ""
+    if not usual or usual[1] < ENOUGH or not usual[0]:
+        return said, f"⚪ sem média{again}"
+    times = each / usual[0]
+    light = "🟢" if times <= CLOSE else "🟡" if times <= FAR else "🔴"
+    off = round(100 * (times - 1))
+    return said, f"{light} {f'**{off:+d}%**' if off else 'na média'}{again}".replace("-", "−")
+
+
+def _review(found: dict | None) -> tuple[str, str]:
+    if found is None:
+        return "não rodou", "⚪"
+    fixed, items = found.get("bugs", 0), found.get("items", 0)
+    bugs = fixed + found.get("old", 0) + found.get("known", 0)
+    said = f"🔧 {fixed}/{bugs} bug{'s' if bugs != 1 else ''}" if bugs else "0 bugs"
+    return said + (f" · 🆕 {items} ite{'ns' if items != 1 else 'm'}" if items else ""), "🟡" if bugs > fixed else "🟢"
+
+
+def _tests(text: str | None) -> tuple[str, str]:
+    m = re.fullmatch(r"(\d+)/(\d+)/(\d+)", (text or "").strip())
+    if not m or not int(m[1]) + int(m[2]):
+        return "não informados" if not m else "nenhum rodou", "⚪"
+    passed, failed, skipped = map(int, m.groups())
+    said = f"{passed} ✅ · {failed} ❌ · {skipped} ⏭️"
+    return said, "🔴" if failed else "🟢"
+
+
+def _canon(line: dict, before: list[dict], why: str | None) -> tuple[str, str]:
+    """The score against the turn before, or the release measured since, and what got worse."""
+    now = line.get("canon")
+    if not now:
+        return f"não medido: {_plain(why or 'sem canon', 80)}", "⚪"
+    was = next((c for l in reversed(before) if (c := l.get("canon") if l.get("kind") == "feature" else
+                                                l.get("summary") if l.get("kind") == "canon" else None)), None)
+    both = measured(now, was)
+    a, b = canon_score(was, both), canon_score(now, both)
+    if a is None or b is None:
+        q = canon_score(now)
+        return ("—" if q is None else f"{q:.0%}"), "⚪ primeira medida"
+    moved = [((now[k] > was[k]) == (good == "down"), f"{name} {_measure(was[k], unit)} → {_measure(now[k], unit)}")
+             for k, name, _, good, unit, *_ in CANON_MEASURES
+             if k in both - SAME_FACT and _measure(was[k], unit) != _measure(now[k], unit)]
+    worse = any(bad for bad, _ in moved)
+    light = "🔴" if a - b >= CANON_EPS else "🟡" if worse else "🟢"
+    first = next((how for bad, how in moved if bad == worse), "=")  # the most solid one that moved; a worse one first
+    return f"{a:.0%} → {b:.0%}", f"{light} {first}"
+
+
+def _pleased(before: list[dict]) -> str:
+    """S̄, as everywhere else: of the last tests, pooled."""
+    if not any(l.get("kind") == "notes" for l in before):
+        return "S̄ ⚪ sem teste"
+    sat = pooled(before)
+    return f"S̄ {face(sat['S'])} {sat['S']:.2f}" if sat else "S̄ ⚪ sem nota"
+
+
+def turn_block(line: dict, before: list[dict], names: dict, why: str | None = None) -> list[str]:
+    """`before`: the ledger as it was when this line was written; `names`: what each id is called in the checklist;
+    `why`: what the canon answered when it could not measure."""
+    now = line["version"]
+    was = next((l["version"] for l in reversed(before) if l.get("kind") in ("feature", "release") and l.get("version")), now)
+    rows = [("📥", "Pedido", _asked(line["ids"], names), ""), ("🔨", "Mudança", _changed(line), ""),
+            ("⚡", "Energia", *_energy(line, before)), ("🥊", "Revisão", *_review(line.get("hostile"))),
+            ("🧪", "Testes", *_tests(line.get("tests"))), ("🔬", "Projeto", *_canon(line, before, why)),
+            ("🏄", "Satisfação", "Sₜ sua vez", _pleased(before))]
+    return [f"| | | 🌊 {f'v{was} → ' if was != now else ''}v{now} | |", "|:-:|---|---|---|",
+            *(f"| {' | '.join(r)} |" for r in rows)]

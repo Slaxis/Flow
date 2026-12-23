@@ -7,8 +7,8 @@ Obrigado por testar! O que você achar aqui decide o que muda no próximo releas
 Você diz ao Claude Code o que quer no seu projeto e testa o resultado. O Flow faz o resto: anota o
 pedido, escreve o código e os testes, monta uma versão nova e para quando é a sua vez de testar.
 
-👉 **Abra a `flow-cheat-sheet.html`, nesta pasta.** É tudo numa página: como começar, os comandos na
-ordem, um exemplo de projeto novo e um de projeto que já existe, e o que quer dizer cada palavra.
+👉 **Abra a `flow-cheat-sheet.html`, nesta pasta.** É uma tela só: um pedido, a instalação e os três comandos para você se virar.
+Quando quiser saber mais, `flow-commands.html` tem todos os comandos, dois exemplos e o que quer dizer cada palavra.
 
 ## Instalar (5 minutos)
 
@@ -71,6 +71,8 @@ Manda do jeito que sair: em tópicos, num áudio, num print, ou numa
   quando fez. Se você mexeu nos arquivos dele, ele só avisa que saiu uma versão.
 - **Tinha instalado pelo zip?** Cole a linha de instalar. Os comandos passam a usar a cópia do GitHub, e a pasta
   antiga pode ir para o lixo.
+- **É seguro?** Pergunte ao Claude Code, em qualquer projeto: **o flow é seguro?** Ele responde a partir do
+  `SECURITY.md`: o que roda sozinho, o que vai para a rede, quem pode mudar isso e como desligar a atualização.
 - **Tirar o Flow:** abra o Claude Code na pasta `.claude/flow`, dentro da sua pasta de usuário, e escreva
   **desinstale o flow**.
 

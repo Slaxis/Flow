@@ -1,17 +1,19 @@
-# Flow
+# 🌊 Flow
+
+[![Flow: a wave and a wish](docs/flow.png)](https://slaxis.github.io/Flow/)
 
 A set of agent skills for [Claude Code](https://code.claude.com) that carries one software process, from
 plan to release, for a developer working with a coding agent: alone, or with a team. You say what you
 want and test what it built; Flow plans, builds, keeps the plan and asks for your test.
 
-**New here?** Open `flow-cheat-sheet.html` (one page, in Portuguese): how to start, the commands in order,
-a new project and an existing one. Testing it? `TESTING.md` says what to do and what to send back.
+**New here?** Open `flow-cheat-sheet.html` (one screen, in English and Portuguese): a wish, how to install, and the three commands to get by.
+Every command, with two examples, is in `flow-commands.html` (English and Portuguese). Testing it? `TESTING.md` says what to do and what to send back.
 
 ## Day to day
 
 ```
-/flow init                 once per project; in an empty folder it guides the first project
-/flow <ideas>              it plans, builds the first piece and stops for your test
+/flow <ideas>              in a new project, one yes prepares it first; it plans, builds the first piece and stops for your test
+/flow init                 only to choose how the project works (alone, in a team, step by step)
 /flow yes                  approves the plan waiting for you (in semi); /f alone does the same
 /flow <what you felt>      after testing: your notes become the next items, and it goes on
 /flow                      where you are, or the next step
@@ -92,6 +94,9 @@ The first is for Windows, in PowerShell; the second for macOS and Linux. It clon
 clone is on `main` and you changed nothing in it; otherwise it only tells you. The installer adds that as a hook in
 `~/.claude/settings.json`. To stop it: `python ~/.claude/skills/flow/scripts/update.py --off`.
 
+**Is it safe?** `SECURITY.md` says what Flow runs, reads, writes and calls on your machine, who can change that,
+and how to turn the update off. Or ask Claude Code, in any language.
+
 To install from a folder of your own, clone the repo there and run its `install.ps1` or `install.sh`; with
 `-Uninstall` or `--uninstall`, they take out the links that folder made, and the hook with them. Or open Claude Code in the clone and say
 "install flow", "update flow" or "uninstall flow".
@@ -105,6 +110,7 @@ skills/flow/scripts/flow.py   the commands: the piles, --next, --auto, --sync
 skills/flow/scripts/plan.py   what a project is: its folder, its workspace, its plan
 skills/flow/scripts/track.py   the order of the features, and the pointer of the release on it
 skills/flow/scripts/scoreboard.py   the ledger, the canon's block and score, the satisfaction, the quality of the instructions, the quadrant, the remedy
+skills/flow/scripts/turn.py     the block a report opens with: what a batch asked, changed, cost and left
 skills/flow/scripts/rc.py       the rc of a library, read from its tags: who uses it, where each stands, what its test said
 skills/flow/scripts/energy.py   what a batch really cost, in tokens, read from the sessions on this machine
 skills/flow/energy.json       how much each kind of token weighs
@@ -113,10 +119,13 @@ skills/flow/scripts/update.py   the daily check for a new release, run by a hook
 skills/hostile/angles.md      the angles of the hostile review
 skills/hostile/scripts/targets.py   where an attack pays most, what was already attacked, and what is already known
 skills/canon/remedies/        the recipes of the four remedies the canon's scoreboard calls
-flow-cheat-sheet.html         the cheat sheet, one landscape page in Portuguese: how to start, the flow, two examples
+flow-cheat-sheet.html         the cheat sheet, one screen in English and Portuguese: a wish, the installation and the tips
+flow-commands.html            every command, one landscape page in English and Portuguese: the flow, two examples, the words
 TESTING.md                    for the people trying it: what to do, what to send back
-CLAUDE.md                     what the agent does when asked to install or update Flow
+SECURITY.md                   what Flow does on a machine, who can change it, how to stop the update
+CLAUDE.md                     what the agent does when asked to install or update Flow, or whether it is safe
 docs/CHANGES.md               what changed, one line per version
+docs/flow.png                 the picture of the first screen, at the top of this page
 LICENSE                       MIT
 ```
 
@@ -124,7 +133,10 @@ Only these travel in the package for testers. The repo also keeps:
 
 ```
 tests/                        the tests; the CI runs them on Windows, macOS and Linux
+index.html                    the site: the same first screen; GitHub Pages serves it from `main`
 scripts/build.py              the package, the pages to send and a picture of the cheat sheet, in dist/
+scripts/locks.py              which lock of this repo is on, asked of GitHub with no login
+scripts/exposure.py           how exposed this repo is, and the security level that turns on (scripts/levels.json)
 docs/DESIGN.md                the design
 docs/decisions/               one file per decision
 docs/ROADMAP.md               Flow's own plan, kept by Flow

@@ -83,6 +83,39 @@ class EnergyTest(unittest.TestCase):
         self.session(said(30, "b", out=0, read=100000, model="a-model-not-in-the-table"))
         self.assertEqual(self.ledger()["cost"]["energy"], 10000)
 
+    def test_the_name_of_a_model_finds_its_weight_with_a_date_or_a_provider_around_it(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        import energy
+        read = lambda model: energy.energy({model: {"in": 0, "w5": 0, "w1h": 0, "read": 1000, "out": 0}})
+        for model, weight in (("claude-opus-5-6", 50), ("claude-sonnet-5-6", 50), ("claude-opus-5-6[1m]", 50),
+                              ("us.anthropic.claude-opus-5-5-v1:0", 50), ("claude-fable-5-2", 25), ("claude-opus-5", 100),
+                              ("claude-opus-4-20250514", 100), ("claude-haiku-4-5-20251001", 100)):
+            self.assertAlmostEqual(read(model), weight, msg=model)
+            self.assertEqual(energy.unweighed({"main": {model: {}}, "agents": {}}), [], model)
+        self.assertEqual(energy.unweighed({"main": {"claude-opus-5-7": {}}, "agents": {"other": {}}}, None), ["claude-opus-5-7", "other"],
+                         "a model of tomorrow is not taken for the one before it")
+
+    def test_a_weight_put_right_corrects_the_lines_before_it_and_leaves_the_file_as_it_is(self):
+        path = self.dir / ".claude" / "flow-ledger.jsonl"
+        tokens = lambda read: {"in": 0, "w5": 0, "w1h": 0, "read": read, "out": 0}
+        kept = json.dumps({"kind": "feature", "mode": "semi", "effort": "medium", "ids": ["F1"], "cost": {
+            "energy": 3000000, "agents_energy": 1000000, "talk": 7,
+            "main": {"claude-opus-5-6": tokens(20000000)}, "agents": {"claude-opus-5-6": tokens(10000000)}}}) + "\n"
+        path.write_text(kept, encoding="utf-8")
+        out = self.flow("--energy")
+        self.assertIn("| `semi` | — | 1.5M · 1 | — |", out)
+        self.assertNotIn("sem peso", out)
+        self.assertEqual(path.read_text(encoding="utf-8"), kept)
+        path.write_text(kept.replace("opus-5-6", "opus-9-1"), encoding="utf-8")
+        self.assertIn("⚠️ sem peso próprio, na conta pelo peso comum: claude-opus-9-1.", self.flow("--energy"))
+        path.write_text(kept.replace("20000000", '"many"'), encoding="utf-8")
+        self.assertIn("3.0M · 1", self.flow("--energy"), "tokens it cannot read: the number of the day stands")
+
+    def test_a_release_that_closes_names_the_model_it_has_no_weight_for(self):
+        self.session(said(30, "a", read=1_000_000, model="claude-opus-9-1"))
+        self.ledger("--kind", "release")
+        self.assertIn("⚡ 100k · 0 min · ⚠️ sem peso: claude-opus-9-1", self.printed)
+
     def test_the_talk_before_the_batch_is_kept_apart_and_nothing_counts_twice(self):
         self.session(said(90, "old", out=1))
         self.ledger()
@@ -107,7 +140,7 @@ class EnergyTest(unittest.TestCase):
 
     def test_with_no_session_to_read_the_line_has_no_cost_and_says_so(self):
         self.assertNotIn("cost", self.ledger())
-        self.assertIn("⚡ sem custo", self.printed)
+        self.assertIn("| ⚡ | Energia | não medida", self.printed)
 
     def test_a_broken_session_never_stops_the_ledger(self):
         self.session("{broken", '["usage"]', '{"type": "assistant", "usage": 1, "message": null}',
@@ -180,7 +213,7 @@ class EnergyTest(unittest.TestCase):
         d["message"]["usage"] = {"inputTokens": 900, "outputTokens": 4000}
         self.session(json.dumps(d))
         self.assertNotIn("cost", self.ledger())
-        self.assertIn("⚡ sem custo", self.printed)
+        self.assertIn("| ⚡ | Energia | não medida", self.printed)
 
     def test_an_answer_a_forked_agent_repeats_is_of_the_session(self):
         self.session(said(30, "a", out=10))

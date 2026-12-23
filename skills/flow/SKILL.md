@@ -1,6 +1,6 @@
 ---
 name: flow
-description: The head of the Flow skills. Three levels of automation, set by mode in flow.json. auto - bare /flow runs the process itself (builds, composes the release, triages the notes the author sends with it) until a step that is the author's (the hand test, publishing, the ideas). semi - the same, but it stops for the author's yes on the plan of each release or round of fixes before building. manual, or --manual - it shows where the project's plan stands (the piles, the open releases), the cycle, and the one skill to run next; in a workspace, every project at once and the requests between them; explains any Flow skill on request; and starts Flow in a project or a workspace that has none (`/flow init`). Use when the user types /flow, or asks "e agora?", "o que eu faço", "por onde sigo", "me situa", "como funciona o ciclo", "quais skills eu tenho", "help", or wants to set up Flow in a repo, even if they don't name the skill.
+description: The head of the Flow skills. Three levels of automation, set by mode in flow.json. auto - bare /flow runs the process itself (builds, composes the release, triages the notes the author sends with it) until a step that is the author's (the hand test, publishing, the ideas). semi - the same, but it stops for the author's yes on the plan of each release or round of fixes before building. manual, or --manual - it shows where the project's plan stands (the piles, the open releases), the cycle, and the one skill to run next; in a workspace, every project at once and the requests between them; explains any Flow skill on request; and starts Flow in a project or a workspace that has none (`/flow init`). Use when the user types /flow, or asks "e agora?", "o que eu faço", "por onde sigo", "me situa", "como funciona o ciclo", "quais skills eu tenho", "help", "o flow é seguro?", or wants to set up Flow in a repo, even if they don't name the skill.
 argument-hint: "[notes or ideas | sim | --manual | --subagents | --verify | auto | semi | manual | config [flags] | skill | init [indie|client|team|corporate|workspace] | --all]"
 ---
 
@@ -13,6 +13,33 @@ bare `/flow` is section 0. `manual`, no field, or `/flow --manual` → sections 
 (except `/flow init`, which writes the project's Flow files after a yes). `/flow <skill>`, `--all` and
 `init` are the same in all three.
 
+**No project here yet** (T67, T73: the first screen shows four commands, and each one answers here).
+`/flow <what they want>`, in a folder with no `.claude/flow.json` here or above:
+
+1. Say in one line what will be prepared and where, keep their words as they typed them, and ask for one yes. In
+   everyday words, with no preset, mode or file name. A home folder, or one that holds several projects → ask which
+   folder the project is in, or offer a new one, first.
+2. With the yes: section 5 with no other question, `indie`, `mode: auto`, `explain: plain`; `git init` when there is no
+   repo. What the repo shows wins over `indie`: other people's commits or a tracker → say so and offer `/flow init`.
+3. Then section 0 with the words of step 1, never asked again.
+
+The other three write nothing there and run no script (it would stop on the missing project). Each answers in three or
+four lines of everyday words, with no file name and no word of the process, and ends with `/flow <o que você quer>`:
+
+- `/flow help`: what happens: you say what you want, you try what it built, you tell what you thought.
+- `/flow config`: what can be chosen once there is a project, as a trade between care and cost: more care (other agents
+  check the work, it spends more) or less spending; the middle is the default.
+- `/flow manual` (and `/flow auto`, `/flow semi`): the gears: it does everything and stops for your test (how a project
+  starts), it asks before each round, or you drive each step; the gear changes at any time.
+
+Bare `/flow` there answers as `/flow help`; whoever wants to choose how the project works types `/flow init`.
+
+**A huge wish is taken whole** (T73, [D] "a gente subestima muito o claude"), here or in any project. Never refuse it,
+shrink it or answer with a list of what is hard. The whole wish stays in the plan, in their words, unfolded in pieces;
+the first release is the smallest piece they can already use and feel (in a surf game with real physics: one wave, one
+board), and it says which piece comes next. What truly cannot be done from here (a paid service, an account, a server
+that stays on) is said when its piece comes, with what the author has to do.
+
 ## 0. Automatic (`mode: auto` or `semi`)
 
 The author wants the result, not the process: run the skills yourself, taking every recommended answer,
@@ -24,7 +51,8 @@ each round of fixes, and then builds it all.
    worked, what broke) → run `/test-notes <version>: <text>` first. Ideas, wishes, a direction → run
    `/roadmap` with the text first. In `semi`, `/flow yes`, or text that approves the plan shown last in
    any language ("sim", "ok", "vai", "go") → `--go` below; text that changes it → `/roadmap` with it, then the plan again.
-   Nothing → go on.
+   A question about Flow itself (whether it is safe, what a chip means) → answer it from section 4 and stop: it is
+   neither a note nor an idea. Nothing → go on.
 2. **The loop.** Run `flow.py --auto` (with `--go` after the author's yes, and `--flags <flags>` with the
    ones they typed, below). `run` set → invoke that skill as if the author had typed it (`--dont-ask`
    is in the command); `run` is `/feature <o pack do 1º da lista> ...` → make the priority list as
@@ -65,7 +93,7 @@ Paste the first output as it prints (it is markdown, not inside a code block), t
 lines that start with `- ` go as they are, every one: comment after them, never in their place (a
 summary of the requests once dropped the warning under them). When
 `flow.json` names an integration branch, run `--sync` first and say which states it would change (it
-writes nothing without `--fix`; offer it). No project found → say so and offer `/flow init`.
+writes nothing without `--fix`; offer it). No project found → **No project here yet**, above.
 
 **In a workspace** (a `.claude/flow-workspace.json` here or above, contract section 10): start with
 `flow.py --workspace`, pasted as it prints, so the author sees every project at once: its ⚠️ column
@@ -125,6 +153,12 @@ automatic `/flow` does not.
   | 💬 alinhar | low | stayed | what is asked and what is built do not meet yet: talk about the request |
   | 🔴 crítico | low | fell | not pleased, and the code gets worse |
 
+- **Whether Flow is safe** (T69), asked about in any mode ("o flow é seguro?", "o que o flow faz na minha máquina?",
+  "tem risco de prompt injection?"): answer from `SECURITY.md` of the Flow folder (`../../SECURITY.md` from this
+  file), in the author's language, short, in everyday words: what runs by itself and what it calls on the network;
+  what it keeps outside their projects, and that it sends nothing anywhere; who can change what runs, saying
+  plainly that the release tags are not signed yet; and how to stop the update (`update.py --off` beside
+  `flow.py`: offer to run it). Do not reassure beyond what the page says.
 - `/flow <skill>`: that skill only, read from its `SKILL.md`: what it moves, its bare run, its flags,
   one example. Skip sections 2 and 3.
 - `/flow --all`: sections 1 to 3 and the gates of the contract (section 8) as a short table.
@@ -196,7 +230,7 @@ who says it is their first project: offer the guided start instead of the questi
 It is `indie`, `mode: auto` and `explain: plain`; `git init` when there is no repo; the files written as
 above. Then one question, in everyday words: "o que você quer construir? conte do seu jeito, em poucas
 frases". The answer goes to `/flow <answer>` at once: the author learns the cycle by going round it,
-each step saying where it is (📍), never by reading about it first. Point to `flow-cheat-sheet.html` of
+each step saying where it is (📍), never by reading about it first. Point to `flow-commands.html` of
 the Flow folder once, at the end of the first report.
 
 ### `/flow init workspace`

@@ -109,6 +109,7 @@ from scoreboard import (REVIEWED, _vkey, canon, canon_delta, counts, debt_streak
                         instruction_quality, quality_line, quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line, to_correct)
 from rc import (ASKED_FIX, MOVED_ON, NO_RC, PROVEN, holds, move_lines, move_problems, proof, proof_lines, prover_test, tally, users, verdict_lines,
                 verdicts)
+from turn import turn_block
 from track import move_pointer, pointer, refusal, stretch, track_header, track_moves, track_problems, track_table
 
 HERE = Path(__file__).resolve().parent
@@ -1088,14 +1089,13 @@ def cmd_ledger(args, now: Plan) -> None:
         found = counts(args.hostile, REVIEWED, "counts of the hostile review") if args.hostile else None
     except ValueError as e:
         sys.exit(f"flow: --hostile {e}; nothing written")
+    before = ledger_lines(p)
     line = ledger(p, now, args.ledger, [i for i in args.ids.split(",") if i], args.model, args.tests, args.kind, found,
                   {"mode": p.mode, "effort": effort_of(p, args.effort),
                    "flags": [f for f in PASS_FLAGS if flags_on(p, flag_words(args.flags), args.effort)[f]]})
-    block = line.pop("block", [])
+    why = line.pop("why", None)
     print(json.dumps(line, ensure_ascii=False, default=int))
-    print("\n" + energy_line(line))
-    if block:
-        print("\n" + "\n".join(block))
+    print("\n" + ("\n".join(turn_block(line, before, now["names"], why)) if args.kind == "feature" else energy_line(line)))
 
 
 def cmd_energy(args, now: Plan) -> None:

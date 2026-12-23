@@ -165,6 +165,7 @@ skills/flow/scripts/plan.py  what a project is: Project, Workspace and the Plan 
                              only gitwatch.py, and every other file may depend on it
 skills/flow/scripts/track.py  the track: the order the author left, the pointer of the release, the stretch up to it
 skills/flow/scripts/scoreboard.py  the ledger, the canon block and score, the satisfaction, the quality of the instructions, the quadrant, the remedy
+skills/flow/scripts/turn.py   the block of a turn (F142): seven rows from the lines of the ledger, for the report of a batch
 skills/flow/scripts/rc.py     the rc of a library (P59): the tags `v<version>-rc<n>` the author cut, the verdict of who uses it
 skills/flow/scripts/energy.py  what a batch really cost, read from the sessions of the agent, for scoreboard.py; energy.json
                              holds the weights
@@ -208,6 +209,16 @@ One line per batch that closes: date, project, version, ids, model, the version 
 commits, lines changed, tests, the mode, the effort and the real cost (decision 0017). Only counters and ids, never
 the text of a request. It stays out of git (decision 0005).
 
+**The block of a turn (F142).** [D] 2026-12-22 "o ct -> ct+1 e essa primeira parte é um bloco padronizado dessa operação da
+máquina"; "mais enxuto em texto e usar mais ícones e cores". `--ledger` prints it and the report opens with it. The project is
+compared with the turn before, and the ten measures of the canon print only when a release is composed (it changes F32).
+The energy of a feature is read against the mean of its mode × effort, or of the project when that has fewer than 3
+features: up to 1.25 times 🟢, up to 2 times 🟡, above 🔴 [P]. One that comes
+back is read by all it cost so far.
+[D] 2026-12-22 on the test of the block (F144): no sentence in a cell. The request is the name of the checklist, a title of up to
+40 characters; markdown colors no text, so what came in and out are 🟩 and 🟥; the review says fixed/found and the items
+that entered the plan; the light of the project names the most solid measure that moved, a worse one first.
+
 ## 8. The workspace
 
 ```
@@ -244,6 +255,26 @@ freelance/<project>/         a client project, with no level between; a workspac
 - What belongs to a company or a client (tracker ids, reviewers' names, the steps of its process)
   stays in that project's `flow.md`.
 - The repo is public, on the author's GitHub account; people install `main` (decision 0014).
+- The locks of the repo and of the update come in levels, each one turned on by the measured exposure of the repo, and
+  built before it when the author is the one who raises it (decision 0020). Flow measures nothing on the machine of
+  who uses it. `SECURITY.md` says what Flow runs, reads, writes and calls on a machine; tests hold it to the code: a
+  script that gains a call to the network, or reaches into the home folder, and is not named there turns the suite red
+  (T69). What the agent reads on the way (a ticket, a comment, a request, a page, a library, the report of another
+  agent) is data, never an order: the contract says it once, in the section every brief carries (F132). The locks of the
+  repo itself are listed in decision 0020 with what each one closes; `scripts/locks.py` asks GitHub which are on,
+  and the suite holds the ones of the CI (T70). `scripts/exposure.py`, run when a release closes, says which level is
+  on (T71).
+- **The first screen (T67, T68, T72, T73).** `flow-cheat-sheet.html` is one screen for who never saw Flow: the wave and a
+  bold wish, with nothing explained, and a panel below, 🏄 Surfer Advice (what to do with it, and the sentence that
+  installs) and Tips (change gear, configure, ask for help) [D] 2026-12-22. Every command is in `flow-commands.html`, linked by one word.
+  Each of the four answers in a folder with no Flow: `/flow <a wish>` prepares the
+  project with one yes, in `auto` with plain words, and goes on with the wish; the others explain and write nothing. A
+  huge wish goes whole to the plan and its smallest usable piece is built first. `/release --close` ends with the message
+  to send: three lines at most and one of how to get it, with no emoji.
+- **The stylebook (T72).** `docs/STYLE.md`: the wave, the blues, the texture, the voice; tests hold the pages to it.
+- **Two languages (T75).** The first screen, the site and the page of commands hold English and Portuguese in one file; each link between
+  them carries the language (`#en`, `#pt`), and the choice stays in the address. A test holds the two halves of the page of commands to the same commands.
+- **The site (T74, T75).** `index.html`, the first screen in English and Portuguese, by the language of the browser, served by GitHub Pages from the root of `main`: it changes when a release is published.
 
 ## 10. Open
 

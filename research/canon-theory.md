@@ -55,6 +55,17 @@ $$
 | 👀 reviso | `review → dev` | `/pr`, o teste na mão | a satisfação $S_{t+1}$ |
 | 📤 saída | `done` | `/release --close` | um ponto $t$ da série |
 
+Cada volta sai no relatório como um bloco de sete linhas, impresso pelo Flow (F142):
+
+| Linha do bloco | Símbolo |
+|---|---|
+| 📥 Pedido | $I_t$ |
+| 🔨 Mudança | $\Delta_t$ |
+| ⚡ Energia | $e_t$ |
+| 🥊 Revisão, 🧪 Testes | o que segurou os erros antes do autor |
+| 🔬 Projeto | $C_t \to C_{t+1}$, pela nota do canon |
+| 🏄 Satisfação | $S_{t+1}$, ainda por medir; ao lado, $\bar S$ dos últimos testes |
+
 [D] 2026-12-16 · "A principal evolução da .4 pra .5 é a incorporação do ponytail e os remédios." A mesa e
 o controle continuam os mesmos. O que a 0.5 traz são três instrumentos sobre eles:
 
@@ -63,6 +74,11 @@ o controle continuam os mesmos. O que a 0.5 traz são três instrumentos sobre e
 | o placar | junta o canon e a satisfação em dois números e diz em que quadrante o release caiu | a cada release | [O placar](#o-placar) |
 | a escada | faz o agente perguntar, antes de escrever, se o código precisa existir | a cada feature | [A escada](#a-escada) |
 | os remédios | quando uma medida do canon está ruim, propõem o conserto dela | quando o placar chama | [Os remédios](#os-remédios) |
+
+[D] 2026-12-21 · "Eu estava olhando pro canon como quem olha pra um átomo, ignorando próton, elétrons e nêutrons. Os
+três elementos do canon pra programação são: requisito, código, testes." O canon tem partes, e entre elas há relações
+com direção: a instrução escreve o requisito; o agente traduz o requisito em código e em testes; os testes conferem o
+código. A mesa e o controle continuam os mesmos, vistos mais de perto: [O canon por dentro](#o-canon-por-dentro).
 
 ## Tese
 
@@ -179,17 +195,23 @@ O tempo $t$ conta releases: cada release fechado é um ponto, com um teste na m�
 | Símbolo | Nome | O que é | |
 |:-:|---|---|---|
 | $C_t$ | canon | os arquivos versionados que definem o sistema (requisito, testes, código), medidos pelo `canon_stats` | [D] 12-13 |
+| $\mathcal R_t$, $\mathcal K_t$, $\mathcal T_t$ | requisito, código, testes | os três elementos do canon: o que o sistema deve fazer, escrito; o que ele faz; o que confere um contra o outro | [D] 12-21 |
 | $i_t$ | intenção | "a informação compacta real que realmente instrui algo": o que o operador quer, escondido | [D] |
 | $I_t$ | instrução | o que chega de fato: "um sinal contaminado de $i_t$" | [D] |
 | $q_t$ | qualidade da instrução | a fração de $I_t$ que é $i_t$ | [P] |
 | $M_t$ | massa | o fecho de contexto da região tocada: "a lupa no canon que eu preciso pra realizar a instrução $I_t$"; massa inercial, em tokens | [D] |
 | $\Delta_t$ | deslocamento | o quanto o canon andou: arquivos e linhas mudados | [P] |
+| $u_t$ | julgamento | o quanto o operador sabe avaliar um plano ou um diff antes do teste; outra coisa que pedir com clareza ($q_t$) | [P] 12-21 |
+| $A_t$ | atenção | o tempo do operador num passo: responder, ler o plano, testar | [P] 12-21 |
+| $\lambda$ | câmbio | quantos tokens vale um minuto de atenção do operador; em aberto | [P] 12-21 |
 | $s_i$ | máquina | a versão $i$ das skills e o modelo de cada papel (quem constrói, quem verifica) | [P] / [D] |
 | $j = 1..n$ | agentes | os agentes de um lote: um, vários com `--subagents`, mais o verificador com `--verify` | [D] |
 | $E_t$ | energia | os tokens gastos para levar $C_t$ a $C_{t+1}$ | [D] |
 | $T_t$ | tempo | o tempo de relógio desse passo | [D] |
 | $S_t$ | satisfação | a resposta do operador ao teste na mão, tirada da triagem | [D] |
 | $c_t$, $x_t$ | correção, expansão | os dois tipos da demanda: o que está errado, e o que o teste abriu | [D] 12-19 |
+| $c^{\mathcal R}_t$, $c^{\mathcal K}_t$ | correção de requisito, de código | a correção, pela tradução em que nasceu: o pedido não dizia o que se queria, ou o código não faz o que o pedido diz | [P] 12-21 |
+| $\ell$ | camada de um teste | a altura em que o teste entra no software: funcionalidade, componente, integração, serviço | [D] 12-21 |
 | $X_t$ | abertura | a parte do teste que moveu o alvo | [P] 12-19 |
 | $\bar S_t$ | satisfação agregada | a satisfação somada dos últimos três testes | [D] 12-16 |
 | $z_i$ | saúde de uma medida | onde a medida $i$ está entre o limiar vermelho (0) e o verde (1) | [P] 12-16 |
@@ -248,6 +270,133 @@ $$
 \eta_t = \frac{S_{t+1} - S_t}{E_t}, \qquad P_t = \frac{E_t}{T_t}
 $$
 
+**A energia até fechar.** [P] 2026-12-21 · A energia de um lote engana: um lote barato pode deixar a correção para o
+lote seguinte, e ela aparece na conta de outro. O número que compara modos é a energia do release inteiro, com as
+correções e o fechamento, dividida pelas features que o teste na mão aprovou ($n_{\text{ok}}$):
+
+$$
+\bar E_{\text{ok}} = \frac{1}{n_{\text{ok}}} \sum_{t \in \text{release}} E_t
+$$
+
+Nos dois releases medidos do Flow, 770k e 807k por feature
+([`data/2026-12-21-energia-dos-lotes.md`](data/2026-12-21-energia-dos-lotes.md)).
+
+**A segunda moeda.** [P] 2026-12-21 · O `manual` parece barato em tokens porque parte da conta é paga em atenção. O
+custo de um passo tem as duas moedas, e sem o câmbio $\lambda$ "o modo mais rentável" não está definido:
+
+$$
+J_t = E_t + \lambda\, A_t
+$$
+
+$\lambda$ é de cada operador, e muda com o dia. Fica como parâmetro em aberto: o Flow ainda não mede $A_t$.
+
+### O canon por dentro
+
+[D] 2026-12-21 · "A instrução e a instrução ruidosa são sempre contribuições pro requisito. O agente e a skill traduzem
+requisito em código ótimo. O código ótimo aumenta as features e movimenta a satisfação. Então o estado conjunto de
+requisito, código subótimo e teste é o canon. Mas existem relações direcionais dentro do canon, e isso não pode ser
+mais ignorado, porque a instrução age principalmente no requisito, e o agente na transferência do requisito pro código
+subótimo e teste."
+
+$$
+C_t = (\mathcal R_t,\; \mathcal K_t,\; \mathcal T_t)
+$$
+
+```mermaid
+flowchart LR
+    i(["intenção<br/>escondida"]) -->|"a instrução Iₜ,<br/>com ruído"| R["📄 requisito"]
+    R -->|"o agente traduz"| K["⚙️ código"]
+    R -->|"o agente traduz"| T["🧪 testes"]
+    T -.->|"conferem o código<br/>contra o requisito"| K
+    K --> H{"teste na mão:<br/>o código contra a intenção"}
+    i -.-> H
+    H -->|"as notas: instrução de novo"| R
+```
+
+**Duas traduções, dois erros.** [P] 2026-12-21 · Cada seta é uma tradução, e cada tradução erra do seu jeito:
+
+| A tradução | Quem a faz | O erro dela | Quem o vê | O que age nela |
+|---|---|---|---|---|
+| intenção → requisito | o operador escreve, a triagem organiza | o requisito não diz o que se quer | só o teste na mão | a Dica de instrução, o esclarecimento, o leap curto |
+| requisito → código | o agente com as skills | o código não faz o que o requisito diz | os testes, o verificador, a revisão hostil; por último, o teste na mão | o effort |
+| requisito → testes | o agente com as skills | o teste não cobra o que o requisito diz, ou não existe | a revisão hostil: cada bug dela vem com o teste que faltava | as camadas, abaixo |
+
+Os testes conferindo o código não são uma tradução: são a medida, repetida a cada rodada.
+
+**O requisito é a referência, escrita.** [P] A referência do controle é a intenção acumulada, que ninguém vê. O
+requisito é a estimativa dela que o canon guarda: num projeto do Flow, o plano (cada feature com a sua prova), o
+documento de decisões e as instruções do agente. Toda instrução é uma contribuição para ele, e é ali que o ruído entra.
+$q_t$ mede o que chega (o fluxo); o que já está escrito (o estoque) é o princípio C7, ainda sem medida.
+
+**O código é subótimo de dois jeitos.** [P] O código ótimo de um requisito é o que faz tudo o que ele diz com a menor
+massa:
+
+$$
+\mathcal K^*(\mathcal R) = \arg\min_{\mathcal K \,\models\, \mathcal R} M(\mathcal K)
+$$
+
+O código que existe fica longe dele em duas direções. Na **função**: não faz o que o requisito diz; quem vê são os
+testes. Na **estrutura**: faz, com mais massa do que precisava; quem vê são as medidas do canon, e a nota $Q_t$ é a
+qualidade do código nesse sentido. A escada e os remédios agem na segunda; os testes, o verificador e a revisão hostil,
+na primeira.
+
+**Os testes são o sensor de dentro, e só enxergam o requisito.** [P] Eles conferem o código contra o requisito, nunca
+contra a intenção. Disso saem duas coisas:
+
+- testes verdes com o operador insatisfeito: o erro está no requisito, e nenhum effort o acha. É por isso que um release
+  nunca fecha só com testes;
+- um erro do código que chega ao teste na mão passou pelos testes: é uma **fuga**, e toda fuga é um teste que faltava.
+
+A correção, então, tem duas origens:
+
+$$
+c_t = c^{\mathcal R}_t + c^{\mathcal K}_t
+$$
+
+É a mesma divisão das alavancas da equação, abaixo: o effort age sobre $c^{\mathcal K}$; o esclarecimento e o
+tamanho do leap, sobre $c^{\mathcal R}$. E o deslocamento tem três partes, que o ledger hoje soma numa só:
+$\Delta_t = \Delta^{\mathcal R}_t + \Delta^{\mathcal K}_t + \Delta^{\mathcal T}_t$.
+
+**As camadas dos testes.** [D] 2026-12-21 · "Teste de funcionalidade, o mais baixo da árvore, que testa a funçãozinha
+pequenininha da classe. O teste unitário. Daí um teste chamado de componente, que já seria a nível objeto. Daí um
+chamado teste de integração, a conexão entre os objetos. E um teste de serviço, que é o alto nível lá da chamada do
+cliente. Existem mil frameworks pra criar e nomear esses testes, mas pra mim o mais importante [...] era visualizar como
+camadas de software, e acho que isso sim é genérico e pode ser generalizado."
+
+| Camada $\ell$ | Onde o teste entra | O que confere | Contra o quê |
+|---|---|---|---|
+| serviço | a chamada de quem usa: o comando, a rota, a tela | o sistema inteiro, de fora | o requisito como foi escrito |
+| integração | um módulo que depende de outros | a conversa entre as partes | o contrato entre elas |
+| componente | um módulo ou objeto, sozinho | o objeto inteiro | o que ele promete a quem o usa |
+| funcionalidade | uma função | uma regra pequena | o que a função promete |
+
+[P] **A camada sai do grafo.** O canon já tira o grafo de dependências de qualquer linguagem que lê (C1). A camada de
+um teste é a altura em que ele entra nesse grafo: o módulo que ele chama direto, e o quanto há abaixo dele. Não depende
+do nome que cada framework dá. Funcionalidade e componente entram no mesmo módulo: separá-las pede ler o teste.
+
+[P] **Cada camada dá uma coisa e custa outra.** Em cima, o teste confere contra o requisito como o operador o escreveu
+e aguenta uma mudança de estrutura: é a rede que um remédio precisa. Mas quando falha não diz onde, e cobre poucos
+caminhos. Embaixo, ele aponta a função e é barato. Mas confere contra uma promessa que o próprio agente tirou do código,
+e quebra quando a estrutura se move. As duas pontas se completam: quando um teste de cima falha e nenhum de baixo falhou,
+falta um teste embaixo (Fowler 2012).
+
+**A qualidade dos testes.** [D] 2026-12-21 · "Isso impacta numa medida de qualidade dos testes, assim como já temos a
+medida de qualidade do código subótimo, e que já de certa forma tratamos na dica de instrução, a qualidade do
+requisito." [P] A cobertura de hoje conta o módulo que algum teste alcança, por qualquer caminho: um teste de serviço
+que atravessa tudo dá 100% e não aponta nada. O Flow está em 100%. E cobertura alta não quer dizer suíte que acha
+defeito (Inozemtseva e Holmes 2014). Duas medidas a mais:
+
+1. **A entrada por camada,** da estrutura: dos módulos de cada altura do grafo, em quantos um teste entra direto.
+2. **As fugas,** do resultado: os erros do código que passaram pelos testes, por feature. São as correções de código do
+   teste na mão e os bugs da revisão hostil. A revisão hostil já é esse sensor, e o remédio dele: cada bug fica na suíte
+   como o teste que faltava.
+
+| Elemento | A qualidade dele | O que o Flow mede hoje |
+|---|---|---|
+| requisito | explícito e consistente (C7); e o que chega nele, $q_t$ | $q_t$; o estoque, sem medida |
+| código | a estrutura: a nota do canon $Q_t$ | as dez medidas (uma delas, a cobertura, é dos testes) |
+| testes | a entrada por camada; as fugas | a cobertura; os bugs da revisão hostil por lote. As camadas e a origem de cada correção, ainda não |
+
 ### A equação
 
 [D] 2026-12-14 · A energia de um passo é trabalho: a força é a instrução, a massa é o fecho que ela obriga a
@@ -257,7 +406,7 @@ $$
 E_t \approx k \, \frac{M_t \, \Delta_t}{q_t}
 $$
 
-A equação tem quatro alavancas, e na 0.5 cada uma tem o seu instrumento:
+A equação tem quatro alavancas, e cada uma tem o seu instrumento:
 
 | Alavanca | Quem puxa | O instrumento do Flow | Efeito |
 |---|---|---|---|
@@ -265,6 +414,32 @@ A equação tem quatro alavancas, e na 0.5 cada uma tem o seu instrumento:
 | $\Delta \downarrow$ | a feature pequena e a escada | `/feature`; [a escada](#a-escada) | menos para mudar agora, e menos massa depois |
 | $M \downarrow$ | o canon | [os remédios](#os-remédios), chamados pelo [placar](#o-placar) | menos massa para ler |
 | $k$ | a máquina $s_i$ | o banco de provas (T12) | estimado por período |
+
+**O effort não conserta a instrução.** [P] 2026-12-21 · O effort age sobre $k$: a revisão hostil e o verificador
+gastam mais para achar o erro da máquina contra o que o código promete. Nenhum dos dois percebe que o pedido estava
+errado. Com $q$ baixo e effort alto, constrói-se muito bem a coisa errada, e mais caro. O que age sobre $q$ são outras
+duas alavancas:
+
+- **esclarecer antes de construir:** reformular o pedido, perguntar, mostrar o plano. Custa poucos tokens e alguma
+  atenção, e só rende se o operador sabe julgar o plano ($u_t$);
+- **testar mais cedo:** um leap curto. O que se constrói em cima de um pedido mal entendido se perde junto.
+
+**O tamanho do leap.** [P] 2026-12-21 · Um esboço, com três suposições: cada teste tem um custo fixo $c_T$; cada
+feature custa $\bar e$ e sai errada por causa do pedido com chance $1 - q$; e um erro põe a perder uma fração $\varphi$
+do que foi construído depois dele no mesmo leap, em média metade. Num leap de $n$ features, o custo a mais por feature
+e o tamanho que o minimiza são
+
+$$
+\frac{c_T}{n} + (1 - q)\,\varphi\,\bar e\,\frac{n}{2} \quad\Rightarrow\quad n^* = \sqrt{\frac{2\,c_T}{(1 - q)\,\varphi\,\bar e}}
+$$
+
+Instrução mais clara, leap maior; teste mais caro, leap maior; features que dependem umas das outras ($\varphi$ alto),
+leap menor. Nenhuma das constantes foi medida.
+
+**O que os primeiros lotes dizem da equação.** 2026-12-21 · Em 13 lotes, o tamanho da mudança explica a maior parte da
+energia: a correlação dos logs é 0,87, com inclinação 0,94, perto do 1 que a equação prevê para $\Delta$. A massa e a
+qualidade não foram controladas. Um efeito de $q$ só pode ser procurado no que sobra, a energia por linha, que varia 8
+vezes entre os lotes ([`data/2026-12-21-energia-dos-lotes.md`](data/2026-12-21-energia-dos-lotes.md)).
 
 **A massa pesa duas vezes.** [P] 2026-12-16 · O que o agente lê a mais custa tokens, e também aumenta o
 erro: os modelos ficam menos confiáveis à medida que a entrada cresce (Chroma 2025; Liu et al. 2023; o
@@ -322,12 +497,14 @@ já provado em muitos domínios."
 
 ```mermaid
 flowchart LR
-    R(["referência<br/>intenção acumulada"]) --> X(("−"))
+    R(["referência<br/>intenção acumulada,<br/>escrita no requisito"]) --> X(("−"))
     X -->|"erro: correção cₜ"| K["controlador<br/>agente + skills"]
-    K -->|"Δₜ"| P["planta<br/>canon Cₜ"]
+    K -->|"Δₜ"| P["planta<br/>o código do canon"]
     P --> Y(["saída<br/>o release"])
     Y --> O1["observador 1<br/>teste na mão + triagem<br/>filtro de Kalman"]
     P -.-> O2["observador 2<br/>--verify: plano + diff"]
+    P -.-> O0["sensor de dentro<br/>os testes"]
+    O0 -.-> K
     O1 --> X
     O2 --> X
     Y -.->|"ver muda o que se quer:<br/>expansão xₜ"| R
@@ -335,12 +512,13 @@ flowchart LR
 
 | Controle | No Flow |
 |---|---|
-| planta | o canon $C_t$ |
+| planta | o código $\mathcal K_t$ (até 2026-12-21, o canon inteiro) |
+| sensor de dentro | os testes $\mathcal T_t$: conferem o código contra o requisito a cada rodada, dentro da volta |
 | controlador | o agente com as skills (`/feature`); com `--subagents`, vários, cada um numa parte da planta |
-| observador | a triagem estima $i_t$ a partir de $I_t$: divide as notas, funde as redundantes, nomeia as contraditórias |
+| observador | a triagem estima $i_t$ a partir de $I_t$: divide as notas, funde as redundantes, nomeia as contraditórias; o que ela estima fica escrito no requisito $\mathcal R_t$ |
 | segundo observador | o `--verify` olha o mesmo estado por outro caminho; juntar sensores reduz o erro da estimativa (fusão de Kalman) |
-| erro | a correção $c_t$: a distância entre o que saiu e o que se queria; volta para a próxima volta |
-| referência | a intenção acumulada; ela se move, porque depende da saída: o sistema é acoplado. A expansão $x_t$ é esse movimento, medido, e entra no próximo plano |
+| erro | a correção $c_t$: a distância entre o que saiu e o que se queria; volta para a próxima volta. Nasce numa das duas traduções: $c^{\mathcal R}_t$ ou $c^{\mathcal K}_t$ |
+| referência | a intenção acumulada, escondida; o requisito $\mathcal R_t$ é a estimativa escrita dela. Ela se move, porque depende da saída: o sistema é acoplado. A expansão $x_t$ é esse movimento, medido, e entra no próximo plano |
 | custo | $\sum_t E_t$ até $S_t \ge s^*$ (controle ótimo) |
 
 **Dois laços, um dentro do outro.** [P] 2026-12-16 · O laço acima é o da satisfação: gira a cada volta, e
@@ -377,6 +555,38 @@ que ela traz além do que se esperava. A aprovação é inovação zero. A corre
 desfaz. A expansão não é erro: é a referência em outro lugar, que nenhum controlador deve "corrigir". Somar as
 duas fazia o filtro ler um alvo em movimento como uma planta defeituosa. O que o código roda continua mais
 simples que o filtro: a soma dos três últimos testes, com peso igual.
+
+**O filtro e a política são duas peças.** [P] 2026-12-21 · O filtro estima: quanto vale $q$ neste repo. A política
+decide: o que gastar, dado o que se estima. O Flow já tem o filtro e não tem a política: hoje o modo, o effort e o
+leap são escolha do operador.
+
+*O que falta no filtro.* O ganho $\alpha_t = n_t / (n_t + 5)$ é o de um filtro cuja incerteza nunca muda: ele não sabe
+dizer o quanto confia em $q_t$. Com a variância $\Sigma_t$ junto da estimativa,
+
+$$
+K_t = \frac{\Sigma_t}{\Sigma_t + R / n_t}, \qquad q_{t+1} = q_t + K_t\,(y_t - q_t), \qquad \Sigma_{t+1} = (1 - K_t)\,\Sigma_t + W
+$$
+
+onde $R$ é o ruído de uma nota e $W$ o quanto $q$ anda sozinho entre dois testes. O ganho de hoje é o caso $\Sigma_t$ constante
+com $R / \Sigma = 5$. Falta também um segundo sensor que não espere o release: quantas vezes o plano mudou antes do sim.
+
+*A política: três botões, cada um com o seu sinal.*
+
+| Botão | Compensa | O sinal que o regula |
+|---|---|---|
+| o tamanho do leap | $q$ baixo | $q_t$ e a incerteza dele, $\Sigma_t$ |
+| o esclarecimento (o modo) | $q$ baixo, quando há julgamento $u_t$ para usar o plano | quantas vezes o plano muda antes do sim |
+| a verificação (o effort) | o erro da máquina e um canon pesado | bugs achados por token de revisão |
+
+Quatro regras para ela:
+
+1. **O prêmio de seguro.** O erro é assimétrico: gastar de menos custa um ciclo inteiro, gastar demais custa tokens.
+   Num repo novo, com $\Sigma_t$ alto, começa-se com leap curto e verificação ligada, e afrouxa-se conforme a evidência chega.
+2. **A histerese.** O limiar para apertar é diferente do limiar para afrouxar. Sem isso, um teste ruim e um bom fazem o
+   Flow trocar de modo a cada release.
+3. **Recomendar, não trocar.** O Flow diz qual combinação usaria e por quê; o operador decide.
+4. **Ensinar antes de compensar.** Se a máquina cobre todo pedido ruim, o operador nunca vê o custo dele e $q$ não
+   sobe. A Dica de instrução é investimento; a verificação a mais é despesa que se repete.
 
 **Convergência.** A candidata a função de Lyapunov do primeiro laço é a correção: ela deve cair até zero, o canon
 que já não erra. A expansão não precisa cair: um projeto cheio de ideias pode estar convergindo. "Rodar em
@@ -716,7 +926,7 @@ modularizar primeiro. No Flow de hoje, o remédio da vez é simplificar (T25).
 
 *Desdobra:* o controle: o que precisa ser verdade para ele funcionar.
 
-H1 a H8 são [P] de 2026-12-14; H9 a H14, [P] de 2026-12-16. Todas à espera do sim do autor. O mapa de
+H1 a H8 são [P] de 2026-12-14; H9 a H14, [P] de 2026-12-16; H15 a H22, [P] de 2026-12-21 (H19 a H22 escritas antes de qualquer medida delas). Todas à espera do sim do autor. O mapa de
 quem afeta quem:
 
 ```mermaid
@@ -734,6 +944,14 @@ flowchart LR
     L -->|"H11 se paga"| eta
     Re["o remédio"] -->|"H12, H13 ↓"| M
     Co["reserva e freio"] -->|"H14 ↑"| Vt["ρₜ"]
+    q -->|"H15 ↓"| EL["energia por linha"]
+    q -->|"H16 ↑"| N["leap ótimo n*"]
+    q -.-|"H17: sem efeito"| Hb["bugs por token<br/>da revisão hostil"]
+    Pl["o plano muda<br/>antes do sim"] -->|"H18 ↑"| d1
+    Te["teste que entra<br/>direto no módulo"] -->|"H19, H20 ↓"| Fu["fugas"]
+    Te -.-|"H19: sem efeito"| cR["correção<br/>de requisito"]
+    Sv["teste de serviço"] -->|"H21 ↓"| Tm["testes refeitos<br/>num remédio"]
+    cR -->|"H22 ↑"| EF["energia até fechar"]
 ```
 
 - **H1** A energia por satisfação cresce com a massa: $\partial (E_t / \Delta S_t) / \partial M_t > 0$.
@@ -776,6 +994,27 @@ flowchart LR
 - **H14** Com a reserva e o freio, a dívida não se repete: a proximidade do alvo $\rho_t$ sobe de release a release, e a fração de
   releases no quadrante da dívida é menor depois do controle do que antes. *Mede:* o quadrante de cada
   release (F36), em vários projetos (T23).
+- **H15** Descontado o tamanho, a instrução clara barateia: a energia por linha mudada cai quando $q$ sobe. *Mede:* o
+  resto da reta de $\log E_t$ contra $\log \Delta_t$ (F3) contra $q_t$ (F21), separado por modo e effort, e pela
+  parte de cada elemento nas linhas (requisito, código, testes). É contra ela um resto que não anda com $q$.
+- **H16** O leap ótimo cresce com $q$: com instrução clara, um leap longo gasta menos até fechar; com instrução ruidosa,
+  um curto. *Mede:* a energia até fechar por feature aprovada (F3), por tamanho do leap (F105) e faixa de $q_t$.
+- **H17** O retorno da revisão hostil não depende de $q$: ela acha erro da máquina, não do pedido. *Mede:* bugs do lote
+  por token de revisão (a linha do lote) contra $q_t$ (F21), descontados o tamanho e o arquivo já atacado.
+- **H18** O plano que muda antes do sim antecipa a correção no teste: é um sinal de $q$ que chega antes do release.
+  *Mede:* quantas vezes o plano de um lote mudou antes do sim (ainda sem medida) contra $c_{t+1}$ (F49).
+- **H19** Os testes só evitam um dos dois erros: com mais módulos em que um teste entra direto, caem as fugas (as
+  correções de código e os bugs da revisão hostil); as correções de requisito não mudam. Afina a H2. *Mede:* a origem
+  de cada correção (F128) e os bugs por lote (o ledger) contra a entrada por camada (F129).
+- **H20** A camada importa: um módulo em que um teste entra direto tem menos fugas que um só atravessado por testes de
+  cima. *Mede:* por arquivo, os bugs da revisão hostil (o registro de `.flow/hostile/`) contra ter ou não um teste que
+  entra nele (F129). É contra ela a mesma taxa nos dois grupos.
+- **H21** Os testes de cima aguentam o remédio: num pack de remédio, os testes que entram pelo serviço mudam menos, por
+  linha de código movida, que os de funcionalidade. *Mede:* as linhas de teste mudadas em cada lote de remédio (F127),
+  pela camada do teste (F129).
+- **H22** O erro no requisito é o mais caro: uma correção de requisito gasta mais energia até fechar que uma de código,
+  porque leva junto o código e os testes escritos sobre ele. *Mede:* a energia (F3) dos lotes de correção, pela origem
+  (F128).
 
 ## Medidas
 
@@ -787,16 +1026,23 @@ flowchart LR
 | as dez medidas, com zona e tendência | o bloco do canon, ao fim de cada lote e de cada release | F32, F33 | ✅ `flow.py --ledger` e `--canon` |
 | $\Delta_t$ | o ledger: commits, arquivos, linhas por lote | — | ✅ em cada projeto |
 | $s_i$ | a versão do Flow e o modelo, em cada linha do ledger | — | ✅ a versão; ⏳ o modelo de cada papel |
-| $E_t$ | a telemetria do agente: tokens | F3 | ⏳ |
-| $T_t$, $P_t$ | o tempo de relógio do lote | F3 | ⏳ |
-| agentes, flags | quantos agentes, tokens e modelo de cada um, as flags | F3 | ⏳ |
+| $E_t$ | as sessões do agente nesta máquina: os contadores de tokens, pesados pelo preço | F3 | ✅ em cada lote; `flow.py --energy` por modo e effort |
+| $\bar E_{\text{ok}}$ | os lotes de um release e o fechamento, sobre as features aprovadas | — | ⏳ no Flow; feita à mão em `data/2026-12-21-energia-dos-lotes.md` |
+| $A_t$, $\lambda$, $u_t$ | a atenção, o câmbio e o julgamento do operador | — | ⏳ sem medida |
+| o plano que mudou antes do sim | quantas voltas entre o plano e o sim, por lote | — | ⏳ sem medida |
+| $\mathcal R_t$, $\mathcal K_t$, $\mathcal T_t$ | o `canon_stats` separa os arquivos em documentos, código e testes | F11, F127 | ✅ o tamanho de cada um, por release; ⏳ as linhas de cada lote por elemento |
+| $c^{\mathcal R}_t$, $c^{\mathcal K}_t$ | a origem de cada correção, dita na triagem | F128 | ⏳ |
+| a camada $\ell$ de cada teste, a entrada por camada | o grafo: o módulo em que o teste entra e o que há abaixo dele | F129 | ⏳ |
+| as fugas | os bugs da revisão hostil, por lote e por arquivo; as correções de código | F51, F128 | ✅ os bugs, no ledger e em `.flow/hostile/`; ⏳ as correções de código |
+| $T_t$, $P_t$ | os minutos ativos do lote | F3 | ✅ os minutos; a potência é a divisão |
+| agentes, flags | a energia dos agentes somada, por modelo, e as flags do lote | F3 | ✅ a soma; ⏳ cada agente em separado |
 | $S_t$, $a_t$, $x_t$, $c_t$ | os destinos da triagem do `/test-notes`, e o tipo de cada nota que virou trabalho | F20, F49 | ✅ `flow.py --notes`, linha `kind: notes` do ledger |
-| $q_t$ | redundância entre instruções seguidas e conflitos nomeados | F21 | ⏳ a redundância; ✅ os conflitos, na linha `kind: notes` |
-| $z_i$, $Q_t$, $p_i$ | a conta sobre as medidas do bloco | F34 | ⏳ no Flow; feita à mão em `data/2026-12-16-placar-e-remedios.md` |
-| $\bar S_t$ | as linhas `kind: notes` dos últimos três testes | F35 | ⏳ |
-| o quadrante, a reserva, o freio | $\bar S_t$ contra $\Delta Q_t$, por release | F36 | ⏳ |
-| a escada | as linhas por id e o canon de cada lote, antes e depois | F29 | ⏳ |
-| o remédio: $E_r$, $\Delta M$, $N^*$ | o lote do pack do remédio e o canon da região, antes e depois | F42, F43 | ⏳ |
+| $q_t$ | a fração das notas de cada triagem sem ruído, filtrada | F21 | ✅ `flow.py --notes`; ⏳ a incerteza $\Sigma_t$ |
+| $z_i$, $Q_t$, $p_i$ | a conta sobre as medidas do bloco | F34 | ✅ a nota, no bloco do canon |
+| $\bar S_t$ | as linhas `kind: notes` dos últimos três testes | F35 | ✅ `flow.py --notes` |
+| o quadrante, a reserva, o freio | $\bar S_t$ contra $\Delta Q_t$, por release | F36 | ✅ `flow.py --quadrant` |
+| a escada | as linhas por id e o canon de cada lote, antes e depois | F29 | a escada roda desde a 0.6.1; ⏳ a comparação |
+| o remédio: $E_r$, $\Delta M$, $N^*$ | o lote do pack do remédio e o canon da região, antes e depois | F42, F43 | os remédios rodam desde a 0.6.0; ⏳ a comparação |
 
 Os cruzamentos são do F4. A linha de base $C_0$ de cada repo (T8) está em
 [`data/2026-12-14-canon-baseline.md`](data/2026-12-14-canon-baseline.md), refeita por `baseline.py`.
@@ -810,6 +1056,21 @@ Os cruzamentos são do F4. A linha de base $C_0$ de cada repo (T8) está em
 - **Poucos pontos:** um por release; dezenas por projeto, não milhares.
 - **A triagem é julgamento,** e o mesmo agente que constrói também classifica.
 - **Tokens estimados:** o canon usa caracteres / 4.
+- **A casa cara fica com o momento ruim.** Se a verificação sobe quando $q$ cai, os efforts altos acumulam os pedidos
+  difíceis, e a tabela modo × effort compara situações, não modos. Só a mesma tarefa em duas casas (T12) separa.
+- **O sensor é o próprio Flow.** O agente que julga o ruído das notas é o mesmo que gastaria mais quando $q$ cai. Não
+  há medida externa de $q$.
+- **O sinal chega tarde e pouco.** $q$ só é observado no teste na mão: poucos pontos por repo não bastam para aprender a
+  resposta de cada uma das nove casas.
+- **A origem de uma correção é julgamento,** e de quem errou: para o agente, "o pedido não dizia isso" é a saída
+  cômoda. Na dúvida, a correção é de código, e o autor lê a origem no relatório e pode trocá-la.
+- **A camada pelo grafo é aproximada.** Um teste que roda o programa por fora entra pelo serviço mesmo quando confere
+  uma regra pequena (é o caso de boa parte da suíte do Flow), e funcionalidade e componente não se separam sem ler o
+  teste.
+- **A revisão hostil só conta fuga onde atacou.** Um arquivo nunca atacado parece sem fugas.
+- **O requisito não tem medida própria.** $q_t$ mede o que chega nele; um requisito velho, contraditório ou sem dono
+  conta hoje como bom.
+- **H15 a H17 nasceram dos dados.** Vieram de olhar os 13 primeiros lotes; só lotes novos as testam.
 - **Subagentes invisíveis:** se a telemetria não separar os tokens de cada um, a H7 só se mede pelo total.
 - **A régua erra.** Duas das três medidas vermelhas do Flow na 0.4.0 eram erro de medição, e a literatura
   acha o mesmo em detectores de arquitetura. Um placar sobre uma régua errada manda tratar o que está são.
@@ -819,7 +1080,7 @@ Os cruzamentos são do F4. A linha de base $C_0$ de cada repo (T8) está em
 - **Os pesos e os limiares são nossos.** A solidez é a leitura do autor da literatura; $\sigma$,
   $\varepsilon$ e as solidezes de 1 a 3 são escolhas. A H9 existe para que os dados as corrijam.
 - **Medidas que contam o mesmo fato.** "Ciclos" e "módulos em ciclo" pesam 3 cada e medem a mesma coisa:
-  um ciclo derruba a nota duas vezes. [P] Contar as duas como uma só.
+  um ciclo derruba a nota duas vezes. [P] Contar as duas como uma só: feito no F34.
 - **O remédio não aparece no teste na mão.** O operador não vê $\Delta S$ num pack de remédio; a prova de
   que ele contou é só a medida, que é a mesma régua que o chamou.
 - **Fontes de segunda mão.** Os números da escada vêm da medição do próprio autor da skill e de uma
@@ -839,6 +1100,7 @@ a modelagem matemática." A matemática está acima; aqui fica a intuição.
 | entropia | sem trabalho contra, a complexidade cresce (Lehman) |
 | recozimento | refatorar: aquecer e esfriar devagar para tirar os defeitos da rede |
 | defeitos e impurezas | bugs são defeitos; ruído na instrução é impureza |
+| o átomo | o canon visto de fora; por dentro, requisito, código e testes, como prótons, nêutrons e elétrons |
 | Landauer | apagar informação custa energia mínima: a ponte rigorosa entre informação e energia |
 
 | Medicina e finanças | Canon |
@@ -933,6 +1195,13 @@ que cada fonte lida diz está em
   lida
 - Fowler, M. (2015). Beck Design Rules. O design simples. ·
   <https://martinfowler.com/bliki/BeckDesignRules.html> · lida
+- Fowler, M. (2012). Test Pyramid. As camadas dos testes; a falha de um teste de cima aponta um teste que falta
+  embaixo. · <https://martinfowler.com/bliki/TestPyramid.html> · lida em 2026-12-21
+- Cohn, M. (2009). *Succeeding with Agile*. A pirâmide de automação de testes, que a página acima credita a ele. ·
+  a conferir (T11)
+- ISTQB. Os níveis de teste (componente, integração, sistema, aceitação). · a conferir (T11)
+- Boehm, B. W. (1981). *Software Engineering Economics*. O erro de requisito custa mais quanto mais tarde é achado
+  (H22). · a conferir (T11)
 - Ponytail (2026), versão 4.10.2, licença MIT. A escada. ·
   <https://cdn.jsdelivr.net/npm/@dietrichgebert/ponytail@4.10.2/README.md> · lida
 - Eberhardt, C. (2026). Ponytail? YAGNI! Scott Logic. A frase curta contra a skill. ·

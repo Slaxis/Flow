@@ -271,6 +271,17 @@ freelance/<project>/         a client project, with no level between; a workspac
   (F136), the same as `/flow init` and the guided first project; the others explain and write nothing. A
   huge wish goes whole to the plan and its smallest usable piece is built first. `/release --close` ends with the message
   to send: three lines at most and one of how to get it, with no emoji.
+- **The start (F136).** [D] 2026-12-23, after the author's own first project: "deveriam ter umas perguntas de setup, ao
+  invés da ambição de single prompt [...] calibrar o nível de experiência do usuário, o tipo de projeto e o effort. daí
+  com isso, produzir um plano". In a folder with no Flow, `/flow <a wish>`, `/flow init` and the guided first project are
+  one start: three questions asked at once, each a choice among numbered options (do you program, what is it, how much
+  care), then the plan in three lines (🎯 Entendi, 🏄 Primeiro, ⏭️ Depois) and one yes. It changes the "um sim só" of
+  T67: two stops, and nothing written before the yes. Each answer sets something: the words and the gear (`explain`,
+  `mode`), a line of `flow.md` that shapes the first piece, and the `effort`, whose options say what they turn on
+  ([D] "ele define o config inicial"; balanced keeps `verify`, [D] 2026-12-22). [D] "isso fica persistido na memória
+  do repo, em cada repo pode ser diferente": the answers live in the project's `.claude/flow.json` and `flow.md`,
+  never in the agent's memory. The three lines the yes approved go in the roadmap as the author's decision, and the
+  verifier reads the build against them.
 - **The stylebook (T72).** `docs/STYLE.md`: the wave, the blues, the texture, the voice; tests hold the pages to it.
 - **Two languages (T75).** The first screen, the site and the page of commands hold English and Portuguese in one file; each link between
   them carries the language (`#en`, `#pt`), and the choice stays in the address. A test holds the two halves of the page of commands to the same commands.

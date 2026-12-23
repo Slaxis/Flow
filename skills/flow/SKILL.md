@@ -19,19 +19,33 @@ bare `/flow` is section 0. `manual`, no field, or `/flow --manual` → sections 
 plan, one yes. Nothing is written before that yes.
 
 1. **The three questions,** asked at once, in everyday words, with no preset, mode or file name. Each is a choice the
-   person marks among numbered options, the recommended one first: by the harness's tool for questions when it has
-   one, as numbered text otherwise (answered "1 2 2"). A wish typed is kept in their words and never asked again; with
-   none, ask it before the three: "o que você quer construir? conte do seu jeito, em poucas frases". A home folder, or
-   one that holds several projects → ask which folder the project is in, or offer a new one, first.
+   person marks among numbered options: by the harness's tool for questions when it has one (one call, the three, one
+   choice each), as numbered text otherwise (answered "1 2 2"). A wish typed is kept in their words and never asked
+   again; with none, ask it before the three: "o que você quer construir? conte do seu jeito, em poucas frases". A home
+   folder, or one that holds several projects → ask which folder the project is in, or offer a new one, first.
 
    | Question | Options | What it sets in this project |
    |---|---|---|
-   | Do you program? | never · a little · I am a developer | never, a little → `explain: plain`, `mode: auto`. Developer → `explain: short`, and one more question, step 0 of section 5: who else works here, and the mode |
-   | What is it? | a game · something several people use · a tool of my own | a line of `flow.md`, where things live. It shapes the first piece: for several people, putting it online is a piece of the plan, said in "Depois" |
+   | Do you program? | never · a little · I am a developer | never → `explain: plain`, `mode: auto`. A little → `explain: plain`, `mode: semi`. Developer → `explain: short`, and one more question, step 0 of section 5: who else works here, and the mode |
+   | What is it? | a game · something several people use · a tool for one person | a line of `flow.md`, where things live. It shapes the first piece: for several people, putting it online is a piece of the plan, said in "Depois" |
    | How much care? | fast and cheap · balanced · careful, which costs more | `effort`: low · medium with `verify` kept (`flow.py --config verify`) · high. Each option says what it turns on: the choice is the first config |
 
-   The option the wish or the repo reads as comes first, marked as the guess ("um jogo (foi o que entendi)"). A repo
-   that already has code answers "What is it?" by itself: say it, do not ask it.
+   - **Around them:** one line before, saying their wish was kept, in their words; one line after, saying the answers
+     hold for this project only and can change later. An answer in free text takes the nearest option, named in one
+     line above the plan only when it was not one of the options; "Entendi" is about the wish, never about the answers.
+   - **Do you program?** is about the person: no option is recommended or guessed, and the order is the table's. Each
+     option says what changes for them: it does everything and stops only for their test; it shows the plan of each
+     round and waits for their yes; short reports and one more question. The developer's question comes right after
+     the three answers, before the plan.
+   - **What is it?** The option the wish or the repo reads as comes first, in bold, marked as the guess with its
+     reason ("algo que várias pessoas usam (foi o que entendi: você e suas amigas)"). A tool for one person is theirs
+     or someone else's. A repo that already has code answers it by itself: say it, do not ask it.
+   - **How much care?** Balanced is the recommended one: first and in bold. What each turns on, without the names of
+     the process: balanced, "a cada parte pronta, um segundo agente tenta quebrar o que foi feito e outro confere se
+     saiu o combinado"; fast and cheap, "só os testes de quem construiu, sem essas duas revisões; gasta menos";
+     careful, "as duas revisões, a de quebrar em dobro, e partes feitas em paralelo; gasta bem mais". Written after
+     the yes: `flow.py --config --effort low`; `flow.py --config verify`, the effort left at its default (`medium`
+     alone turns no verifier on: the start keeps the flag); `flow.py --config --effort high`.
 2. **The plan,** three lines in their language and one question:
 
    ```text
@@ -47,7 +61,10 @@ plan, one yes. Nothing is written before that yes.
 3. **With the yes:** section 5 with no other question, `indie` and what the answers set; `git init` when there is no
    repo. What the repo shows wins over `indie`: other people's commits or a tracker → say so and ask who else works
    here. The three lines go in the roadmap, in the row of the first pack, as the author's decision (`[D]`, dated): they
-   are what the yes approved, and what `--verify` reads the build against.
+   are what the yes approved, and what `--verify` reads the build against. No pack exists yet: the start opens `P1`,
+   named after "Primeiro", and `/roadmap` then fills that pack with the first features of the wish, never another one.
+   Nobody is asked about what the folder does not show yet (how to test, how to build): `flow.md` says it is not set,
+   for the first feature to set.
 4. Then section 0 with the wish, never asked again.
 
 **The answers are of this project.** They are kept in its `.claude/flow.json` and `.claude/flow.md`, never in the
@@ -213,8 +230,8 @@ automatic `/flow` does not.
 
 ## 5. `/flow init`
 
-Starts Flow in the current repo, by the start of **No project here yet**, above: its three questions come first, and
-their answers fill what follows. Read first: the README, the manifest (`pyproject.toml`,
+Starts Flow in the current repo, by the start of **No project here yet**, above: its three questions come after the
+reading below, which guesses "What is it?", and their answers fill what follows. Read first: the README, the manifest (`pyproject.toml`,
 `project.godot`, `package.json`...), `CLAUDE.md`, the git branches and remotes, the plan and process
 files the repo already keeps (in `.claude/` or `docs/`), and a workspace above. Then propose, and write only after a yes:
 
@@ -236,10 +253,10 @@ files the repo already keeps (in `.claude/` or `docs/`), and a workspace above. 
    `ledger` (and its path in the repo's `.gitignore`: it is never committed). `root` is the folder of the
    project's own git repo: when `.claude/` sits outside the repo (one level above it, say), `root` names
    the repo's folder, or `--sync` and `--ledger` read a repo above. A plan config the repo already keeps
-   in `.claude/` becomes `flow.json`, its fields kept where they match. `mode`: ask in the same question
+   in `.claude/` becomes `flow.json`, its fields kept where they match. `mode`: from the answer of the start
+   (never → `auto`, a little → `semi`); a developer is asked, in the same question
    as the preset, recommending `auto` (you say what you want and test; Flow does the rest), `semi` when
-   the author wants to approve the plan of each release first, `manual` to drive each step; a new
-   project starts `auto`. `explain` and `effort` come from the answers of the start: who does not program gets
+   the author wants to approve the plan of each release first, `manual` to drive each step. `explain` and `effort` come from the answers of the start: who does not program gets
    `"explain": "plain"` (contract, section 9: each stop says why it exists, each word is explained once).
 2. **`.claude/flow.md`**, short, with the sections the contract lists as the project's (where things
    live, ids and areas, how behavior is written, validation, version and build, commits, subagents,

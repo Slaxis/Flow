@@ -1997,9 +1997,24 @@ class DocsTest(unittest.TestCase):
             self.assertEqual(options.count("·"), 2, f"{question}: three options to mark")
             self.assertIn(kept, sets, f"{question}: an answer that changed nothing would be a question too many")
         start = " ".join(self.start().split())
-        for promise in ("asked at once", "numbered options, the recommended one first",
-                        "with no preset, mode or file name"):
+        for promise in ("asked at once", "among numbered options", "with no preset, mode or file name",
+                        "one line before, saying their wish was kept", "hold for this project only and can change later"):
             self.assertIn(promise, start)
+
+    def test_each_level_of_who_programs_sets_something_of_its_own(self):
+        # Two options that set the same thing would be one option: the choice would change nothing.
+        sets = self.questions()["Do you program?"][1]
+        for level, kept in (("never", "`explain: plain`, `mode: auto`"), ("A little", "`explain: plain`, `mode: semi`"),
+                            ("Developer", "`explain: short`")):
+            self.assertIn(f"{level} → {kept}", sets[0].lower() + sets[1:] if level == "never" else sets)
+        start = " ".join(self.start().split())
+        self.assertIn("is about the person: no option is recommended or guessed", start)
+        self.assertIn("The developer's question comes right after the three answers, before the plan", start)
+
+    def test_the_guess_of_what_it_is_comes_first_with_its_reason(self):
+        start = " ".join(self.start().split())
+        self.assertIn("comes first, in bold, marked as the guess with its reason", start)
+        self.assertIn("A repo that already has code answers it by itself: say it, do not ask it", start)
 
     def test_with_no_wish_typed_the_start_asks_it_before_the_three(self):
         self.assertIn('with none, ask it before the three: "o que você quer construir?', " ".join(self.start().split()))
@@ -2009,6 +2024,14 @@ class DocsTest(unittest.TestCase):
         sets = self.questions()["How much care?"][1]
         self.assertIn("low · medium with `verify` kept (`flow.py --config verify`) · high", sets)
         self.assertIn("Each option says what it turns on", sets)
+        start = " ".join(self.start().split())
+        self.assertIn("Balanced is the recommended one: first and in bold", start)
+        for written in ("`flow.py --config --effort low`", "`flow.py --config verify`, the effort left at its default",
+                        "`flow.py --config --effort high`"):
+            self.assertIn(written, start)
+        said = start[start.index("without the names of the process"):start.index("Written after the yes")].lower()
+        for word in ("hostile", "verify", "subagent", "effort", "flag"):
+            self.assertNotIn(word, said, "what an option turns on is said in everyday words")
         sys.path.insert(0, str(SCRIPT.parent))
         import flow
         self.assertFalse(flow.EFFORTS["low"]["verify"], "fast and cheap goes without the verifier")
@@ -2032,6 +2055,8 @@ class DocsTest(unittest.TestCase):
         self.assertIn("The three lines go in the roadmap, in the row of the first pack, as the author's decision "
                       "(`[D]`, dated)", start)
         self.assertIn("what `--verify` reads the build against", start)
+        self.assertIn("the start opens `P1`, named after \"Primeiro\", and `/roadmap` then fills that pack", start)
+        self.assertIn('"Entendi" is about the wish, never about the answers', start)
 
     def test_the_verifier_reads_the_build_against_what_a_yes_approved(self):
         feature = (SCRIPT.parents[2] / "feature" / "SKILL.md").read_text(encoding="utf-8")
@@ -2046,12 +2071,37 @@ class DocsTest(unittest.TestCase):
                         "another folder is asked again and may answer differently", "`/flow config` shows them"):
             self.assertIn(promise, start)
 
+    def test_balanced_at_the_start_has_the_verifier_and_fast_and_cheap_has_not(self):
+        # A flag the project keeps wins over the effort, so each option writes only its own command.
+        sys.path.insert(0, str(SCRIPT.parent))
+        import flow
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            (home / ".claude").mkdir()
+            (home / "docs").mkdir()
+            (home / "docs" / "ROADMAP.md").write_text("| Id | Item | Release |\n|---|---|---|\n", encoding="utf-8")
+            (home / "docs" / "CHECKLIST.md").write_text("| Id | Feature | State |\n|---|---|---|\n", encoding="utf-8")
+            on = {}
+            for care, args in (("fast", ("--config", "--effort", "low")), ("balanced", ("--config", "verify")),
+                               ("careful", ("--config", "--effort", "high"))):
+                (home / ".claude" / "flow.json").write_text(json.dumps({**flow.PRESETS["indie"], "title": "Start", "mode": "auto"}),
+                                                            encoding="utf-8")
+                subprocess.run([sys.executable, str(SCRIPT), *args], cwd=home, capture_output=True, check=True)
+                out = subprocess.run([sys.executable, str(SCRIPT), "--config", "--json"], cwd=home, capture_output=True,
+                                     text=True, encoding="utf-8", check=True)
+                on[care] = json.loads(out.stdout)
+        self.assertEqual([on[c]["verify"] for c in ("fast", "balanced", "careful")], [False, True, True])
+        self.assertEqual([on[c]["hostile"] for c in ("fast", "balanced", "careful")], [False, True, True])
+        self.assertEqual([on[c]["effort"] for c in ("fast", "balanced", "careful")], ["low", "medium", "high"])
+
     def test_every_way_of_starting_is_the_same_start(self):
         skill = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("`/flow <what they want>` or `/flow init`, in a folder with no `.claude/flow.json`", self.no_project())
         init = skill[skill.index("## 5. `/flow init`"):]
         self.assertIn("by the start of **No project here yet**, above", init)
         self.assertIn('It is the start (**No project here yet**, F136) answered "never"', init)
+        self.assertIn("`mode`: from the answer of the start (never → `auto`, a little → `semi`)", " ".join(init.split()))
+        self.assertNotIn("a new project starts `auto`", " ".join(init.split()), "who programs a little starts in semi")
         repo = SCRIPT.parents[3]
         for page in ("README.md", "CLAUDE.md", "skills/flow/SKILL.md", "flow-commands.html"):
             text = " ".join((repo / page).read_text(encoding="utf-8").split()).lower()

@@ -1899,6 +1899,15 @@ class DocsTest(unittest.TestCase):
                 self.assertNotRegex(body, r'id="(?:en|pt)"', "a link with #en would scroll the page to it")
                 self.assertEqual(body.count(" checked>"), 1)
 
+    def test_each_page_opens_in_english_unless_the_link_says_pt(self):
+        for name in self.TWO_TONGUES:
+            page = (SCRIPT.parents[3] / name).read_text(encoding="utf-8")
+            with self.subTest(name):
+                self.assertIn('<html lang="en">', page)
+                self.assertIn('id="in-en" checked><input type="radio" name="lang" id="in-pt">', page, "with no script too")
+                self.assertIn('/^#(en|pt)$/.test(location.hash) ? location.hash.slice(1) : "en";', page)
+                self.assertNotIn("navigator.language", page, "the browser's language chooses nothing")
+
     def test_a_link_between_the_pages_keeps_the_language(self):
         for name in self.TWO_TONGUES:
             page = (SCRIPT.parents[3] / name).read_text(encoding="utf-8")

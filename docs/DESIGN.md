@@ -274,7 +274,7 @@ freelance/<project>/         a client project, with no level between; a workspac
 - **The stylebook (T72).** `docs/STYLE.md`: the wave, the blues, the texture, the voice; tests hold the pages to it.
 - **Two languages (T75).** The first screen, the site and the page of commands hold English and Portuguese in one file; each link between
   them carries the language (`#en`, `#pt`), and the choice stays in the address. A test holds the two halves of the page of commands to the same commands.
-- **The site (T74, T75).** `index.html`, the first screen in English and Portuguese, by the language of the browser, served by GitHub Pages from the root of `main`: it changes when a release is published.
+- **The site (T74, T75).** `index.html`, the first screen, in English unless the link says `#pt` (T79), served by GitHub Pages from the root of `main`: it changes when a release is published.
 
 ## 10. Open
 

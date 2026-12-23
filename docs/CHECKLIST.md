@@ -249,3 +249,9 @@
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
 | F145 | the cause of a dear turn | F144, F146 | todo | the block of F142 names the agents as the part that weighed most |
+
+## P73 · The site, after it went live
+
+| Id | Feature | Depende de | Estado | Prova |
+|---|---|---|---|---|
+| T79 | as páginas abrem em inglês | T75 | doing | opened with no `#`, by a browser in Portuguese, each page is in English; `#pt` and the letters still give Portuguese |

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Flow · todos os comandos</title>
+<title>🌊 Flow · all the commands</title>
 <style>
   :root {
     --bg: #e6f3f8; --fg: #0b3a50; --muted: #3d6273; --line: #b9d9e4; --card: #ffffff;
@@ -93,7 +93,7 @@
 </style>
 </head>
 <body>
-<input type="radio" name="lang" id="in-en"><input type="radio" name="lang" id="in-pt" checked>
+<input type="radio" name="lang" id="in-en" checked><input type="radio" name="lang" id="in-pt">
 <nav><label for="in-en">EN</label> / <label for="in-pt">PT</label></nav>
 <main class="pt" lang="pt-BR">
 
@@ -418,9 +418,9 @@
 
 </main>
 <script>
-  // The language of the link (#en, #pt), or else of the browser; the two letters in the corner change it.
+  // English, unless the link says #pt; the two letters in the corner change it.
   const read = () => {
-    const lang = /^#(en|pt)$/.test(location.hash) ? location.hash.slice(1) : /^pt/i.test(navigator.language) ? "pt" : "en";
+    const lang = /^#(en|pt)$/.test(location.hash) ? location.hash.slice(1) : "en";
     document.getElementById("in-" + lang).checked = true;
     document.title = document.querySelector("main." + lang + " h1").textContent;
     document.documentElement.lang = lang;

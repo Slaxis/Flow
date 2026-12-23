@@ -115,7 +115,7 @@
 <section>
   <h2>Começando <small>(o init uma vez; o modo você troca quando quiser)</small></h2>
   <table>
-    <tr><td><code>/flow init</code></td><td><b>Uma vez por projeto.</b> Pergunta como você trabalha e qual dos três modos abaixo quer, mostra os arquivos e cria depois do seu sim. Numa pasta vazia, ele guia o primeiro projeto.</td></tr>
+    <tr><td><code>/flow init</code></td><td><b>Uma vez por projeto.</b> Faz três perguntas de marcar (você programa? o que é? quanto capricho?), mostra o que entendeu e prepara tudo depois do seu sim. As respostas ficam no projeto: outro projeto pode responder diferente.</td></tr>
     <tr><td><code>/flow auto</code></td><td><b>Rápido.</b> Você manda ideias e testa; ele faz o resto. Bom para começar e prototipar.</td></tr>
     <tr><td><code>/flow semi</code></td><td><b>Com o seu sim.</b> Antes de cada leva, ele mostra o plano e espera o <code>/flow yes</code>.</td></tr>
     <tr><td><code>/flow manual</code></td><td><b>Passo a passo.</b> Você conduz cada etapa (<code>/roadmap</code>, <code>/feature</code>, <code>/release</code>...).</td></tr>
@@ -153,9 +153,9 @@
   <h2>Exemplo 1 · Começando um projeto novo</h2>
   <ol class="steps">
     <li class="you"><span class="tag you">você</span>Cria uma pasta vazia, abre o Claude Code nela e digita <code>/flow init</code></li>
-    <li><span class="tag">flow</span>Vê que a pasta está vazia e oferece o início guiado: automático, explicando cada parada. Você diz "sim", e ele prepara tudo (até o <code>git init</code>).
-      <span class="says">Uma pergunta só: "o que você quer construir?"</span></li>
+    <li><span class="tag">flow</span>Vê que a pasta está vazia e oferece o início guiado: <span class="says">"o que você quer construir?"</span></li>
     <li class="you"><span class="tag you">você</span>"um app de lista de compras: adicionar item, riscar o que comprei"</li>
+    <li><span class="tag">flow</span>Faz três perguntas de marcar: você programa? o que é? quanto capricho? Depois mostra o plano: <span class="says">"🎯 Entendi: ... 🏄 Primeiro: ... ⏭️ Depois: ... Começo?"</span> Você diz "sim", e ele prepara tudo (até o <code>git init</code>).</li>
     <li><span class="tag">flow</span>Anota, monta a primeira versão, escreve o código e os testes, mostrando onde está: <span class="says">"📍 passo 2 de 5: 📥 pedido → <b>🔨 faz</b> → ..."</span> e para: <span class="says">"🔒 teste a versão 0.1.0. Paro aqui porque só você sabe se ficou bom."</span></li>
     <li class="you"><span class="tag you">você</span>Testa e conta: <code>/f adicionar funciona, mas riscar não salva</code></li>
     <li><span class="tag">flow</span>"Riscar não salva" vira pedido, ele corrige e pede um novo teste. <code>/f tá bom</code> fecha a versão, e ele conta a volta que você acabou de dar.</li>
@@ -276,7 +276,7 @@
 <section>
   <h2>Starting <small>(init once; change the mode whenever you like)</small></h2>
   <table>
-    <tr><td><code>/flow init</code></td><td><b>Once per project.</b> It asks how you work and which of the three modes below you want, shows the files and creates them after your yes. In an empty folder, it guides your first project.</td></tr>
+    <tr><td><code>/flow init</code></td><td><b>Once per project.</b> It asks three things to tick (do you program? what is it? how much care?), shows what it understood and prepares everything after your yes. The answers stay in the project: another project may answer differently.</td></tr>
     <tr><td><code>/flow auto</code></td><td><b>Fast.</b> You send ideas and test; it does the rest. Good for starting and prototyping.</td></tr>
     <tr><td><code>/flow semi</code></td><td><b>With your yes.</b> Before each round, it shows the plan and waits for <code>/flow yes</code>.</td></tr>
     <tr><td><code>/flow manual</code></td><td><b>Step by step.</b> You drive each stage (<code>/roadmap</code>, <code>/feature</code>, <code>/release</code>...).</td></tr>
@@ -314,9 +314,9 @@
   <h2>Example 1 · Starting a new project</h2>
   <ol class="steps">
     <li class="you"><span class="tag you">you</span>Create an empty folder, open Claude Code in it and type <code>/flow init</code></li>
-    <li><span class="tag">flow</span>Sees that the folder is empty and offers the guided start: automatic, explaining each stop. You say "yes", and it prepares everything (even the <code>git init</code>).
-      <span class="says">Just one question: "what do you want to build?"</span></li>
+    <li><span class="tag">flow</span>Sees that the folder is empty and offers the guided start: <span class="says">"what do you want to build?"</span></li>
     <li class="you"><span class="tag you">you</span>"a shopping list app: add an item, cross off what I bought"</li>
+    <li><span class="tag">flow</span>Asks three things to tick: do you program? what is it? how much care? Then it shows the plan: <span class="says">"🎯 Got it: ... 🏄 First: ... ⏭️ Later: ... Shall I start?"</span> You say "yes", and it prepares everything (even the <code>git init</code>).</li>
     <li><span class="tag">flow</span>Writes it down, puts together the first version, writes the code and the tests, showing where it is: <span class="says">"📍 step 2 of 5: 📥 request → <b>🔨 build</b> → ..."</span> and stops: <span class="says">"🔒 test version 0.1.0. I stop here because only you know if it turned out well."</span></li>
     <li class="you"><span class="tag you">you</span>Test it and say: <code>/f adding works, but crossing off is not saved</code></li>
     <li><span class="tag">flow</span>"Crossing off is not saved" becomes a request, it fixes it and asks for a new test. <code>/f looks good</code> closes the version, and it tells you about the lap you just did.</li>

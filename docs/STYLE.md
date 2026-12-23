@@ -48,7 +48,8 @@ file that opens with no network.
 - The first screen says the same in English and in Portuguese, each as someone would say it there, never word by word.
 - No promise the product does not keep: what an example shows is what happens when it is typed. [D] 2026-12-22: "a gente tá
   se queimando com essa promessa?". So the wish of the first screen fits the first round and is short, and it changes
-  only after a fresh agent, given that sentence and one yes in an empty folder, built it up to the hand test.
+  only after a fresh agent, given that sentence, the answers of who never programmed and the yes in an empty folder,
+  built it up to the hand test.
 
 ## The pages
 

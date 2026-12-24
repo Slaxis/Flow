@@ -7,6 +7,9 @@ antes de medir; cada achado aponta para os dados de onde saiu. Decisão: `docs/d
 
 Para explicar o Flow a alguém sem matemática: [`pitch.md`](pitch.md), o Flow em palavras simples.
 
+Leituras ainda sem achado: [`data/2026-12-24-fases-dos-tres-blocos.md`](data/2026-12-24-fases-dos-tres-blocos.md), o que a
+literatura diz dos três blocos do canon ao longo da vida de um projeto (a base do T86).
+
 ## Pergunta
 
 [D] 2026-12-13 · **Um canon melhor barateia a mudança?**

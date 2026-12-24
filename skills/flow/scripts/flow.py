@@ -28,6 +28,8 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
                                         with ID, moves the pointer there first; then the command that builds it
     python flow.py --json               everything, as JSON
     python flow.py --preset NAME        a flow.json to start from: indie, client, team or corporate
+    python flow.py --config --language CODE   keep the language this project prints in (en, pt); the plan is not rewritten
+    python flow.py --words [--language CODE]  the fixed words of a report in that language, for the skills; needs no project
     python flow.py --workspace          one row per project of the workspace
     python flow.py --inbox              what the other projects of the workspace ask of this one
     python flow.py --requests           what this project asked of the others, and where each stands

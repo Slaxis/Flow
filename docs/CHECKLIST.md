@@ -270,5 +270,5 @@
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
 | F154 | o teste na mão em planilha com histórico | | todo | a release composed fills the round on top of the sheet `flow.md` names; the rule of each result holds from one release to the next; with no sheet, the text of today and one line saying so |
-| F155 | o `/test-notes` lê a planilha | F154 | todo | with no notes pasted, the rows of the version are the notes of the triage, and each gets its answer in its row |
+| F155 | o `/test-notes` lê a planilha | F154 | todo | with no notes pasted, the rows of the version are the notes of the triage, and each gets its answer in its row; a failed step holds the close, one not tested does not |
 | F156 | uma segunda fonte de notas | F155 | todo | notes kept by the system under test are read with the sheet |

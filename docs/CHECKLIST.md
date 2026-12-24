@@ -264,4 +264,3 @@
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
 | F152 | os passos do teste abrem onde testar | | todo | each **Test** step of a report carries what opens it (a link or a command), by the recipe of `flow.md`; a project with no recipe is told so once |
-| F153 | o Flow na barra de tarefas | F152 | todo | to be designed: the icon tells when Flow stopped, the window walks the steps and the questions, one send |

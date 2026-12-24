@@ -1,7 +1,9 @@
 """skills/flow/scripts/lang.py (T80, F47): the words Flow prints live in one file per language, with the same keys."""
 import ast
 import json
+import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -113,6 +115,126 @@ class LanguagesTest(unittest.TestCase):
         self.assertEqual(project(self.dir / "d", {}).language, "en", "no plan to tell it by: English")
         self.assertEqual(project(self.dir / "e", {"language": "klingon"}, pt).language, "pt",
                          "a language with no file is as none: the plan tells")
+
+
+PLAN_PT = "| Id | Feature | Depende de | Estado | Prova |\n|---|---|---|---|---|\n| F1 | one | | todo | |\n"
+FLOW = SCRIPTS / "flow.py"
+
+
+class LanguageOfAProjectTest(unittest.TestCase):
+    """F47: "vale um `/flow config --language <language_id>`". The language is of the project, kept in its flow.json."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = Path(self.tmp.name) / "p"
+        project(self.dir, {}, PLAN_PT)
+        self.cfg = self.dir / ".claude" / "flow.json"
+
+    def flow(self, *args, cwd=None):
+        return subprocess.run([sys.executable, str(FLOW), *args], cwd=cwd or self.dir, capture_output=True, text=True,
+                              encoding="utf-8", env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+
+    def test_config_language_keeps_it_and_the_same_call_already_prints_in_it(self):
+        before = self.flow("--config").stdout
+        self.assertIn("| idioma | Português (`pt`) | o idioma em que o plano está escrito |", before)
+        out = self.flow("--config", "--language", "en").stdout
+        self.assertEqual(json.loads(self.cfg.read_text(encoding="utf-8"))["language"], "en")
+        self.assertIn("| language | English (`en`) | kept in the project |", out)
+        self.assertIn("| Flag | Now | From |", out)
+        self.assertIn("features planned", self.flow().stdout, "every command after it")
+        self.assertIn("features planejadas", self.flow("--config", "--language", "pt").stdout and self.flow().stdout)
+
+    def test_the_language_is_written_beside_a_flag_typed_in_the_same_call(self):
+        out = self.flow("--config", "--language", "en", "--no-tips").stdout
+        kept = json.loads(self.cfg.read_text(encoding="utf-8"))
+        self.assertEqual((kept["language"], kept["flags"]), ("en", {"tips": False}))
+        self.assertIn("| `--tips` | — off | kept in the project |", out)
+        self.assertEqual(json.loads(self.flow("--config", "--json").stdout)["language"], "en")
+
+    def test_a_language_flow_has_no_file_for_is_refused_by_name_and_nothing_is_written(self):
+        was = self.cfg.read_bytes()
+        refused = self.flow("--config", "--language", "klingon", "--no-tips")
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn('`language: "klingon"` não é um idioma que o Flow imprime (en, pt)', refused.stderr)
+        self.assertIn("nada foi gravado", refused.stderr)
+        self.assertEqual(self.cfg.read_bytes(), was, "not the flag typed beside it either")
+
+    def test_a_wrong_language_left_in_flow_json_is_a_red_warning_and_the_plan_tells_the_language(self):
+        project(self.dir, {"language": "klingon"}, PLAN_PT)
+        out = self.flow().stdout
+        self.assertIn('- 🔴 `language: "klingon"` não é um idioma que o Flow imprime (en, pt)', out)
+
+    def test_changing_the_language_rewrites_nothing_of_the_plan(self):
+        plan = self.dir / "docs" / "CHECKLIST.md"
+        (self.dir / "docs" / "ROADMAP.md").write_text(
+            "| Release | Packs | O que o autor vê |\n|---|---|---|\n| First | P1 | open |\n\n"
+            "| Id | Pack | Features | Release |\n|---|---|---|---|\n| P1 | Base | F1 | First |\n\n"
+            "| Id | Item | Release |\n|---|---|---|\n| F1 | one | |\n", encoding="utf-8")
+        was = plan.read_bytes(), (self.dir / "docs" / "ROADMAP.md").read_bytes()
+        read = lambda: {k: v for k, v in json.loads(self.flow("--json").stdout).items() if k in ("state", "piles", "releases")}
+        before = read()
+        self.assertEqual(before["piles"]["todo"], ["F1"])
+        self.flow("--config", "--language", "en")
+        self.assertEqual((plan.read_bytes(), (self.dir / "docs" / "ROADMAP.md").read_bytes()), was)
+        self.assertEqual(read(), before, "a plan written in Portuguese is read the same in English")
+        self.assertIn("📋 1 todo", self.flow().stdout)
+
+    def test_words_gives_the_fixed_words_in_the_language_of_the_project_or_in_the_one_typed(self):
+        here = json.loads(self.flow("--words").stdout)
+        self.assertEqual((here["language"], here["report"]["decide"], here["chips"]["debt"], here["headers"]["sees"]),
+                         ("pt", "Para decidir", "⚠️ dívida", "O que o autor vê"))
+        typed = json.loads(self.flow("--words", "--language", "en").stdout)
+        self.assertEqual((typed["language"], typed["report"]["decide"], typed["fates"]["planned"], typed["remedies"]["prune"]),
+                         ("en", "To decide", "already planned", "prune"))
+        self.assertEqual(typed["languages"], ["en", "pt"])
+        self.assertEqual(sorted(here), sorted(typed))
+        empty = self.dir.parent / "empty"
+        empty.mkdir()
+        start = self.flow("--words", cwd=empty)
+        self.assertEqual((start.returncode, json.loads(start.stdout)["language"]), (0, "en"), "before there is a project")
+        self.assertEqual(json.loads(self.flow("--words", "--language", "pt", cwd=empty).stdout)["report"]["got_it"], "Entendi")
+        self.assertNotEqual(self.flow("--words", "--language", "klingon", cwd=empty).returncode, 0)
+
+    def test_a_preset_carries_the_language_typed(self):
+        self.assertEqual(json.loads(self.flow("--preset", "indie", "--language", "pt").stdout)["language"], "pt")
+        self.assertNotIn("language", json.loads(self.flow("--preset", "indie").stdout), "none typed: the start decides")
+        self.assertNotEqual(self.flow("--preset", "indie", "--language", "klingon").returncode, 0)
+
+
+class WordsOfTheSkillsTest(unittest.TestCase):
+    SKILLS = ROOT / "skills"
+
+    def text(self, *names):
+        return " ".join(" ".join((self.SKILLS / n).read_text(encoding="utf-8").split()) for n in names)
+
+    def test_the_words_of_the_reports_are_the_ones_the_skills_write(self):
+        """The skills are written in English: each fixed word of a report in the English file is in a skill, so the
+        file cannot drift from the templates it names."""
+        skills = self.text(*(p.relative_to(self.SKILLS).as_posix() for p in self.SKILLS.rglob("*.md")))
+        en, pt = lang.read("en")["report"], lang.read("pt")["report"]
+        self.assertEqual(sorted(en), sorted(pt))
+        self.assertEqual([k for k, word in en.items() if word not in skills], [])
+        self.assertEqual([k for k, word in pt.items() if word == en[k]], [], "a word left untranslated")
+
+    def test_the_contract_says_where_the_language_comes_from_and_where_the_words_come_from(self):
+        rule = self.text("flow/contract.md")
+        rule = rule[rule.index("- **Language (T80, F47):**"):rule.index("- **The ledger:**")]
+        for said in ("the skills are written in English", "`language` in `flow.json`", "`/flow config --language <code>`",
+                     "with none, the language its plan is written in; with no plan, English",
+                     "come from `flow.py --words`", "never translated by hand", "changing the language rewrites nothing"):
+            self.assertIn(said, rule)
+
+    def test_the_start_writes_the_language_the_person_writes_in(self):
+        flow = self.text("flow/SKILL.md")
+        self.assertIn("`language` is the one the person wrote the wish in, when Flow has a file for it", flow)
+        self.assertIn("the tables of the plan are written with its headers", flow)
+        self.assertIn("`/flow config --language en` → `flow.py --config --language en`", flow)
+
+    def test_the_readme_and_both_halves_of_the_page_of_commands_say_how_to_change_the_language(self):
+        self.assertIn("`/flow config --language pt`", " ".join((ROOT / "README.md").read_text(encoding="utf-8").split()))
+        page = (ROOT / "flow-commands.html").read_text(encoding="utf-8")
+        self.assertEqual(page.count("<code>/flow config --language en</code>"), 2)
 
 
 if __name__ == "__main__":

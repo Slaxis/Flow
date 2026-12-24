@@ -6,7 +6,8 @@ argument-hint: "[notes or ideas | yes | --manual | --subagents | --verify | auto
 
 # /flow
 
-Read `${CLAUDE_SKILL_DIR}/contract.md` first. Answer in the user's language.
+Read `${CLAUDE_SKILL_DIR}/contract.md` first. Answer in the language of the project (contract, section 9); with no
+project yet, in the language the person writes in.
 
 **Which `/flow`.** `mode` of `.claude/flow.json`, the three levels of decision 0009: `auto` or `semi` →
 bare `/flow` is section 0. `manual`, no field, or `/flow --manual` → sections 1 to 6, which only read
@@ -47,7 +48,8 @@ plan, one yes. Nothing is written before that yes.
      deal more". Written after
      the yes: `flow.py --config --effort low`; `flow.py --config verify`, the effort left at its default (`medium`
      alone turns no verifier on: the start keeps the flag); `flow.py --config --effort high`.
-2. **The plan,** three lines in their language and one question:
+2. **The plan,** three lines and one question, in their language (the words below as `flow.py --words --language
+   <code>` gives them: `report.got_it`, `first`, `later`, `start`):
 
    ```text
    🎯 Got it: <what they asked, in one line of everyday words>
@@ -60,7 +62,8 @@ plan, one yes. Nothing is written before that yes.
    A vague wish is not interrogated: assume, and say what was assumed in "Got it". Text instead of a yes corrects the
    lines: show them again.
 3. **With the yes:** section 5 with no other question, `indie` and what the answers set; `git init` when there is no
-   repo. What the repo shows wins over `indie`: other people's commits or a tracker → say so and ask who else works
+   repo. `language` is the one the person wrote the wish in, when Flow has a file for it (`flow.py --words` lists
+   them), else `en`: it goes in `flow.json`, and the tables of the plan are written with its headers. What the repo shows wins over `indie`: other people's commits or a tracker → say so and ask who else works
    here. The three lines go in the roadmap, in the row of the first pack, as the author's decision (`[D]`, dated): they
    are what the yes approved, and what `--verify` reads the build against. No pack exists yet: the start opens `P1`,
    named after "First", and `/roadmap` then fills that pack with the first features of the wish, never another one.
@@ -226,6 +229,8 @@ automatic `/flow` does not.
   `flow.json` and prints the same table; the author typing it is the yes. A refusal is relayed as it prints.
   `/flow config --effort low` → `flow.py --config --effort low` keeps the effort (low, medium, high: contract,
   section 3); `/flow --effort high` holds for one call: `flow.py --auto --effort high`, which puts it in `run`.
+  `/flow config --language en` → `flow.py --config --language en` keeps the language Flow prints in here (F47: `en`,
+  `pt`; one with no file is refused by name). The plan is not rewritten: only what Flow says around it changes.
 - `/flow manual`: writes `"mode": "manual"`; nothing to check. The author moves between the three as
   the project moves (decision 0009): `auto` to prototype fast, `semi` and `manual` to work the details.
 
@@ -251,7 +256,8 @@ files the repo already keeps (in `.claude/` or `docs/`), and a workspace above. 
    and `main`), `provider` (`github` only when `gh` is installed and the remote is GitHub; else `none`,
    and say what `/pr` will leave to the author), `uses` (each submodule or vendored checkout that is a
    project of the workspace, by its name there), `limits`, `size` (only when the preset brings one),
-   `ledger` (and its path in the repo's `.gitignore`: it is never committed). `root` is the folder of the
+   `ledger` (and its path in the repo's `.gitignore`: it is never committed), `language` (the one the author writes
+   in, when Flow has a file for it; `flow.py --preset <name> --language <code>` carries it). `root` is the folder of the
    project's own git repo: when `.claude/` sits outside the repo (one level above it, say), `root` names
    the repo's folder, or `--sync` and `--ledger` read a repo above. A plan config the repo already keeps
    in `.claude/` becomes `flow.json`, its fields kept where they match. `mode`: from the answer of the start
@@ -263,7 +269,8 @@ files the repo already keeps (in `.claude/` or `docs/`), and a workspace above. 
    live, ids and areas, how behavior is written, validation, version and build, commits, subagents,
    closing report). Fill what the repo shows; leave the rest as questions in the reply, not guesses in
    the file. A process file the repo already keeps in `.claude/` becomes `flow.md`, its content kept.
-3. **`docs/ROADMAP.md`** and **`docs/CHECKLIST.md`** when missing, with the tables the script reads:
+3. **`docs/ROADMAP.md`** and **`docs/CHECKLIST.md`** when missing, with the tables the script reads, their headers in
+   the project's language (`headers` of `flow.py --words`; in English they are):
    `| Release | Packs | What the author sees |`, `| Id | Pack | Features | Release |`,
    `| Id | Item | Release |` in the roadmap; `| Id | Feature | Depends on | State | Proof |` in the
    checklist, with the hand-test item `T1` open.

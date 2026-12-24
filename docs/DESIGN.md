@@ -287,6 +287,10 @@ freelance/<project>/         a client project, with no level between; a workspac
 - **The stylebook (T72).** `docs/STYLE.md`: the wave, the blues, the texture, the voice; tests hold the pages to it.
 - **Two languages (T75).** The first screen, the site and the page of commands hold English and Portuguese in one file; each link between
   them carries the language (`#en`, `#pt`), and the choice stays in the address. A test holds the two halves of the page of commands to the same commands.
+- **The language of a project (T80, F47, decision 0011).** `flow.py` holds no text for the author: each is asked for by its key (`T("track.left", n=3)`)
+  and lives in `skills/flow/lang/<code>.json`, one file per language with the same keys. The project says its language in `flow.json` (`/flow config --language`);
+  with none, it is the one its plan is written in, and English with no plan. The plan's tables are read by the header names of every language, so changing
+  the language rewrites nothing. `flow.py --words` gives the skills the fixed words of a report in that language.
 - **The site (T74, T75).** `index.html`, the first screen, in English unless the link says `#pt` (T79), served by GitHub Pages from the root of `main`: it changes when a release is published.
 
 ## 10. Open

@@ -8,5 +8,8 @@
 | `--hostile` | — off | kept in the project |
 | `--dont-ask` | — off | default |
 | `--tips` | ✅ on | default |
+| language | English (`en`) | kept in the project |
 
 To keep: `/flow config --subagents --no-hostile`, or `/flow config --effort low` (low, medium, high). Typed in a call, a flag holds only there; a flag wins over the effort. `--act` and `--tracker` are typed each time.
+
+Language: `/flow config --language <code>` (en, pt) changes what Flow prints here; the plan stays as it is written.

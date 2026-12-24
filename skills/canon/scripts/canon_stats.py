@@ -824,7 +824,7 @@ def analyze(root, layers_path=None, top=10, use_git=True):
             for w in sorted(ws):
                 if lay[v] and lay[w] and rank[lay[w]] > rank[lay[v]]:
                     viol.append({"from": v, "from_layer": lay[v], "to": w, "to_layer": lay[w]})
-        counts = Counter(lay[v] or "(fora das camadas)" for v in src_graph)
+        counts = Counter(lay[v] or "(outside the layers)" for v in src_graph)
         layers = {"declared": True, "file": os.path.relpath(layers_path, root).replace("\\", "/"), "order": order,
                   "files_per_layer": dict(counts), "violations": len(viol), "violation_list": viol[:top * 3]}
     layers["inferred_package_levels"] = levels(pkgs, pedges)
@@ -941,7 +941,7 @@ def analyze(root, layers_path=None, top=10, use_git=True):
         "root": root,
         "name": os.path.basename(root),
         "generated_at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
-        "token_estimate": f"caracteres / {CHARS_PER_TOKEN}",
+        "token_estimate": f"characters / {CHARS_PER_TOKEN}",
         "summary": summary,
         "size": {
             "by_kind": dict(by_kind),

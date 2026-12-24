@@ -1,8 +1,8 @@
 """The words Flow prints (T80, F47): one file per language in `../lang/`, the same keys in each. The scripts hold no
 text for the author: they ask for a text by its key, and it comes in the language of the project. A file holds
 `texts` (what is printed, with `{blanks}`; `key.one` is the form for n = 1), `headers` (the columns of the plan's
-tables, as that language writes them) and the names of what the author or a skill types (`fates`, `kinds`,
-`remedies`). This file depends on nothing."""
+tables, as that language writes them), the names of what the author or a skill types (`fates`, `kinds`,
+`remedies`) and `report`, the fixed words of the reports the skills write. This file depends on nothing."""
 from __future__ import annotations
 
 import json
@@ -66,9 +66,9 @@ def key_of(group: str, typed: str) -> str | None:
 def written_in(headers: set[str]) -> str | None:
     """The language a plan is written in, by the headers of its tables that only one language uses; None when
     nothing tells."""
-    base = set(read(FALLBACK)["headers"].values())
-    for c in languages():
-        own = set(read(c)["headers"].values()) - base
-        if c != FALLBACK and own & headers:
+    said = {c: set(read(c)["headers"].values()) for c in languages()}
+    for c, own in said.items():
+        only = own - set().union(*(other for k, other in said.items() if k != c))
+        if c != FALLBACK and only & headers:  # a header two languages write the same tells neither
             return c
     return None

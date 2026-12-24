@@ -8,5 +8,8 @@
 | `--hostile` | ✅ ligada | effort high |
 | `--dont-ask` | — desligada | padrão |
 | `--tips` | ✅ ligada | padrão |
+| idioma | Português (`pt`) | o idioma em que o plano está escrito |
 
 Guardar: `/flow config --subagents --no-hostile`, ou `/flow config --effort low` (low, medium, high). Digitada numa chamada, a flag vale só ali; uma flag vence o effort. `--act` e `--tracker` se digitam a cada vez.
+
+Idioma: `/flow config --language <código>` (en, pt) muda o que o Flow imprime aqui; o plano fica como está escrito.

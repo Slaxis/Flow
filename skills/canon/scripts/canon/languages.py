@@ -1,0 +1,228 @@
+"""What depends on the language, read from data: the kind of each file, and for the languages of
+`../../languages/*.json` (and the project's own) their imports, functions and test cases."""
+import json
+import os
+import re
+from collections import defaultdict
+
+from .files import read_text
+
+# Research and experiment folders: code that is not the product, out of the coverage and of the code measures (F41).
+RESEARCH_DIRS = {"research", "experiments", "notebooks", "scratch"}
+
+GENERATED_NAMES = {
+    "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "uv.lock", "Pipfile.lock",
+    "Cargo.lock", "composer.lock", "Gemfile.lock", "go.sum",
+}
+
+PY_EXT = {".py"}
+
+LANG_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), os.pardir, "languages")
+
+OTHER_CODE_EXT = {
+    ".go", ".rs", ".java", ".kt", ".kts", ".scala", ".cs", ".fs", ".rb", ".php", ".swift", ".c",
+    ".h", ".cpp", ".hpp", ".cc", ".m", ".r", ".R", ".jl", ".lua", ".sh", ".ps1", ".sql", ".dart",
+    ".ex", ".exs", ".erl", ".clj", ".vue", ".svelte",
+}
+
+DOC_EXT = {".md", ".rst", ".txt", ".adoc", ".feature", ".html", ".htm", ".tex", ".ipynb"}
+
+CONFIG_EXT = {".toml", ".yaml", ".yml", ".json", ".ini", ".cfg", ".env.example", ".xml", ".lock"}
+
+SPEC_HINTS = ("spec/", "specs/", "requirements/", "features/", "docs/requirements", "docs/spec", "adr/",
+              "docs/decisions/")
+
+
+def load_languages(root=None):
+    """Flow's languages, and the project's on top (the same `name` wins)."""
+    found = {}
+    dirs = [LANG_DIR] + ([os.path.join(root, ".claude", "canon", "languages")] if root else [])
+    for d in dirs:
+        if not os.path.isdir(d):
+            continue
+        for n in sorted(os.listdir(d)):
+            if n.endswith(".json"):
+                with open(os.path.join(d, n), encoding="utf-8") as f:
+                    lang = json.load(f)
+                lang["source_file"] = os.path.join(d, n).replace("\\", "/")
+                found[lang["name"]] = lang
+    return list(found.values())
+
+
+def lang_of(rel, langs):
+    ext = os.path.splitext(rel)[1]
+    for lang in langs:
+        if ext in lang["extensions"]:
+            return lang
+    return None
+
+
+def is_test_path(rel, langs=()):
+    parts = rel.lower().split("/")
+    name = parts[-1]
+    if any(p in ("test", "tests", "__tests__", "spec", "specs", "testing") for p in parts[:-1]):
+        return True
+    if re.match(r"(test_.*\.py|.*_test\.py|conftest\.py|.*_test\.go|.*Test\.java)$", parts[-1] if name else ""):
+        return True
+    return any(l.get("test_file") and re.search(l["test_file"], rel) for l in langs)
+
+
+def classify(rel, langs=None):
+    langs = load_languages() if langs is None else langs
+    name = rel.rsplit("/", 1)[-1]
+    ext = os.path.splitext(name)[1]
+    if name in GENERATED_NAMES or name.endswith((".min.js", ".min.css", ".map")):
+        return "generated"
+    if ext in PY_EXT | OTHER_CODE_EXT or lang_of(rel, langs):
+        if any(p in RESEARCH_DIRS for p in rel.lower().split("/")[:-1]):
+            return "research"
+        # specs in JS/TS under spec/ are tests; documents under spec/ are requirement
+        return "test" if is_test_path(rel, langs) else "source"
+    if ext in DOC_EXT or name.upper().startswith(("README", "CHANGELOG", "CONTRIBUTING", "LICENSE")):
+        low = rel.lower()
+        if ext == ".feature" or any(h in low for h in SPEC_HINTS):
+            return "spec"
+        return "doc"
+    if ext in CONFIG_EXT or name.startswith(".") or name in ("Dockerfile", "Makefile", "Procfile"):
+        return "config"
+    return "other"
+
+
+def strip_code(text, lang):
+    """Takes out strings and comments, so that a name inside them does not count as a use."""
+    for pat in lang.get("strings", ()):
+        text = re.sub(pat, '""', text)
+    c = lang.get("comment")
+    if c:
+        text = re.sub(re.escape(c) + r".*", "", text)
+    return text
+
+
+def resolve_path(spec, rel, lang, fileset, res_root):
+    """A path written in the code → a file of the repo, by the `path` rules of the language."""
+    rule = lang.get("path", {})
+    prefix = rule.get("prefix")
+    if prefix and spec.startswith(prefix):
+        p = spec[len(prefix):]
+        cands = [p] + ([res_root + "/" + p] if res_root else [])
+        for c in cands:
+            if c in fileset:
+                return c
+        # an addon lives in a subpath of the project that uses it: it matches by the end of the path
+        tails = [f for f in fileset if p.endswith("/" + f)]
+        return max(tails, key=len) if tails else None
+    if rule.get("relative_only") and not spec.startswith("."):
+        return None
+    if not rule.get("relative"):
+        return None
+    base = os.path.normpath(os.path.join(os.path.dirname(rel), spec)).replace("\\", "/")
+    stem, ext = os.path.splitext(base)
+    cands = [base] + [stem + e for e in rule.get("swap_ext", {}).get(ext, ())]
+    if rule.get("try_ext"):
+        exts = sorted(lang["extensions"])
+        cands += [base + e for e in exts]
+        if rule.get("index"):
+            cands += [base + "/" + rule["index"] + e for e in exts]
+    for c in cands:
+        if c in fileset:
+            return c
+    return None
+
+
+def autoloads(lang, root, fileset, res_root):
+    """Global names the project declares outside the code (Godot's autoload) → the file of each one."""
+    rule = lang.get("autoload")
+    if not rule:
+        return {}
+    cfg = [f for f in fileset if f.rsplit("/", 1)[-1] == rule["file"]]
+    out = {}
+    for f in cfg:
+        text = read_text(os.path.join(root, f)) or ""
+        section = None
+        for line in text.splitlines():
+            m = re.match(r"^\[(.+)\]\s*$", line)
+            if m:
+                section = m.group(1)
+                continue
+            if section == rule["section"]:
+                m = re.match(rule["pattern"], line)
+                if m:
+                    dst = resolve_path(lang["path"]["prefix"] + m.group(2), f, lang, fileset, res_root)
+                    if dst:
+                        out[m.group(1)] = dst
+    return out
+
+
+def functions(text, lang):
+    """Functions by indentation: each one goes up to the next line of code at the same level or above."""
+    pat = lang.get("function")
+    if not pat:
+        return []
+    lines = text.splitlines()
+    c = lang.get("comment") or "\0"
+    out = []
+    for i, line in enumerate(lines):
+        m = re.match(pat, line)
+        if not m:
+            continue
+        indent = len(m.group(1).expandtabs(4))
+        end = i
+        for j in range(i + 1, len(lines)):
+            s = lines[j].strip()
+            if not s or s.startswith(c):
+                continue
+            row = lines[j].expandtabs(4)
+            if len(row) - len(row.lstrip()) <= indent:
+                break
+            end = j
+        body = strip_code("\n".join(lines[i:end + 1]), lang)
+        branches = len(re.findall(lang["branches"], body)) if lang.get("branches") else 0
+        out.append({"name": m.group(2), "line": i + 1, "lines": end - i + 1, "complexity": 1 + branches})
+    return out
+
+
+def lang_analyze(lang, root, rels, texts, fileset):
+    """The graph, the functions, the test cases and the entries of a language, by its data."""
+    marker = lang.get("path", {}).get("root_marker")
+    roots = sorted((f.rsplit("/", 1)[0] if "/" in f else "") for f in fileset
+                   if marker and f.rsplit("/", 1)[-1] == marker)
+    res_root = roots[0] if roots else ""
+    names = {}
+    for rel in rels:
+        for pat in lang.get("declare", ()):
+            for n in re.findall(pat, texts[rel]):
+                names.setdefault(n, []).append(rel)
+    for n, f in autoloads(lang, root, fileset, res_root).items():
+        names.setdefault(n, []).append(f)
+    # a name right after a dot is a member of something else (Variant.Type), never the class (F46)
+    name_re = re.compile(r"(?<![.\w])(" + "|".join(sorted(map(re.escape, names), key=len, reverse=True)) + r")\b") if names else None
+    edges, funcs, cases = defaultdict(set), [], 0
+    for rel in rels:
+        text = texts[rel]
+        c = lang.get("comment")
+        raw = "\n".join(l for l in text.splitlines() if not (c and l.lstrip().startswith(c)))
+        for pat in lang.get("refer_path", ()):
+            for spec in re.findall(pat, raw):
+                dst = resolve_path(spec, rel, lang, fileset, res_root)
+                if dst and dst != rel and dst in texts:
+                    edges[rel].add(dst)
+        if name_re:
+            for n in set(name_re.findall(strip_code(text, lang))):
+                # homonyms: it prefers the one of the same root as the file that uses it
+                dst = max(names[n], key=lambda d: len(os.path.commonprefix([d, rel])))
+                if dst != rel and dst in texts:
+                    edges[rel].add(dst)
+        for f in functions(text, lang):
+            funcs.append({**f, "file": rel})
+        if lang.get("test_case"):
+            cases += len(re.findall(lang["test_case"], text))
+    entries = set()
+    rule = lang.get("entry_refs")
+    if rule:
+        for f in fileset:
+            if os.path.splitext(f)[1] in rule["extensions"]:
+                for spec in re.findall(rule["pattern"], read_text(os.path.join(root, f)) or ""):
+                    dst = resolve_path(spec, f, lang, fileset, res_root)
+                    if dst:
+                        entries.add(dst)
+    return {"edges": edges, "funcs": funcs, "test_cases": cases, "entries": entries}

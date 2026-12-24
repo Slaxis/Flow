@@ -519,8 +519,11 @@ class MachinesTest(unittest.TestCase):
 
     def test_analyze_and_each_of_its_sections_stay_at_ten_paths_or_less(self):
         import ast
-        tree = ast.parse((ROOT / "skills" / "canon" / "scripts" / "canon_stats.py").read_text(encoding="utf-8"))
-        paths = {n.name: canon_stats.complexity(n) for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
+        paths = {}
+        for file in sorted((ROOT / "skills" / "canon" / "scripts").rglob("*.py")):  # T87: the package, file by file
+            for n in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
+                if isinstance(n, ast.FunctionDef):
+                    paths[n.name] = max(paths.get(n.name, 0), canon_stats.complexity(n))
         for name in ["analyze", "pipeline", "run_machines"] + [m["name"] for m in canon_stats.MACHINES]:
             with self.subTest(function=name):
                 self.assertLessEqual(paths[name], 10)

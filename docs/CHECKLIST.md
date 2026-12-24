@@ -257,3 +257,18 @@
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
 | T79 | as páginas abrem em inglês | T75 | done | 0.15.0: opened with no `#` by a browser in Portuguese, the three pages are in English, with no script too; `#pt` and the letters still give Portuguese, and the title of the page of commands follows |
+
+## P76 · Less way to the test
+
+| Id | Feature | Depende de | Estado | Prova |
+|---|---|---|---|---|
+| F152 | os passos do teste abrem onde testar | | todo | each **Test** step of a report carries what opens it (a link or a command), by the recipe of `flow.md`; a project with no recipe is told so once |
+| F153 | o Flow na barra de tarefas | F152 | todo | to be designed: the icon tells when Flow stopped, the window walks the steps and the questions, one send |
+
+## P77 · The hand test in a spreadsheet
+
+| Id | Feature | Depende de | Estado | Prova |
+|---|---|---|---|---|
+| F154 | o teste na mão em planilha com histórico | | todo | a release composed fills the round on top of the sheet `flow.md` names; the rule of each result holds from one release to the next; with no sheet, the text of today and one line saying so |
+| F155 | o `/test-notes` lê a planilha | F154 | todo | with no notes pasted, the rows of the version are the notes of the triage, and each gets its answer in its row |
+| F156 | uma segunda fonte de notas | F155 | todo | notes kept by the system under test are read with the sheet |

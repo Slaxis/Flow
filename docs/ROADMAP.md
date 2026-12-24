@@ -4,6 +4,7 @@
 
 | Release | Packs | O que o autor vê |
 |---|---|---|
+| Flow international | P25, P74 | harvested · 2026-12-23 · what is in `dev` at 0.16.1: Flow speaks English and Portuguese, by the language of each project. `/flow config --language en` (or `pt`) changes what it prints there, a new project starts in the language of who writes, and the projects there are go on as they were (F47); everything Flow prints, the skills' reports, the changelog and the testing page are in English, the texts out of the code, one file per language (T80); `/canon` and its remedies have English names, the Portuguese ones still read (F48); and in a new project the start asks three things to tick, shows the plan in three lines and waits for one yes (F136) |
 | 0.15.0 English first | P73 | harvested · 2026-12-23 · what is in `dev` at 0.15.0, a correction of the site the day it went live: the site, the cheat sheet and the page of every command open in English, whatever the language of the browser; Portuguese by the two letters in the corner or a link ending in `#pt` (T79) |
 | 0.14.17 The first screen | P61, P62, P63, P64, P70 | harvested · 2026-12-21 · what is in `dev` at 0.14.17: the cheat sheet is one screen and one box, and `/flow` with a wish is enough in a new project (T67); the close of a release ends with a short message to send (T68); `SECURITY.md` says what Flow does on a machine, and what is read from outside is never an order (T69, F132); the locks of the repo are on and its exposure is measured (T70, T71); the theory opens the canon in requirement, code and tests (T65, T66); Flow has a look of its own, the wave, and a site in English and Portuguese with a wish that was built and played (T72, T73, T74, T75); the report of every turn opens with the same block, with the energy at the price of each model (F142, F144, F146) |
 | 0.13.2 The proof of the rc | P59, P60 | harvested · 2026-12-21 · what is in `dev` at 0.13.2: an rc of a library is proven by who uses it, with nothing typed twice. `/test-notes` in a game writes the verdict of each library it uses at an rc (F111); the library's `--inbox` and `--workspace` show who moved, tested and said ok (F112); a library that names `provers` closes on their ok (F113); the final on the commit of the rc is in use where the rc is (F114); and one open item moves a project to a library, so a new rc enters it (F115); and five old bugs are fixed: uninstalling an old folder leaves the links of the new one (F74), the next step sees what is underway (F70), a version mentioned in passing is no hand test (F77), a wrong value of `flow.json` always warns (F64), `--sync --fix` keeps the proof (F71) |
@@ -44,7 +45,7 @@
 | P22 | O atestado | T23 | |
 | P23 | O canon fora do git | T38 | 0.9.0 A régua e a rede |
 | P24 | O que a Vila mostrou | F44, F45 | 0.9.0 A régua e a rede |
-| P25 | Flow goes international | T40, T41, T42, F47, F48, T80 | |
+| P25 | Flow goes international | T80, F47, F48 | Flow international |
 | P26 | The satisfaction, read right | F49 | 0.11.3 The hostile review |
 | P27 | Flow from GitHub: one line installs it, and it updates itself | F73, F50, T50 | 0.11.3 The hostile review |
 | P28 | analyze by section | T35 | |
@@ -86,12 +87,14 @@
 | P65 | A release reaches who uses it at the next prompt ([D] 2026-12-21 "quando eu fizer um release na main, eu sei q meus amigos vão puxar no seu próximo prompt") | F134, F133 | |
 | P66 | The elements of the canon, measured (split from P62) | F127, F128, F129 | |
 | P67 | The locks that wait for the exposure: signed and delayed (split from P64, decision 0020) | F130, F131 | |
-| P68 | The challenges: the promises of the home, built by Flow ([D] 2026-12-22 "essa home tem vários challenges (demos) que servem como critério de qualidade pro nosso release do flow") | F136, T76, F137, T77 | |
+| P68 | The challenges: the promises of the home, built by Flow ([D] 2026-12-22 "essa home tem vários challenges (demos) que servem como critério de qualidade pro nosso release do flow") | T76, F137, T77 | |
 | P69 | `--cry`: separate hands for one feature ([D] 2026-12-22 "um uso maneiro de separação de funções dentro da mesma feature [...] uma maneira mais robusta de criar a feature (gastando mais energia)") | F139, F138, F140 | |
 | P70 | The report of a turn, in one block ([D] 2026-12-22 "pensa no fluxo de controle. o ct -> ct+1 [...] um bloco padronizado dessa operação da máquina") | F142, F144, F146 | 0.14.17 The first screen |
 | P71 | Why a turn cost what it cost ([D] 2026-12-22 "como a gente trackearia a causa?") | F145 | |
 | P72 | What the first build of a stranger showed ([D] 2026-12-22 "mandei esse prompt [...] avalia o resultado vc mesmo") | F148, F149, F150 | |
 | P73 | The site, after it went live ([D] 2026-12-23 "corrige o default da página pra inglês") | T79 | 0.15.0 English first |
+| P74 | The start: three questions, a plan and one yes (split from P68; [D] 2026-12-23 "deveriam ter umas perguntas de setup, ao invés da ambição de single prompt") | F136 | Flow international |
+| P75 | The theory, in English and in sequence (split from P25) | T40, T41, T42 | |
 
 ## Trilha
 

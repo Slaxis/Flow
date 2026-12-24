@@ -1,0 +1,101 @@
+"""Python, read with the `ast`: the name of a module, its imports, its functions and their paths."""
+import ast
+import os
+
+
+def py_module_name(root, rel):
+    """The module name by Python's rule: it goes up while there is an __init__.py."""
+    parts = rel[:-3].split("/")
+    if parts[-1] == "__init__":
+        parts = parts[:-1]
+    d = os.path.dirname(rel)
+    pkg = []
+    while d and os.path.isfile(os.path.join(root, d, "__init__.py")):
+        pkg.insert(0, os.path.basename(d))
+        d = os.path.dirname(d)
+    if not d:  # the root itself may be a package (e.g. measuring only src/mypackage)
+        up = os.path.abspath(root)
+        while os.path.isfile(os.path.join(up, "__init__.py")):
+            pkg.insert(0, os.path.basename(up))
+            up = os.path.dirname(up)
+    stem = os.path.splitext(os.path.basename(rel))[0]
+    if stem == "__init__":
+        return ".".join(pkg) or os.path.basename(os.path.dirname(rel)) or stem
+    return ".".join(pkg + [stem])
+
+
+def complexity(node):
+    """Approximate cyclomatic complexity (McCabe) of a function."""
+    c = 1
+    for n in ast.walk(node):
+        if isinstance(n, (ast.If, ast.For, ast.AsyncFor, ast.While, ast.IfExp, ast.ExceptHandler)):
+            c += 1
+        elif isinstance(n, ast.BoolOp):
+            c += len(n.values) - 1
+        elif isinstance(n, ast.comprehension):
+            c += len(n.ifs)
+        elif hasattr(ast, "match_case") and isinstance(n, ast.match_case):
+            c += 1
+    return c
+
+
+def py_analyze(text):
+    """Imports (name, level) and measures of the functions/classes of a Python file."""
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError):
+        return None
+    imports, funcs, classes = [], [], []
+    tests = asserts = 0
+    has_main = False
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            imports += [(a.name, 0, None) for a in n.names]
+        elif isinstance(n, ast.ImportFrom):
+            imports.append((n.module or "", n.level, [a.name for a in n.names]))
+        elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            length = (getattr(n, "end_lineno", n.lineno) or n.lineno) - n.lineno + 1
+            funcs.append({"name": n.name, "line": n.lineno, "lines": length, "complexity": complexity(n)})
+            if n.name.startswith("test"):
+                tests += 1
+        elif isinstance(n, ast.ClassDef):
+            methods = sum(isinstance(b, (ast.FunctionDef, ast.AsyncFunctionDef)) for b in n.body)
+            length = (getattr(n, "end_lineno", n.lineno) or n.lineno) - n.lineno + 1
+            classes.append({"name": n.name, "line": n.lineno, "lines": length, "methods": methods})
+        elif isinstance(n, ast.Assert):
+            asserts += 1
+        elif isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr.startswith("assert"):
+            asserts += 1
+        elif isinstance(n, ast.If) and isinstance(n.test, ast.Compare):
+            src = ast.dump(n.test)
+            if "__name__" in src and "__main__" in src:
+                has_main = True
+    return {"imports": imports, "funcs": funcs, "classes": classes, "tests": tests, "asserts": asserts,
+            "has_main": has_main}
+
+
+def py_resolve(imp, importer_mod, is_pkg, index):
+    """Resolves an import to internal modules (a list of names)."""
+    name, level, names = imp
+    if level:
+        base = importer_mod.split(".")
+        base = base if is_pkg else base[:-1]
+        base = base[: len(base) - (level - 1)] if level > 1 else base
+        full = ".".join([p for p in base + ([name] if name else []) if p])
+    else:
+        full = name
+    found = []
+    if names:
+        for n in names:
+            cand = f"{full}.{n}" if full else n
+            if cand in index:
+                found.append(cand)
+    if not found:
+        parts = full.split(".")
+        while parts:
+            cand = ".".join(parts)
+            if cand in index:
+                found.append(cand)
+                break
+            parts.pop()
+    return found

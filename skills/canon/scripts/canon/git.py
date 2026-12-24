@@ -1,0 +1,96 @@
+"""What the history of git says: how often each file changes, and which change together."""
+import datetime
+import os
+import re
+import subprocess
+from collections import Counter
+
+from .graph import package_of
+
+# Fewer commits with 2+ code files than this, and the ratio of cross commits says nothing (F40).
+MIN_MULTI_COMMITS = 10
+
+
+def git_history(root, files, top, code=None):
+    if not os.path.isdir(os.path.join(root, ".git")):
+        return {"available": False, "reason": "not a git repository"}
+    head = subprocess.run(["git", "-C", root, "rev-parse", "--verify", "-q", "HEAD"], capture_output=True)
+    if head.returncode != 0:
+        return {"available": True, "commits": 0}
+    try:
+        r = subprocess.run(["git", "-C", root, "log", "--no-merges", "--numstat", "--format=@@%H %ct"],
+                           capture_output=True, check=True)
+    except (OSError, subprocess.CalledProcessError) as e:
+        return {"available": False, "reason": f"git log failed: {e}"}
+    commits, cur = [], None
+    for line in r.stdout.decode("utf-8", "replace").splitlines():
+        if line.startswith("@@"):
+            h, ts = line[2:].split()
+            cur = {"ts": int(ts), "files": []}
+            commits.append(cur)
+        elif line.strip() and cur is not None:
+            parts = line.split("\t")
+            if len(parts) == 3:
+                path = parts[2]
+                if "=>" in path:  # a rename: it keeps the destination
+                    path = re.sub(r"\{[^}]*=> ([^}]*)\}", r"\1", path)
+                    path = path.split(" => ")[-1]
+                add = int(parts[0]) if parts[0].isdigit() else 0
+                rem = int(parts[1]) if parts[1].isdigit() else 0
+                cur["files"].append((path.replace("//", "/"), add + rem))
+    if not commits:
+        return {"available": True, "commits": 0}
+    fileset = set(files)
+    changes, churn = Counter(), Counter()
+    co = Counter()
+    for c in commits:
+        fs = sorted({p for p, _ in c["files"] if p in fileset})
+        for p, n in c["files"]:
+            if p in fileset:
+                churn[p] += n
+        for p in fs:
+            changes[p] += 1
+        if 2 <= len(fs) <= 30:  # giant commits (formatting, mass renames) pollute the coupling
+            for a in range(len(fs)):
+                for b in range(a + 1, len(fs)):
+                    co[(fs[a], fs[b])] += 1
+    # coupling by the history, only between code files (no tests): it holds for any language
+    code = set(code) if code is not None else fileset
+    pairs, multi, cross = Counter(), 0, 0
+    for c in commits:
+        fs = sorted({p for p, _ in c["files"] if p in code})
+        if not 2 <= len(fs) <= 30:
+            continue
+        multi += 1
+        cross += len({package_of(f) for f in fs}) > 1
+        for a in range(len(fs)):
+            for b in range(a + 1, len(fs)):
+                pairs[(fs[a], fs[b])] += 1
+    cochange = []
+    for (a, b), n in pairs.items():
+        degree = n / min(changes[a], changes[b])
+        if n >= 3 and degree >= 0.5:
+            cochange.append({"a": a, "b": b, "co_changes": n, "degree": round(degree, 2),
+                             "same_package": package_of(a) == package_of(b)})
+    cochange.sort(key=lambda x: (-x["co_changes"], -x["degree"]))
+    first, last = min(c["ts"] for c in commits), max(c["ts"] for c in commits)
+    coupling = []
+    for (a, b), n in co.items():
+        if n >= 3:
+            degree = n / min(changes[a], changes[b])
+            if degree >= 0.5 and package_of(a) != package_of(b):
+                coupling.append({"a": a, "b": b, "co_changes": n, "degree": round(degree, 2)})
+    coupling.sort(key=lambda x: (-x["co_changes"], -x["degree"]))
+    return {
+        "available": True,
+        "commits": len(commits),
+        "first": datetime.datetime.fromtimestamp(first, datetime.timezone.utc).date().isoformat(),
+        "last": datetime.datetime.fromtimestamp(last, datetime.timezone.utc).date().isoformat(),
+        "changes": changes,
+        "churn": churn,
+        "change_coupling_cross_package": coupling[:top],
+        "code_commits_multi_file": multi,
+        "cross_package_commit_ratio": round(cross / multi, 2) if multi >= MIN_MULTI_COMMITS else None,
+        "cochange_pairs": len(cochange),
+        "cochange_code": cochange[:top],
+    }

@@ -5,6 +5,8 @@ antes de medir; cada achado aponta para os dados de onde saiu. Decisão: `docs/d
 
 `[D]` é do autor; `[P]` é proposta do Claude, à espera de um sim, um corte ou outra versão.
 
+Para explicar o Flow a alguém sem matemática: [`pitch.md`](pitch.md), o Flow em palavras simples.
+
 ## Pergunta
 
 [D] 2026-12-13 · **Um canon melhor barateia a mudança?**

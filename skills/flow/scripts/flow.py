@@ -1254,7 +1254,10 @@ def dashed(argv: list[str]) -> list[str]:
     """`--config --subagents --no-hostile` as `--config=--subagents,--no-hostile`: argparse takes a value with
     dashes for an option; each flag after the first joins the same value (F96)."""
     out: list[str] = []
-    for valued in ("--effort", "--language"):
+    valued_options = ("--effort", "--language")
+    argv = [part for a in argv  # `--language=en` is `--language en`, as argparse reads it
+            for part in (a.split("=", 1) if a.split("=", 1)[0] in valued_options and "=" in a else [a])]
+    for valued in valued_options:
         i = next((k for k, a in enumerate(argv) if a == valued), None)
         if i is not None:  # `--config --effort low --verify`: the level is no flag, so it goes to the end (F103)
             argv = argv[:i] + argv[i + 2:] + argv[i:i + 2]

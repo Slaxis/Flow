@@ -5,6 +5,7 @@ lines between the version you had and the new one.
 
 | Version | Ids | What you see |
 |---|---|---|
+| 0.16.3 | T87 | nothing changes in what `/canon` reports, and its command is the same: inside, the one file of its measures became a small package, each file small enough to read whole, so a change to one measure touches one file |
 | 0.16.2 | T35 | nothing changes in what `/canon` reports: inside, each of its measures became a small machine that says what it reads and what it writes, and they order themselves, so a new measure enters without touching the others; `canon_stats.py --pipeline` shows the order |
 | 0.16.1 | T80, F47 | Flow speaks English and Portuguese: `/flow config --language en` (or `pt`) changes what it prints in a project, a new project starts in the language you write in, and the projects you already have go on as they were; `/canon` and its remedies have English names (`modularize`, `simplify`, `test`, `prune`), and the Portuguese ones still work |
 | 0.16.0 | F136 | in a new project, Flow asks three things to tick (do you program? what is it? how much care?), shows in three lines what it understood and prepares the folder only after your yes; the answers stay in the project, and `/flow config` changes them later |

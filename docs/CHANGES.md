@@ -5,6 +5,7 @@ lines between the version you had and the new one.
 
 | Version | Ids | What you see |
 |---|---|---|
+| 0.16.1 | T80, F47 | Flow speaks English and Portuguese: `/flow config --language en` (or `pt`) changes what it prints in a project, a new project starts in the language you write in, and the projects you already have go on as they were; `/canon` and its remedies have English names (`modularize`, `simplify`, `test`, `prune`), and the Portuguese ones still work |
 | 0.16.0 | F136 | in a new project, Flow asks three things to tick (do you program? what is it? how much care?), shows in three lines what it understood and prepares the folder only after your yes; the answers stay in the project, and `/flow config` changes them later |
 | 0.15.0 | T79 | the site, the cheat sheet and the page of commands open in English; Portuguese is one click away, on PT, or at a link ending in `#pt` |
 | 0.14.17 | F144, F146 | the block of the turn is down to titles, numbers and icons, and the review shows fixed/found; the energy uses the right price of the 5.6 models, in the old batches too, and warns you when it does not know a model |

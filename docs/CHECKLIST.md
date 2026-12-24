@@ -61,9 +61,10 @@
 | F46 | um nome depois de um ponto não liga arquivos no canon | | done | `746e8c2` em dev (0.9.0): `(?<![.\w])` no casamento por nome; `test_a_name_after_a_dot_is_a_member_of_something_else_and_no_dependency` falha sem a mudança; na Arcade, só o engine muda (arestas 290 → 289, módulos em ciclo 19 → 17, propagação 11,9% → 9,8%), os outros 6 iguais; o JS não casa por nome (sem `declare`) |
 | T40 | the theory sheet as the README of GitHub |  | todo | |
 | T41 | the formulas in sequence, not optional | T40 | todo | |
-| T42 | the sheets and the theory in English |  | todo | |
-| F47 | the language of the project, by `/flow config --language` | | todo | the same command prints whole in English and in Portuguese, with no word of the other; a language with no file is refused by name; the English half of the page of every command holds no word of the Portuguese scoreboard |
-| F48 | `/canon` in English |  | todo | |
+| T42 | a teoria do canon em EN / PT | | todo | the theory and its sheet open in English, Portuguese by the two letters in the corner; the author read the English |
+| F47 | the language of the project, by `/flow config --language` | T80 | dev | 0.16.1: `/flow config --language en` keeps the language in `flow.json` and the same call already prints in it; one with no file is refused by name, nothing written; with no field, the language of the plan's headers, else English (`tests/test_lang.py`, 19 tests); each command over the Vila recorded in both languages, the numbers the same, no Portuguese text in the English ones (`tests/test_example.py`); on this repo 12 of 13 commands print byte for byte what 0.16.0 printed, and `--config` differs by its language row; hostile review, two agents (promise, collision): 2 bugs, fixed with their tests |
+| F48 | `/canon` in English | T80 | dev | 0.16.1: built inside T80: the skill, `principles.md`, the remedies `modularize`, `simplify`, `test`, `prune` (the Portuguese names still read) and the texts of `canon_stats.py`; `tests.test_canon`, 33 tests |
+| T80 | o Flow em inglês | | dev | 0.16.1: no script holds a text for the author (a test reads every string of the scripts); the texts are in `skills/flow/lang/en.json` and `pt.json`, the same 278 keys and the same blanks; the skills, their report templates, `TESTING.md` and `docs/CHANGES.md` in English; 524 tests |
 | F49 | approval, correction, expansion: the three kinds of a note | | done | `aaae24e` in dev (0.10.0): `--kinds`, `S = (a + x) / (a + x + c)`, a release held only by a correction; the tests of before count as they did; the 8 of Flow read again |
 | F50 | Flow updates itself from its repo | F73 | done | `99db505` in dev (0.11.0): `update.py` and its hook; 17 tests of `UpdateTest`, 16 mutations caught; the hostile review found 4 bugs, fixed, and an old one (F74) |
 | T43 | `flow.py` reads the canon by its JSON | | done | `16ba35a` in dev (0.9.1): `measure_canon` runs `canon_stats.py` and reads its JSON; 2 tests, both fail without the change; the same summary by import and by JSON in 8 projects of a real workspace; closure p90 31.0k → 20.0k, propagation 11.1% → 0% |
@@ -188,6 +189,7 @@
 | F141 | the scan and the build at their edges | - | todo | the four red tests of `.flow/hostile/2026-12-22/` go green |
 | F143 | the edge of one point of the score | - | todo | a change of exactly one point reads the same whatever the numbers |
 | F147 | a energia de features inteiras | - | todo | the five red tests of 2026-12-22 pass in `tests/` |
+| F151 | três dúvidas da revisão do idioma | - | todo | each has a red test and its fix, or is dropped with why |
 | F148 | o pedido com muitas features | F144 | todo | a batch of ten prints their count and the name of the release, then the ids |
 | F149 | testes que rodam na página | - | todo | the two projects built from a wish: coverage ⚪ or real, never 0% with green tests |
 | F150 | o canon em uma linha no modo simples | F32 | todo | with `explain: plain`, a composed release prints one line of the canon |

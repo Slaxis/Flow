@@ -1,82 +1,82 @@
-# Testando o Flow
+# Testing Flow
 
-Obrigado por testar! O que você achar aqui decide o que muda no próximo release.
+Thank you for testing! What you find here decides what changes in the next release.
 
-## O que é
+## What it is
 
-Você diz ao Claude Code o que quer no seu projeto e testa o resultado. O Flow faz o resto: anota o
-pedido, escreve o código e os testes, monta uma versão nova e para quando é a sua vez de testar.
+You tell Claude Code what you want in your project and test the result. Flow does the rest: it writes down the
+request, writes the code and the tests, puts together a new version and stops when it is your turn to test.
 
-👉 **Abra a `flow-cheat-sheet.html`, nesta pasta.** É uma tela só: um pedido, a instalação e os três comandos para você se virar.
-Quando quiser saber mais, `flow-commands.html` tem todos os comandos, dois exemplos e o que quer dizer cada palavra.
+👉 **Open `flow-cheat-sheet.html`, in this folder.** It is one screen: a wish, the installation and the three commands to get by.
+When you want to know more, `flow-commands.html` has every command, two examples and what each word means.
 
-## Instalar (5 minutos)
+## Install (5 minutes)
 
-Você precisa do [Claude Code](https://code.claude.com), do Python (3.10 ou mais novo) e do git.
+You need [Claude Code](https://code.claude.com), Python (3.10 or newer) and git.
 
-1. Cole uma linha no terminal. No Windows, no PowerShell:
+1. Paste one line into the terminal. On Windows, in PowerShell:
 
    ```powershell
    irm https://raw.githubusercontent.com/Slaxis/Flow/main/install.ps1 | iex
    ```
 
-   No Mac ou no Linux:
+   On Mac or Linux:
 
    ```sh
    curl -fsSL https://raw.githubusercontent.com/Slaxis/Flow/main/install.sh | sh
    ```
 
-2. No Claude Code, escreva `/reload-skills`, ou abra uma sessão nova.
+2. In Claude Code, type `/reload-skills`, or open a new session.
 
-O instalador confere se falta algo e diz o quê. Se você já tinha um comando com o mesmo nome, ele é guardado
-numa pasta de backup; nada é apagado.
+The installer checks whether anything is missing and says what. If you already had a command with the same name, it is
+kept in a backup folder; nothing is deleted.
 
-## O teste (20 minutos)
+## The test (20 minutes)
 
-Use um projeto seu, com git. Se tiver medo de estragar, faça uma cópia antes.
+Use a project of yours, with git. If you are afraid of breaking it, make a copy first.
 
-1. **`/flow init`**: ele pergunta como você trabalha (sozinho, para um cliente, em time) e o modo.
-   Escolha o **automático** se não souber. Ele mostra os arquivos que vai criar e só cria depois do seu sim.
-2. **`/flow` + o que você quer**, do jeito que falaria: "quero um botão de exportar, e a busca está lenta".
-   Ele planeja, faz e para pedindo o seu teste.
-3. **Teste de verdade** e escreva **`/flow` + o que achou**: "exportar funcionou, a busca continua lenta".
-   Ele transforma isso em pedidos novos e segue. Quando estiver bom, `/flow tá bom` fecha a versão.
+1. **`/flow init`**: it asks how you work (alone, for a client, in a team) and the mode.
+   Choose **auto** if you don't know. It shows the files it is going to create and creates them only after your yes.
+2. **`/flow` + what you want**, the way you would say it: "I want an export button, and the search is slow".
+   It plans, builds and stops, asking for your test.
+3. **Test it for real** and write **`/flow` + what you found**: "exporting worked, the search is still slow".
+   It turns that into new requests and goes on. When it is good, `/flow looks good` closes the version.
 
-Atalho: `/f` é o mesmo que `/flow`, e `/f` sozinho quer dizer "segue" (o `/flow yes`).
+Shortcut: `/f` is the same as `/flow`, and `/f` alone means "go on" (`/flow yes`).
 
-**O que mais queremos ver testado:** antes de te entregar, outro agente, que não escreveu o código, tenta quebrar o
-que foi feito. É a revisão hostil. Ela já vem ligada, e `/hostile` sozinho sugere 5 pontos do seu projeto para
-atacar e espera você escolher. O que ele acha entra sozinho no seu plano, já com prioridade. Cada ataque gasta bastante do seu limite do Claude.
+**What we most want to see tested:** before handing it to you, another agent, one that did not write the code, tries to
+break what was built. That is the hostile review. It comes turned on, and `/hostile` alone suggests 5 spots of your project to
+attack and waits for you to choose. What it finds enters your plan by itself, already with a priority. Each attack spends a good deal of your Claude limit.
 
-🔒 Ele nunca publica nada em seu nome (GitHub, PR, tag) e nunca fecha uma versão sem o seu teste.
+🔒 It never publishes anything in your name (GitHub, PR, tag) and never closes a version without your test.
 
-Se travar: `/flow --manual` mostra onde você está. Se o `/flow` não aparecer, escreva `/reload-skills`
-ou abra uma sessão nova.
+If you get stuck: `/flow --manual` shows where you are. If `/flow` does not show up, type `/reload-skills`
+or open a new session.
 
-## O que eu quero saber
+## What I want to know
 
-- **Onde você travou?** Cole a mensagem que apareceu.
-- **O que sobrou?** Pergunta demais, texto longo demais, passo que não fazia sentido?
-- **O que faltou?** Algo do seu jeito de trabalhar que não coube?
-- **A revisão hostil achou algo?** Era um bug de verdade, ou alarme falso?
-- **A cheat sheet ajudou?** Você entendeu o que fazer só com ela?
-- Seu sistema (Windows, Mac, Linux) e o modo que você escolheu.
+- **Where did you get stuck?** Paste the message that showed up.
+- **What was too much?** Too many questions, text too long, a step that made no sense?
+- **What was missing?** Something of the way you work that did not fit?
+- **Did the hostile review find anything?** Was it a real bug, or a false alarm?
+- **Did the cheat sheet help?** Did you understand what to do with it alone?
+- Your system (Windows, Mac, Linux) and the mode you chose.
 
-Manda do jeito que sair: em tópicos, num áudio, num print, ou numa
-[issue do GitHub](https://github.com/Slaxis/Flow/issues).
+Send it however it comes out: as bullet points, in a voice message, in a screenshot, or in a
+[GitHub issue](https://github.com/Slaxis/Flow/issues).
 
-## Atualizar e desinstalar
+## Updating and uninstalling
 
-- **Versão nova:** o Flow procura uma vez por dia, quando você abre uma sessão, e se atualiza sozinho. Ele avisa
-  quando fez. Se você mexeu nos arquivos dele, ele só avisa que saiu uma versão.
-- **Tinha instalado pelo zip?** Cole a linha de instalar. Os comandos passam a usar a cópia do GitHub, e a pasta
-  antiga pode ir para o lixo.
-- **É seguro?** Pergunte ao Claude Code, em qualquer projeto: **o flow é seguro?** Ele responde a partir do
-  `SECURITY.md`: o que roda sozinho, o que vai para a rede, quem pode mudar isso e como desligar a atualização.
-- **Tirar o Flow:** abra o Claude Code na pasta `.claude/flow`, dentro da sua pasta de usuário, e escreva
-  **desinstale o flow**.
+- **New version:** Flow looks for one once a day, when you open a session, and updates itself. It tells you
+  when it did. If you changed its files, it only tells you that a version came out.
+- **Installed it from the zip?** Paste the install line. The commands start using the copy from GitHub, and the old
+  folder can go to the trash.
+- **Is it safe?** Ask Claude Code, in any project: **is flow safe?** It answers from
+  `SECURITY.md`: what runs by itself, what goes to the network, who can change that and how to turn the update off.
+- **Removing Flow:** open Claude Code in the folder `.claude/flow`, inside your user folder, and type
+  **uninstall flow**.
 
-## Para quem quer mais
+## For those who want more
 
-`README.md` (o resumo, em inglês), `docs/CHANGES.md` (o que mudou em cada versão) e
-`skills/flow/contract.md` (as regras que todo comando segue).
+`README.md` (the summary, in English), `docs/CHANGES.md` (what changed in each version) and
+`skills/flow/contract.md` (the rules every command follows).

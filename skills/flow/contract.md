@@ -78,7 +78,7 @@ instead of counting by hand.
 | `flow.py --leap [ID] [--flags ...] [--effort X] [--go]` | the track: what is left up to the pointer of the release, and after it, and the command that builds it; with an id, moves the pointer there first (refused, with nothing written, when the id is closed, unknown or out of the track) |
 | `flow.py --energy` | the energy of a feature in this project, by mode × effort |
 | `flow.py --canon RELEASE` | the canon of a release: one `kind: canon` line of the ledger, and what changed since the one before |
-| `flow.py --notes VERSION --fates ... --kinds ... --conflicts N [--asked R7,R8] [--flags no-tips]` | the hand test of a version (`1.2.0` or `v1.2.0`; text that names no version, or more than one, is refused): one `kind: notes` line with the fates of its triage, the kind of each note that became work (`correção`, `expansão`, `hostil`) and the satisfaction `S = (a+x)/(a+x+c)`, which only a correction lowers (decision 0013), and how it moved since the test before Under it, the quality of the instructions of this repo (F21, decision 0016): `q ← q + α (y − q)`, from 0.3, `y` the share of the triage's notes with no noise (`já estava`, `fundido`, a conflict), `α = n/(n+5)`; it belongs to the repo and names no one. `--asked` names the requests this triage opened: with them, the line gets the verdict of each library of `uses` that stands on an rc (`rcs`, section 10), printed as `🧪 lib `v1.2.0-rc2`: ok` or `pediu R7`; an id that is no open request of the plan is refused |
+| `flow.py --notes VERSION --fates ... --kinds ... --conflicts N [--asked R7,R8] [--flags no-tips]` | the hand test of a version (`1.2.0` or `v1.2.0`; text that names no version, or more than one, is refused): one `kind: notes` line with the fates of its triage, the kind of each note that became work (`correction`, `expansion`, `hostile`) and the satisfaction `S = (a+x)/(a+x+c)`, which only a correction lowers (decision 0013), and how it moved since the test before Under it, the quality of the instructions of this repo (F21, decision 0016): `q ← q + α (y − q)`, from 0.3, `y` the share of the triage's notes with no noise (`already planned`, `merged`, a conflict), `α = n/(n+5)`; it belongs to the repo and names no one. `--asked` names the requests this triage opened: with them, the line gets the verdict of each library of `uses` that stands on an rc (`rcs`, section 10), printed as `🧪 lib `v1.2.0-rc2`: ok` or `pediu R7`; an id that is no open request of the plan is refused |
 | `flow.py --config [subagents,no-hostile]` | the flags that hold in this project and where each comes from; with flags, keeps them in `flow.json` (`/flow config`) |
 | `flow.py --preset NAME` | a `flow.json` to start from |
 | `flow.py --workspace` | one row per project of the workspace; under the table, the rc each library has in proof (section 10) |
@@ -109,7 +109,7 @@ becomes a draft or a row the user applies.
 | `--verify` | an independent verifier (gate G2) | the builder's own checks only |
 | `--no-hostile` | a feature that changes code goes on without its hostile review (it is on by default) | gate G2h |
 | `--act` | push; open PRs; merge a PR the user names in the request; tag | local commits; PR text, branch and URL printed for the user |
-| `--tracker` | writes to the tracker: create, edit, transition the user's own items | read-only; changes listed under **Tracker (você aplica)** |
+| `--tracker` | writes to the tracker: create, edit, transition the user's own items | read-only; changes listed under **Tracker (you apply)** |
 
 **The flags a project keeps** (F53, decision 0012). `/flow config --subagents --no-hostile` keeps them in
 `flow.json`, in any mode, and a kept flag counts as typed by the author. A skill that takes flags runs
@@ -256,17 +256,17 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
 - **The canon block** (F32): when a release is composed, the canon reaches the author in one shape only, the block
   `flow.py --canon` prints: the ten measures from the
   most solid to the softest (●●●●● to ●○○○○, the table "Solidez e zonas" of the canon's
-  `principles.md`), before → now with the zone of now (🟢 🟡 🔴), and the trend since the last release's canon (▲ pior,
-  ▼ melhor, = igual), under one line with the score of the canon (F34: the healths of the measures,
+  `principles.md`), before → now with the zone of now (🟢 🟡 🔴), and the trend since the last release's canon (▲ worse,
+  ▼ better, = the same), under one line with the score of the canon (F34: the healths of the measures,
   weighed by their solidity, in %, with its trend; a change under 1 point is `=`). The score is read, never
   aimed at: no brief asks an agent to raise it. It goes in
   the report as it prints, right above the 🔒 line (or the next command), never cut, reordered or retold
   between the explanations. What the agent has to say about it comes after the block: one line per
-  measure that got worse (▲ pior), its likely cause, and nothing else.
+  measure that got worse (▲ worse), its likely cause, and nothing else.
 
 - **The instruction** (decision 0016): Flow cares for what it is asked as it cares for the canon. Every triage
   (`/test-notes`, `/roadmap`), in every mode, shows one instruction beside a sharper way of saying
-  it (**💡 Dica de instrução**, F92, F94), about the words, never the person; and its quality is the repo's (F21), never anyone's. Both are on until the project keeps
+  it (**💡 Instruction tip**, F92, F94), about the words, never the person; and its quality is the repo's (F21), never anyone's. Both are on until the project keeps
   `--no-tips` (F95: "pode ser q tenha algum pro que nao queira dicas"): then neither the 💡 section nor the 💬 line.
 
 - **`explain: plain`** (F17): the same skills, for someone who is not a developer. Every stop says, in one
@@ -274,7 +274,7 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   writes its own); and the first time a report uses a word of the process (feature, pack, release,
   branch, PR, dev and main, canon), it says what it is in a few words. Nothing else changes: the gates,
   the states and the commands are the same. Each step of the automatic `/flow` also says where it is in
-  the cycle (`where`: 📥 pedido → 🔨 faz → 👀 revisa → 🧪 você testa → 📤 pronto), so a first project
+  the cycle (`where`: 📥 request → 🔨 build → 👀 review → 🧪 you test → 📤 done), so a first project
   teaches the cycle by going round it (F18).
 
 ## 10. The workspace and the requests between projects
@@ -287,7 +287,7 @@ works on. `flow.py --workspace` shows them all at once, with each project's conf
 - **A session writes only in its own project.** It reads the others, and never edits their files: not
   their code, not their plan. This holds for a library checked out inside the project (`uses`).
 - **A request goes up as a row** of the asker's own roadmap, in the table
-  `| Id | Para | Pedido | Espera | Estado |`: `R` and the next free number, the name of the project asked,
+  `| Id | To | Request | Waits | State |`: `R` and the next free number, the name of the project asked,
   the author's words, the features that wait for it.
 - **The project asked adopts it** in its own roadmap (`/roadmap`, from `flow.py --inbox`): the request
   becomes an item whose row carries `<asker>:R<n>`, with the asker's words kept. It may also answer no:

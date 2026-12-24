@@ -1,0 +1,19 @@
+### 🧺 Feira · v0.2.3
+
+| packs | features planned | done | plan done |
+|:-:|:-:|:-:|:--|
+| 3 | 7 | 3 | ███░░░░░░░ 30% |
+
+📋 4 todo · 🔨 1 doing · 📦 0 built · 👀 0 review · 🧪 3 dev
+🚀 **A feira no bolso** · 0/2 done, 2 in dev · ░░░░░░░░ 0%
+🚀 **Contas divididas** · 0/3 done, 1 in dev · ░░░░░░░░ 0%
+◆ **F5** · reached: nothing to build up to it
+🙂 S̄ = 0.78 · the last 3 tests: 🟢 6 approval · 🔵 1 expansion · 🔴 1 correction · ⚪ 1 untyped
+
+- ⚪ underway: T2
+- 🔴 in no pack: F9
+- ✅ R1 → lib: F2, v0.1.0: already in `vendor/lib`; close the request with `done`
+- 📬 R2 → lib: F3, v0.2.0: update `vendor/lib`
+- 🔴 R5 → site: the folder of `site` does not exist
+- 🔴 R7 → blog: `blog` has no Flow yet: `/flow init` there
+- 📦 lib cut `v0.2.1-rc1`: F7 still says `v0.2.0`; the same item comes to say the new version

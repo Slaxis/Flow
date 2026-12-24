@@ -343,7 +343,7 @@ class UpdateTest(FromGitHub):
 class PagesTest(unittest.TestCase):
     def test_the_pages_a_stranger_opens_start_from_github(self):
         raw = "https://raw.githubusercontent.com/Slaxis/Flow/main/"
-        for page, heading in (("README.md", "## Install"), ("TESTING.md", "## Instalar")):
+        for page, heading in (("README.md", "## Install"), ("TESTING.md", "## Install")):
             text = (REPO / page).read_text(encoding="utf-8")
             install = text[text.index(heading):].split("\n## ")[0]
             self.assertIn(f"irm {raw}install.ps1 | iex", install, page)

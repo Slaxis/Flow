@@ -1,14 +1,14 @@
-"""Mede um repositório como canon (Flow). Só biblioteca padrão; não executa o código do repo.
+"""Measures a repository as a canon (Flow). Standard library only; it does not run the repo's code.
 
-Uso:
-  python canon_stats.py [RAIZ] [--layers ARQ] [--out ARQ.json] [--history ARQ.jsonl] [--top N] [--no-git]
+Usage:
+  python canon_stats.py [ROOT] [--layers FILE] [--out FILE.json] [--history FILE.jsonl] [--top N] [--no-git]
 
-Saída: JSON com tamanho, grafo de dependências, camadas, testes, duplicação, código morto
-candidato e histórico git. Tokens são estimados (caracteres / 4).
+Output: JSON with size, dependency graph, layers, tests, duplication, dead code
+candidates and git history. Tokens are estimated (characters / 4).
 
-O que depende de linguagem vem de dados: um arquivo por linguagem em `../languages/*.json`, e o
-projeto pode trazer os seus em `RAIZ/.claude/canon/languages/` (vencem os do Flow pelo `name`).
-Python é a exceção: usa o `ast`, que é exato.
+What depends on the language comes from data: one file per language in `../languages/*.json`, and the
+project can bring its own in `ROOT/.claude/canon/languages/` (they win over Flow's by the `name`).
+Python is the exception: it uses the `ast`, which is exact.
 """
 import argparse
 import ast
@@ -34,9 +34,9 @@ EXCLUDED_DIRS = {
     "htmlcov", ".idea", ".vscode", "target", ".gradle", "vendor", ".flow", "site-packages",
     ".eggs", ".cache", ".parcel-cache", ".turbo", "out",
 }
-# Pastas de pesquisa e experimento: código que não é o produto, fora da cobertura e das medidas de código (F41).
+# Research and experiment folders: code that is not the product, out of the coverage and of the code measures (F41).
 RESEARCH_DIRS = {"research", "experiments", "notebooks", "scratch"}
-# Menos commits com 2+ arquivos de código que isto, e a razão de commits cruzados não diz nada (F40).
+# Fewer commits with 2+ code files than this, and the ratio of cross commits says nothing (F40).
 MIN_MULTI_COMMITS = 10
 GENERATED_NAMES = {
     "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "uv.lock", "Pipfile.lock",
@@ -58,10 +58,10 @@ SPEC_HINTS = ("spec/", "specs/", "requirements/", "features/", "docs/requirement
 DUP_WINDOW = 6
 
 
-# ----------------------------------------------------------------------------- arquivos
+# ----------------------------------------------------------------------------- files
 
 def list_files(root, use_git):
-    """Arquivos do repo: `git ls-files` (respeita .gitignore) ou varredura com exclusões padrão."""
+    """The files of the repo: `git ls-files` (it respects .gitignore) or a walk with the default exclusions."""
     if use_git and os.path.isdir(os.path.join(root, ".git")):
         try:
             r = subprocess.run(["git", "-C", root, "ls-files", "-co", "--exclude-standard", "-z"],
@@ -80,10 +80,10 @@ def list_files(root, use_git):
     return sorted(out)
 
 
-# ----------------------------------------------------------------------------- linguagens
+# ----------------------------------------------------------------------------- languages
 
 def load_languages(root=None):
-    """As linguagens do Flow, e as do projeto por cima (mesmo `name` vence)."""
+    """Flow's languages, and the project's on top (the same `name` wins)."""
     found = {}
     dirs = [LANG_DIR] + ([os.path.join(root, ".claude", "canon", "languages")] if root else [])
     for d in dirs:
@@ -125,7 +125,7 @@ def classify(rel, langs=None):
     if ext in PY_EXT | OTHER_CODE_EXT or lang_of(rel, langs):
         if any(p in RESEARCH_DIRS for p in rel.lower().split("/")[:-1]):
             return "research"
-        # specs em JS/TS sob spec/ são testes; documentos sob spec/ são requisito
+        # specs in JS/TS under spec/ are tests; documents under spec/ are requirement
         return "test" if is_test_path(rel, langs) else "source"
     if ext in DOC_EXT or name.upper().startswith(("README", "CHANGELOG", "CONTRIBUTING", "LICENSE")):
         low = rel.lower()
@@ -170,7 +170,7 @@ def dist(values):
 # ----------------------------------------------------------------------------- Python
 
 def py_module_name(root, rel):
-    """Nome de módulo pela regra do Python: sobe enquanto houver __init__.py."""
+    """The module name by Python's rule: it goes up while there is an __init__.py."""
     parts = rel[:-3].split("/")
     if parts[-1] == "__init__":
         parts = parts[:-1]
@@ -179,7 +179,7 @@ def py_module_name(root, rel):
     while d and os.path.isfile(os.path.join(root, d, "__init__.py")):
         pkg.insert(0, os.path.basename(d))
         d = os.path.dirname(d)
-    if not d:  # a própria raiz pode ser um pacote (ex.: medir só src/meupacote)
+    if not d:  # the root itself may be a package (e.g. measuring only src/mypackage)
         up = os.path.abspath(root)
         while os.path.isfile(os.path.join(up, "__init__.py")):
             pkg.insert(0, os.path.basename(up))
@@ -191,7 +191,7 @@ def py_module_name(root, rel):
 
 
 def complexity(node):
-    """Complexidade ciclomática aproximada (McCabe) de uma função."""
+    """Approximate cyclomatic complexity (McCabe) of a function."""
     c = 1
     for n in ast.walk(node):
         if isinstance(n, (ast.If, ast.For, ast.AsyncFor, ast.While, ast.IfExp, ast.ExceptHandler)):
@@ -206,7 +206,7 @@ def complexity(node):
 
 
 def py_analyze(text):
-    """Imports (nome, nível) e medidas de funções/classes de um arquivo Python."""
+    """Imports (name, level) and measures of the functions/classes of a Python file."""
     try:
         tree = ast.parse(text)
     except (SyntaxError, ValueError):
@@ -241,7 +241,7 @@ def py_analyze(text):
 
 
 def py_resolve(imp, importer_mod, is_pkg, index):
-    """Resolve um import para módulos internos (lista de nomes)."""
+    """Resolves an import to internal modules (a list of names)."""
     name, level, names = imp
     if level:
         base = importer_mod.split(".")
@@ -267,10 +267,10 @@ def py_resolve(imp, importer_mod, is_pkg, index):
     return found
 
 
-# ----------------------------------------------------------------------------- linguagens por dados
+# ----------------------------------------------------------------------------- languages by data
 
 def strip_code(text, lang):
-    """Tira strings e comentários, para que um nome dentro deles não conte como uso."""
+    """Takes out strings and comments, so that a name inside them does not count as a use."""
     for pat in lang.get("strings", ()):
         text = re.sub(pat, '""', text)
     c = lang.get("comment")
@@ -280,7 +280,7 @@ def strip_code(text, lang):
 
 
 def resolve_path(spec, rel, lang, fileset, res_root):
-    """Um caminho escrito no código → um arquivo do repo, pelas regras de `path` da linguagem."""
+    """A path written in the code → a file of the repo, by the `path` rules of the language."""
     rule = lang.get("path", {})
     prefix = rule.get("prefix")
     if prefix and spec.startswith(prefix):
@@ -289,7 +289,7 @@ def resolve_path(spec, rel, lang, fileset, res_root):
         for c in cands:
             if c in fileset:
                 return c
-        # um addon vive num subcaminho do projeto que o usa: casa pelo fim do caminho
+        # an addon lives in a subpath of the project that uses it: it matches by the end of the path
         tails = [f for f in fileset if p.endswith("/" + f)]
         return max(tails, key=len) if tails else None
     if rule.get("relative_only") and not spec.startswith("."):
@@ -311,7 +311,7 @@ def resolve_path(spec, rel, lang, fileset, res_root):
 
 
 def autoloads(lang, root, fileset, res_root):
-    """Nomes globais que o projeto declara fora do código (o autoload do Godot) → o arquivo de cada um."""
+    """Global names the project declares outside the code (Godot's autoload) → the file of each one."""
     rule = lang.get("autoload")
     if not rule:
         return {}
@@ -335,7 +335,7 @@ def autoloads(lang, root, fileset, res_root):
 
 
 def functions(text, lang):
-    """Funções por indentação: cada uma vai até a próxima linha de código no mesmo nível ou acima."""
+    """Functions by indentation: each one goes up to the next line of code at the same level or above."""
     pat = lang.get("function")
     if not pat:
         return []
@@ -363,7 +363,7 @@ def functions(text, lang):
 
 
 def lang_analyze(lang, root, rels, texts, fileset):
-    """O grafo, as funções, os casos de teste e as entradas de uma linguagem, pelos dados dela."""
+    """The graph, the functions, the test cases and the entries of a language, by its data."""
     marker = lang.get("path", {}).get("root_marker")
     roots = sorted((f.rsplit("/", 1)[0] if "/" in f else "") for f in fileset
                    if marker and f.rsplit("/", 1)[-1] == marker)
@@ -389,7 +389,7 @@ def lang_analyze(lang, root, rels, texts, fileset):
                     edges[rel].add(dst)
         if name_re:
             for n in set(name_re.findall(strip_code(text, lang))):
-                # homônimos: prefere o da mesma raiz do arquivo que usa
+                # homonyms: it prefers the one of the same root as the file that uses it
                 dst = max(names[n], key=lambda d: len(os.path.commonprefix([d, rel])))
                 if dst != rel and dst in texts:
                     edges[rel].add(dst)
@@ -409,7 +409,7 @@ def lang_analyze(lang, root, rels, texts, fileset):
     return {"edges": edges, "funcs": funcs, "test_cases": cases, "entries": entries}
 
 
-# ----------------------------------------------------------------------------- grafo
+# ----------------------------------------------------------------------------- graph
 
 def tarjan(nodes, edges):
     index, low, on, stack, out, counter = {}, {}, set(), [], [], [0]
@@ -453,7 +453,7 @@ def reach(v, edges):
 
 
 def levels(nodes, edges):
-    """Níveis de Lakos sobre o DAG de componentes: nível 0 não depende de ninguém."""
+    """Lakos's levels over the DAG of components: level 0 depends on nobody."""
     sccs = tarjan(nodes, edges)
     comp_of = {v: i for i, c in enumerate(sccs) for v in c}
     cedges = defaultdict(set)
@@ -480,7 +480,7 @@ def package_of(rel):
     return d if d else "."
 
 
-# ----------------------------------------------------------------------------- camadas
+# ----------------------------------------------------------------------------- layers
 
 def read_toml(path):
     """tomllib from Python 3.11; on 3.10, the little TOML a layers file uses: `key = [...]` (an array may
@@ -519,7 +519,7 @@ def load_layers(path):
     globs = data.get("layers") or {}
     missing = [o for o in order if o not in globs]
     if missing:
-        raise ValueError(f"camadas sem padrão em [layers]: {missing}")
+        raise ValueError(f"layers with no pattern in [layers]: {missing}")
     return order, {k: [g.replace("\\", "/") for g in v] for k, v in globs.items()}
 
 
@@ -531,10 +531,10 @@ def layer_of(rel, order, globs):
     return None
 
 
-# ----------------------------------------------------------------------------- duplicação
+# ----------------------------------------------------------------------------- duplication
 
 def duplication(texts):
-    """Linhas de código em janelas de DUP_WINDOW linhas não triviais que aparecem em mais de um lugar."""
+    """Lines of code in windows of DUP_WINDOW non-trivial lines that appear in more than one place."""
     windows = defaultdict(list)
     norm_lines = {}
     for rel, text in texts.items():
@@ -581,7 +581,7 @@ def duplication(texts):
 
 def git_history(root, files, top, code=None):
     if not os.path.isdir(os.path.join(root, ".git")):
-        return {"available": False, "reason": "não é um repositório git"}
+        return {"available": False, "reason": "not a git repository"}
     head = subprocess.run(["git", "-C", root, "rev-parse", "--verify", "-q", "HEAD"], capture_output=True)
     if head.returncode != 0:
         return {"available": True, "commits": 0}
@@ -589,7 +589,7 @@ def git_history(root, files, top, code=None):
         r = subprocess.run(["git", "-C", root, "log", "--no-merges", "--numstat", "--format=@@%H %ct"],
                            capture_output=True, check=True)
     except (OSError, subprocess.CalledProcessError) as e:
-        return {"available": False, "reason": f"git log falhou: {e}"}
+        return {"available": False, "reason": f"git log failed: {e}"}
     commits, cur = [], None
     for line in r.stdout.decode("utf-8", "replace").splitlines():
         if line.startswith("@@"):
@@ -600,7 +600,7 @@ def git_history(root, files, top, code=None):
             parts = line.split("\t")
             if len(parts) == 3:
                 path = parts[2]
-                if "=>" in path:  # renomeação: fica com o destino
+                if "=>" in path:  # a rename: it keeps the destination
                     path = re.sub(r"\{[^}]*=> ([^}]*)\}", r"\1", path)
                     path = path.split(" => ")[-1]
                 add = int(parts[0]) if parts[0].isdigit() else 0
@@ -618,11 +618,11 @@ def git_history(root, files, top, code=None):
                 churn[p] += n
         for p in fs:
             changes[p] += 1
-        if 2 <= len(fs) <= 30:  # commits gigantes (formatação, renomeação em massa) poluem o acoplamento
+        if 2 <= len(fs) <= 30:  # giant commits (formatting, mass renames) pollute the coupling
             for a in range(len(fs)):
                 for b in range(a + 1, len(fs)):
                     co[(fs[a], fs[b])] += 1
-    # acoplamento pelo histórico, só entre arquivos de código (sem testes): vale para qualquer linguagem
+    # coupling by the history, only between code files (no tests): it holds for any language
     code = set(code) if code is not None else fileset
     pairs, multi, cross = Counter(), 0, 0
     for c in commits:
@@ -682,7 +682,7 @@ def coverage_xml(root):
     return None
 
 
-# ----------------------------------------------------------------------------- principal
+# ----------------------------------------------------------------------------- main
 
 def complexity_excess(funcs):
     """C4 (T36): how far the functions go past McCabe's 10, summed. Splitting a function of 30 into three of
@@ -721,7 +721,7 @@ def analyze(root, layers_path=None, top=10, use_git=True):
         k["tokens"] += d["tokens"]
     langs = Counter(os.path.splitext(r)[1] or r for r, d in info.items() if d["kind"] in ("source", "test"))
 
-    # ---- grafo de dependências internas
+    # ---- graph of internal dependencies
     edges = defaultdict(set)
     graph_files = set()
     py_meta, fn_all, cls_all = {}, [], []
@@ -744,7 +744,7 @@ def analyze(root, layers_path=None, top=10, use_git=True):
         for imp in a["imports"]:
             for target in py_resolve(imp, modname[rel], is_pkg, index):
                 cands = index[target]
-                # homônimos: prefere o da mesma raiz do importador
+                # homonyms: it prefers the one of the same root as the importer
                 dst = max(cands, key=lambda c: len(os.path.commonprefix([c, rel])))
                 if dst != rel:
                     edges[rel].add(dst)
@@ -794,7 +794,7 @@ def analyze(root, layers_path=None, top=10, use_git=True):
     propagation = round(sum(reach_count.values()) / (n * n), 4) if n > 1 else 0
     sccs = [c for c in tarjan(src_graph, sedges) if len(c) > 1]
 
-    # pacotes (diretórios)
+    # packages (directories)
     pedges = defaultdict(set)
     pfiles = defaultdict(list)
     for v in src_graph:
@@ -813,7 +813,7 @@ def analyze(root, layers_path=None, top=10, use_git=True):
     packages = [{"package": p, "files": len(pfiles[p]), "tokens": sum(info[f]["tokens"] for f in pfiles[p]),
                  "ca": pca[p], "ce": len(pedges.get(p, ())), "instability": round(pinst[p], 2)} for p in pkgs]
 
-    # ---- camadas
+    # ---- layers
     layers = {"declared": False}
     if layers_path and os.path.isfile(layers_path):
         order, globs = load_layers(layers_path)
@@ -829,13 +829,13 @@ def analyze(root, layers_path=None, top=10, use_git=True):
                   "files_per_layer": dict(counts), "violations": len(viol), "violation_list": viol[:top * 3]}
     layers["inferred_package_levels"] = levels(pkgs, pedges)
 
-    # ---- testes
+    # ---- tests
     test_edges_all = {t: set(edges.get(t, ())) for t in test_graph}
     direct = set().union(*test_edges_all.values()) if test_edges_all else set()
     reached = set()
     for t in test_graph:
         reached |= reach(t, {**sedges, t: test_edges_all[t]})
-    # um script que o teste roda pelo caminho ("scripts" / "build.py") também é alcançado (F41)
+    # a script the test runs by its path ("scripts" / "build.py") is reached too (F41)
     for f in src_set:
         named = re.compile(r"[\"'/]" + re.escape(f.rsplit("/", 1)[-1]) + r"[\"']")
         if any(named.search(texts.get(t, "")) for t in test_graph):
@@ -864,18 +864,18 @@ def analyze(root, layers_path=None, top=10, use_git=True):
         "coverage_xml": coverage_xml(root),
     }
 
-    # ---- código morto candidato
+    # ---- dead code candidates
     dead = []
     for v in src_graph:
         stem = os.path.splitext(os.path.basename(v))[0]
         if ca[v] or v in entries or stem in ENTRY_STEMS or stem.startswith("__") or (v in py_meta and py_meta[v]["has_main"]):
             continue
-        if "/" not in v and v.endswith(".py"):  # script de topo é provável ponto de entrada
+        if "/" not in v and v.endswith(".py"):  # a top-level script is a likely entry point
             continue
         dead.append({"file": v, "tokens": info[v]["tokens"], "imported_by_tests": v in direct})
     dead.sort(key=lambda d: -d["tokens"])
 
-    # ---- histórico
+    # ---- history
     code_files = {r for r, d in info.items() if d["kind"] == "source"}
     hist = git_history(root, files, top, code_files) if use_git else {"available": False, "reason": "--no-git"}
     hotspots = []
@@ -896,7 +896,7 @@ def analyze(root, layers_path=None, top=10, use_git=True):
         hist.pop("changes", None)
         hist.pop("churn", None)
 
-    # ---- funções e classes
+    # ---- functions and classes
     big_funcs = sorted(fn_all, key=lambda f: (-f["complexity"], -f["lines"]))
     src_funcs = [f for f in fn_all if info[f["file"]]["kind"] == "source"]
     src_tokens = [d["tokens"] for d in info.values() if d["kind"] == "source"]
@@ -1015,9 +1015,9 @@ def keep_out_of_git(path):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("root", nargs="?", default=".")
-    p.add_argument("--layers", help="arquivo de camadas (padrão: RAIZ/.flow/layers.toml)")
-    p.add_argument("--out", help="grava o JSON neste arquivo (padrão: stdout)")
-    p.add_argument("--history", help="acrescenta uma linha de resumo neste .jsonl")
+    p.add_argument("--layers", help="layers file (default: ROOT/.flow/layers.toml)")
+    p.add_argument("--out", help="writes the JSON to this file (default: stdout)")
+    p.add_argument("--history", help="appends one summary line to this .jsonl")
     p.add_argument("--top", type=int, default=10)
     p.add_argument("--no-git", action="store_true")
     a = p.parse_args(argv)

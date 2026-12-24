@@ -55,8 +55,8 @@ user's language, without asking them to read anything:
      removed would stay.
 3. **Run the installer of this folder** (as in installing, step 3). It moves every link here.
 4. **Check it** as in installing, step 4.
-5. **Tell them:** the version before and after; the rows of `docs/CHANGES.md` after the old version, as
-   they are; `/reload-skills` or a new session; and, when the links moved, that the old folder can be
+5. **Tell them:** the version before and after; the rows of `docs/CHANGES.md` after the old version, said
+   in their language (the file is in English); `/reload-skills` or a new session; and, when the links moved, that the old folder can be
    deleted. The same version → "já está na última".
 
 When the user asks to uninstall: `install.ps1 -Uninstall` or `sh install.sh --uninstall` (the links that
@@ -84,7 +84,9 @@ Do not reassure beyond what the page says. A doubt the page does not answer goes
   workspace); a change to them on purpose is recorded again with `FLOW_REGOLD=1`. The example goes first: a
   change to what `flow.py` reads or prints changes the Vila in the same branch (`.claude/flow.md`).
 - The package: `python scripts/build.py`, which needs a clean tree and the local `.claude/scan-terms.txt`.
-- The skills are written in English; reports to the user are in the user's language.
+- The skills and everything in the package are written in English. What `flow.py` prints comes from
+  `skills/flow/lang/<code>.json`, one file per language with the same keys: a new text enters every file, and the
+  scripts hold no text for the author. Reports go in the language of the project.
 - `research/` is the author's research (in Portuguese): the question and the hypotheses are written
   before anything is measured; each finding points to its data in `research/data/`.
 - `skills/flow/contract.md` is what every skill reads first: a rule that changes there changes for all.

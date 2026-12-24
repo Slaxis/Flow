@@ -1,27 +1,28 @@
-# Princípios do canon (v1)
+# Principles of the canon (v1)
 
-**Canon** é o conjunto de arquivos versionados de um repositório: requisito (README, specs, instruções de
-agente, ADRs), testes e código. **Um canon é bom na medida em que barateia as mudanças futuras**, para o
-humano que especifica e para o agente que implementa. As métricas abaixo são indícios desse custo, não notas.
-Os limiares são convenções iniciais do Flow, a calibrar com dados; os que vêm da literatura estão citados.
+**Canon** is the set of versioned files of a repository: requirement (README, specs, agent
+instructions, ADRs), tests and code. **A canon is good to the extent that it makes future changes cheaper**, for the
+human who specifies and for the agent that implements. The metrics below are signs of that cost, not grades.
+The thresholds are Flow's initial conventions, to be calibrated with data; the ones that come from the literature are cited.
 
-Cada princípio tem uma **condição de aplicação**. Um princípio que não se aplica ao repo não gera achado:
-reporte "não se aplica" e o motivo.
+Each principle has a **condition of application**. A principle that does not apply to the repo produces no finding:
+report "does not apply" and the reason.
 
-**A ordem.** [D] 2026-12-16 · "Reordena os princípios pelo peso. C1 mais pesado, CN menos pesado. Se tiver
-empate, cria um critério novo pra desempatar." Os princípios vão do mais sustentado pela literatura ao menos:
-primeiro os que têm fundamento clássico e estudos que medem o efeito, por último os de prática consagrada sem
-estudo conferido. Cada um diz, em **Por que aqui**, o que o põe nessa posição. A ordem não entra em conta
-nenhuma: o único número que pesa é a **solidez** de cada medida (abaixo).
+**The order.** [D] 2026-12-16 · "Reordena os princípios pelo peso. C1 mais pesado, CN menos pesado. Se tiver
+empate, cria um critério novo pra desempatar." The principles go from the one the literature supports most to the one
+it supports least: first those with a classic foundation and studies that measure the effect, last those of
+established practice with no study checked. Each one says, in **Why here**, what puts it in that position. The order
+enters no calculation: the only number that weighs is the **solidity** of each measure (below).
 
-**O desempate é a precedência:** entre dois princípios igualmente sustentados, vem antes o que é condição para
-tratar o outro com segurança ou para medi-lo. Testar vem antes de mexer; saber onde muda vem antes de escolher
-o que mexer; a causa vem antes do efeito; o histórico vem antes de tudo que se mede nele.
+**The tie-break is precedence:** between two principles equally supported, the one that is a condition for
+treating the other safely, or for measuring it, comes first. Testing comes before changing; knowing where it changes
+comes before choosing what to change; the cause comes before the effect; the history comes before everything that is
+measured in it.
 
-A ordem é a leitura do autor da literatura, a verificar referência por referência; ela muda aqui, com a data
-e o porquê. A numeração mudou em 2026-12-16; os documentos datados antes disso usam a de antes:
+The order is the author's reading of the literature, to be verified reference by reference; it changes here, with
+the date and the reason. The numbering changed on 2026-12-16; documents dated before that use the earlier one:
 
-| Agora | Antes | | Agora | Antes |
+| Now | Before | | Now | Before |
 |:-:|:-:|---|:-:|:-:|
 | C1 | C4 | | C5 | C5 |
 | C2 | C7 | | C6 | C1 |
@@ -30,135 +31,135 @@ e o porquê. A numeração mudou em 2026-12-16; os documentos datados antes diss
 
 ---
 
-## C1. Hierarquia de dependências
-As dependências apontam numa só direção, e as camadas, se existirem, estão declaradas.
-- **Por que aqui:** Fundamento clássico (Parnas 1972; Stevens, Myers e Constantine 1974) e estudos que medem o
-  efeito: a propagação (MacCormack, Rusnak e Baldwin 2006), os ciclos em código real (Melton e Tempero 2007),
-  o acoplamento que o histórico mostra (Gall et al. 1998; Zimmermann et al. 2005).
-- **Aplica-se:** quando há grafo (`graph.languages_analyzed`: Python, ou uma linguagem com arquivo em
-  `languages/`) com pelo menos 2 pacotes que dependem um do outro.
-  Com módulos independentes entre si, não se aplica ainda.
-- **Indícios:** `module_cycles`, `package_cycles` (ideal 0: princípio das dependências acíclicas, Martin;
-  hierarquia "usa" de Parnas, 1979); `layer_violations` contra `.flow/layers.toml` (reflexion models,
-  Murphy et al., 1995); `sdp_violations` (pacote estável dependendo de instável; I = Ce/(Ca+Ce), Martin);
-  `propagation_cost` (MacCormack et al., 2006: até ~0,10 modular, acima de ~0,30 as mudanças se espalham);
-  domínio importando I/O ou framework (conferir com Grep); `cross_package_commit_ratio` (fração dos
-  commits de código com mais de um arquivo que cruzam pacotes: o acoplamento que o histórico mostra, em
-  qualquer linguagem, mesmo sem grafo).
-- Sem `layers.toml`, use `layers.inferred_package_levels` (levelização de Lakos) para propor um.
+## C1. Dependency hierarchy
+The dependencies point in one direction only, and the layers, if there are any, are declared.
+- **Why here:** Classic foundation (Parnas 1972; Stevens, Myers and Constantine 1974) and studies that measure the
+  effect: the propagation (MacCormack, Rusnak and Baldwin 2006), the cycles in real code (Melton and Tempero 2007),
+  the coupling the history shows (Gall et al. 1998; Zimmermann et al. 2005).
+- **Applies:** when there is a graph (`graph.languages_analyzed`: Python, or a language with a file in
+  `languages/`) with at least 2 packages that depend on one another.
+  With modules independent of each other, it does not apply yet.
+- **Signs:** `module_cycles`, `package_cycles` (ideal 0: the acyclic dependencies principle, Martin;
+  Parnas's "uses" hierarchy, 1979); `layer_violations` against `.flow/layers.toml` (reflexion models,
+  Murphy et al., 1995); `sdp_violations` (a stable package depending on an unstable one; I = Ce/(Ca+Ce), Martin);
+  `propagation_cost` (MacCormack et al., 2006: up to ~0.10 modular, above ~0.30 the changes spread);
+  the domain importing I/O or a framework (check with Grep); `cross_package_commit_ratio` (the fraction of the
+  code commits with more than one file that cross packages: the coupling the history shows, in
+  any language, even with no graph).
+- With no `layers.toml`, use `layers.inferred_package_levels` (Lakos's levelization) to propose one.
 
-## C2. Rede de testes eficiente
-Os testes descrevem comportamento e alcançam o que muda.
-- **Por que aqui:** Sem rede, toda outra correção é arriscada: das refatorações geradas por modelos num estudo de
-  2026, 93,8% tinham risco alto de quebrar quem as chama (Waseem et al.). A cobertura é medida fraca da
-  eficácia (Inozemtseva e Holmes 2014), mas o princípio não depende dela.
-- **Aplica-se:** quando há código executável. Em repo só de documentação ou dados, não se aplica.
-- **Indícios:** `reached_by_tests_ratio` (< 0,6: partes inteiras sem rede); `coverage_line_rate` se houver
-  `coverage.xml` (cobertura sozinha prediz mal a eficácia da suíte: Inozemtseva & Holmes, 2014);
-  `asserts_per_test_py` (< 1: testes que executam sem verificar); `test_to_source_tokens` (0,5–1,5 comum);
-  testes que verificam estrutura interna em vez de comportamento (quebram em refatoração); ausência de CI.
+## C2. Efficient test net
+The tests describe behavior and reach what changes.
+- **Why here:** With no net, every other correction is risky: of the refactorings generated by models in a 2026
+  study, 93.8% had a high risk of breaking whoever calls them (Waseem et al.). Coverage is a weak measure of
+  effectiveness (Inozemtseva and Holmes 2014), but the principle does not depend on it.
+- **Applies:** when there is executable code. In a repo of documentation or data only, it does not apply.
+- **Signs:** `reached_by_tests_ratio` (< 0.6: whole parts with no net); `coverage_line_rate` if there is a
+  `coverage.xml` (coverage alone predicts the suite's effectiveness poorly: Inozemtseva & Holmes, 2014);
+  `asserts_per_test_py` (< 1: tests that run without checking); `test_to_source_tokens` (0.5–1.5 is common);
+  tests that check internal structure instead of behavior (they break in a refactoring); no CI.
 
-## C3. Evolução saudável
-As mudanças se concentram onde o código aguenta.
-- **Por que aqui:** Estudos de repositórios reais: os hotspots (Tornhill 2015), os padrões de hotspot da arquitetura
-  (Mo et al. 2015), o acoplamento de mudança (Gall et al. 1998).
-- **Aplica-se:** com histórico de pelo menos ~20 commits.
-- **Indícios:** `history.hotspots` = mudanças × tokens (Tornhill, 2015); acoplamento lógico entre pacotes.
-  **Use os hotspots para priorizar todos os achados**: um defeito num arquivo que nunca muda custa pouco.
+## C3. Healthy evolution
+The changes concentrate where the code can take them.
+- **Why here:** Studies of real repositories: the hotspots (Tornhill 2015), the hotspot patterns of the architecture
+  (Mo et al. 2015), change coupling (Gall et al. 1998).
+- **Applies:** with a history of at least ~20 commits.
+- **Signs:** `history.hotspots` = changes × tokens (Tornhill, 2015); logical coupling between packages.
+  **Use the hotspots to prioritize every finding**: a defect in a file that never changes costs little.
 
-## C4. Responsabilidade única
-Cada módulo, classe e função tem uma razão para mudar.
-- **Por que aqui:** McCabe 1976 e a coesão de Stevens et al. 1974; a ligação entre complexidade e defeito é muito
-  estudada, e em parte se explica pelo tamanho.
-- **Aplica-se:** quando há código.
-- **Indícios:** `functions.worst` (complexidade ciclomática > 10, McCabe 1976); `largest_classes`;
-  módulos `utils/helpers/common` que viram depósito; `history.cochange_code` (arquivos de código que sempre
-  mudam juntos; com `same_package: false`, fronteira no lugar errado). Julgamento a partir da leitura.
+## C4. Single responsibility
+Each module, class and function has one reason to change.
+- **Why here:** McCabe 1976 and the cohesion of Stevens et al. 1974; the link between complexity and defects is much
+  studied, and is partly explained by size.
+- **Applies:** when there is code.
+- **Signs:** `functions.worst` (cyclomatic complexity > 10, McCabe 1976); `largest_classes`;
+  `utils/helpers/common` modules that become a dumping ground; `history.cochange_code` (code files that always
+  change together; with `same_package: false`, a boundary in the wrong place). A judgment from the reading.
 
-## C5. Contexto limitado
-Para mudar uma parte, o agente precisa ler pouco além dela.
-- **Por que aqui:** O ocultamento de informação (Parnas 1972) e, para agentes, estudos recentes: o desempenho dos
-  modelos cai quando a entrada cresce (Chroma 2025; Liu et al. 2023; Jimenez et al. 2024).
-- **Aplica-se:** quando há grafo.
-- **Indícios:** `closure_tokens_*` = tokens do módulo mais suas dependências internas transitivas
-  (métrica do Flow). Mediana < 10k confortável; p90 > 50k pesado; perto de 100k compete com a janela
-  de contexto útil. Instruções de agente que mandam ler documentos enormes também contam.
+## C5. Limited context
+To change a part, the agent needs to read little beyond it.
+- **Why here:** Information hiding (Parnas 1972) and, for agents, recent studies: the performance of the
+  models falls as the input grows (Chroma 2025; Liu et al. 2023; Jimenez et al. 2024).
+- **Applies:** when there is a graph.
+- **Signs:** `closure_tokens_*` = the tokens of the module plus its transitive internal dependencies
+  (a metric of Flow). Median < 10k comfortable; p90 > 50k heavy; near 100k it competes with the useful
+  context window. Agent instructions that tell it to read huge documents count too.
 
-## C6. Canon versionado
-Tudo o que define o sistema está no controle de versão, com histórico útil.
-- **Por que aqui:** Prática universal da área; a prova é a própria prática, não um estudo.
-- **Aplica-se:** sempre.
-- **Indícios:** `history.commits`; arquivos fora do git; mensagens de commit vazias ou genéricas
-  (conferir com `git log --oneline -20`); segredos ou artefatos gerados versionados.
-- **Achado típico:** repo sem commits ou com commits gigantes que misturam assuntos (histórico não serve para
-  medir nem para reverter).
+## C6. Versioned canon
+Everything that defines the system is under version control, with a useful history.
+- **Why here:** A universal practice of the field; the proof is the practice itself, not a study.
+- **Applies:** always.
+- **Signs:** `history.commits`; files outside git; empty or generic commit messages
+  (check with `git log --oneline -20`); secrets or generated artifacts under version control.
+- **Typical finding:** a repo with no commits, or with giant commits that mix subjects (the history serves neither
+  to measure nor to revert).
 
-## C7. Requisito explícito e consistente
-Existe uma descrição do que o sistema deve fazer, e ela não contradiz a árvore nem a si mesma.
-Inclui instruções de agente (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`), que entram em toda sessão.
-- **Por que aqui:** Prática consagrada da engenharia de requisitos; nenhum estudo conferido aqui ainda (T11).
-- **Aplica-se:** sempre.
-- **Indícios:** README ausente ou genérico; caminhos citados nos docs que não existem (ou que existem e são
-  dados como "planejados"); instruções de agente desatualizadas; termos centrais sem definição; specs
-  executáveis (`.feature`, testes de aceitação) ou ausência delas.
-- **Achado típico:** `CLAUDE.md` descreve uma arquitetura que o código já abandonou.
+## C7. Explicit and consistent requirement
+There is a description of what the system must do, and it contradicts neither the tree nor itself.
+It includes the agent instructions (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`), which enter every session.
+- **Why here:** Established practice of requirements engineering; no study checked here yet (T11).
+- **Applies:** always.
+- **Signs:** README missing or generic; paths cited in the docs that do not exist (or that exist and are
+  given as "planned"); outdated agent instructions; central terms with no definition; executable
+  specs (`.feature`, acceptance tests) or the lack of them.
+- **Typical finding:** `CLAUDE.md` describes an architecture the code has already abandoned.
 
-## C8. Minimalidade
-O canon diz o necessário com o mínimo de tokens.
-- **Por que aqui:** YAGNI (Fowler 2015) e o design simples de Beck; o código morto atrapalha a leitura (Romano et
-  al.); as medições da escada são de blog e do autor da skill, não revisadas.
-- **Aplica-se:** sempre ao código; aos documentos, quando eles forem parte do contexto operativo.
-- **Indícios:** `file_excess_over_4k_tokens` e `files_over_4k_tokens` (arquivo > ~4k tokens costuma ter mais de uma razão para mudar);
-  `funcs_over_50_lines`; `duplication_ratio` (> 5% investigar, < 2% saudável); `dead_code_candidates`
-  (confirmar com Grep: plugins, entry points e imports dinâmicos não aparecem no grafo); material de arquivo
-  (pesquisa, rascunhos, versões antigas) misturado ao canon operativo.
+## C8. Minimality
+The canon says what is needed with the fewest tokens.
+- **Why here:** YAGNI (Fowler 2015) and Beck's simple design; dead code gets in the way of reading (Romano et
+  al.); the measurements of the ladder come from a blog and from the author of the skill, not reviewed.
+- **Applies:** always to the code; to the documents, when they are part of the operative context.
+- **Signs:** `file_excess_over_4k_tokens` and `files_over_4k_tokens` (a file > ~4k tokens usually has more than one reason to change);
+  `funcs_over_50_lines`; `duplication_ratio` (> 5% investigate, < 2% healthy); `dead_code_candidates`
+  (confirm with Grep: plugins, entry points and dynamic imports do not appear in the graph); archive material
+  (research, drafts, old versions) mixed into the operative canon.
 
 ---
 
-## Solidez e zonas das medidas
+## Solidity and zones of the measures
 
-As medidas que o Flow acompanha a cada lote e a cada release (o bloco do canon, F33), da mais sólida para
-a mais soft. [D] 2026-12-16 · "Quando eu falei peso do princípio eu tava me referindo à solidez [...] por
-isso que eu falei de abrir de 1-3 pra 1-5." A **solidez**, de 1 a 5, é o único peso: quanto a literatura
-sustenta o princípio por trás da medida, e quanto o número e os seus limiares vêm dela.
+The measures Flow follows at each batch and at each release (the canon block, F33), from the most solid to
+the softest. [D] 2026-12-16 · "Quando eu falei peso do princípio eu tava me referindo à solidez [...] por
+isso que eu falei de abrir de 1-3 pra 1-5." The **solidity**, from 1 to 5, is the only weight: how much the literature
+supports the principle behind the measure, and how much the number and its thresholds come from it.
 
-| Solidez | Critério |
+| Solidity | Criterion |
 |:-:|---|
-| ●●●●● 5 | o princípio e o limiar vêm da literatura, com estudos de mais de um grupo |
-| ●●●●○ 4 | o princípio e o limiar vêm da literatura, de um estudo |
-| ●●●○○ 3 | o princípio vem da literatura; as faixas são nossas |
-| ●●○○○ 2 | o princípio vem da literatura; a medida é um indício nosso, e fraco |
-| ●○○○○ 1 | a medida e o limiar são do Flow |
+| ●●●●● 5 | the principle and the threshold come from the literature, with studies from more than one group |
+| ●●●●○ 4 | the principle and the threshold come from the literature, from one study |
+| ●●●○○ 3 | the principle comes from the literature; the bands are ours |
+| ●●○○○ 2 | the principle comes from the literature; the measure is a sign of ours, and a weak one |
+| ●○○○○ 1 | the measure and the threshold are Flow's |
 
-É o peso w da nota do canon (a teoria, "O placar"). No empate, vem antes a medida do princípio que vem antes.
-A **zona** diz onde a medida está agora (🟢 / 🟡 / 🔴); a **tendência**, para onde foi desde o release
-anterior (▲ pior, ▼ melhor, = igual). `flow.py` lê as mesmas medidas, nesta ordem.
+It is the weight w of the canon score (the theory, "O placar"). In a tie, the measure of the principle that comes first comes first.
+The **zone** says where the measure is now (🟢 / 🟡 / 🔴); the **trend**, where it went since the release
+before (▲ worse, ▼ better, = the same). `flow.py` reads the same measures, in this order.
 
-| # | Solidez | Medida | Campo | Princípio | Peso | 🟢 | 🟡 | 🔴 | O princípio | O limiar |
+| # | Solidity | Measure | Field | Principle | Weight | 🟢 | 🟡 | 🔴 | The principle | The threshold |
 |:-:|:-:|---|---|:-:|:-:|---|---|---|---|---|
-| 1 | ●●●●● | ciclos | `module_cycles` | C1 | 5 | 0 | — | ≥ 1 | Parnas 1979; Lakos 1996; Martin, dependências acíclicas; ciclos em código real, Melton e Tempero 2007 | o próprio princípio: zero |
-| 2 | ●●●●● | módulos em ciclo | `modules_in_cycles` | C1 | 5 | 0 | — | ≥ 1 | idem | idem |
-| 3 | ●●●●○ | propagação | `propagation_cost` | C1 | 4 | ≤ 10% | 10–30% | > 30% | MacCormack, Rusnak e Baldwin 2006 | as faixas, dos dados de um estudo |
-| 4 | ●●●○○ | commits cruzados | `cross_package_commit_ratio` | C1 | 3 | ≤ 20% | 20–50% | > 50% | acoplamento lógico: Gall et al. 1998; Zimmermann et al. 2005 | nossas; com menos de 10 commits que mexem em 2+ arquivos de código, "—" |
-| 5 | ●●●○○ | excesso de complexidade | `complexity_excess_over_10` | C4 | 3 | ≤ 50 | 50–300 | > 300 | McCabe 1976, a métrica mais citada da área | o 10 de McCabe e do NIST; a soma de quanto cada função passa de 10, Σ(c − 10), e as faixas, nossas, dos 9 projetos do autor em 2026-12-17 (`research/data/2026-12-17-complexidade-excesso.json`) |
-| 6 | ●●○○○ | cobertura de testes | `reached_by_tests_ratio` | C2 | 2 | ≥ 80% | 60–80% | < 60% | a cobertura prediz mal a eficácia (Inozemtseva e Holmes 2014) | nosso; conta arquivos alcançados, não linhas: pelos imports, ou pelo caminho que o teste roda; `research/`, `experiments/`, `notebooks/` e `scratch/` não são produto |
-| 7 | ●●○○○ | arquivos grandes | `file_excess_over_4k_tokens` | C5 | 2 | ≤ 5k | 5k–30k | > 30k | "god class": Lanza e Marinescu 2006 | os 4k tokens, a soma de quanto cada arquivo de código passa deles, Σ(t − 4k), e as faixas, nossos, de 12 projetos do autor em 2026-12-19 (`research/data/2026-12-19-arquivos-excesso.json`); antes, a contagem dos arquivos, que chamava de piora a divisão de um deles |
-| 8 | ●●○○○ | código morto | `dead_candidates` | C8 | 2 | 0 | 1–5 | > 5 | Romano et al.: o código morto atrapalha a leitura | nossas; a detecção é heurística |
-| 9 | ●○○○○ | massa (mediana) | `closure_tokens_median` | C5 | 1 | ≤ 10k | 10k–25k | > 25k | medida do Flow (a teoria do canon) | nosso |
-| 10 | ●○○○○ | massa (p90) | `closure_tokens_p90` | C5 | 1 | ≤ 25k | 25k–50k | > 50k | idem | nosso |
+| 1 | ●●●●● | cycles | `module_cycles` | C1 | 5 | 0 | — | ≥ 1 | Parnas 1979; Lakos 1996; Martin, acyclic dependencies; cycles in real code, Melton and Tempero 2007 | the principle itself: zero |
+| 2 | ●●●●● | modules in cycles | `modules_in_cycles` | C1 | 5 | 0 | — | ≥ 1 | idem | idem |
+| 3 | ●●●●○ | propagation | `propagation_cost` | C1 | 4 | ≤ 10% | 10–30% | > 30% | MacCormack, Rusnak and Baldwin 2006 | the bands, from the data of one study |
+| 4 | ●●●○○ | cross commits | `cross_package_commit_ratio` | C1 | 3 | ≤ 20% | 20–50% | > 50% | logical coupling: Gall et al. 1998; Zimmermann et al. 2005 | ours; with fewer than 10 commits that touch 2+ code files, "—" |
+| 5 | ●●●○○ | complexity excess | `complexity_excess_over_10` | C4 | 3 | ≤ 50 | 50–300 | > 300 | McCabe 1976, the most cited metric of the field | the 10 of McCabe and of NIST; the sum of how far each function goes past 10, Σ(c − 10), and the bands, ours, from the author's 9 projects on 2026-12-17 (`research/data/2026-12-17-complexidade-excesso.json`) |
+| 6 | ●●○○○ | test coverage | `reached_by_tests_ratio` | C2 | 2 | ≥ 80% | 60–80% | < 60% | coverage predicts effectiveness poorly (Inozemtseva and Holmes 2014) | ours; it counts files reached, not lines: by the imports, or by the path the test runs; `research/`, `experiments/`, `notebooks/` and `scratch/` are not product |
+| 7 | ●●○○○ | large files | `file_excess_over_4k_tokens` | C5 | 2 | ≤ 5k | 5k–30k | > 30k | "god class": Lanza and Marinescu 2006 | the 4k tokens, the sum of how far each code file goes past them, Σ(t − 4k), and the bands, ours, from 12 of the author's projects on 2026-12-19 (`research/data/2026-12-19-arquivos-excesso.json`); before, the count of the files, which called the split of one of them a worsening |
+| 8 | ●●○○○ | dead code | `dead_candidates` | C8 | 2 | 0 | 1–5 | > 5 | Romano et al.: dead code gets in the way of reading | ours; the detection is heuristic |
+| 9 | ●○○○○ | mass (median) | `closure_tokens_median` | C5 | 1 | ≤ 10k | 10k–25k | > 25k | a measure of Flow (the canon theory) | ours |
+| 10 | ●○○○○ | mass (p90) | `closure_tokens_p90` | C5 | 1 | ≤ 25k | 25k–50k | > 50k | idem | ours |
 
-A solidez é a leitura do autor da literatura, a verificar referência por referência; um limiar nosso que
-os dados contradigam muda aqui, com a data e o porquê.
+The solidity is the author's reading of the literature, to be verified reference by reference; a threshold of ours that
+the data contradict changes here, with the date and the reason.
 
-## Severidade de um achado
-| Severidade | Critério |
+## Severity of a finding
+| Severity | Criterion |
 |---|---|
-| Alta | Encarece quase toda mudança, ou torna a mudança insegura (sem rede, sem histórico, requisito contraditório) |
-| Média | Encarece as mudanças numa região que muda com frequência |
-| Baixa | Desvio localizado, ou numa região que quase não muda |
+| High | Makes almost every change more expensive, or makes the change unsafe (no net, no history, contradictory requirement) |
+| Medium | Makes the changes more expensive in a region that changes often |
+| Low | A local deviation, or one in a region that almost never changes |
 
-Prioridade = severidade × frequência de mudança da região × alcance (massa, Ca).
+Priority = severity × how often the region changes × reach (mass, Ca).
 
-## Métrica não é meta
-Uma recomendação corrige uma causa; o número só confirma. Ex.: "separar cálculo, persistência e e-mail em
-`billing.py`", confirmado por "`file_excess_over_4k_tokens` 18k → 12k, sem ciclo novo". Nunca recomende "baixar o número".
+## A metric is not a goal
+A recommendation fixes a cause; the number only confirms. E.g.: "separate calculation, persistence and e-mail in
+`billing.py`", confirmed by "`file_excess_over_4k_tokens` 18k → 12k, with no new cycle". Never recommend "lower the number".

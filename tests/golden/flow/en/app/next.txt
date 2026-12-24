@@ -1,0 +1,1 @@
+👉 the plan before building: `/flow yes` builds it, `/flow <what to change>` adjusts the plan.

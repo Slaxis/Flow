@@ -6,6 +6,8 @@ import re
 from difflib import SequenceMatcher
 from pathlib import Path
 
+from lang import T, names
+
 BUILT = ("built", "review", "dev", "done")  # what no longer waits to be built
 
 
@@ -47,23 +49,25 @@ def refusal(now, to: str) -> str | None:
     """Why the pointer cannot stand on this id, or None."""
     t = now.get("track")
     if not t:
-        return "nenhuma trilha neste plano: `/roadmap` a grava primeiro"
+        return T("track.refuse.none")
     if to not in now["state"]:
-        return f"{to} não está no Backlog"
+        return T("track.refuse.unknown", id=to)
     if to in now.project.hand:
-        return f"{to} é o teste na mão: o ponteiro fica numa feature"
+        return T("track.refuse.hand", id=to)
     if to in now["closed_in"]:
-        return f"{to} já está feita, num release fechado"
+        return T("track.refuse.closed", id=to)
     if to not in t["ids"]:
-        return f"{to} não está na trilha: `/roadmap` a põe no lugar dela"
+        return T("track.refuse.off", id=to)
     return None
 
 
 def move_pointer(path: Path, to: str) -> None:
     """Writes the pointer in the row of the track, and nothing else of the roadmap."""
+    either = lambda key: "|".join(map(re.escape, names("headers", key)))
+    HEAD = rf"\s*\|\s*({either('pointer')})\s*\|\s*({either('track')})\s*\|"
     with path.open(encoding="utf-8", newline="") as f:
         lines = f.read().splitlines(keepends=True)
-    head = next(k for k, line in enumerate(lines) if re.match(r"\s*\|\s*(Ponteiro|Pointer)\s*\|\s*(Trilha|Track)\s*\|", line))
+    head = next(k for k, line in enumerate(lines) if re.match(HEAD, line))
     lines[head + 2] = re.sub(r"^(\s*\|)[^|]*\|", lambda m: f"{m[1]} {to} |", lines[head + 2])
     with path.open("w", encoding="utf-8", newline="") as f:
         f.write("".join(lines))
@@ -74,7 +78,7 @@ def track_header(now) -> list[str]:
     if not to:
         return []
     n = len(stretch(now))
-    return [f"◆ **{to}** · " + (f"falta{'m' if n != 1 else ''} {n} até ele" if n else "alcançado: nada a construir até ele")]
+    return [f"◆ **{to}** · " + (T("track.left", n=n) if n else T("track.reached"))]
 
 
 def track_problems(now) -> list[str]:
@@ -82,12 +86,12 @@ def track_problems(now) -> list[str]:
     if not t:
         return []
     ids = t["ids"]
-    out = [("repetida na trilha", sorted({i for i in ids if ids.count(i) > 1})),
-           ("na trilha, sem item no Backlog", [i for i in dict.fromkeys(ids) if i not in now["state"]]),
-           ("fora da trilha", [i for i in now["features"] if i not in ids and now["state"].get(i) not in BUILT])]
+    out = [(T("track.twice"), sorted({i for i in ids if ids.count(i) > 1})),
+           (T("track.no_item"), [i for i in dict.fromkeys(ids) if i not in now["state"]]),
+           (T("track.outside"), [i for i in now["features"] if i not in ids and now["state"].get(i) not in BUILT])]
     lines = [f"{label}: {', '.join(found)}" for label, found in out if found]
     if t["pointer"] and t["pointer"] not in ids:
-        lines.append(f"o ponteiro {t['pointer']} não está na trilha")
+        lines.append(T("track.pointer_off", id=t["pointer"]))
     return lines
 
 
@@ -99,9 +103,9 @@ def track_moves(now: dict, before: dict) -> list[str]:
     a, b = ([i for i in dict.fromkeys(t["ids"]) if i in o["ids"]] for t, o in ((old, new), (new, old)))
     still = {i for m in SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks() for i in a[m.a:m.a + m.size]}
     moved = [i for i in b if i not in still]
-    out = [f"mudaram de lugar na trilha: {', '.join(moved)}"] if moved else []
+    out = [T("track.moved", ids=", ".join(moved))] if moved else []
     if new["pointer"] != old["pointer"]:
-        out.append(f"o ponteiro andou: {old['pointer'] or '—'}→{new['pointer'] or '—'}")
+        out.append(T("track.pointer_moved", was=old["pointer"] or "—", now=new["pointer"] or "—"))
     return out
 
 
@@ -109,19 +113,19 @@ def track_table(now) -> list[str]:
     """The track as it stands: what is left to build, in order, with the pointer on it."""
     t = now.get("track")
     if not t:
-        return ["nenhuma trilha neste plano ainda: `/roadmap` grava a ordem, e o ponteiro anda sobre ela"]
+        return [T("track.none")]
     to = pointer(now)
     ahead = stretch(now)
     rest = [i for i in in_order(now, t["ids"]) if i not in ahead]
-    out = [f"### ◆ A trilha · {len(ahead)} até o ponteiro, {len(rest)} depois", "", "| # | Id | O quê | Estado | Depende de |",
+    out = [T("track.title", ahead=len(ahead), rest=len(rest)), "", T("track.columns"),
            "|:-:|---|---|---|---|"]
     room = max(5, 10 - len(ahead))  # the first 10 of the plan, at least
     row = lambda n, i: (f"| {n} | {i} | {now['names'].get(i) or now['titles'].get(i, '')[:80]} | {now['state'][i]} | "
                         f"{now['deps'].get(i, '')} |")
     out += [row(n, i) for n, i in enumerate(ahead, 1)]
-    out.append(f"| ◆ | **{to}** | o ponteiro: aqui o release é montado e testado | {now['state'][to]} | |" if to else
-               "| ◆ | — | sem ponteiro: `/leap <id>` o põe na trilha | | |")
+    out.append(f"| ◆ | **{to}** | {T('track.pointer_row')} | {now['state'][to]} | |" if to else
+               f"| ◆ | — | {T('track.no_pointer')} | | |")
     out += [row(n, i) for n, i in enumerate(rest[:room], len(ahead) + 1)]
     if len(rest) > room:
-        out.append(f"| | … | mais {len(rest) - room} depois | | |")
+        out.append(f"| | … | {T('track.more', n=len(rest) - room)} | | |")
     return out

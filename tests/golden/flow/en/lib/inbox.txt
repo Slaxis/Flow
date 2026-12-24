@@ -1,0 +1,14 @@
+📨 4 request(s) to `lib`, 1 not adopted
+
+| Request | From | What | Waits | Where it stands |
+|---|---|---|---|---|
+| app:R1 | 🧺 Feira | somar valores com centavos | F3 | ✅ F2, v0.1.0: already in `vendor/lib`; close the request with `done` |
+| app:R2 | 🧺 Feira | dividir um valor em partes iguais sem perder centavo | F7 | 📬 F3, v0.2.0: update `vendor/lib` |
+| app:R3 | 🧺 Feira | arredondar para o centavo de baixo | F8 | 🔨 F6 (todo) |
+| app:R4 | 🧺 Feira | somar em moedas diferentes |  | 🆕 not adopted |
+
+🧪 lib `v0.2.1-rc1` in proof · 0 of 1 ok
+
+| Project | Moved | Tested | Verdict |
+|---|:-:|:-:|---|
+| 🧺 Feira | ⏳ `v0.1.0` |  |  |

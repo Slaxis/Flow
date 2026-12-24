@@ -1,0 +1,12 @@
+### ⚙️ The flags of 🧺 Feira · mode `semi`
+
+| Flag | Now | From |
+|---|:-:|---|
+| effort | high | kept in the project |
+| `--subagents` | ✅ on | kept in the project |
+| `--verify` | ✅ on | effort high |
+| `--hostile` | ✅ on | effort high |
+| `--dont-ask` | — off | default |
+| `--tips` | ✅ on | default |
+
+To keep: `/flow config --subagents --no-hostile`, or `/flow config --effort low` (low, medium, high). Typed in a call, a flag holds only there; a flag wins over the effort. `--act` and `--tracker` are typed each time.

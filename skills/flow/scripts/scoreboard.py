@@ -12,6 +12,7 @@ from pathlib import Path
 
 from energy import cost, moment, skills_tokens, weighed
 from gitwatch import git, keep_out_of_git
+from lang import FALLBACK, T, key_of, name as said_as, read
 
 HERE = Path(__file__).resolve().parent
 
@@ -58,21 +59,25 @@ def ledger(p, now: dict, base: str, ids: list[str], model: str, tests: str, kind
 
 # The canon block's measures, from the most solid to the softest (the solidity 1 to 5 is their only weight),
 # as the table "Solidez e zonas" of canon/references/principles.md (F33, T29):
-# (summary field, name, principle, better "down" or "up", unit,
-# solidity, the green bound, the red bound). Going down, a value up to green is 🟢 and above red is 🔴;
+# (summary field, principle, better "down" or "up", unit, solidity, the green bound, the red bound); the name of
+# each is the text `measure.<field>` of the language (T80). Going down, a value up to green is 🟢 and above red is 🔴;
 # going up, from green is 🟢 and below red is 🔴; between them, 🟡.
 CANON_MEASURES = [
-    ("module_cycles", "ciclos", "C1", "down", "n", "●●●●●", 0, 0),
-    ("modules_in_cycles", "módulos em ciclo", "C1", "down", "n", "●●●●●", 0, 0),
-    ("propagation_cost", "propagação", "C1", "down", "%", "●●●●○", 0.10, 0.30),
-    ("cross_package_commit_ratio", "commits cruzados", "C1", "down", "%", "●●●○○", 0.20, 0.50),
-    ("complexity_excess_over_10", "excesso de complexidade", "C4", "down", "n", "●●●○○", 50, 300),
-    ("reached_by_tests_ratio", "cobertura de testes", "C2", "up", "%", "●●○○○", 0.80, 0.60),
-    ("file_excess_over_4k_tokens", "arquivos grandes", "C5", "down", "k", "●●○○○", 5000, 30000),
-    ("dead_candidates", "código morto", "C8", "down", "n", "●●○○○", 0, 5),
-    ("closure_tokens_median", "massa (mediana)", "C5", "down", "k", "●○○○○", 10000, 25000),
-    ("closure_tokens_p90", "massa (p90)", "C5", "down", "k", "●○○○○", 25000, 50000),
+    ("module_cycles", "C1", "down", "n", "●●●●●", 0, 0),
+    ("modules_in_cycles", "C1", "down", "n", "●●●●●", 0, 0),
+    ("propagation_cost", "C1", "down", "%", "●●●●○", 0.10, 0.30),
+    ("cross_package_commit_ratio", "C1", "down", "%", "●●●○○", 0.20, 0.50),
+    ("complexity_excess_over_10", "C4", "down", "n", "●●●○○", 50, 300),
+    ("reached_by_tests_ratio", "C2", "up", "%", "●●○○○", 0.80, 0.60),
+    ("file_excess_over_4k_tokens", "C5", "down", "k", "●●○○○", 5000, 30000),
+    ("dead_candidates", "C8", "down", "n", "●●○○○", 0, 5),
+    ("closure_tokens_median", "C5", "down", "k", "●○○○○", 10000, 25000),
+    ("closure_tokens_p90", "C5", "down", "k", "●○○○○", 25000, 50000),
 ]
+
+
+def measure_name(field: str) -> str:
+    return T(f"measure.{field}")
 
 
 def ledger_lines(p) -> list[dict]:
@@ -87,6 +92,8 @@ def ledger_lines(p) -> list[dict]:
             continue
         if isinstance(found, dict) and isinstance(found.get("cost"), dict):
             found["cost"] = weighed(found["cost"])
+        if isinstance(found, dict) and isinstance(found.get("fates"), dict):
+            found["fates"] = by_key("fates", found["fates"])  # a line written before T80 names them in Portuguese
         out.append(found)
     return out
 
@@ -168,7 +175,7 @@ def canon_score(summary: dict | None, over: set | None = None) -> float | None:
     """`over`: only these measures, so two scores compare over the measures both have (T36: a measure
     added later is missing from the lines before it)."""
     num = den = 0.0
-    for k, _, _, good, _, solid, green, red in CANON_MEASURES:
+    for k, _, good, _, solid, green, red in CANON_MEASURES:
         z = health((summary or {}).get(k), good, green, red)
         if z is None or k in SAME_FACT or (over is not None and k not in over):
             continue
@@ -188,48 +195,48 @@ def score_line(q: float | None, before: float | None, same: tuple | None = None,
     the measures the line before lacked, named with the score that counts them, so a measure added since is
     no trend (T36)."""
     if q is None:
-        return "nota do canon: —"
+        return T("canon.score_none")
     if before is None:
-        return f"nota do canon **{q:.0%}**"
+        return T("canon.score", q=f"{q:.0%}")
     a, b = same if same and None not in same else (q, before)
-    trend = "=" if abs(a - b) < CANON_EPS else "▲ melhor" if a > b else "▼ pior"
-    return (f"nota do canon **{a:.0%}** · antes {b:.0%} · {trend}"
-            + (f" · sem comparar: {', '.join(new)} (com tudo na conta, {q:.0%})" if new else ""))
+    trend = "=" if abs(a - b) < CANON_EPS else f"▲ {T('canon.better')}" if a > b else f"▼ {T('canon.worse')}"
+    return (T("canon.score_trend", a=f"{a:.0%}", b=f"{b:.0%}", trend=trend)
+            + (T("canon.not_compared", names=", ".join(new), q=f"{q:.0%}") if new else ""))
 
 
 def canon_block(what: str, version: str, summary: dict, prev: dict | None) -> list[str]:
     """The canon block (F32, F33): one shape, whatever happened, when a release is composed. The
     measures from the most solid to the softest, before → now with the zone of now, and the trend since
-    the release before, judged by the principle: ▲ pior, ▼ melhor, = igual. It is pasted as it prints,
+    the release before, judged by the principle: ▲ worse, ▼ better, = the same. It is pasted as it prints,
     right above the 🔒 line of the report; the rows that got worse are the canon's notes for /test-notes.
     The solidity prints on the first row of its group only (F37), so each weight reads as one merged cell."""
-    since = f"desde {prev.get('release')} (v{prev.get('version')})" if prev else "primeiro canon do projeto: a linha de base"
-    rows, trend, zones, last = [], {"pior": 0, "melhor": 0, "igual": 0}, {"🟢": 0, "🟡": 0, "🔴": 0}, None
-    for k, name, _, good, unit, solid, green, red in CANON_MEASURES:
+    since = T("canon.since", release=prev.get("release"), version=prev.get("version")) if prev else T("canon.first")
+    rows, trend, zones, last = [], {"worse": 0, "better": 0, "same": 0}, {"🟢": 0, "🟡": 0, "🔴": 0}, None
+    for k, _, good, unit, solid, green, red in CANON_MEASURES:
         a, b = (prev or {}).get("summary", {}).get(k), summary.get(k)
         z = zone(b, good, green, red)
         zones[z] = zones.get(z, 0) + 1
         if a is None or b is None or _measure(a, unit) == _measure(b, unit):  # as the block shows them (F39)
-            how, cell = "igual", "="
+            how, cell = "same", "="
         else:
             up = b > a
-            how = "melhor" if up == (good == "up") else "pior"
-            cell = f"{'▲' if up else '▼'} {how}"
+            how = "better" if up == (good == "up") else "worse"
+            cell = f"{'▲' if up else '▼'} {T('canon.' + how)}"
         trend[how] += 1
-        rows.append(f"| {solid if solid != last else ''} | {name} | {_measure(a, unit)} → {_measure(b, unit)} {z} | {cell} |")
+        rows.append(f"| {solid if solid != last else ''} | {measure_name(k)} | {_measure(a, unit)} → {_measure(b, unit)} {z} | {cell} |")
         last = solid
     return [f"#### 🔬 Canon · {what} · v{version} · {since}", "",
-            f"{trend['pior']} pioraram · {trend['melhor']} melhoraram · {trend['igual']} iguais · "
-            f"zonas 🟢 {zones['🟢']} 🟡 {zones['🟡']} 🔴 {zones['🔴']}", "",
+            T("canon.counts", worse=trend["worse"], better=trend["better"], same=trend["same"],
+              green=zones["🟢"], yellow=zones["🟡"], red=zones["🔴"]), "",
             _score_line(summary, prev.get("summary") if prev else None), "",
-            "| | Medida | Antes → agora | |", "|:-:|---|--:|:-:|", *rows]
+            T("canon.columns"), "|:-:|---|--:|:-:|", *rows]
 
 
 def _score_line(now: dict, before: dict | None) -> str:
     if before is None:
         return score_line(canon_score(now), None)
     both = measured(now, before)
-    new = [m[1] for m in CANON_MEASURES if m[0] in measured(now) - both]
+    new = [measure_name(m[0]) for m in CANON_MEASURES if m[0] in measured(now) - both]
     return score_line(canon_score(now), canon_score(before), (canon_score(now, both), canon_score(before, both)), new)
 
 
@@ -253,38 +260,51 @@ def feature_canon(p, line: dict) -> str | None:
 
 # The fates of the triage of /test-notes, and what each is for the satisfaction (F20): an approval, work to build
 # (a demand, whose kind says if it counts against), or neither.
+# Each is a key: how a language calls it is in its file (`fates`), and a name of any language is read (T80).
 FATES = {
-    "aprovou": "approve",
-    "entrou": "demand", "alterado": "demand", "adaptado": "demand",
-    "fundido": "neutral", "saiu": "neutral", "já estava": "neutral", "já existe": "neutral",
-    "respondido": "neutral", "decisão": "neutral",
+    "approved": "approve",
+    "added": "demand", "changed": "demand", "adapted": "demand",
+    "merged": "neutral", "removed": "neutral", "planned": "neutral", "exists": "neutral",
+    "answered": "neutral", "decision": "neutral",
 }
 
 
-# The kinds of a note that becomes work (F49, decision 0013), in the order they print. `hostil` is a finding of the
+# The kinds of a note that becomes work (F49, decision 0013), in the order they print. `hostile` is a finding of the
 # hostile review the author accepts: a correction, kept apart so the ones they met alone can be counted.
-KINDS = ("correção", "expansão", "hostil")
+KINDS = ("correction", "expansion", "hostile")
 
 
-def counts(text: str, names, what: str) -> dict[str, int]:
-    """`name=count,...`, only with the names given; the same name twice adds up."""
+def by_key(group: str, found: dict) -> dict:
+    """A count by name as a count by key: a name of any language, or the key itself; one nobody knows stays."""
+    out: dict = {}
+    for name, n in found.items():
+        key = key_of(group, str(name)) or name
+        out[key] = out.get(key, 0) + n if isinstance(n, int) and isinstance(out.get(key, 0), int) else n
+    return out
+
+
+def counts(text: str, names, what: str, group: str | None = None) -> dict[str, int]:
+    """`name=count,...`, only with the names given; the same name twice adds up. With `group`, a name is read in
+    any language and counted by its key."""
     out: dict[str, int] = {}
     for part in filter(None, (x.strip() for x in text.split(","))):
         name, _, n = part.partition("=")
         name = name.strip().lower()
+        name = (key_of(group, name) or name) if group else name
         if name not in names or not n.strip().isdigit():
-            raise ValueError(f"{part!r}: the {what} are {', '.join(names)}, each as name=count")
+            said = [read(FALLBACK)[group][k] for k in names] if group else names
+            raise ValueError(f"{part!r}: the {what} are {', '.join(said)}, each as name=count")
         out[name] = out.get(name, 0) + int(n)
     return out
 
 
 def parse_notes(fates: str, kinds: str) -> tuple[dict[str, int], dict[str, int]]:
     """The fates of a triage and the kind of each note that became work: the two must add up to the same."""
-    f, k = counts(fates, FATES, "fates"), counts(kinds, KINDS, "kinds")
+    f, k = counts(fates, FATES, "fates", "fates"), counts(kinds, KINDS, "kinds", "kinds")
     work = sum(n for name, n in f.items() if FATES[name] == "demand")
     if sum(k.values()) != work:
-        raise ValueError(f"{work} notes became work (entrou, alterado, adaptado) and --kinds names {sum(k.values())}: "
-                         "say what each one is, as correção=1,expansão=2")
+        raise ValueError(f"{work} notes became work (added, changed, adapted) and --kinds names {sum(k.values())}: "
+                         "say what each one is, as correction=1,expansion=2")
     return f, k
 
 
@@ -307,8 +327,9 @@ def score(t: dict[str, int]) -> float | None:
 
 
 def tally_line(t: dict[str, int]) -> str:
-    parts = [f"🟢 {t['approve']} aprovação", f"🔵 {t['expand']} expansão", f"🔴 {t['correct']} correção"]
-    return " · ".join(parts + ([f"⚪ {t['untyped']} sem tipo"] if t["untyped"] else []))
+    parts = [f"🟢 {T('sat.approval', n=t['approve'])}", f"🔵 {T('sat.expansion', n=t['expand'])}",
+             f"🔴 {T('sat.correction', n=t['correct'])}"]
+    return " · ".join(parts + ([f"⚪ {T('sat.untyped', n=t['untyped'])}"] if t["untyped"] else []))
 
 
 def hand_test(p, now: dict, version: str, fates: dict[str, int], kinds: dict[str, int],
@@ -321,14 +342,14 @@ def hand_test(p, now: dict, version: str, fates: dict[str, int], kinds: dict[str
     last = max((i for i, l in enumerate(past) if l.get("kind") == "notes"), default=-1)
     prev = past[last] if last >= 0 else None
     fixed = sum((l.get("hostile") or {}).get("accepted", 0) for l in past[last + 1:] if l.get("kind") == "feature")
-    t = {"approve": sum(n for f, n in fates.items() if FATES[f] == "approve"), "expand": kinds.get("expansão", 0),
-         "correct": kinds.get("correção", 0) + kinds.get("hostil", 0) + fixed}
+    t = {"approve": sum(n for f, n in fates.items() if FATES[f] == "approve"), "expand": kinds.get("expansion", 0),
+         "correct": kinds.get("correction", 0) + kinds.get("hostile", 0) + fixed}
     s = score({**t, "untyped": 0})
     line = {
         "at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
         "project": p.title, "kind": "notes", "version": version or now["version"],
         "flow": (HERE.parent / "VERSION").read_text().strip() if (HERE.parent / "VERSION").is_file() else "?",
-        "notes": sum(fates.values()), "fates": fates, **t, "hostile": kinds.get("hostil", 0) + fixed, "fixed": fixed,
+        "notes": sum(fates.values()), "fates": fates, **t, "hostile": kinds.get("hostile", 0) + fixed, "fixed": fixed,
         "satisfaction": None if s is None else round(s, 3), "conflicts": conflicts,
         **({"rcs": rcs} if rcs else {}),
     }
@@ -380,17 +401,16 @@ def satisfaction_line(sat: dict | None) -> str | None:
     if sat is None:
         return None
     n = sat["tests"]
-    return (f"{face(sat['S'])} S̄ = {sat['S']:.2f} · {'o último teste' if n == 1 else f'os {n} últimos testes'}: "
-            f"{tally_line(sat)}")
+    return f"{face(sat['S'])} S̄ = {sat['S']:.2f} · {T('sat.last_tests', n=n)}: {tally_line(sat)}"
 
 
 # The quality of the instructions of a repo (F21, decision 0016): never of a person. Each triage is one look y_t,
 # the share of its notes with no noise (one the plan already had, one merged into another, a conflict); the
 # estimate follows it, q ← q + α (y − q), with a gain α = n / (n + Q_GAIN) that grows with the notes of the
 # triage. It starts low, at Q_START: Flow takes every instruction as one to sharpen until the triages show
-# otherwise. A note on something that already works and was not seen ("já existe") is Flow's, not noise.
+# otherwise. A note on something that already works and was not seen (`exists`) is Flow's, not noise.
 Q_START, Q_GAIN = 0.3, 5
-NOISE = ("já estava", "fundido")
+NOISE = ("planned", "merged")
 
 
 def instruction_quality(p) -> dict:
@@ -399,7 +419,7 @@ def instruction_quality(p) -> dict:
         if l.get("kind") != "notes":
             continue
         fates = l.get("fates") or {}
-        n = l.get("notes", sum(fates.values())) - fates.get("já existe", 0)
+        n = l.get("notes", sum(fates.values())) - fates.get("exists", 0)
         if n <= 0:
             continue
         bad = max(0, min(n, sum(fates.get(f, 0) for f in NOISE) + l.get("conflicts", 0)))
@@ -410,11 +430,11 @@ def instruction_quality(p) -> dict:
 
 def quality_line(r: dict) -> str:
     if not r["triages"]:
-        return f"💬 as instruções deste repo: q = {r['q']:.2f}, o ponto de partida · nenhuma triagem ainda"
+        return T("quality.start", q=f"{r['q']:.2f}")
     b = r["before"]
     arrow = "=" if abs(r["q"] - b) < 0.005 else "▲" if r["q"] > b else "▼"
-    return (f"💬 as instruções deste repo: q = {r['q']:.2f} {arrow} · {r['triages']} triage{'ns' if r['triages'] != 1 else 'm'}, "
-            f"{r['notes']} notas, {r['noisy']} com ruído")
+    return T("quality.line", q=f"{r['q']:.2f}", arrow=arrow, triages=T("quality.triages", n=r["triages"]),
+             notes=r["notes"], noisy=r["noisy"])
 
 
 # The quadrant of a release (F36): the satisfaction of its tests (high from SAT_HIGH) against where the score
@@ -422,10 +442,14 @@ def quality_line(r: dict) -> str:
 # ρ = 1 − D is how close the release got (the theory, "O estado do projeto").
 SAT_HIGH = 0.5
 # One chip each, an emoji and a word that blames nobody (F91); what each means is the legend of /flow and of the
-# cheat sheet, never the table.
-QUADRANTS = {("high", "up"): "✅ saudável", ("high", "same"): "🟢 estável", ("high", "down"): "⚠️ dívida",
-             ("low", "up"): "🔵 ruído", ("low", "same"): "💬 alinhar", ("low", "down"): "🔴 crítico"}
-DEBT = "⚠️ dívida"
+# cheat sheet, never the table. Here its key; `chip` gives it as the language writes it (T80).
+QUADRANTS = {("high", "up"): "healthy", ("high", "same"): "stable", ("high", "down"): "debt",
+             ("low", "up"): "noise", ("low", "same"): "align", ("low", "down"): "critical"}
+DEBT = "debt"
+
+
+def chip(key: str) -> str:
+    return T(f"chip.{key}")
 
 
 def quadrants(p, last: int = 3) -> list[dict]:
@@ -450,7 +474,7 @@ def quadrants(p, last: int = 3) -> list[dict]:
             row["rho"] = 1 - (((1 - row["S"]) ** 2 + (1 - q) ** 2) / 2) ** 0.5
             if row["dQ"] is not None:
                 move = "same" if abs(row["dQ"]) < CANON_EPS else "up" if row["dQ"] > 0 else "down"
-                row["quadrant"] = QUADRANTS[("high" if row["S"] >= SAT_HIGH else "low", move)]
+                row["quadrant"] = chip(QUADRANTS[("high" if row["S"] >= SAT_HIGH else "low", move)])
         rows.append(row)
         prev = now if q is not None else prev
     return rows[-last:]
@@ -461,7 +485,7 @@ def debt_streak(rows: list[dict]) -> int:
     next plan; two need the author's yes to close."""
     n = 0
     for r in reversed(rows):
-        if r["quadrant"] != DEBT:
+        if r["quadrant"] != chip(DEBT):
             break
         n += 1
     return n
@@ -469,27 +493,25 @@ def debt_streak(rows: list[dict]) -> int:
 
 def quadrant_table(rows: list[dict]) -> list[str]:
     pct = lambda x: "—" if x is None else f"{x:.0%}"
-    out = ["| Release | Nota | Variação | S̄ | Proximidade do alvo | Quadrante |", "|---|:-:|:-:|:-:|:-:|---|"]
+    out = [T("quadrant.columns"), "|---|:-:|:-:|:-:|:-:|---|"]
     for r in rows:
         dq = "—" if r["dQ"] is None else f"{r['dQ'] * 100:+.1f} pt"
         s = "—" if r["S"] is None else f"{face(r['S'])} {r['S']:.2f}"
         out.append(f"| v{r['version']} {r['release']} | {pct(r['Q'])} | {dq} | {s} | {pct(r['rho'])} | {r['quadrant'] or '—'} |")
     n = debt_streak(rows)
     if n == 1:
-        out += ["", "⚠️ **Reserva:** o último release caiu na dívida; o próximo plano reserva um pack para o remédio "
-                    "da medida que mais puxa a nota."]
+        out += ["", T("quadrant.reserve")]
     elif n >= 2:
-        out += ["", f"🛑 **Freio:** {n} releases seguidos na dívida; o próximo só fecha com o sim do autor, e o plano "
-                    "reserva um pack para o remédio."]
+        out += ["", T("quadrant.brake", n=n)]
     return out
 
 
 # The remedy of each measure (F42, the theory's "Os remédios"): four remedies for the ten measures, each a
 # recipe in canon/remedies/ that /canon <measure> reads. Only proposes items; /feature builds them.
-REMEDIES = {"module_cycles": "modularizar", "modules_in_cycles": "modularizar", "propagation_cost": "modularizar",
-            "cross_package_commit_ratio": "modularizar", "complexity_excess_over_10": "simplificar",
-            "reached_by_tests_ratio": "testar o que existe", "file_excess_over_4k_tokens": "modularizar",
-            "dead_candidates": "apagar", "closure_tokens_median": "modularizar", "closure_tokens_p90": "modularizar"}
+REMEDIES = {"module_cycles": "modularize", "modules_in_cycles": "modularize", "propagation_cost": "modularize",
+            "cross_package_commit_ratio": "modularize", "complexity_excess_over_10": "simplify",
+            "reached_by_tests_ratio": "test", "file_excess_over_4k_tokens": "modularize",
+            "dead_candidates": "prune", "closure_tokens_median": "modularize", "closure_tokens_p90": "modularize"}
 SAFETY_NET = "reached_by_tests_ratio"
 
 
@@ -503,7 +525,7 @@ def remedy(p) -> dict | None:
     now = canons[-1]
     before = next((l for l in reversed(canons) if l.get("release") != now.get("release")), None)
     picks = []
-    for k, name, _, good, unit, solid, green, red in CANON_MEASURES:
+    for k, _, good, unit, solid, green, red in CANON_MEASURES:
         x, a = now.get("summary", {}).get(k), (before or {}).get("summary", {}).get(k)
         z = health(x, good, green, red)
         if z is None:
@@ -511,8 +533,9 @@ def remedy(p) -> dict | None:
         worse = a is not None and _measure(a, unit) != _measure(x, unit) and (x > a) == (good == "down")
         zn = zone(x, good, green, red)
         if zn == "🔴" or (zn == "🟡" and worse):
-            picks.append({"measure": name, "field": k, "value": _measure(x, unit), "zone": zn,
-                          "pull": solid.count("●") * (1 - z), "remedy": REMEDIES[k], "release": now.get("release")})
+            picks.append({"measure": measure_name(k), "field": k, "value": _measure(x, unit), "zone": zn,
+                          "pull": solid.count("●") * (1 - z), "remedy": T(f"remedy.{REMEDIES[k]}"),
+                          "release": now.get("release")})
     if not picks:
         return {"remedy": None, "release": now.get("release")}
     net = next((m for m in picks if m["field"] == SAFETY_NET and m["zone"] == "🔴"), None)
@@ -522,25 +545,25 @@ def remedy(p) -> dict | None:
 
 def remedy_line(r: dict | None) -> str:
     if r is None:
-        return "nenhum canon de release no ledger ainda"
+        return T("canon.none")
     if r["remedy"] is None:
-        return f"💊 nenhum remédio depois de {r['release']}: nenhuma medida 🔴, nem 🟡 piorando"
-    out = (f"💊 **{r['remedy']}** · {r['measure']} {r['value']} {r['zone']} · puxão {r['pull']:.2f} · "
-           f"`/canon {r['remedy'].split()[0]}`")
+        return T("remedy.none", release=r["release"])
+    out = T("remedy.line", remedy=r["remedy"], measure=r["measure"], value=r["value"], zone=r["zone"],
+            pull=f"{r['pull']:.2f}", command=said_as("remedies", REMEDIES[r["field"]]))
     if r["safety_net"]:
-        out += " · a rede antes da cirurgia: a cobertura está 🔴, testar vem antes de qualquer outro remédio"
+        out += T("remedy.net")
     return out
 
 
 def notes_line(line: dict, prev: dict | None) -> str:
     s, t = line["satisfaction"], tally(line)
-    head = (f"{face(s)} Sₜ = {s:.2f} · {tally_line(t)} · o alvo andou {t['expand'] / sum(t.values()):.0%}" if s is not None
-            else "Sₜ: nenhuma nota conta (nem aprovação, nem expansão, nem correção)")
-    head += f", {line['conflicts']} conflito{'s' if line['conflicts'] != 1 else ''}"
+    head = (T("notes.head", face=face(s), s=f"{s:.2f}", tally=tally_line(t), moved=f"{t['expand'] / sum(t.values()):.0%}")
+            if s is not None else T("notes.none"))
+    head += T("notes.conflicts", n=line["conflicts"])
     if prev is None:
-        return head + " · primeiro teste do projeto"
+        return head + T("notes.first")
     b = prev.get("satisfaction")
     if s is None or b is None:
-        return head + f" · antes (v{prev.get('version')}) sem comparação"
+        return head + T("notes.no_compare", version=prev.get("version"))
     arrow = "▲" if s > b else "▼" if s < b else "="
-    return head + f" · antes {b:.2f} (v{prev.get('version')}) {arrow}"
+    return head + T("notes.before", b=f"{b:.2f}", version=prev.get("version"), arrow=arrow)

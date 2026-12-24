@@ -1,6 +1,6 @@
 ---
 name: leap
-description: Move the pointer of the release along the track of a Flow project and build up to it - every open feature between here and the id, with what they depend on, one by one or all at once by the project's mode, until the release is composed and waits for the hand test. Bare, it shows the track and where the pointer stands. Use when the user runs /leap or /leap <id>, asks to build everything up to a feature, to jump or go ahead to a feature, to move the pointer of the release forward or back, or says "vai até a F71", "constrói tudo até", "salta pra".
+description: Move the pointer of the release along the track of a Flow project and build up to it - every open feature between here and the id, with what they depend on, one by one or all at once by the project's mode, until the release is composed and waits for the hand test. Bare, it shows the track and where the pointer stands. Use when the user runs /leap or /leap <id>, asks to build everything up to a feature, to jump or go ahead to a feature, to move the pointer of the release forward or back, or says, in any language, "go up to F71", "build everything up to", "jump to".
 argument-hint: "[id] [--dont-ask] [--effort low|medium|high] [--verify] [--subagents] [--no-hostile]"
 ---
 
@@ -16,7 +16,7 @@ corrections it asks. The pointer says how far this release goes.
 ## Bare
 
 `FLOW --leap`, pasted as it prints: what is left up to the pointer, what comes after, what it may cost. Then stop.
-"nenhuma trilha" → offer `/roadmap`, which writes the order.
+No track in the plan (`no track`) → offer `/roadmap`, which writes the order.
 
 ## With an id
 

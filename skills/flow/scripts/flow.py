@@ -103,10 +103,10 @@ from pathlib import Path
 
 from energy import energy_line, energy_table, moment, per_feature, short
 from gitwatch import git, observe
-from lang import T, languages, name as said_as, names, use
+from lang import T, languages, name as said_as, names, read as words_of, use
 from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order, version, versions_in,
                   versions_proved, write_states)
-from scoreboard import (REVIEWED, _vkey, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
+from scoreboard import (CANON_MEASURES, REVIEWED, _vkey, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
                         instruction_quality, quality_line, quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line, to_correct)
 from rc import (ASKED_FIX, MOVED_ON, NO_RC, PROVEN, holds, move_lines, move_problems, proof, proof_lines, prover_test, tally, users, verdict_lines,
                 verdicts)
@@ -162,8 +162,8 @@ def preset_drift(p: "Project") -> list[str]:
     return out
 
 
-def preset(name: str) -> dict:
-    return {"title": "", "preset": name, "root": ".", "roadmap": DEFAULTS["roadmap"],
+def preset(name: str, language: str | None = None) -> dict:
+    return {"title": "", "preset": name, **({"language": language} if language else {}), "root": ".", "roadmap": DEFAULTS["roadmap"],
             "checklist": DEFAULTS["checklist"], "version": DEFAULTS["version"], "ids": "FT",
             "hand_proof": ["T1"], "git": True, **PRESETS[name],
             "branches": {"integration": "dev", "stable": "main", "feature": "feature/"},
@@ -627,7 +627,20 @@ def flag_warnings(p: Project) -> list[str]:
     effort = p.cfg.get("effort")
     wrong_effort = [] if effort is None or effort in tuple(EFFORTS) else \
         [f"{WRONG} {T('config.bad_effort', effort=json.dumps(effort, ensure_ascii=False))}"]
-    return wrong_effort + _flag_warnings(p)
+    return language_warnings(p) + wrong_effort + _flag_warnings(p)
+
+
+def language_warnings(p: Project) -> list[str]:
+    """A `language` with no file is read by nobody (F47): Flow prints by the plan, or in English, and says so."""
+    said = p.cfg.get("language")
+    return [] if said is None or said in languages() else \
+        [f"{WRONG} {T('config.bad_language', value=json.dumps(said, ensure_ascii=False), allowed=', '.join(languages()))}"]
+
+
+def language_row(p: Project) -> str:
+    code, origin = p.language_from
+    where = {"kept": T("flags.effort_kept"), "plan": T("flags.language_plan"), "default": T("flags.default")}[origin]
+    return f"| {T('flags.language')} | {words_of(code)['name']} (`{code}`) | {where} |"
 
 
 def _flag_warnings(p: Project) -> list[str]:
@@ -697,7 +710,7 @@ def flags_table(p: Project) -> list[str]:
     return [T("flags.title", title=p.title, mode=p.mode), "", T("flags.columns"), "|---|:-:|---|",
             f"| effort | {effort} | {T('flags.effort_kept') if p.cfg.get('effort') in tuple(EFFORTS) else T('flags.default')} |",
             *(f"| `--{f}` | {T('flags.on') if on[f] else T('flags.off')} | {origin(f)} |" for f in KEPT_FLAGS),
-            "", T("flags.how")]
+            language_row(p), "", T("flags.how"), "", T("flags.language_how", languages=", ".join(languages()))]
 
 
 def _leap_step(now: Plan, one: bool = False) -> dict | None:
@@ -966,8 +979,35 @@ def _json(x, indent: int | None = None) -> None:
     print(json.dumps(x, ensure_ascii=False, indent=indent))
 
 
+def refuse_language(code: str | None) -> None:
+    """A language Flow has no file for is refused by name, before anything is written (F47)."""
+    if code is not None and code not in languages():
+        sys.exit(f"flow: {T('nothing_written')}\n- "
+                 + T("config.bad_language", value=json.dumps(code, ensure_ascii=False), allowed=", ".join(languages())))
+
+
 def cmd_preset(args) -> None:
-    _json(preset(args.preset), 2)
+    refuse_language(args.language)
+    _json(preset(args.preset, args.language), 2)
+
+
+def cmd_words(args) -> None:
+    """The fixed words of Flow in one language (F47), for a skill to write its report with: the headers of the plan's
+    tables, the fates, the kinds, the remedies, the chips and the headings of the reports. The language typed, else
+    the project's, else English; it needs no project, so the start can ask before there is one."""
+    refuse_language(args.language)
+    code = args.language
+    if code is None:
+        try:
+            code = Project.find(Path.cwd(), args.project).language
+        except SystemExit:
+            code = None
+    code = use(code)
+    said = words_of(code)
+    _json({"language": code, "name": said["name"], "languages": languages(),
+           **{group: said[group] for group in ("headers", "fates", "kinds", "remedies", "report")},
+           "chips": {key: T(f"chip.{key}") for key in ("healthy", "stable", "debt", "noise", "align", "critical")},
+           "measures": {m[0]: T(f"measure.{m[0]}") for m in CANON_MEASURES}}, 1)
 
 
 def workspace_language(ws: Workspace) -> str | None:
@@ -1158,11 +1198,15 @@ def cmd_config(args, now: Plan) -> None:
     why = [w for w in (refused(p, f) for f, on in words.items() if on or f not in KEPT_FLAGS) if w]
     if why:
         sys.exit(f"flow: {T('nothing_written')}\n" + "\n".join(f"- {w}" for w in why))
+    refuse_language(args.language)
+    if args.language:  # the table below already comes in it
+        keep_member(p, "language", args.language)
+        use(args.language)
     if args.effort:  # first: the flags typed beside it are written against it
         keep_member(p, "effort", args.effort)
     if words:
         keep_flags(p, words)
-    _json({**flags_on(p), "effort": effort_of(p)}) if args.json else print("\n".join(flags_table(p)))
+    _json({**flags_on(p), "effort": effort_of(p), "language": p.language}) if args.json else print("\n".join(flags_table(p)))
 
 
 def cmd_brief(args, now: Plan) -> None:
@@ -1195,7 +1239,7 @@ def cmd_header(args, now: Plan) -> None:
 
 # The option that calls each command. With more than one typed, the first of the table runs, so the order is
 # part of the behavior: --json comes after the commands that take it as their format.
-ANYWHERE = {"preset": cmd_preset, "workspace": cmd_workspace}  # need no project
+ANYWHERE = {"preset": cmd_preset, "workspace": cmd_workspace, "words": cmd_words}  # need no project
 COMMANDS = {"inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
             "remedy": cmd_remedy, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "energy": cmd_energy,
             "leap": cmd_leap, "sync": cmd_sync, "config": cmd_config,
@@ -1210,9 +1254,10 @@ def dashed(argv: list[str]) -> list[str]:
     """`--config --subagents --no-hostile` as `--config=--subagents,--no-hostile`: argparse takes a value with
     dashes for an option; each flag after the first joins the same value (F96)."""
     out: list[str] = []
-    i = next((k for k, a in enumerate(argv) if a == "--effort"), None)
-    if i is not None:  # `--config --effort low --verify`: the level is no flag, so it goes to the end (F103)
-        argv = argv[:i] + argv[i + 2:] + argv[i:i + 2]
+    for valued in ("--effort", "--language"):
+        i = next((k for k, a in enumerate(argv) if a == valued), None)
+        if i is not None:  # `--config --effort low --verify`: the level is no flag, so it goes to the end (F103)
+            argv = argv[:i] + argv[i + 2:] + argv[i:i + 2]
     for a, after in zip(argv, [*argv[1:], ""]):
         if a == "--hostile" and "=" in after and not after.startswith("-"):
             out.append(a)  # the counts of the ledger, not the flag of the same name (F3)
@@ -1238,6 +1283,8 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--brief")
     ap.add_argument("--config", nargs="?", const="", metavar="FLAGS")
     ap.add_argument("--effort", choices=tuple(EFFORTS))
+    ap.add_argument("--language", metavar="CODE")
+    ap.add_argument("--words", action="store_true")
     ap.add_argument("--prepare-auto", action="store_true")
     ap.add_argument("--sync", action="store_true")
     ap.add_argument("--fix", action="store_true")

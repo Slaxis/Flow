@@ -74,11 +74,17 @@ class Project:
     def language(self) -> str:
         """The language Flow prints in here (F47): `language` of flow.json; with none, the one the plan is written
         in, by the headers of its tables; with no plan to tell it by, English."""
+        return self.language_from[0]
+
+    @property
+    def language_from(self) -> tuple[str, str]:
+        """The language, and where it comes from: `kept` in flow.json, the `plan`, or the `default`."""
         named = self.cfg.get("language")
         if isinstance(named, str) and named in languages():
-            return named
+            return named, "kept"
         headers = {c for key in ("checklist", "roadmap") for header, _ in tables(self.read(key)) for c in header}
-        return written_in(headers) or FALLBACK
+        found = written_in(headers)
+        return (found, "plan") if found else (FALLBACK, "default")
 
     @classmethod
     def at(cls, folder: Path, ws: Workspace | None = None) -> "Project | None":

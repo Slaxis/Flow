@@ -16,4 +16,24 @@ says otherwise. `research/` follows the repo: the theory is translated (T42); `C
 **Items.** P25 "Flow goes international": T40, T41, T42, F47, F48.
 
 **Changed** [D] 2026-12-22, from a tester who asked for all of it in English: "vale um `/flow config --language <language_id>`"; "ok".
-What `flow.py` prints follows the language of each project, `en` or `pt`, and not English for everyone (F47, to build). The repo stays in English.
+What `flow.py` prints follows the language of each project, `en` or `pt`, and not English for everyone (F47). The repo stays in English.
+
+**Built** [D] 2026-12-23, "traduz o flow todo pra ingles primeiro [...] dai depois faz ele ser compativel a en pt. vamo deisar ele
+internacional"; `/f` to the five answers proposed. Two steps, landed together so that no project of the author turns English unasked:
+
+- **T80, Flow in English.** No script holds a text for the author: each asks for it by a key, and the texts live in
+  `skills/flow/lang/<code>.json`, one file per language with the same keys and the same blanks (a test holds them). The
+  vocabulary in the code is keys (the fates, the kinds, the chips, the remedies, the measures); a name typed in any
+  language is read, and a ledger written before reads the same. The `/canon` skill, the report templates of every
+  skill, `TESTING.md` and `docs/CHANGES.md` are in English; the remedies are `modularize`, `simplify`, `test`, `prune`,
+  and the Portuguese names keep working.
+- **F47, en / pt.** A project has one language: `language` in `flow.json`, written by the start (the language the
+  person writes in) and changed by `/flow config --language <code>`; with no field, the language its plan is written in,
+  by the headers of its tables; with no plan, English. So the projects that were there before go on in Portuguese with
+  nothing typed. Changing it rewrites nothing of the plan. `flow.py --words` gives a skill the fixed words of a report
+  in that language, so the reports of two sessions say the same.
+- **Chosen words:** healthy, stable, debt, noise, align, critical; canon score; Instruction tip; Got it, First, Later;
+  approved, added, changed, adapted, merged, removed, already planned, already there, answered, decision.
+- **Stay as they are:** the plan of Flow itself (`ROADMAP`, `CHECKLIST`: the author's dated words) and the theory of
+  the canon in `research/`, which gets its own item with EN / PT (T81).
+- **A third language** is one more file in `lang/`.

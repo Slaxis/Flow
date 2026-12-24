@@ -1,8 +1,8 @@
 """The words Flow prints (T80, F47): one file per language in `../lang/`, the same keys in each. The scripts hold no
 text for the author: they ask for a text by its key, and it comes in the language of the project. A file holds
 `texts` (what is printed, with `{blanks}`; `key.one` is the form for n = 1), `headers` (the columns of the plan's
-tables, as that language writes them) and the names of what the author or a skill types (`fates`, `kinds`,
-`remedies`). This file depends on nothing."""
+tables, as that language writes them), the names of what the author or a skill types (`fates`, `kinds`,
+`remedies`) and `report`, the fixed words of the reports the skills write. This file depends on nothing."""
 from __future__ import annotations
 
 import json

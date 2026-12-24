@@ -233,8 +233,17 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   list of `/roadmap`.
 - **Questions** go numbered, the recommended answer first and in bold, so the author can answer
   "(1) ok (2) ok".
-- **Language:** skills, code, commits and docs a developer reads follow `flow.md` (English by default);
-  every report to the author is in the author's language.
+- **Language (T80, F47):** the skills are written in English, and so are their report templates, which are
+  forms. A project has one language: `language` in `flow.json` (a code with a file in `lang/` beside this one: `en`,
+  `pt`), written by the start and changed by `/flow config --language <code>`; with none, the language its plan is
+  written in; with no plan, English. `flow.py` prints in it, and every report to the author is written in it. The
+  fixed words of a report (its headings, the fates, the kinds, the chips, the headers of the plan's tables) come
+  from `flow.py --words`, as they are there, never translated by hand, so that two sessions say the same; the rest
+  is plain prose in that language. A name typed in another language of Flow is read too (`--fates "aprovou=1"` and
+  `"approved=1"` count the same). The plan stays as it is written, and what the author wrote stays in the author's
+  words: changing the language rewrites nothing. Before there is a project, the language is the one the person
+  writes in (`flow.py --words --language <code>`; no file for it → English words, the prose in their language).
+  Code, commits and docs a developer reads follow `flow.md` (English by default).
 - **The ledger:** each batch that reaches `built` (or `dev`, with `ship: direct`) and each release that
   closes writes one line with `flow.py --ledger`, from the commit where the work started. Counters and
   ids only, never the text of a request. Its `cost` is read from the sessions of the agent on this machine (decision

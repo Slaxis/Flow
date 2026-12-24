@@ -2,6 +2,7 @@
 
 Usage:
   python canon_stats.py [ROOT] [--layers FILE] [--out FILE.json] [--history FILE.jsonl] [--top N] [--no-git]
+  python canon_stats.py --pipeline      the machines that measure, in the order they run
 
 Output: JSON with size, dependency graph, layers, tests, duplication, dead code
 candidates and git history. Tokens are estimated (characters / 4).
@@ -696,12 +697,73 @@ def file_excess(tokens):
     return sum(max(0, t - 4000) for t in tokens)
 
 
-def analyze(root, layers_path=None, top=10, use_git=True):
-    root = os.path.abspath(root)
+# ----------------------------------------------------------------------------- the board and its machines
+
+BLOCKS = ("requirement", "code", "tests")  # the three parts of a canon
+GIVEN = ("root", "layers_path", "top", "use_git")  # what `analyze` puts on the board before any machine runs
+MACHINES = []
+
+
+def machine(*writes, block=BLOCKS):
+    """A step of `analyze` (T35). It reads the entries of the board named by its parameters and returns the
+    entries it declares here, no more and no fewer. `block`: the parts of the canon it measures."""
+    def register(fn):
+        reads = fn.__code__.co_varnames[:fn.__code__.co_argcount]
+        MACHINES.append({"name": fn.__name__, "run": fn, "reads": reads, "writes": writes, "block": tuple(block)})
+        return fn
+    return register
+
+
+def pipeline(machines, given):
+    """The machines in levels, by what each one declares: a machine comes after the ones that write what it
+    reads, and those of one level do not depend on each other. Inside a level the order is that of the file, so
+    the same machines always give the same order. Two machines writing one entry, or a read nobody writes, stop
+    it before anything runs."""
+    writer = {}
+    for m in machines:
+        for w in m["writes"]:
+            if w in writer or w in given:
+                raise ValueError(f"the board: '{w}' is written by {writer.get(w, 'the caller')} and by {m['name']}")
+            writer[w] = m["name"]
+    have, left, found = set(given), list(machines), []
+    while left:
+        ready = [m for m in left if have.issuperset(m["reads"])]
+        if not ready:
+            orphan = sorted({r for m in left for r in m["reads"]} - have - set(writer))
+            raise ValueError("the board: " + (f"nobody writes {', '.join(orphan)}" if orphan else
+                                              f"{', '.join(m['name'] for m in left)} wait for each other"))
+        found.append(ready)
+        have.update(w for m in ready for w in m["writes"])
+        left = [m for m in left if m not in ready]
+    return found
+
+
+def run_machines(machines, board):
+    """Runs the machines over the board, level by level, and holds each one to what it declared."""
+    for level in pipeline(machines, board):
+        for m in level:
+            out = m["run"](*(board[r] for r in m["reads"]))
+            if set(out) != set(m["writes"]):
+                raise ValueError(f"the board: {m['name']} declared {sorted(m['writes'])} and wrote {sorted(out)}")
+            board.update(out)
+    return board
+
+
+def show_pipeline(machines=None, given=GIVEN):
+    """The pipeline as text, one machine per line: its level, its blocks, what it reads and what it writes."""
+    out = []
+    for n, level in enumerate(pipeline(MACHINES if machines is None else machines, given)):
+        for m in level:
+            out.append(f"{n}  {m['name']}  [{', '.join(m['block'])}]  {', '.join(m['reads'])} -> {', '.join(m['writes'])}")
+    return "\n".join(out)
+
+
+@machine("files", "languages", "info", "texts")
+def read_files(root, use_git):
+    """Every file of the repo: its kind, its lines and its tokens; the text of the code and of the tests."""
     files = list_files(root, use_git)
     languages = load_languages(root)
-    info = {}
-    texts = {}
+    info, texts = {}, {}
     for rel in files:
         kind = classify(rel, languages)
         text = read_text(os.path.join(root, rel))
@@ -712,75 +774,100 @@ def analyze(root, layers_path=None, top=10, use_git=True):
         info[rel] = {"kind": kind, "lines": lines, "tokens": tokens(text)}
         if kind in ("source", "test"):
             texts[rel] = text
+    return {"files": files, "languages": languages, "info": info, "texts": texts}
 
-    by_kind = defaultdict(lambda: {"files": 0, "lines": 0, "tokens": 0})
-    for rel, d in info.items():
-        k = by_kind[d["kind"]]
+
+@machine("by_kind", "langs", "src_tokens")
+def sizes(info):
+    """The size of the canon by kind of file and by language, and the size of each code file."""
+    by_kind = {}
+    for d in info.values():
+        k = by_kind.setdefault(d["kind"], {"files": 0, "lines": 0, "tokens": 0})
         k["files"] += 1
         k["lines"] += d["lines"]
         k["tokens"] += d["tokens"]
+    for kind in ("source", "test", "spec", "doc"):  # the kinds the report always names, after the ones found
+        by_kind.setdefault(kind, {"files": 0, "lines": 0, "tokens": 0})
     langs = Counter(os.path.splitext(r)[1] or r for r, d in info.items() if d["kind"] in ("source", "test"))
+    return {"by_kind": by_kind, "langs": langs,
+            "src_tokens": [d["tokens"] for d in info.values() if d["kind"] == "source"]}
 
-    # ---- graph of internal dependencies
-    edges = defaultdict(set)
-    graph_files = set()
-    py_meta, fn_all, cls_all = {}, [], []
+
+@machine("py_files", "py_meta", "py_edges", "py_funcs", "classes", "parse_errors", block=("code", "tests"))
+def python_graph(root, texts):
+    """Who imports whom among the Python files, and the functions and the classes of each one."""
     py_files = [r for r in texts if r.endswith(".py")]
+    modname = {rel: py_module_name(root, rel) for rel in py_files}
     index = defaultdict(list)
-    modname = {}
     for rel in py_files:
-        m = py_module_name(root, rel)
-        modname[rel] = m
-        index[m].append(rel)
-    parse_errors = []
+        index[modname[rel]].append(rel)
+    meta, edges, funcs, classes, errors = {}, defaultdict(set), [], [], []
     for rel in py_files:
         a = py_analyze(texts[rel])
         if a is None:
-            parse_errors.append(rel)
+            errors.append(rel)
             continue
-        py_meta[rel] = a
-        graph_files.add(rel)
-        is_pkg = rel.endswith("__init__.py")
+        meta[rel] = a
         for imp in a["imports"]:
-            for target in py_resolve(imp, modname[rel], is_pkg, index):
-                cands = index[target]
+            for target in py_resolve(imp, modname[rel], rel.endswith("__init__.py"), index):
                 # homonyms: it prefers the one of the same root as the importer
-                dst = max(cands, key=lambda c: len(os.path.commonprefix([c, rel])))
+                dst = max(index[target], key=lambda c: len(os.path.commonprefix([c, rel])))
                 if dst != rel:
                     edges[rel].add(dst)
-        for f in a["funcs"]:
-            fn_all.append({**f, "file": rel})
-        for c in a["classes"]:
-            cls_all.append({**c, "file": rel})
+        funcs += [{**f, "file": rel} for f in a["funcs"]]
+        classes += [{**c, "file": rel} for c in a["classes"]]
+    return {"py_files": py_files, "py_meta": meta, "py_edges": edges, "py_funcs": funcs, "classes": classes,
+            "parse_errors": errors}
+
+
+@machine("lang_used", "lang_cases", "lang_edges", "lang_funcs", "lang_files", "entries", "no_graph",
+         block=("code", "tests"))
+def language_graphs(root, files, languages, texts):
+    """The same for each language read by data, and the code extensions that no language reads."""
     fileset = set(files)
-    lang_used, lang_cases, entries = [], {}, set()
+    used, cases, edges, funcs, in_graph, entries = [], {}, defaultdict(set), [], set(), set()
     for lang in languages:
         rels = [r for r in texts if os.path.splitext(r)[1] in lang["extensions"]]
         if not rels:
             continue
-        lang_used.append(lang["name"])
+        used.append(lang["name"])
         a = lang_analyze(lang, root, rels, texts, fileset)
-        graph_files.update(rels)
+        in_graph.update(rels)
         for v, ws in a["edges"].items():
             edges[v] |= ws
-        fn_all += a["funcs"]
-        lang_cases[lang["name"]] = a["test_cases"]
+        funcs += a["funcs"]
+        cases[lang["name"]] = a["test_cases"]
         entries |= a["entries"]
     known = PY_EXT | {e for l in languages for e in l["extensions"]}
-    no_graph = sorted({os.path.splitext(r)[1] for r in texts} - known)
+    return {"lang_used": used, "lang_cases": cases, "lang_edges": edges, "lang_funcs": funcs, "lang_files": in_graph,
+            "entries": entries, "no_graph": sorted({os.path.splitext(r)[1] for r in texts} - known)}
 
+
+@machine("edges", "fn_all", "graph_files", block=("code", "tests"))
+def whole_graph(py_meta, py_edges, py_funcs, lang_edges, lang_funcs, lang_files):
+    """One graph of every language, and every function of it: Python first, then each language in its order."""
+    edges = defaultdict(set)
+    for part in (py_edges, lang_edges):
+        for v, ws in part.items():
+            edges[v] |= ws
+    return {"edges": edges, "fn_all": py_funcs + lang_funcs, "graph_files": set(py_meta) | lang_files}
+
+
+@machine("src_graph", "test_graph", "src_set", "sedges", block=("code", "tests"))
+def source_graph(graph_files, edges, info):
+    """The graph of the code alone: the tests leave it, and are kept apart for what they reach."""
     src_graph = sorted(r for r in graph_files if info[r]["kind"] == "source")
-    test_graph = sorted(r for r in graph_files if info[r]["kind"] == "test")
     src_set = set(src_graph)
-    sedges = {v: {w for w in edges.get(v, ()) if w in src_set} for v in src_graph}
+    return {"src_graph": src_graph, "src_set": src_set,
+            "test_graph": sorted(r for r in graph_files if info[r]["kind"] == "test"),
+            "sedges": {v: {w for w in edges.get(v, ()) if w in src_set} for v in src_graph}}
 
-    ca = Counter()
-    for v, ws in sedges.items():
-        for w in ws:
-            ca[w] += 1
-    modules = []
-    closure_tokens = {}
-    reach_count = {}
+
+@machine("ca", "modules", "closure_tokens", "propagation", "sccs", block=("code",))
+def module_measures(src_graph, sedges, info):
+    """Each module of the code: who depends on it, what is read to change it, and the cycles (C1, C3, C5)."""
+    ca = Counter(w for ws in sedges.values() for w in ws)
+    reach_count, closure_tokens, modules = {}, {}, []
     for v in src_graph:
         r = reach(v, sedges)
         reach_count[v] = len(r)
@@ -791,10 +878,14 @@ def analyze(root, layers_path=None, top=10, use_git=True):
                         "instability": round(ce / (ca[v] + ce), 2) if ca[v] + ce else None,
                         "closure_tokens": closure_tokens[v], "reach": reach_count[v]})
     n = len(src_graph)
-    propagation = round(sum(reach_count.values()) / (n * n), 4) if n > 1 else 0
-    sccs = [c for c in tarjan(src_graph, sedges) if len(c) > 1]
+    return {"ca": ca, "modules": modules, "closure_tokens": closure_tokens,
+            "propagation": round(sum(reach_count.values()) / (n * n), 4) if n > 1 else 0,
+            "sccs": [c for c in tarjan(src_graph, sedges) if len(c) > 1]}
 
-    # packages (directories)
+
+@machine("pkgs", "pedges", "psccs", "sdp", "packages", block=("code",))
+def package_measures(src_graph, sedges, info):
+    """The same between the folders of the code: their cycles, and who depends on a less stable one (C2)."""
     pedges = defaultdict(set)
     pfiles = defaultdict(list)
     for v in src_graph:
@@ -807,13 +898,17 @@ def analyze(root, layers_path=None, top=10, use_git=True):
     pca = Counter(w for v in pkgs for w in pedges.get(v, ()))
     pinst = {p: (len(pedges.get(p, ())) / (pca[p] + len(pedges.get(p, ()))) if pca[p] + len(pedges.get(p, ())) else 0)
              for p in pkgs}
-    psccs = [c for c in tarjan(pkgs, pedges) if len(c) > 1]
     sdp = [{"from": p, "to": q, "I_from": round(pinst[p], 2), "I_to": round(pinst[q], 2)}
            for p in pkgs for q in sorted(pedges.get(p, ())) if pinst[q] > pinst[p] + 0.25]
     packages = [{"package": p, "files": len(pfiles[p]), "tokens": sum(info[f]["tokens"] for f in pfiles[p]),
                  "ca": pca[p], "ce": len(pedges.get(p, ())), "instability": round(pinst[p], 2)} for p in pkgs]
+    return {"pkgs": pkgs, "pedges": pedges, "psccs": [c for c in tarjan(pkgs, pedges) if len(c) > 1], "sdp": sdp,
+            "packages": packages}
 
-    # ---- layers
+
+@machine("layers", block=("code",))
+def layer_measures(root, layers_path, top, src_graph, sedges, pkgs, pedges):
+    """The layers the author declared, and the imports that go against them; the levels the folders suggest."""
     layers = {"declared": False}
     if layers_path and os.path.isfile(layers_path):
         order, globs = load_layers(layers_path)
@@ -828,32 +923,39 @@ def analyze(root, layers_path=None, top=10, use_git=True):
         layers = {"declared": True, "file": os.path.relpath(layers_path, root).replace("\\", "/"), "order": order,
                   "files_per_layer": dict(counts), "violations": len(viol), "violation_list": viol[:top * 3]}
     layers["inferred_package_levels"] = levels(pkgs, pedges)
+    return {"layers": layers}
 
-    # ---- tests
-    test_edges_all = {t: set(edges.get(t, ())) for t in test_graph}
-    direct = set().union(*test_edges_all.values()) if test_edges_all else set()
+
+@machine("direct", "reached", block=("code", "tests"))
+def test_reach(edges, sedges, texts, src_set, test_graph):
+    """The code the tests reach: by an import, straight or through another module, or by running a script."""
+    test_edges = {t: set(edges.get(t, ())) for t in test_graph}
+    direct = set().union(*test_edges.values()) if test_edges else set()
     reached = set()
     for t in test_graph:
-        reached |= reach(t, {**sedges, t: test_edges_all[t]})
+        reached |= reach(t, {**sedges, t: test_edges[t]})
     # a script the test runs by its path ("scripts" / "build.py") is reached too (F41)
     for f in src_set:
         named = re.compile(r"[\"'/]" + re.escape(f.rsplit("/", 1)[-1]) + r"[\"']")
         if any(named.search(texts.get(t, "")) for t in test_graph):
             reached |= {f} | reach(f, sedges)
-    direct &= src_set
-    reached &= src_set
+    return {"direct": direct & src_set, "reached": reached & src_set}
+
+
+@machine("tests", block=("code", "tests"))
+def test_measures(root, top, info, by_kind, py_meta, lang_cases, src_set, test_graph, direct, reached):
+    """The tests beside the code: how many, how large, and how much of the code they reach (C7)."""
     untested = sorted(src_set - reached, key=lambda f: (-info[f]["tokens"], f))
     n_tests = sum(py_meta[t]["tests"] for t in test_graph if t in py_meta)
     n_asserts = sum(py_meta[t]["asserts"] for t in test_graph if t in py_meta)
-    js_tests = lang_cases.get("javascript", 0)
     src_tok = by_kind["source"]["tokens"]
-    tests = {
+    return {"tests": {
         "test_files": by_kind["test"]["files"],
         "test_tokens": by_kind["test"]["tokens"],
         "test_to_source_tokens": round(by_kind["test"]["tokens"] / src_tok, 2) if src_tok else None,
         "test_functions_py": n_tests,
         "asserts_per_test_py": round(n_asserts / n_tests, 2) if n_tests else None,
-        "test_cases_js": js_tests,
+        "test_cases_js": lang_cases.get("javascript", 0),
         "test_cases_by_language": lang_cases,
         "source_modules_in_graph": len(src_set),
         "imported_directly_by_tests": len(direct),
@@ -862,9 +964,12 @@ def analyze(root, layers_path=None, top=10, use_git=True):
         "untested_tokens": sum(info[f]["tokens"] for f in untested),
         "untested_largest": [{"file": f, "tokens": info[f]["tokens"]} for f in untested[:top]],
         "coverage_xml": coverage_xml(root),
-    }
+    }}
 
-    # ---- dead code candidates
+
+@machine("dead", block=("code",))
+def dead_code(src_graph, ca, entries, py_meta, direct, info):
+    """The code nothing imports and that is no entry of the program: candidates, for a human to confirm (C8)."""
     dead = []
     for v in src_graph:
         stem = os.path.splitext(os.path.basename(v))[0]
@@ -873,39 +978,59 @@ def analyze(root, layers_path=None, top=10, use_git=True):
         if "/" not in v and v.endswith(".py"):  # a top-level script is a likely entry point
             continue
         dead.append({"file": v, "tokens": info[v]["tokens"], "imported_by_tests": v in direct})
-    dead.sort(key=lambda d: -d["tokens"])
+    return {"dead": sorted(dead, key=lambda d: -d["tokens"])}
 
-    # ---- history
+
+def hotspots(changes, churn, fn_all, info, sources):
+    """The code files by how much they change times how large they are, the hottest first."""
+    maxc = {}
+    for f in fn_all:
+        maxc[f["file"]] = max(maxc.get(f["file"], 0), f["complexity"])
+    spots = [{"file": f, "changes": changes[f], "churn_lines": churn[f], "tokens": info[f]["tokens"],
+              "max_complexity": maxc.get(f), "score": changes[f] * info[f]["tokens"]} for f in sources if changes[f]]
+    return sorted(spots, key=lambda h: (-h["score"], h["file"]))
+
+
+@machine("hist")
+def history(root, use_git, top, files, info, fn_all, src_set):
+    """What git says: the commits, the files that change together and the code that changes most (C6)."""
     code_files = {r for r, d in info.items() if d["kind"] == "source"}
     hist = git_history(root, files, top, code_files) if use_git else {"available": False, "reason": "--no-git"}
-    hotspots = []
+    changes, churn = hist.pop("changes", None), hist.pop("churn", None)
     if hist.get("available") and hist.get("commits"):
-        changes, churn = hist.pop("changes"), hist.pop("churn")
-        maxc = {}
-        for f in fn_all:
-            maxc[f["file"]] = max(maxc.get(f["file"], 0), f["complexity"])
-        for f in src_set | set(r for r, d in info.items() if d["kind"] == "source"):
-            if changes[f]:
-                hotspots.append({"file": f, "changes": changes[f], "churn_lines": churn[f],
-                                 "tokens": info[f]["tokens"], "max_complexity": maxc.get(f),
-                                 "score": changes[f] * info[f]["tokens"]})
-        hotspots.sort(key=lambda h: (-h["score"], h["file"]))
         hist["files_changed_ever"] = sum(1 for f in files if changes[f])
-        hist["hotspots"] = hotspots[:top]
-    else:
-        hist.pop("changes", None)
-        hist.pop("churn", None)
+        hist["hotspots"] = hotspots(changes, churn, fn_all, info, src_set | code_files)[:top]
+    return {"hist": hist}
 
-    # ---- functions and classes
+
+@machine("src_funcs", "function_view", block=("code",))
+def function_measures(fn_all, classes, info, top):
+    """The functions and the classes of the code: how long, and how many paths (C4)."""
     big_funcs = sorted(fn_all, key=lambda f: (-f["complexity"], -f["lines"]))
     src_funcs = [f for f in fn_all if info[f["file"]]["kind"] == "source"]
-    src_tokens = [d["tokens"] for d in info.values() if d["kind"] == "source"]
-    largest = sorted(((r, d) for r, d in info.items() if d["kind"] in ("source", "test")), key=lambda x: -x[1]["tokens"])
+    return {"src_funcs": src_funcs, "function_view": {
+        "count_source": len(src_funcs),
+        "lines": dist([f["lines"] for f in src_funcs]),
+        "complexity": dist([f["complexity"] for f in src_funcs]),
+        "worst": [f for f in big_funcs if info[f["file"]]["kind"] == "source"][:top],
+        "largest_classes": sorted((c for c in classes if info[c["file"]]["kind"] == "source"),
+                                  key=lambda c: -c["lines"])[:top],
+    }}
 
-    canon_tokens = sum(d["tokens"] for d in info.values() if d["kind"] in ("source", "test", "spec", "doc", "config"))
-    summary = {
-        "canon_tokens": canon_tokens,
-        "source_tokens": src_tok,
+
+@machine("dup", block=("code",))
+def duplicated_code(texts, info):
+    """The stretches of code written more than once."""
+    return {"dup": duplication({r: t for r, t in texts.items() if info[r]["kind"] == "source"})}
+
+
+@machine("summary")
+def summarize(info, by_kind, src_tokens, src_funcs, sccs, psccs, sdp, layers, propagation, closure_tokens, tests,
+              dead, hist, dup):
+    """The numbers the scoreboard reads, one per measure."""
+    return {"summary": {
+        "canon_tokens": sum(d["tokens"] for d in info.values() if d["kind"] in ("source", "test", "spec", "doc", "config")),
+        "source_tokens": by_kind["source"]["tokens"],
         "test_tokens": by_kind["test"]["tokens"],
         "spec_doc_tokens": by_kind["spec"]["tokens"] + by_kind["doc"]["tokens"],
         "source_files": by_kind["source"]["files"],
@@ -927,59 +1052,74 @@ def analyze(root, layers_path=None, top=10, use_git=True):
         "closure_tokens_max": max(closure_tokens.values(), default=0),
         "reached_by_tests_ratio": tests["reached_ratio"],
         "coverage_line_rate": (tests["coverage_xml"] or {}).get("line_rate"),
-        "duplication_ratio": None,
+        "duplication_ratio": dup["ratio"],
         "dead_candidates": len(dead),
         "commits": hist.get("commits"),
         "cochange_pairs": hist.get("cochange_pairs"),
         "cross_package_commit_ratio": hist.get("cross_package_commit_ratio"),
-    }
-    dup = duplication({r: t for r, t in texts.items() if info[r]["kind"] == "source"})
-    summary["duplication_ratio"] = dup["ratio"]
+    }}
 
-    return {
+
+@machine("size")
+def size_section(info, by_kind, langs, src_tokens, top):
+    """The section of the report on size: by kind, by language, and the largest files."""
+    largest = sorted(((r, d) for r, d in info.items() if d["kind"] in ("source", "test")), key=lambda x: -x[1]["tokens"])
+    return {"size": {
+        "by_kind": dict(by_kind),
+        "languages": dict(langs.most_common()),
+        "source_file_tokens": dist(src_tokens),
+        "largest_files": [{"file": r, "kind": d["kind"], "lines": d["lines"], "tokens": d["tokens"]}
+                          for r, d in largest[:top]],
+    }}
+
+
+@machine("graph", block=("code",))
+def graph_section(py_files, lang_used, languages, no_graph, parse_errors, src_graph, sedges, propagation, sccs,
+                  psccs, modules, packages, sdp, top):
+    """The section of the report on the graph of the code."""
+    return {"graph": {
+        "languages_analyzed": sorted(({"python"} if py_files else set()) | set(lang_used)),
+        "languages_without_graph": no_graph,
+        "language_files": {l["name"]: l["source_file"] for l in languages if l["name"] in lang_used},
+        "parse_errors": parse_errors,
+        "source_modules": len(src_graph),
+        "internal_edges": sum(len(v) for v in sedges.values()),
+        "propagation_cost": propagation,
+        "module_cycles": sccs[:top],
+        "package_cycles": psccs[:top],
+        "most_depended_on": sorted(modules, key=lambda m: -m["ca"])[:top],
+        "most_dependent": sorted(modules, key=lambda m: -m["ce"])[:top],
+        "largest_closures": sorted(modules, key=lambda m: -m["closure_tokens"])[:top],
+        "packages": sorted(packages, key=lambda p: -p["tokens"])[:top * 2],
+        "sdp_violations": sdp[:top],
+    }}
+
+
+@machine("report")
+def report(root, summary, size, graph, layers, function_view, tests, dup, dead, hist, top):
+    """The whole report, in the order it is written."""
+    return {"report": {
         "schema": SCHEMA,
         "root": root,
         "name": os.path.basename(root),
         "generated_at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
         "token_estimate": f"characters / {CHARS_PER_TOKEN}",
         "summary": summary,
-        "size": {
-            "by_kind": dict(by_kind),
-            "languages": dict(langs.most_common()),
-            "source_file_tokens": dist(src_tokens),
-            "largest_files": [{"file": r, "kind": d["kind"], "lines": d["lines"], "tokens": d["tokens"]}
-                              for r, d in largest[:top]],
-        },
-        "graph": {
-            "languages_analyzed": sorted(({"python"} if py_files else set()) | set(lang_used)),
-            "languages_without_graph": no_graph,
-            "language_files": {l["name"]: l["source_file"] for l in languages if l["name"] in lang_used},
-            "parse_errors": parse_errors,
-            "source_modules": n,
-            "internal_edges": sum(len(v) for v in sedges.values()),
-            "propagation_cost": propagation,
-            "module_cycles": sccs[:top],
-            "package_cycles": psccs[:top],
-            "most_depended_on": sorted(modules, key=lambda m: -m["ca"])[:top],
-            "most_dependent": sorted(modules, key=lambda m: -m["ce"])[:top],
-            "largest_closures": sorted(modules, key=lambda m: -m["closure_tokens"])[:top],
-            "packages": sorted(packages, key=lambda p: -p["tokens"])[:top * 2],
-            "sdp_violations": sdp[:top],
-        },
+        "size": size,
+        "graph": graph,
         "layers": layers,
-        "functions": {
-            "count_source": len(src_funcs),
-            "lines": dist([f["lines"] for f in src_funcs]),
-            "complexity": dist([f["complexity"] for f in src_funcs]),
-            "worst": [f for f in big_funcs if info[f["file"]]["kind"] == "source"][:top],
-            "largest_classes": sorted((c for c in cls_all if info[c["file"]]["kind"] == "source"),
-                                      key=lambda c: -c["lines"])[:top],
-        },
+        "functions": function_view,
         "tests": tests,
         "duplication": dup,
         "dead_code_candidates": dead[:top],
         "history": hist,
-    }
+    }}
+
+
+def analyze(root, layers_path=None, top=10, use_git=True):
+    """The measures of a repo as a canon: the machines above, run over one board in the order `pipeline` gives."""
+    given = dict(zip(GIVEN, (os.path.abspath(root), layers_path, top, use_git)))
+    return run_machines(MACHINES, given)["report"]
 
 
 def history_line(data):
@@ -1020,7 +1160,11 @@ def main(argv=None):
     p.add_argument("--history", help="appends one summary line to this .jsonl")
     p.add_argument("--top", type=int, default=10)
     p.add_argument("--no-git", action="store_true")
+    p.add_argument("--pipeline", action="store_true", help="prints the machines in the order they run, and stops")
     a = p.parse_args(argv)
+    if a.pipeline:
+        print(show_pipeline())
+        return 0
     layers = a.layers or os.path.join(a.root, ".flow", "layers.toml")
     data = analyze(a.root, layers, a.top, not a.no_git)
     text = json.dumps(data, ensure_ascii=False, indent=1, default=int)

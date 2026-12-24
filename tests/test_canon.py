@@ -616,6 +616,12 @@ class PackageTest(unittest.TestCase):
         with self.assertRaises(dataclasses.FrozenInstanceError):
             sizes.writes = ("by_kind",)
 
+    def test_a_machine_is_called_with_names_as_the_function_it_holds(self):
+        # found by the hostile review of T87: sizes(info=...) raised, and sizes.run(info=...) did not
+        sizes = canon.machines.reading.sizes
+        info = {"a.py": {"kind": "source", "lines": 2, "tokens": 9}}
+        self.assertEqual(sizes(info=info), sizes.run(info=info))
+
     def test_every_machine_of_the_package_is_in_the_list_and_only_once(self):
         import importlib
         files = sorted(f.stem for f in (SCRIPTS / "canon" / "machines").glob("*.py") if f.stem != "__init__")

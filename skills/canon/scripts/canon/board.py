@@ -17,8 +17,8 @@ class Machine:
     writes: tuple
     block: tuple = ()
 
-    def __call__(self, *values):
-        return self.run(*values)
+    def __call__(self, *values, **named):
+        return self.run(*values, **named)
 
 
 def machine(*writes, block=()):

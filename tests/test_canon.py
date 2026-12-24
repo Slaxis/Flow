@@ -622,6 +622,12 @@ class PackageTest(unittest.TestCase):
         info = {"a.py": {"kind": "source", "lines": 2, "tokens": 9}}
         self.assertEqual(sizes(info=info), sizes.run(info=info))
 
+    def test_a_machine_made_by_hand_with_lists_is_as_frozen_as_one_of_the_decorator(self):
+        # found by the hostile review of T87: only the decorator made tuples, so a list could change after the order was set
+        m = canon.board.Machine("a", lambda x: {"y": x}, ["x"], ["y"], ["code"])
+        self.assertEqual((m.reads, m.writes, m.block), (("x",), ("y",), ("code",)))
+        self.assertEqual(canon.board.run_machines([m], {"x": 1}), {"x": 1, "y": 1})
+
     def test_every_machine_of_the_package_is_in_the_list_and_only_once(self):
         import importlib
         files = sorted(f.stem for f in (SCRIPTS / "canon" / "machines").glob("*.py") if f.stem != "__init__")

@@ -17,6 +17,10 @@ class Machine:
     writes: tuple
     block: tuple = ()
 
+    def __post_init__(self):
+        for field in ("reads", "writes", "block"):  # frozen to the end: a list given by hand becomes a tuple
+            object.__setattr__(self, field, tuple(getattr(self, field)))
+
     def __call__(self, *values, **named):
         return self.run(*values, **named)
 
@@ -25,7 +29,7 @@ def machine(*writes, block=()):
     """Makes a machine of a function: it reads what its parameters name, and writes what is declared here."""
     def declare(fn):
         reads = fn.__code__.co_varnames[:fn.__code__.co_argcount]
-        return Machine(fn.__name__, fn, reads, tuple(writes), tuple(block))
+        return Machine(fn.__name__, fn, reads, writes, block)
     return declare
 
 

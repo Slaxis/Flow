@@ -174,8 +174,9 @@ skills/flow/scripts/energy.py  what a batch really cost, read from the sessions 
 skills/flow/scripts/gitwatch.py  what git and gh prove, for flow.py: it knows nothing of the plan
 skills/flow/scripts/update.py  the hook that follows the releases of this repo (decision 0014); it knows no other
                              file of Flow
-skills/canon/scripts/canon_stats.py  the canon's measures, as machines over a board (below); scoreboard.py runs it and
-                             reads its JSON, never imports it
+skills/canon/scripts/canon_stats.py  the canon's command line, and the list of the machines it runs (below);
+                             scoreboard.py runs it and reads its JSON, never imports it
+skills/canon/scripts/canon/  the canon's measures, a package (T87): the board, what reads a repo, the machines
 .flow/layers.toml            the one direction the scripts of Flow depend in; a test holds it
 install.ps1, install.sh      from GitHub, a clone in ~/.claude/flow; from a folder, links from ~/.claude/skills to
                              skills/ (or copies), and the hook of update.py
@@ -229,11 +230,33 @@ o que lê. dessa forma o pipeline se monta sozinho"; "já começar a dividir o c
 is one board and the machines that fill it. A machine is a function: what it reads are the names of its parameters, what it
 writes and the blocks of the canon it measures are said above it (`@machine("ca", "modules", block=("code",))`). `pipeline`
 puts them in levels by those names alone: a machine comes after the ones that write what it reads, and the machines of one
-level do not depend on each other, which is what T85 will run side by side. Inside a level the order is that of the file, so
+level do not depend on each other, which is what T85 will run side by side. Inside a level the order is that of the list, so
 the order is always the same [P]. A read nobody writes, two machines writing one entry, or a machine that returns what it
 did not declare, stop the run. `canon_stats.py --pipeline` prints the order; a test keeps it. A new measure is a new machine,
 and no other one changes. Today the machines run one after the other, and the report is the one of before, number by number:
 a measure by block is F158.
+
+### The canon as a package (T87)
+
+[D] 2026-12-24 "todas as classes tão dentro do canon stats? então tem que modularizar isso"; on the machine, "o decorator
+[...] de certa forma é um uso de classe". The measures left the one file and are the package `canon`, beside the command
+line, in one direction (`.flow/layers.toml` says it, and a test holds it):
+
+```
+canon_stats.py            the command line; the list of the machines, in their order; analyze
+canon/machines/           the machines, one file per thing measured: reading, code, tests, history, report
+canon/languages.py git.py what reads a repo through the files below
+canon/board.py            Machine, machine, pipeline, run_machines: it imports nothing of the canon
+canon/files.py stats.py graph.py python.py layers.py    one thing of a repo each
+```
+
+`Machine` is one class, frozen: a name, what runs, what it reads, what it writes, its blocks. `@machine(...)` makes one
+of a function, so there are nineteen instances and no subclass: the machines differ in their data and in one function. A
+machine never sees the board: it is called with what it reads, so it cannot read what it did not declare. One that has to
+keep something between runs (the measure kept per file of T85, one measure over two blocks of F158) becomes a subclass, and
+the pipeline does not notice [P]. The list of the machines lives in `canon_stats.py` and `canon/__init__.py` imports
+nothing: with the list inside the package, its folder and `machines/` depended on each other, and the canon counted that
+cycle in itself. No file of the package passes 4k tokens. What `/canon` prints did not move.
 
 ## 8. The workspace
 

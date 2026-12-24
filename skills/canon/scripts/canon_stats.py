@@ -10,6 +10,9 @@ candidates and git history. Tokens are estimated (characters / 4).
 What depends on the language comes from data: one file per language in `../languages/*.json`, and the
 project can bring its own in `ROOT/.claude/canon/languages/` (they win over Flow's by the `name`).
 Python is the exception: it uses the `ast`, which is exact.
+
+This file is the command line, and the list of the machines it runs. The measures are the package `canon`,
+beside it: a board, the machines that write on it, and what they use to read a repo (T87).
 """
 import argparse
 import json
@@ -17,22 +20,22 @@ import os
 import subprocess
 import sys
 
-from canon import GIVEN, MACHINES, analyze
-from canon.board import pipeline, run_machines, show_pipeline
-# What this file held before it became the package `canon` (T87), for who still reads it from here.
-from canon.files import *  # noqa: F401,F403
-from canon.git import *  # noqa: F401,F403
-from canon.graph import *  # noqa: F401,F403
-from canon.languages import *  # noqa: F401,F403
-from canon.layers import *  # noqa: F401,F403
-from canon.machines import BLOCKS, machine  # noqa: F401
-from canon.machines.code import *  # noqa: F401,F403
-from canon.machines.history import *  # noqa: F401,F403
-from canon.machines.reading import *  # noqa: F401,F403
-from canon.machines.report import *  # noqa: F401,F403
-from canon.machines.tests import *  # noqa: F401,F403
-from canon.python import *  # noqa: F401,F403
-from canon.stats import *  # noqa: F401,F403
+from canon.board import run_machines, show_pipeline
+from canon.machines import code, history, reading, report, tests
+
+GIVEN = ("root", "layers_path", "top", "use_git")  # what `analyze` puts on the board before any machine runs
+# Every machine of the canon. Inside a level of the pipeline the order is the order of this list.
+MACHINES = [
+    reading.read_files, reading.sizes, reading.python_graph, reading.language_graphs, reading.whole_graph,
+    reading.source_graph, code.module_measures, code.package_measures, code.layer_measures, tests.test_reach,
+    tests.test_measures, code.dead_code, history.history, code.function_measures, code.duplicated_code,
+    report.summarize, report.size_section, report.graph_section, report.report]
+
+
+def analyze(root, layers_path=None, top=10, use_git=True):
+    """The measures of a repo as a canon: the machines, run over one board in the order `pipeline` gives."""
+    given = dict(zip(GIVEN, (os.path.abspath(root), layers_path, top, use_git)))
+    return run_machines(MACHINES, given)["report"]
 
 
 def history_line(data):

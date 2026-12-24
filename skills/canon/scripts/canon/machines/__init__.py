@@ -6,6 +6,7 @@ BLOCKS = ("requirement", "code", "tests")  # the three parts of a canon
 
 
 def machine(*writes, block=BLOCKS):
-    """A step of `analyze` (T35). It reads the entries of the board named by its parameters and returns the
-    entries it declares here, no more and no fewer. `block`: the parts of the canon it measures."""
+    """A step of `analyze` (T35): the function under it becomes a `Machine`. It reads the entries of the board
+    named by its parameters and returns the entries declared here, no more and no fewer. `block`: the parts of
+    the canon it measures."""
     return _machine(*writes, block=block)

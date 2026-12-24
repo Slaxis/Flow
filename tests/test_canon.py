@@ -9,9 +9,19 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "skills" / "canon" / "scripts"))
+SCRIPTS = ROOT / "skills" / "canon" / "scripts"
+CANON_FILES = sorted(SCRIPTS.rglob("*.py"))  # the command line and the package beside it
+sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(ROOT / "tests"))
-import canon_stats  # noqa: E402
+import canon.board  # noqa: E402  (the measures are a package, T87)
+import canon.git  # noqa: E402
+import canon.graph  # noqa: E402
+import canon.languages  # noqa: E402
+import canon.layers  # noqa: E402
+import canon.machines.reading  # noqa: E402
+import canon.python  # noqa: E402
+import canon.stats  # noqa: E402
+import canon_stats  # noqa: E402  (the command line: which machines run, and `analyze`)
 import golden  # noqa: E402
 
 # The JS graph before the languages became data, kept here as the oracle the table must match.
@@ -68,24 +78,24 @@ class CanonTest(unittest.TestCase):
     def deps(self, files, use_git=False):
         """file -> the files it depends on, through the engine (source and test alike)."""
         self.write(files)
-        langs = canon_stats.load_languages(str(self.root))
+        langs = canon.languages.load_languages(str(self.root))
         texts = {r: (self.root / r).read_text(encoding="utf-8") for r in files}
         fileset = set(files)
         out = {}
         for lang in langs:
             rels = [r for r in texts if os.path.splitext(r)[1] in lang["extensions"]]
             if rels:
-                a = canon_stats.lang_analyze(lang, str(self.root), rels, texts, fileset)
+                a = canon.languages.lang_analyze(lang, str(self.root), rels, texts, fileset)
                 for v, ws in a["edges"].items():
                     out.setdefault(v, set()).update(ws)
         return out
 
     def test_a_language_file_makes_its_extension_source_code(self):
-        langs = canon_stats.load_languages()
-        self.assertEqual(canon_stats.classify("game/player.gd", langs), "source")
-        self.assertEqual(canon_stats.classify("tests/test_player.gd", langs), "test")
-        self.assertEqual(canon_stats.classify("game/test_player.gd", langs), "test")
-        self.assertEqual(canon_stats.classify("game/player.tscn", langs), "other")
+        langs = canon.languages.load_languages()
+        self.assertEqual(canon.languages.classify("game/player.gd", langs), "source")
+        self.assertEqual(canon.languages.classify("tests/test_player.gd", langs), "test")
+        self.assertEqual(canon.languages.classify("game/test_player.gd", langs), "test")
+        self.assertEqual(canon.languages.classify("game/player.tscn", langs), "other")
 
     def test_using_a_declared_name_depends_on_the_file_that_declares_it(self):
         d = self.deps({
@@ -169,7 +179,7 @@ class CanonTest(unittest.TestCase):
             "b/health.gd": "# provides Health\n",
         })
         self.assertEqual(d.get("a/player.gd"), {"b/health.gd"})
-        langs = {l["name"]: l for l in canon_stats.load_languages(str(self.root))}
+        langs = {l["name"]: l for l in canon.languages.load_languages(str(self.root))}
         self.assertIn(".claude/canon/languages", langs["gdscript"]["source_file"])
         self.assertIn("javascript", langs)
 
@@ -212,8 +222,8 @@ class CanonTest(unittest.TestCase):
         git(self.root, "init", "-q")
         git(self.root, "config", "user.email", "t@t")
         git(self.root, "config", "user.name", "t")
-        for i in range(canon_stats.MIN_MULTI_COMMITS):
-            if i == canon_stats.MIN_MULTI_COMMITS - 1:
+        for i in range(canon.git.MIN_MULTI_COMMITS):
+            if i == canon.git.MIN_MULTI_COMMITS - 1:
                 self.assertIsNone(self.run_canon(use_git=True)["summary"]["cross_package_commit_ratio"])
             self.write({"a/x.gd": f"var v = {i}\n", "b/y.gd": f"var v = {i}\n"})
             git(self.root, "add", "-A")
@@ -259,11 +269,11 @@ class Python310Test(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "layers.toml"
             path.write_text(text, encoding="utf-8")
-            with_it = canon_stats.load_layers(str(path))
+            with_it = canon.layers.load_layers(str(path))
             saved = sys.modules.get("tomllib")
             sys.modules["tomllib"] = None  # import tomllib now raises ImportError, as on 3.10
             try:
-                without = canon_stats.load_layers(str(path))
+                without = canon.layers.load_layers(str(path))
             finally:
                 if saved is None:
                     sys.modules.pop("tomllib", None)
@@ -275,8 +285,9 @@ class Python310Test(unittest.TestCase):
             self.assertEqual(without, with_it)
 
     def test_the_canon_imports_nothing_newer_than_python_3_10_at_the_top(self):
-        text = (ROOT / "skills" / "canon" / "scripts" / "canon_stats.py").read_text(encoding="utf-8")
-        self.assertNotRegex(text, r"(?m)^import tomllib")
+        for file in CANON_FILES:
+            with self.subTest(file=file.name):
+                self.assertNotRegex(file.read_text(encoding="utf-8"), r"(?m)^import tomllib")
 
 
 def link_folder(link, target):
@@ -368,12 +379,12 @@ class FileExcessTest(unittest.TestCase):
     """F54: C5 sums how far each source file goes past 4k tokens, so splitting one is never a loss."""
 
     def test_c5_sums_how_far_each_file_goes_past_4k(self):
-        self.assertEqual(canon_stats.file_excess([500, 4000, 4100, 9000]), 5100)
-        self.assertEqual(canon_stats.file_excess([]), 0)
+        self.assertEqual(canon.stats.file_excess([500, 4000, 4100, 9000]), 5100)
+        self.assertEqual(canon.stats.file_excess([]), 0)
 
     def test_splitting_a_file_lowers_the_c5(self):
         whole, split = [19000], [14000, 5000]
-        self.assertEqual((canon_stats.file_excess(whole), canon_stats.file_excess(split)), (15000, 11000))
+        self.assertEqual((canon.stats.file_excess(whole), canon.stats.file_excess(split)), (15000, 11000))
         count = lambda ts: sum(t > 4000 for t in ts)
         self.assertEqual(count(split) - count(whole), 1, "the count it replaced called the split worse")
 
@@ -391,12 +402,12 @@ class ComplexityExcessTest(unittest.TestCase):
 
     def test_c4_sums_how_far_each_function_goes_past_10(self):
         funcs = [{"complexity": c} for c in (3, 10, 12, 15)]
-        self.assertEqual(canon_stats.complexity_excess(funcs), 7)
+        self.assertEqual(canon.stats.complexity_excess(funcs), 7)
 
     def test_splitting_a_function_lowers_the_c4(self):
         whole = [{"complexity": 30}]
         split = [{"complexity": 9}] * 3
-        self.assertEqual((canon_stats.complexity_excess(whole), canon_stats.complexity_excess(split)), (20, 0))
+        self.assertEqual((canon.stats.complexity_excess(whole), canon.stats.complexity_excess(split)), (20, 0))
         count = lambda fs: sum(f["complexity"] > 10 for f in fs)
         self.assertEqual(count(whole) - count(split), 1, "the count it replaced moves by one only")
 
@@ -491,8 +502,8 @@ class AnalyzeCharacterizationTest(unittest.TestCase):
                 self.assertEqual(analyze_example(seed), self.data)
 
     def test_the_cycles_come_in_the_same_order_whatever_the_hash_seed(self):
-        code = ("import sys; sys.path.insert(0, sys.argv[1]); import canon_stats as c; "
-                "e = {'a': set('bdfh'), **{x: {y} for x, y in zip('bcdefghi', 'cbedgfih')}}; print(c.tarjan(list('abcdefghi'), e))")
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); from canon.graph import tarjan; "
+                "e = {'a': set('bdfh'), **{x: {y} for x, y in zip('bcdefghi', 'cbedgfih')}}; print(tarjan(list('abcdefghi'), e))")
         said = {subprocess.run([sys.executable, "-c", code, str(ROOT / "skills" / "canon" / "scripts")], capture_output=True,
                                check=True, text=True, env=dict(os.environ, PYTHONHASHSEED=str(s))).stdout for s in range(6)}
         self.assertEqual(len(said), 1, said)
@@ -511,20 +522,20 @@ class MachinesTest(unittest.TestCase):
 
     @staticmethod
     def fake(name, reads, writes, out=None):
-        return {"name": name, "run": lambda *a: dict(out if out is not None else {w: name for w in writes}),
-                "reads": tuple(reads), "writes": tuple(writes), "block": canon_stats.BLOCKS}
+        return canon.board.Machine(name, lambda *a: dict(out if out is not None else {w: name for w in writes}),
+                                   tuple(reads), tuple(writes), canon.machines.BLOCKS)
 
     def names(self, machines, given=()):
-        return [[m["name"] for m in level] for level in canon_stats.pipeline(machines, given)]
+        return [[m.name for m in level] for level in canon.board.pipeline(machines, given)]
 
     def test_analyze_and_each_of_its_sections_stay_at_ten_paths_or_less(self):
         import ast
         paths = {}
-        for file in sorted((ROOT / "skills" / "canon" / "scripts").rglob("*.py")):  # T87: the package, file by file
+        for file in CANON_FILES:
             for n in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
                 if isinstance(n, ast.FunctionDef):
-                    paths[n.name] = max(paths.get(n.name, 0), canon_stats.complexity(n))
-        for name in ["analyze", "pipeline", "run_machines"] + [m["name"] for m in canon_stats.MACHINES]:
+                    paths[n.name] = max(paths.get(n.name, 0), canon.python.complexity(n))
+        for name in ["analyze", "pipeline", "run_machines"] + [m.name for m in canon_stats.MACHINES]:
             with self.subTest(function=name):
                 self.assertLessEqual(paths[name], 10)
 
@@ -551,35 +562,35 @@ class MachinesTest(unittest.TestCase):
 
     def test_every_machine_says_which_blocks_of_the_canon_it_measures(self):
         for m in canon_stats.MACHINES:
-            with self.subTest(machine=m["name"]):
-                self.assertTrue(m["block"])
-                self.assertLessEqual(set(m["block"]), set(canon_stats.BLOCKS))
+            with self.subTest(machine=m.name):
+                self.assertTrue(m.block)
+                self.assertLessEqual(set(m.block), set(canon.machines.BLOCKS))
 
     def test_a_read_that_nobody_writes_stops_the_pipeline_before_anything_runs(self):
         with self.assertRaisesRegex(ValueError, "nobody writes q"):
-            canon_stats.pipeline([self.fake("a", ["x"], ["y"]), self.fake("b", ["q"], ["z"])], ["x"])
+            canon.board.pipeline([self.fake("a", ["x"], ["y"]), self.fake("b", ["q"], ["z"])], ["x"])
 
     def test_two_machines_writing_the_same_entry_stop_the_pipeline(self):
         with self.assertRaisesRegex(ValueError, "'y' is written by a and by b"):
-            canon_stats.pipeline([self.fake("a", ["x"], ["y"]), self.fake("b", ["x"], ["y"])], ["x"])
+            canon.board.pipeline([self.fake("a", ["x"], ["y"]), self.fake("b", ["x"], ["y"])], ["x"])
 
     def test_a_machine_that_writes_what_the_caller_gives_stops_the_pipeline(self):
         with self.assertRaisesRegex(ValueError, "'x' is written by the caller and by a"):
-            canon_stats.pipeline([self.fake("a", [], ["x"])], ["x"])
+            canon.board.pipeline([self.fake("a", [], ["x"])], ["x"])
 
     def test_machines_that_wait_for_each_other_stop_the_pipeline(self):
         with self.assertRaisesRegex(ValueError, "a, b wait for each other"):
-            canon_stats.pipeline([self.fake("a", ["z"], ["y"]), self.fake("b", ["y"], ["z"])], [])
+            canon.board.pipeline([self.fake("a", ["z"], ["y"]), self.fake("b", ["y"], ["z"])], [])
 
     def test_a_machine_that_writes_what_it_did_not_declare_stops_the_run(self):
         for out in ({"y": 1, "extra": 2}, {}):
             with self.subTest(out=out), self.assertRaisesRegex(ValueError, "a declared \\['y'\\] and wrote"):
-                canon_stats.run_machines([self.fake("a", ["x"], ["y"], out)], {"x": 0})
+                canon.board.run_machines([self.fake("a", ["x"], ["y"], out)], {"x": 0})
 
     def test_the_board_ends_with_what_was_given_and_what_each_machine_wrote(self):
-        double = {"name": "double", "run": lambda x: {"y": x * 2}, "reads": ("x",), "writes": ("y",), "block": ("code",)}
-        plus = {"name": "plus", "run": lambda y, x: {"z": y + x}, "reads": ("y", "x"), "writes": ("z",), "block": ("code",)}
-        self.assertEqual(canon_stats.run_machines([plus, double], {"x": 3}), {"x": 3, "y": 6, "z": 9})
+        double = canon.board.Machine("double", lambda x: {"y": x * 2}, ("x",), ("y",), ("code",))
+        plus = canon.board.Machine("plus", lambda y, x: {"z": y + x}, ("y", "x"), ("z",), ("code",))
+        self.assertEqual(canon.board.run_machines([plus, double], {"x": 3}), {"x": 3, "y": 6, "z": 9})
 
     def test_pipeline_prints_one_line_per_machine_with_its_level_blocks_reads_and_writes(self):
         out = subprocess.run([sys.executable, str(ROOT / "skills" / "canon" / "scripts" / "canon_stats.py"), "--pipeline"],
@@ -587,6 +598,61 @@ class MachinesTest(unittest.TestCase):
         self.assertEqual(len(out), len(canon_stats.MACHINES))
         self.assertEqual(out[0], "0  read_files  [requirement, code, tests]  root, use_git -> files, languages, info, texts")
         self.assertIn("4  module_measures  [code]  src_graph, sedges, info -> ca, modules, closure_tokens, propagation, sccs", out)
+
+
+class PackageTest(unittest.TestCase):
+    """T87: the canon is a package. The board knows nothing of what is measured, a machine is one object, each
+    file is small enough to be read whole, and the files depend on each other in one direction."""
+
+    def test_a_machine_is_one_object_that_runs_as_the_function_it_holds(self):
+        import dataclasses
+        sizes = canon.machines.reading.sizes
+        self.assertIsInstance(sizes, canon.board.Machine)
+        self.assertEqual((sizes.name, sizes.reads, sizes.writes, sizes.block),
+                         ("sizes", ("info",), ("by_kind", "langs", "src_tokens"), canon.machines.BLOCKS))
+        info = {"a.py": {"kind": "source", "lines": 2, "tokens": 9}}
+        self.assertEqual(sizes(info), sizes.run(info))
+        self.assertEqual(sizes(info)["src_tokens"], [9])
+        with self.assertRaises(dataclasses.FrozenInstanceError):
+            sizes.writes = ("by_kind",)
+
+    def test_every_machine_of_the_package_is_in_the_list_and_only_once(self):
+        import importlib
+        files = sorted(f.stem for f in (SCRIPTS / "canon" / "machines").glob("*.py") if f.stem != "__init__")
+        self.assertGreaterEqual(len(files), 5)
+        found = [v for f in files for v in vars(importlib.import_module("canon.machines." + f)).values()
+                 if isinstance(v, canon.board.Machine)]
+        self.assertEqual(sorted(m.name for m in found), sorted(m.name for m in canon_stats.MACHINES))
+        self.assertEqual(len(canon_stats.MACHINES), len({m.name for m in canon_stats.MACHINES}))
+
+    def test_the_board_knows_nothing_of_the_canon(self):
+        import ast
+        tree = ast.parse((SCRIPTS / "canon" / "board.py").read_text(encoding="utf-8"))
+        imported = {a.name.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+        imported |= {("." * n.level) + (n.module or "") for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
+        self.assertEqual(imported, {"dataclasses", "typing"})
+
+    def test_the_command_line_lists_the_machines_and_holds_no_measure(self):
+        import ast
+        tree = ast.parse((SCRIPTS / "canon_stats.py").read_text(encoding="utf-8"))
+        self.assertEqual({n.name for n in tree.body if isinstance(n, ast.FunctionDef)},
+                         {"analyze", "main", "history_line", "keep_out_of_git"})
+
+    def test_no_file_of_the_canon_passes_4k_tokens(self):
+        self.assertGreater(len(CANON_FILES), 10)
+        for file in CANON_FILES:
+            with self.subTest(file=file.relative_to(SCRIPTS).as_posix()):
+                self.assertLessEqual(canon.stats.tokens(file.read_text(encoding="utf-8")), 4000)
+
+    def test_the_files_of_the_canon_depend_on_each_other_in_one_direction(self):
+        layers = ROOT / ".flow" / "layers.toml"
+        order, globs = canon.layers.load_layers(str(layers))
+        for file in CANON_FILES:
+            rel = file.relative_to(ROOT).as_posix()
+            self.assertIsNotNone(canon.layers.layer_of(rel, order, globs), f"{rel} has no layer")
+        found = canon_stats.analyze(str(ROOT), str(layers))
+        self.assertEqual(found["layers"]["violation_list"], [])
+        self.assertEqual((found["summary"]["module_cycles"], found["graph"]["package_cycles"]), (0, []))
 
 
 if __name__ == "__main__":

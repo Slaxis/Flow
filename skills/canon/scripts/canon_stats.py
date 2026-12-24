@@ -20,8 +20,12 @@ import os
 import subprocess
 import sys
 
-from canon.board import run_machines, show_pipeline
-from canon.machines import code, history, reading, report, tests
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:  # `python -P` and PYTHONSAFEPATH leave the folder of the script out of the path
+    sys.path.insert(0, HERE)
+
+from canon.board import run_machines, show_pipeline  # noqa: E402
+from canon.machines import code, history, reading, report, tests  # noqa: E402
 
 GIVEN = ("root", "layers_path", "top", "use_git")  # what `analyze` puts on the board before any machine runs
 # Every machine of the canon. Inside a level of the pipeline the order is the order of this list.

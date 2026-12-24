@@ -632,6 +632,16 @@ class PackageTest(unittest.TestCase):
         imported |= {("." * n.level) + (n.module or "") for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
         self.assertEqual(imported, {"dataclasses", "typing"})
 
+    def test_the_command_line_finds_its_package_from_any_folder_and_with_the_safe_path(self):
+        # the package is found beside the script, not through the path Python happens to build
+        safe = ["-P"] if sys.version_info >= (3, 11) else []
+        with tempfile.TemporaryDirectory() as elsewhere:
+            for flags in ([], safe):
+                with self.subTest(flags=flags):
+                    out = subprocess.run([sys.executable, *flags, str(SCRIPTS / "canon_stats.py"), "--pipeline"],
+                                         capture_output=True, encoding="utf-8", cwd=elsewhere)
+                    self.assertEqual((out.returncode, len(out.stdout.splitlines())), (0, len(canon_stats.MACHINES)), out.stderr)
+
     def test_the_command_line_lists_the_machines_and_holds_no_measure(self):
         import ast
         tree = ast.parse((SCRIPTS / "canon_stats.py").read_text(encoding="utf-8"))

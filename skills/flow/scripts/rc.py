@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 from gitwatch import git
+from lang import T
 from plan import DEFAULTS
 from scoreboard import ledger_lines
 
@@ -67,7 +68,7 @@ def verdicts(p, asked: dict[str, list[str]]) -> dict[str, dict]:
 
 
 def verdict_lines(rcs: dict[str, dict]) -> list[str]:
-    return [f"🧪 {name} `{v['tag']}`: " + ("ok" if v["ok"] else f"pediu {', '.join(v['requests'])}")
+    return [f"🧪 {name} `{v['tag']}`: " + ("ok" if v["ok"] else T("rc.asked", ids=", ".join(v["requests"])))
             for name, v in rcs.items()]
 
 
@@ -132,18 +133,18 @@ def proof(lib, of: str | None = None) -> dict | None:
 
 
 def tally(pr: dict) -> str:
-    return f"{sum(r['ok'] is True for r in pr['rows'])} de {len(pr['rows'])} ok"
+    return T("rc.tally", ok=sum(r["ok"] is True for r in pr["rows"]), all=len(pr["rows"]))
 
 
 def proof_lines(pr: dict) -> list[str]:
-    out = [f"🧪 {pr['name']} `{pr['tag']}` em prova · {tally(pr)}", "",
-           "| Projeto | Movido | Testado | Veredito |", "|---|:-:|:-:|---|"]
+    out = [T("rc.in_proof", name=pr["name"], tag=pr["tag"], tally=tally(pr)), "",
+           T("rc.columns"), "|---|:-:|:-:|---|"]
     for r in pr["rows"]:
-        who = r["title"] + (" · provador" if r["name"].lower() in pr.get("provers", ()) else "")
+        who = r["title"] + (T("rc.prover") if r["name"].lower() in pr.get("provers", ()) else "")
         moved = "✅" if r["moved"] else f"⏳ `{r['at']}`"
         tested = f"✅ v{r['tested']}" if r["tested"] else "⏳" if r["moved"] else ""
         verdict = "" if r["ok"] is None else "✅ ok" if r["ok"] else \
-            "🔴 pediu " + ", ".join(f"{r['name']}:{i}" for i in r["requests"])
+            "🔴 " + T("rc.asked", ids=", ".join(f"{r['name']}:{i}" for i in r["requests"]))
         out.append(f"| {who} | {moved} | {tested} | {verdict} |")
     return out
 
@@ -241,8 +242,7 @@ def moving(now) -> dict[str, list[tuple[str, str]]]:
 
 def move_problems(now) -> list[str]:
     """One open item per library (F115): a new rc enters the item that is still open, never a second one."""
-    return [f"{' e '.join(dict.fromkeys(i for i, _ in items))} movem para `{lib}`: a versão nova entra no item ainda "
-            "aberto, não num segundo" for lib, items in moving(now).items() if len({i for i, _ in items}) > 1]
+    return [T("rc.two_items", items=T("and").join(dict.fromkeys(i for i, _ in items)), lib=lib) for lib, items in moving(now).items() if len({i for i, _ in items}) > 1]
 
 
 def move_lines(now) -> list[str]:
@@ -252,6 +252,6 @@ def move_lines(now) -> list[str]:
     for lib, items in moving(now).items():
         other = p.ws.project(lib) if p.ws else None
         new = newest(other.root if other else p.home / p.uses[lib])
-        out += [f"- 📦 {lib} soltou `{new}`: {item} ainda diz `{tag}`; o mesmo item passa a dizer a versão nova"
+        out += [T("rc.ahead", lib=lib, new=new, item=item, tag=tag)
                 for item, tag in items if new and _rank(tag) < _rank(new)]
     return out

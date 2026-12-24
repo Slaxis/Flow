@@ -1,0 +1,1 @@
+[{"level": "✅", "check": "config", "why": "no red warning"}, {"level": "✅", "check": "states", "why": "the checklist agrees with git"}, {"level": "✅", "check": "hand test", "why": "T1 in the checklist"}, {"level": "⚠️", "check": "dirty tree", "why": "there are changes with no commit: the first step will stop at them"}]

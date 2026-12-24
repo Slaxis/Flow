@@ -29,7 +29,7 @@ out of every pack, a pack naming an id the backlog lacks) before replying.
    - a decision about what the project is → the doc of decisions `flow.md` names, as the author's, dated;
    - a rule that changes today's behavior → an item; it reaches the code only through `/feature`;
    - a change in another project's code (a library of `uses`, the engine, the process itself) → a
-     request, never an item here: a row of `| Id | Para | Pedido | Espera | Estado |` in this roadmap,
+     request, never an item here: a row of `| Id | To | Request | Waits | State |` in this roadmap,
      `R` and the next free number, the name of that project in the workspace, the author's words, and
      the features of this project that wait for it (contract, section 10);
    - a finding of `/canon` (`/roadmap /canon: [1] ...`, a recommendation of its review or an item of a
@@ -49,7 +49,7 @@ out of every pack, a pack naming an id the backlog lacks) before replying.
 5. **Name conflicts** with the doc of decisions, the roadmap or another item, and ask instead of picking
    one quietly.
 6. **Report a delta:** the header, then a short table of what entered, moved and left.
-7. **💡 Dica de instrução** (F92, F94), unless `--tips` is off (F95), as `/test-notes` writes it: one part of the prompt beside a sharper way of saying it, about the
+7. **💡 Instruction tip** (F92, F94), unless `--tips` is off (F95), as `/test-notes` writes it: one part of the prompt beside a sharper way of saying it, about the
    words and never about who wrote them.
 
 ## The item of moving to a library (F115)
@@ -94,7 +94,7 @@ For a release with its scope given: a tracker's story, a client's list, the auth
 3. **Level 1, the packs** (subtasks, on a tracker). One table per release:
    `Id | Title | Description | Definition of done | Pts | Depends on`. The title says a result, verb
    first; the definition of done is one to three checkable sentences. Add the work the release needs but
-   does not name, marked `(novo)`: the PR to `stable`, a doc, a measurement the decision rests on. The
+   does not name, marked `(new)`: the PR to `stable`, a doc, a measurement the decision rests on. The
    project's sizing rules (points per pack, per person) come from `flow.md`; show the check under the
    table. Stop for a yes.
 4. **Level 2, the features**, for each approved pack. One row each:
@@ -103,9 +103,9 @@ For a release with its scope given: a tracker's story, a client's list, the auth
    a message, a decision) is a task of the pack with no branch. Features stay out of the tracker. Stop for a yes.
 5. **Write:** the release in the Releases table with its origin (`planned`), the packs with their
    release, the features in the backlog. With `--tracker`, create or edit the approved packs and read
-   them back; without it, list the rows under **Tracker (você aplica)**.
+   them back; without it, list the rows under **Tracker (you apply)**.
 
-The author may open one pack at a time ("desdobra o P2"), and `/roadmap` with no argument continues an
+The author may open one pack at a time ("unfold P2"), and `/roadmap` with no argument continues an
 unfold in progress from where the roadmap shows it stopped.
 
 ## The priority list
@@ -119,7 +119,7 @@ python "${CLAUDE_SKILL_DIR}/../flow/scripts/flow.py" --top 10
 
 Paste the bar in a code block, right above the table:
 
-| # | Id | O quê | Ganho | Custo | Por quê | Espera |
+| # | Id | What | Gain | Cost | Why | Waits |
 |:-:|---|---|:-:|:-:|---|---|
 
 - **Inside a planned release,** order by dependency: the release's scope is decided, only its order is
@@ -130,7 +130,7 @@ Paste the bar in a code block, right above the table:
   2 one rule or one view, 3 a few files with tests, 4 several layers or a measured change, 5 a design of
   its own.
 - An item never comes before the one it depends on; a cheap item that unlocks others earns their gain.
-- **Espera** names the open question or the item that holds it. 🆕 marks what came in this run.
+- **Waits** names the open question or the item that holds it. 🆕 marks what came in this run.
 - The author builds by naming items, `/feature [A1, A2]`, or by moving the pointer, `/leap <id>`.
 
 ### The track (F105)
@@ -138,8 +138,8 @@ Paste the bar in a code block, right above the table:
 The order is saved in the roadmap, in a section of its own, so that every session sees the same one:
 
 ```
-## Trilha
-| Ponteiro | Trilha |
+## Track
+| Pointer | Track |
 |---|---|
 | F71 | F102, F70, F71, F77 |
 ```

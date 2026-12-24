@@ -157,7 +157,9 @@ branch, skip hooks, approve or vote in the user's name, post text as the user.
 ### This repo
 
 ```
-skills/<skill>/SKILL.md      the skills, in English; reports in the user's language
+skills/<skill>/SKILL.md      the skills, in English; reports in the language of the project
+skills/flow/lang/<code>.json the words Flow prints, one file per language (en, pt) with the same keys
+skills/flow/scripts/lang.py  gives a text by its key in the language of the project; it depends on nothing
 skills/flow/contract.md      what every skill reads first: sections 2 to 6 of this file, as rules
 skills/flow/scripts/flow.py  the plan's size, the piles, --next, --sync, the workspace; a command is a
                              function cmd_* and a row of COMMANDS, whose order says which runs first

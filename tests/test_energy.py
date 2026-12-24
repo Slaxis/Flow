@@ -26,13 +26,16 @@ def said(minutes_ago, i, out=100, read=0, write=0, w5=0, fresh=0, model="claude-
 
 class EnergyTest(unittest.TestCase):
     def setUp(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        import lang
+        lang.use("pt")  # these tests read the Portuguese of Flow (T80)
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.dir = Path(tmp.name).resolve() / "repo"
         self.agent = Path(tmp.name).resolve() / "agent"
         (self.dir / ".claude").mkdir(parents=True)
         (self.dir / "docs").mkdir()
-        self.cfg = {"title": "Test", "ids": "F", "version": "version.txt", "mode": "semi"}
+        self.cfg = {"title": "Test", "ids": "F", "version": "version.txt", "mode": "semi", "language": "pt"}
         self.config()
         (self.dir / "version.txt").write_text("0.1.0\n")
         (self.dir / "docs" / "ROADMAP.md").write_text("| Id | Item | Release |\n|---|---|---|\n| F1 | one | |\n")

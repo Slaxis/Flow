@@ -1,0 +1,12 @@
+### ⚙️ The flags of 🧮 Contas · mode `auto`
+
+| Flag | Now | From |
+|---|:-:|---|
+| effort | medium | default |
+| `--subagents` | — off | default |
+| `--verify` | ✅ on | kept in the project |
+| `--hostile` | — off | kept in the project |
+| `--dont-ask` | — off | default |
+| `--tips` | ✅ on | default |
+
+To keep: `/flow config --subagents --no-hostile`, or `/flow config --effort low` (low, medium, high). Typed in a call, a flag holds only there; a flag wins over the effort. `--act` and `--tracker` are typed each time.

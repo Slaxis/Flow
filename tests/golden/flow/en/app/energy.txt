@@ -1,0 +1,10 @@
+### ⚡ The energy of 🧺 Feira
+
+| mode × effort | low | medium | high |
+|---|:-:|:-:|:-:|
+| `manual` | — | — | — |
+| `semi` | — | 620k · 1 | 1.1M · 2 |
+| `auto` | — | — | — |
+
+Each cell: the mean energy of a feature · how many features. The unit is one input token; the others weigh by their price (output 5×, reading the cache again down to 0.1×).
+1 batch with no measured cost stays out.

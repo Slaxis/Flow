@@ -47,6 +47,20 @@ def in_manual(root: Path, folder: str, args: list[str]) -> str:
         path.write_bytes(was)
 
 
+def in_english(root: Path) -> dict[str, str]:
+    """T80: every command again with `"language": "en"` in each project. The plan of the Vila stays as it is written,
+    in Portuguese: only what Flow prints changes."""
+    paths = [root / f / ".claude" / "flow.json" for f in ("app", "lib")]
+    was = [p.read_bytes() for p in paths]
+    for p, b in zip(paths, was):
+        p.write_text(json.dumps({**json.loads(b), "language": "en"}), encoding="utf-8")
+    try:
+        return {name_of(f, a).replace("flow/", "flow/en/", 1): run(root, f, a) for f, cmds in COMMANDS.items() for a in cmds}
+    finally:
+        for p, b in zip(paths, was):
+            p.write_bytes(b)
+
+
 def name_of(folder: str, args: list[str]) -> str:
     """The file of a command's output: flow/<folder>/<its flags>.txt, a value kept when it says which."""
     words = [a.lstrip("-") for a in args]
@@ -139,6 +153,8 @@ class ExampleTest(unittest.TestCase):
         build_vila(cls.root)
         cls.out = {name_of(f, a): run(cls.root, f, a) for f, cmds in COMMANDS.items() for a in cmds}
         cls.out.update({name: in_manual(cls.root, f, a) for name, (f, a) in IN_MANUAL.items()})
+        cls.english = in_english(cls.root)
+        cls.out.update(cls.english)
         if golden.REGOLD:
             for stale in recorded_names() - set(cls.out):
                 golden.path(stale).unlink()
@@ -155,7 +171,7 @@ class ExampleTest(unittest.TestCase):
                 golden.check(self, name, text)
 
     def test_every_command_of_the_example_is_recorded(self):
-        self.assertEqual(len(self.out), sum(map(len, COMMANDS.values())) + len(IN_MANUAL), "two commands share one file")
+        self.assertEqual(len(self.out), 2 * sum(map(len, COMMANDS.values())) + len(IN_MANUAL), "two commands share one file")
         self.assertEqual(recorded_names(), set(self.out), "an output recorded with no command, or the reverse")
 
     def test_the_output_does_not_change_with_the_hash_seed(self):
@@ -212,6 +228,34 @@ class ExampleTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertNotIn(str(Path.home()), text)
                 self.assertNotIn(Path.home().as_posix(), text)
+
+    def test_in_english_no_text_of_flow_comes_out_in_portuguese(self):
+        """T80: "traduz o flow todo pra ingles". The plan keeps the author's words; what Flow says around them is in
+        the language of the project. Each text of the Portuguese file, cut at its blanks, is looked for in what the
+        same commands print in English."""
+        sys.path.insert(0, str(SCRIPT.parent))
+        import lang
+        pt, en = lang.read("pt"), lang.read("en")
+        pieces = lambda text: [w.strip() for w in re.split(r"\{\w+\}", text)]
+        english = {w for text in en["texts"].values() for w in pieces(text)}
+        only_pt = {w for text in pt["texts"].values() for w in pieces(text)
+                   if len(w) >= 6 and re.search(r"[a-zà-ú]{4}", w) and w not in english}
+        self.assertGreater(len(only_pt), 150, "the Portuguese file has its texts")
+        plan = "".join(p.read_text(encoding="utf-8") for p in EXAMPLE.rglob("*.md"))
+        for name, text in self.english.items():
+            for piece in sorted(only_pt):
+                if piece in text and piece not in plan:
+                    self.fail(f"{name} says {piece!r}, a text of the Portuguese file")
+        for name in ("flow/en/app/header.txt", "flow/en/app/quadrant.txt", "flow/en/app/leap.txt", "flow/en/vila/workspace.txt"):
+            self.assertNotEqual(self.english[name], self.out[name.replace("flow/en/", "flow/")], name)
+
+    def test_the_numbers_are_the_same_in_both_languages(self):
+        """What is counted does not change with the language: `--json` differs only in the texts it carries."""
+        digits = lambda text: [d.replace(",", ".") for d in re.findall(r"\d+(?:[.,]\d+)?", text)]  # 0,1× is 0.1×
+        for folder in ("app", "lib"):
+            for name in ("header", "top", "quadrant", "energy"):
+                self.assertEqual(digits(self.english[f"flow/en/{folder}/{name}.txt"]),
+                                 digits(self.out[f"flow/{folder}/{name}.txt"]), f"{folder} {name}")
 
 
 if __name__ == "__main__":

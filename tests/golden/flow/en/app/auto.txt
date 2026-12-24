@@ -1,0 +1,1 @@
+{"run": null, "stop": true, "why": "the plan before building: `/flow yes` builds it, `/flow <what to change>` adjusts the plan", "ids": null, "brief": "pack", "kind": "plan", "ignored": [], "then": "/feature <the pack of the 1st of the list> --dont-ask --subagents --verify"}

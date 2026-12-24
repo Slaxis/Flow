@@ -1,0 +1,10 @@
+📨 6 request(s) from `app`, 1 not adopted
+
+| Request | To | What | Waits | Where it stands |
+|---|---|---|---|---|
+| R1 | lib | somar valores com centavos | F3 | ✅ F2, v0.1.0: already in `vendor/lib`; close the request with `done` |
+| R2 | lib | dividir um valor em partes iguais sem perder centavo | F7 | 📬 F3, v0.2.0: update `vendor/lib` |
+| R3 | lib | arredondar para o centavo de baixo | F8 | 🔨 F6 (todo) |
+| R4 | lib | somar em moedas diferentes |  | 🆕 not adopted |
+| R5 | site | uma página que mostre a feira |  | 🔴 the folder of `site` does not exist |
+| R7 | blog | uma receita com a lista da feira |  | 🔴 `blog` has no Flow yet: `/flow init` there |

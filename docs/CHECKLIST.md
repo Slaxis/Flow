@@ -116,6 +116,7 @@
 | F127 | the lines of a batch, by element of the canon | | todo | a line of the ledger carries the lines of requirement, code and tests, and they add up to its total |
 | F128 | where each correction was born: the requirement or the code | | todo | `--notes` keeps the origin of each correction, and the two add up to the corrections |
 | F129 | the canon measures the tests by layer | | todo | the canon of the Vila says, for each height of its graph, how many modules a test enters; a test that runs the program from outside counts as service |
+| F157 | testes em excesso ou repetidos, e o remédio | F129 | todo | the canon of a repo with repeated tests names them by layer and module; the remedy lists what to merge or drop, and the reach of the tests does not fall |
 | T67 | the cheat sheet, lean: one white screen and one box | | done | 0.14.6: one box, three lines, 33 words (1,366 before), seen at 1200 and 500 px wide; tests of the suite hold it. A fresh agent given the box's text in an empty folder asked one yes in plain words and kept the wish; what comes after the yes was not run. By hand: a person who never saw Flow types the first command with no question |
 | T68 | the release note and the update prompt, minimal | | done | 0.14.6: step 8 of `/release --close`, held by tests; how Flow is got is in `.claude/flow.md`. By hand: the message of the next release |
 | T72 | the stylebook: the wave, the blues, the texture | | done | 0.14.7: `docs/STYLE.md`; tests hold every page to its blues, to no plain white or black and to the contrast of WCAG AA. [D] 2026-12-22 · on the draft: "coisa linda demais". The promise of no more words did not hold: the four commands of T73 took the screen from 33 to about 50 |
@@ -264,11 +265,3 @@
 |---|---|---|---|---|
 | F152 | os passos do teste abrem onde testar | | todo | each **Test** step of a report carries what opens it (a link or a command), by the recipe of `flow.md`; a project with no recipe is told so once |
 | F153 | o Flow na barra de tarefas | F152 | todo | to be designed: the icon tells when Flow stopped, the window walks the steps and the questions, one send |
-
-## P77 · The hand test in a spreadsheet
-
-| Id | Feature | Depende de | Estado | Prova |
-|---|---|---|---|---|
-| F154 | o teste na mão em planilha com histórico | | todo | a release composed fills the round on top of the sheet `flow.md` names; the rule of each result holds from one release to the next; with no sheet, the text of today and one line saying so |
-| F155 | o `/test-notes` lê a planilha | F154 | todo | with no notes pasted, the rows of the version are the notes of the triage, and each gets its answer in its row; a failed step holds the close, one not tested does not |
-| F156 | uma segunda fonte de notas | F155 | todo | notes kept by the system under test are read with the sheet |

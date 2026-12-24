@@ -505,5 +505,86 @@ class AnalyzeCharacterizationTest(unittest.TestCase):
         self.assertTrue(all(reached.values()), reached)
 
 
+class MachinesTest(unittest.TestCase):
+    """T35: analyze is machines over a board. Each one reads the entries its parameters name and writes the
+    ones it declares; the pipeline orders them by those names alone."""
+
+    @staticmethod
+    def fake(name, reads, writes, out=None):
+        return {"name": name, "run": lambda *a: dict(out if out is not None else {w: name for w in writes}),
+                "reads": tuple(reads), "writes": tuple(writes), "block": canon_stats.BLOCKS}
+
+    def names(self, machines, given=()):
+        return [[m["name"] for m in level] for level in canon_stats.pipeline(machines, given)]
+
+    def test_analyze_and_each_of_its_sections_stay_at_ten_paths_or_less(self):
+        import ast
+        tree = ast.parse((ROOT / "skills" / "canon" / "scripts" / "canon_stats.py").read_text(encoding="utf-8"))
+        paths = {n.name: canon_stats.complexity(n) for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
+        for name in ["analyze", "pipeline", "run_machines"] + [m["name"] for m in canon_stats.MACHINES]:
+            with self.subTest(function=name):
+                self.assertLessEqual(paths[name], 10)
+
+    def test_the_pipeline_of_the_canon_is_the_one_recorded(self):
+        # a machine that changes what it reads or writes changes this order: on purpose, it is written again here
+        self.assertEqual(self.names(canon_stats.MACHINES, canon_stats.GIVEN), [
+            ["read_files"],
+            ["sizes", "python_graph", "language_graphs", "duplicated_code"],
+            ["whole_graph", "size_section"],
+            ["source_graph", "function_measures"],
+            ["module_measures", "package_measures", "test_reach", "history"],
+            ["layer_measures", "test_measures", "dead_code", "graph_section"],
+            ["summarize"],
+            ["report"],
+        ])
+
+    def test_a_machine_comes_after_the_ones_that_write_what_it_reads_whatever_the_order_of_the_file(self):
+        a, b, c = self.fake("a", ["x"], ["y"]), self.fake("b", ["y"], ["z"]), self.fake("c", ["x"], ["w"])
+        for order in ([a, b, c], [b, a, c], [c, b, a]):
+            levels = self.names(order, ["x"])
+            self.assertEqual([sorted(l) for l in levels], [["a", "c"], ["b"]])
+        # in one level, the order of the file
+        self.assertEqual(self.names([c, b, a], ["x"])[0], ["c", "a"])
+
+    def test_every_machine_says_which_blocks_of_the_canon_it_measures(self):
+        for m in canon_stats.MACHINES:
+            with self.subTest(machine=m["name"]):
+                self.assertTrue(m["block"])
+                self.assertLessEqual(set(m["block"]), set(canon_stats.BLOCKS))
+
+    def test_a_read_that_nobody_writes_stops_the_pipeline_before_anything_runs(self):
+        with self.assertRaisesRegex(ValueError, "nobody writes q"):
+            canon_stats.pipeline([self.fake("a", ["x"], ["y"]), self.fake("b", ["q"], ["z"])], ["x"])
+
+    def test_two_machines_writing_the_same_entry_stop_the_pipeline(self):
+        with self.assertRaisesRegex(ValueError, "'y' is written by a and by b"):
+            canon_stats.pipeline([self.fake("a", ["x"], ["y"]), self.fake("b", ["x"], ["y"])], ["x"])
+
+    def test_a_machine_that_writes_what_the_caller_gives_stops_the_pipeline(self):
+        with self.assertRaisesRegex(ValueError, "'x' is written by the caller and by a"):
+            canon_stats.pipeline([self.fake("a", [], ["x"])], ["x"])
+
+    def test_machines_that_wait_for_each_other_stop_the_pipeline(self):
+        with self.assertRaisesRegex(ValueError, "a, b wait for each other"):
+            canon_stats.pipeline([self.fake("a", ["z"], ["y"]), self.fake("b", ["y"], ["z"])], [])
+
+    def test_a_machine_that_writes_what_it_did_not_declare_stops_the_run(self):
+        for out in ({"y": 1, "extra": 2}, {}):
+            with self.subTest(out=out), self.assertRaisesRegex(ValueError, "a declared \\['y'\\] and wrote"):
+                canon_stats.run_machines([self.fake("a", ["x"], ["y"], out)], {"x": 0})
+
+    def test_the_board_ends_with_what_was_given_and_what_each_machine_wrote(self):
+        double = {"name": "double", "run": lambda x: {"y": x * 2}, "reads": ("x",), "writes": ("y",), "block": ("code",)}
+        plus = {"name": "plus", "run": lambda y, x: {"z": y + x}, "reads": ("y", "x"), "writes": ("z",), "block": ("code",)}
+        self.assertEqual(canon_stats.run_machines([plus, double], {"x": 3}), {"x": 3, "y": 6, "z": 9})
+
+    def test_pipeline_prints_one_line_per_machine_with_its_level_blocks_reads_and_writes(self):
+        out = subprocess.run([sys.executable, str(ROOT / "skills" / "canon" / "scripts" / "canon_stats.py"), "--pipeline"],
+                             capture_output=True, check=True, encoding="utf-8").stdout.splitlines()
+        self.assertEqual(len(out), len(canon_stats.MACHINES))
+        self.assertEqual(out[0], "0  read_files  [requirement, code, tests]  root, use_git -> files, languages, info, texts")
+        self.assertIn("4  module_measures  [code]  src_graph, sedges, info -> ca, modules, closure_tokens, propagation, sccs", out)
+
+
 if __name__ == "__main__":
     unittest.main()

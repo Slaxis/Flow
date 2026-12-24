@@ -174,7 +174,8 @@ skills/flow/scripts/energy.py  what a batch really cost, read from the sessions 
 skills/flow/scripts/gitwatch.py  what git and gh prove, for flow.py: it knows nothing of the plan
 skills/flow/scripts/update.py  the hook that follows the releases of this repo (decision 0014); it knows no other
                              file of Flow
-skills/canon/scripts/canon_stats.py  the canon's measures; scoreboard.py runs it and reads its JSON, never imports it
+skills/canon/scripts/canon_stats.py  the canon's measures, as machines over a board (below); scoreboard.py runs it and
+                             reads its JSON, never imports it
 .flow/layers.toml            the one direction the scripts of Flow depend in; a test holds it
 install.ps1, install.sh      from GitHub, a clone in ~/.claude/flow; from a folder, links from ~/.claude/skills to
                              skills/ (or copies), and the hook of update.py
@@ -220,6 +221,19 @@ back is read by all it cost so far.
 [D] 2026-12-22 on the test of the block (F144): no sentence in a cell. The request is the name of the checklist, a title of up to
 40 characters; markdown colors no text, so what came in and out are 🟩 and 🟥; the review says fixed/found and the items
 that entered the plan; the light of the project names the most solid measure that moved, a worse one first.
+
+### The machines of the canon (T35)
+
+[D] 2026-12-24 "cada machine faz uma conta encadeada no pipeline escrevendo no board. cada machine declara o que escreve e
+o que lê. dessa forma o pipeline se monta sozinho"; "já começar a dividir o canon em requisito, código e teste". `analyze`
+is one board and the machines that fill it. A machine is a function: what it reads are the names of its parameters, what it
+writes and the blocks of the canon it measures are said above it (`@machine("ca", "modules", block=("code",))`). `pipeline`
+puts them in levels by those names alone: a machine comes after the ones that write what it reads, and the machines of one
+level do not depend on each other, which is what T85 will run side by side. Inside a level the order is that of the file, so
+the order is always the same [P]. A read nobody writes, two machines writing one entry, or a machine that returns what it
+did not declare, stop the run. `canon_stats.py --pipeline` prints the order; a test keeps it. A new measure is a new machine,
+and no other one changes. Today the machines run one after the other, and the report is the one of before, number by number:
+a measure by block is F158.
 
 ## 8. The workspace
 

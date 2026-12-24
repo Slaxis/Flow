@@ -66,9 +66,9 @@ def key_of(group: str, typed: str) -> str | None:
 def written_in(headers: set[str]) -> str | None:
     """The language a plan is written in, by the headers of its tables that only one language uses; None when
     nothing tells."""
-    base = set(read(FALLBACK)["headers"].values())
-    for c in languages():
-        own = set(read(c)["headers"].values()) - base
-        if c != FALLBACK and own & headers:
+    said = {c: set(read(c)["headers"].values()) for c in languages()}
+    for c, own in said.items():
+        only = own - set().union(*(other for k, other in said.items() if k != c))
+        if c != FALLBACK and only & headers:  # a header two languages write the same tells neither
             return c
     return None

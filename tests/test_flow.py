@@ -616,7 +616,7 @@ class FlowTest(unittest.TestCase):
         spec.loader.exec_module(mod)
         kinds = set(re.findall(r'kind="(\w+)"', SCRIPT.read_text(encoding="utf-8")))
         self.assertEqual(kinds, set(mod.PLACE), "every step has its place in the cycle")
-        self.assertEqual(set(mod.EXPLAIN), {"test", "retest", "plan", "publish", "empty"})
+        self.assertEqual(set(mod.EXPLAIN), {"test", "retest", "plan", "publish", "empty", "remedy"})
 
     def test_with_plain_explaining_every_step_says_where_it_is_in_the_cycle(self):
         self.direct()
@@ -815,7 +815,7 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(self.run_flow("--next", "--top", "10"), self.run_flow("--top", "10"))
         self.assertEqual(self.run_flow("--next", "--json"), self.run_flow("--json"))
         self.assertIn('"releases"', self.run_flow("--json", "--quadrant"), "--json is the format of --quadrant")
-        self.assertIn('"debt_streak"', self.run_flow("--json", "--quadrant"))
+        self.assertNotIn('"debt_streak"', self.run_flow("--json", "--quadrant"), "the quadrant decides nothing (F167)")
 
     def test_sync_with_json_prints_both_and_the_json_has_what_fix_wrote(self):
         sh(self.dir, "git", "switch", "-qc", "feature/F3-third")
@@ -1157,7 +1157,7 @@ class FlowTest(unittest.TestCase):
             for chip in chips:
                 emoji, *words = chip.split()
                 self.assertEqual(len(words), 1, chip)
-            self.assertIn(scoreboard.chip(scoreboard.DEBT), chips)
+            self.assertIn(scoreboard.chip("debt"), chips)
             self.assertFalse([c for c in chips if "instru" in c], f"{code}: no chip names the instruction")
 
     def test_the_legend_explains_every_chip(self):
@@ -1176,29 +1176,32 @@ class FlowTest(unittest.TestCase):
                     self.assertIn(f"| {scoreboard.chip(key)} |", legend)
         self.assertEqual(sorted(halves), sorted(lang.languages()), "a half of the page for each language Flow prints")
 
-    def test_the_quadrant_places_each_release_and_reserves_then_brakes_on_debt(self):
-        # F36: S̄ × where the score went; one release in the debt reserves a pack, two in a row need a yes
-        sys.path.insert(0, str(SCRIPT.parent))
-        import scoreboard
-        row = lambda q, s: {"Q": q, "S": s, "dQ": None, "quadrant": None}
-        debt, healthy = scoreboard.chip(scoreboard.DEBT), scoreboard.chip("healthy")
-        rows = [{"release": "A", "quadrant": healthy}, {"release": "B", "quadrant": debt}]
-        self.assertEqual(scoreboard.debt_streak(rows), 1)
-        self.assertEqual(scoreboard.debt_streak(rows + [{"release": "C", "quadrant": debt}]), 2)
-        self.assertEqual(scoreboard.debt_streak(rows + [{"release": "C", "quadrant": healthy}]), 0)
+    def test_the_quadrant_places_each_release_and_neither_reserves_nor_brakes(self):
+        """F36: S̄ × where the score went. F167: it is a portrait; what a release in the debt asks for is said by the
+        doctor, by its level, so the table carries no reserve and no brake."""
         clean = {"module_cycles": 0, "propagation_cost": 0.05, "complexity_excess_over_10": 0}
         ledger = self.dir / ".claude" / "flow-ledger.jsonl"
+        debt = [{"kind": "canon", "release": "Dois", "version": "0.2.0", "summary": {**clean, "complexity_excess_over_10": 400}},
+                {"kind": "notes", "version": "0.2.0", "approve": 2, "demand": 0}]
         lines = [{"kind": "canon", "release": "Um", "version": "0.1.0", "summary": clean},
-                 {"kind": "notes", "version": "0.1.0", "approve": 1, "demand": 0},
-                 {"kind": "canon", "release": "Dois", "version": "0.2.0",
-                  "summary": {**clean, "complexity_excess_over_10": 400}},
-                 {"kind": "notes", "version": "0.2.0", "approve": 2, "demand": 0}]
+                 {"kind": "notes", "version": "0.1.0", "approve": 1, "demand": 0}, *debt,
+                 {"kind": "canon", "release": "Três", "version": "0.3.0", "summary": {**clean, "complexity_excess_over_10": 400,
+                                                                                        "propagation_cost": 0.4}},
+                 {"kind": "notes", "version": "0.3.0", "approve": 2, "demand": 0}]
         ledger.parent.mkdir(exist_ok=True)
         ledger.write_text("".join(json.dumps(l) + "\n" for l in lines), encoding="utf-8")
         out = self.run_flow("--quadrant")
         self.assertIn("| v0.2.0 Dois | 75% | -25.0 pt | 😄 1.00 | 82% | ⚠️ dívida |", out)
-        self.assertIn("**Reserva:**", out)
-        self.assertNotIn("**Freio:**", out)
+        self.assertEqual(out.count("⚠️ dívida |"), 2, "two releases in a row in the debt")
+        for gone in ("Reserva", "Freio", "🛑"):
+            self.assertNotIn(gone, out)
+        self.assertEqual(out.strip().splitlines()[-1][:9], "| v0.3.0 ", "the table ends at its last release")
+        for code in ("en", "pt"):
+            said = json.loads((SCRIPT.parents[1] / "lang" / f"{code}.json").read_text(encoding="utf-8"))["texts"]
+            self.assertFalse({"quadrant.reserve", "quadrant.brake"} & set(said))
+        sys.path.insert(0, str(SCRIPT.parent))
+        import scoreboard
+        self.assertFalse(hasattr(scoreboard, "debt_streak"))
 
     # F166, decision 0022: the doctor. The canon of each release in the ledger, read as a dossier.
     CLEAN = {"module_cycles": 0, "propagation_cost": 0.05, "complexity_excess_over_10": 0,
@@ -1298,10 +1301,10 @@ class FlowTest(unittest.TestCase):
         self.assertIn("| commits cruzados | ●●●○○ | `············` | 55% 🔴 (no `0.0.0`) |", self.run_flow("--doctor"),
                       "its row stays in the dossier when the last measure is older than the releases shown")
 
-    def test_the_reserve_of_a_release_in_the_debt_is_the_doctors_first_remedy_when_it_names_one(self):
-        """Found by the hostile review of F166 (promise): a release in the debt was promised a pack "for the remedy of
-        the measure that pulls the score most", named by the doctor, and the doctor, with every measure quiet, names
-        none. The one who decides is the doctor: the line and the skill say so."""
+    def test_a_release_in_the_debt_with_every_measure_quiet_asks_for_no_remedy(self):
+        """Found by the hostile review of F166 (promise): a release in the debt was promised a pack for a remedy the
+        doctor, with every measure quiet, never names. F167: the one who decides is the doctor; the score that fell
+        two points with no measure out of the green alerts nobody."""
         ledger = self.dir / ".claude" / "flow-ledger.jsonl"
         ledger.parent.mkdir(exist_ok=True)
         lines = [{"kind": "canon", "release": "Um", "version": "0.1.0", "summary": {**self.CLEAN, "complexity_excess_over_10": 50}},
@@ -1309,17 +1312,9 @@ class FlowTest(unittest.TestCase):
                  {"kind": "canon", "release": "Dois", "version": "0.2.0", "summary": {**self.CLEAN, "complexity_excess_over_10": 75}},
                  {"kind": "notes", "version": "0.2.0", "approve": 2, "expand": 0, "correct": 0}]
         ledger.write_text("".join(json.dumps(l) + "\n" for l in lines), encoding="utf-8")
-        out = self.run_flow("--quadrant")
-        self.assertIn("⚠️ dívida |", out)
-        self.assertIn("**Reserva:**", out)
-        self.assertIn("o primeiro remédio que o doctor indicar, quando ele indicar algum (`/flow doctor`)", out)
-        self.assertEqual(json.loads(self.run_flow("--doctor", "--json"))["treatment"], [], "the score fell 2 points, and no measure left the green")
-        skill = (SCRIPT.parents[2] / "release" / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("When the doctor names\n  none", skill)
-        for code in ("en", "pt"):
-            said = json.loads((SCRIPT.parents[1] / "lang" / f"{code}.json").read_text(encoding="utf-8"))["texts"]
-            self.assertNotIn("pulls the score most", said["quadrant.reserve"])
-            self.assertNotIn("puxa a nota", said["quadrant.reserve"])
+        self.assertIn("⚠️ dívida |", self.run_flow("--quadrant"))
+        self.assertEqual(json.loads(self.run_flow("--doctor", "--json"))["treatment"], [])
+        self.assertNotIn("/flow doctor", self.run_flow() + self.run_flow("--next"))
 
     def test_the_treatment_is_the_fewest_remedies_the_most_urgent_first_and_testing_before_all(self):
         """"o melhor tratamento (sequência mínima de remédios)": four remedies for ten measures, one row each."""
@@ -1471,6 +1466,98 @@ class FlowTest(unittest.TestCase):
         old = doctor.due(self.visits({"cross_package_commit_ratio": 0.55}, {"cross_package_commit_ratio": None}))
         self.assertEqual((old["level"], old["remedy"], old["stale"]), (3, "modularize", True),
                          "in alert only by a value the last release did not take")
+
+    DUE_LINE = "⚠️ hora do remédio · em alerta há 1 release"
+
+    def test_the_header_says_to_call_the_doctor_while_a_remedy_is_due_and_not_accepted(self):
+        """"o flow é um controlador. ele tem que dizer pro usuário que chegou a hora de usar um remédio ... o piloto pode
+        insistir em ir pra direção errada, e o flow vai seguir alertando a urgência"."""
+        self.visits({})
+        self.assertNotIn("/flow doctor", self.run_flow())
+        self.visits({"complexity_excess_over_10": 175})
+        self.assertNotIn("/flow doctor", self.run_flow(), "a warning is the doctor's to show, not the header's")
+        self.visits({"complexity_excess_over_10": 250})
+        self.assertIn(f"- {self.DUE_LINE}: `/flow doctor`", self.run_flow().splitlines())
+        self.run_flow("--doctor", "no")
+        on = self.remedies()[-1]["at"][:10]
+        self.assertIn(f"- {self.DUE_LINE} · recusado em {on}: `/flow doctor`", self.run_flow().splitlines(),
+                      "refused, the alert goes on, and says it was refused")
+        self.run_flow("--doctor", "yes")
+        self.assertNotIn("/flow doctor", self.run_flow(), "accepted: silence until the next release is measured")
+        self.visits({"propagation_cost": 0.6})
+        self.assertIn("- 🛑 urgente · em alerta há 1 release: `/flow doctor`", self.run_flow().splitlines())
+
+    def test_before_anything_new_starts_the_next_step_is_the_doctor(self):
+        self.direct()
+        self.set_cfg(mode="manual")
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        self.assertIn("👉 `/feature`", self.run_flow("--next"))
+        self.visits({"complexity_excess_over_10": 250})
+        self.assertEqual(self.run_flow("--next").strip(),
+                         f"👉 `/flow doctor` · {self.DUE_LINE}: o primeiro remédio é `/canon simplificar`.")
+        self.run_flow("--doctor", "no")
+        self.assertIn("👉 `/feature`", self.run_flow("--next"), "answered, the question is over: the pilot flies on")
+        self.assertIn("recusado em", self.run_flow(), "and the header keeps alerting")
+
+    def test_what_is_underway_finishes_before_the_doctor_is_called(self):
+        self.direct()
+        self.set_cfg(mode="manual")
+        self.set_states(F2="doing", F3="todo", F4="todo")
+        self.visits({"complexity_excess_over_10": 250})
+        self.assertIn("👉 `/feature [F2]` · em andamento", self.run_flow("--next"))
+        self.assertIn(f"- {self.DUE_LINE}: `/flow doctor`", self.run_flow(), "the alert is in the header all the while")
+        self.set_cfg(mode="auto")
+        self.assertEqual(self.auto()["run"], "/feature [F2] --dont-ask")
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        waiting = self.auto()
+        self.assertEqual((waiting["run"], waiting["kind"]), (None, "test"), "a release that waits for its test comes first")
+
+    def test_in_auto_the_doctors_step_applies_the_first_remedy_and_in_semi_it_waits_for_the_yes(self):
+        """"em modo auto o remédio tem que ser aplicado, em modo semi e manual o remédio tem que ser aprovado"."""
+        self.direct()
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        self.visits({"complexity_excess_over_10": 250})
+        st = self.auto()
+        self.assertEqual((st["run"], st["stop"], st["brief"], st["kind"]), ("/flow doctor yes", False, "doctor", "remedy"))
+        self.assertIn(f"{self.DUE_LINE}: o primeiro remédio do doctor, `/canon simplificar`, entra antes", st["why"])
+        self.assertNotIn("ask", st)
+        self.set_cfg(mode="semi", explain="plain")
+        st = self.auto()
+        self.assertEqual((st["run"], st["stop"], st["then"], st["kind"]), (None, True, "/flow doctor yes", "remedy"))
+        self.assertIn("`/flow yes` aplica, `/flow doctor no` recusa", st["why"])
+        self.assertIn("passo 1 de 5", st["where"])
+        self.assertIn("chegou a hora de um remédio", st["explain"])
+        self.assertEqual(json.loads(self.run_flow("--auto", "--go"))["run"], "/flow doctor yes", "the yes applies it")
+        self.run_flow("--doctor", "yes")
+        self.assertTrue(json.loads(self.run_flow("--auto", "--go"))["run"].startswith("/feature"), "answered: the build goes on")
+
+    def test_auto_never_applies_a_remedy_that_rests_on_a_value_the_last_release_did_not_take(self):
+        self.direct()
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        self.visits({"cross_package_commit_ratio": 0.55}, {"cross_package_commit_ratio": None})
+        st = self.auto()
+        self.assertEqual((st["run"], st["stop"], st["kind"]), (None, True, "remedy"))
+        self.assertIn("por uma medida que o último release não tirou", st["why"])
+        self.assertIn("`/flow doctor yes` aplica `/canon modularizar`, `/flow doctor no` recusa", st["why"])
+
+    def test_urgent_the_doctor_holds_the_close_for_the_authors_yes(self):
+        """In place of the two releases in the debt (F36): at urgent, the close asks for the author's explicit yes."""
+        self.direct()
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        with (self.dir / "docs" / "CHECKLIST.md").open("a", encoding="utf-8") as f:
+            f.write("| T1 | teste na mão | | doing | 2026-12-14 · 0.2.0 · tudo ok |\n")
+        self.visits({"complexity_excess_over_10": 250})
+        st = self.auto()
+        self.assertEqual(st["run"], "/release --close")
+        self.assertNotIn("🛑", st["why"], "time for the remedy alerts, and holds nothing")
+        self.visits({"propagation_cost": 0.6})
+        st = self.auto()
+        self.assertEqual((st["run"], st["stop"]), ("/release --close", True))
+        self.assertIn("🛑 o doctor segura o fechamento, que pede o sim explícito do autor (`/flow doctor`)", st["why"])
+        self.run_flow("--doctor", "yes")
+        self.assertIn("🛑 o doctor segura o fechamento", self.auto()["why"], "a remedy accepted is not yet a remedy taken")
+        self.set_cfg(mode="manual")
+        self.assertIn("🛑 O doctor segura o fechamento: ele pede o seu sim explícito (`/flow doctor`).", self.run_flow("--next"))
 
     def test_the_doctor_knows_nothing_of_the_process(self):
         """"a gente isola a lógica do processo do doctor": it imports the texts and the scoreboard, never the plan, the

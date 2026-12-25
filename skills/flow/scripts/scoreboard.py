@@ -439,7 +439,8 @@ def quality_line(r: dict) -> str:
              notes=r["notes"], noisy=r["noisy"])
 
 
-# The quadrant of a release (F36): the satisfaction of its tests (high from SAT_HIGH) against where the score
+# The quadrant of a release (F36): a portrait, which decides nothing: what a release in the debt asks for is said by
+# the doctor (F167). The satisfaction of its tests (high from SAT_HIGH) against where the score
 # of the canon went since the release before (a change under CANON_EPS stayed). The goal is the corner (1, 1);
 # ρ = 1 − D is how close the release got (the theory, "O estado do projeto").
 SAT_HIGH = 0.5
@@ -447,7 +448,6 @@ SAT_HIGH = 0.5
 # cheat sheet, never the table. Here its key; `chip` gives it as the language writes it (T80).
 QUADRANTS = {("high", "up"): "healthy", ("high", "same"): "stable", ("high", "down"): "debt",
              ("low", "up"): "noise", ("low", "same"): "align", ("low", "down"): "critical"}
-DEBT = "debt"
 
 
 def chip(key: str) -> str:
@@ -488,17 +488,6 @@ def quadrants(p, last: int = 3) -> list[dict]:
     return rows[-last:]
 
 
-def debt_streak(rows: list[dict]) -> int:
-    """How many releases in a row, up to the last, fell in the debt: one reserves a pack of the canon in the
-    next plan; two need the author's yes to close."""
-    n = 0
-    for r in reversed(rows):
-        if r["quadrant"] != chip(DEBT):
-            break
-        n += 1
-    return n
-
-
 def quadrant_table(rows: list[dict]) -> list[str]:
     pct = lambda x: "—" if x is None else f"{x:.0%}"
     out = [T("quadrant.columns"), "|---|:-:|:-:|:-:|:-:|---|"]
@@ -506,11 +495,6 @@ def quadrant_table(rows: list[dict]) -> list[str]:
         dq = "—" if r["dQ"] is None else f"{r['dQ'] * 100:+.1f} pt"
         s = "—" if r["S"] is None else f"{face(r['S'])} {r['S']:.2f}"
         out.append(f"| v{r['version']} {r['release']} | {pct(r['Q'])} | {dq} | {s} | {pct(r['rho'])} | {r['quadrant'] or '—'} |")
-    n = debt_streak(rows)
-    if n == 1:
-        out += ["", T("quadrant.reserve")]
-    elif n >= 2:
-        out += ["", T("quadrant.brake", n=n)]
     return out
 
 

@@ -2,5 +2,3 @@
 |---|:-:|:-:|:-:|:-:|---|
 | v0.1.0 A lista | 91% | — | 🙂 0.67 | 76% | — |
 | v0.2.0 Os preços | 48% | -46.4 pt | 😄 0.83 | 62% | ⚠️ debt |
-
-⚠️ **Reserve:** the last release fell in the debt; the next plan reserves a pack for the first remedy the doctor names, when it names one (`/flow doctor`).

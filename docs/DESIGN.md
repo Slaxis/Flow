@@ -236,6 +236,20 @@ did not declare, stop the run. `canon_stats.py --pipeline` prints the order; a t
 and no other one changes. Today the machines run one after the other, and the report is the one of before, number by number:
 a measure by block is F158.
 
+### What changed, after an update (F134)
+
+[D] 2026-12-21 "a gente faz um check de versão, instala, e apresenta o que mudou, junto com o primeiro comando flow que
+ele fizer"; 2026-12-25 "edita o autoupdate do flow pra sempre dar um resumo do que mudou da última versão instalada pra
+que se atualizou". An update says the rows of `docs/CHANGES.md` between the two versions, the newest first, five at
+most and the rest counted; `update.py` keeps the two versions in `~/.claude/flow-update.json` (`changed`), and the first
+header of `flow.py`, or the first step of the automatic `/flow` (`news`), shows the same rows and clears them. Two
+updates nobody saw are told as one, from the first version.
+
+[P] The update is made by the code that was installed, so the one that brings F134 is made by a code that keeps no
+record. The hook of the new code asks git once (`seen` marks it) for the version before the last merge (`ORIG_HEAD`),
+and only in a clone on `main`: a checkout of another branch moves at every merge of who builds Flow. So that one
+update is told at the session after it; the next ones, at once. A pull by hand is told by "update flow" (`CLAUDE.md`).
+
 ### The canon as a package (T87)
 
 [D] 2026-12-24 "todas as classes tão dentro do canon stats? então tem que modularizar isso"; on the machine, "o decorator

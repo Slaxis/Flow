@@ -14,7 +14,9 @@ One thing. The installer adds a hook to `~/.claude/settings.json`, and Claude Co
 `skills/flow/scripts/update.py` when a session starts. At most once a day it asks this repo for its release tags
 and follows a newer one, only when your clone is on `main`, has no change of yours and the release is straight
 ahead of it; otherwise it only tells you. A release that brings a new skill runs the installer of your clone, to
-link it. Everything else runs when you type a command.
+link it. After an update it says what changed: the rows of `docs/CHANGES.md` between the version you had and the new
+one, and the first command of Flow after it opens with the same rows, once. Everything else runs when you type a
+command.
 
 ## The network
 
@@ -41,7 +43,7 @@ Outside your project:
 | `~/.claude/skills/` | one link per skill, to the folder of Flow |
 | `~/.claude/skills-backup-<date>/` | a skill of the same name you already had: moved there, never deleted |
 | `~/.claude/settings.json` | the one hook above; nothing else in it is touched |
-| `~/.claude/flow-update.json` | the day of the last check, and whether you turned it off |
+| `~/.claude/flow-update.json` | the day of the last check, whether you turned it off, and the two versions of the last update, until the first command shows what changed |
 | `~/.claude/flow/` | the clone, when you installed by the one line of the README |
 | `~/.claude/projects/` | read only, by `skills/flow/scripts/energy.py`: the token counters, the model and the time of each answer of your sessions, never what was said. It tells what a batch cost, and stays on your machine |
 

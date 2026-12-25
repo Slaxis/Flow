@@ -113,6 +113,7 @@ from scoreboard import (CANON_MEASURES, REVIEWED, _vkey, canon, canon_delta, cou
 from rc import (ASKED_FIX, MOVED_ON, NO_RC, PROVEN, holds, move_lines, move_problems, proof, proof_lines, prover_test, tally, users, verdict_lines,
                 verdicts)
 from turn import turn_block
+import update
 from track import move_pointer, pointer, refusal, stretch, track_header, track_moves, track_problems, track_table
 
 HERE = Path(__file__).resolve().parent
@@ -1188,8 +1189,26 @@ def cmd_json(args, now: Plan) -> None:
            "next": suggest(now), "inbox": inbox(p), "asked": own_requests(now)}, 1)
 
 
+def news() -> list[str]:
+    """Once after an update of Flow (F134): the two versions and the rows of the changelog between them. The update
+    keeps the two versions outside the project; the first header shows them, and it is not said again."""
+    try:
+        move = update.waiting()
+        if not move:
+            return []
+        update.shown()
+    except OSError:
+        return []
+    rows = update.changes(*move)
+    out = [T("news.title", before=move[0], after=move[1]), *(f"- **{v}** · {text}" for v, text in rows[:update.SHOWN])]
+    if len(rows) > update.SHOWN:
+        out.append(T("news.more", n=len(rows) - update.SHOWN, path=update.CHANGELOG.as_posix()))
+    return out
+
+
 def cmd_auto(args, now: Plan) -> None:
-    _json(auto_step(now, args.go, flag_words(args.flags), args.effort))
+    said = news()
+    _json({**auto_step(now, args.go, flag_words(args.flags), args.effort), **({"news": said} if said else {})})
 
 
 def cmd_config(args, now: Plan) -> None:
@@ -1230,6 +1249,9 @@ def cmd_header(args, now: Plan) -> None:
     if args.since:
         before = Plan.load(p, args.since[4:]) if args.since.startswith("git:") else \
             json.loads(Path(args.since).read_text(encoding="utf-8"))
+    said = news()
+    if said:
+        print("\n".join(said) + "\n")
     print("\n".join(header(now, before)))
     extra = details(now, before) + request_lines(now) + [f"- {line}" for line in warnings(p)]
     if extra:

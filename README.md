@@ -93,7 +93,8 @@ The first is for Windows, in PowerShell; the second for macOS and Linux. It clon
 `/flow init`. Requires Python 3.10+ and git; `gh` lets `/pr` open and merge PRs itself.
 
 **It updates itself.** Once a day, when a session starts, Flow looks for a new release and follows it, if your
-clone is on `main` and you changed nothing in it; otherwise it only tells you. The installer adds that as a hook in
+clone is on `main` and you changed nothing in it; otherwise it only tells you. After an update, the first command of
+Flow opens with what changed, from the version you had. The installer adds that as a hook in
 `~/.claude/settings.json`. To stop it: `python ~/.claude/skills/flow/scripts/update.py --off`.
 
 **Is it safe?** `SECURITY.md` says what Flow runs, reads, writes and calls on your machine, who can change that,

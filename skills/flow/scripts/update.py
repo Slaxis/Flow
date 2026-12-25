@@ -9,6 +9,9 @@
 It changes the clone by itself only when that is safe: on `main`, with no change of the user, and the new
 release straight ahead of it. In any other case it says once, for each release, that there is one. A failure
 (no network, no git) is silent: a session never waits long, nor stops, because of an update.
+
+After an update it says what changed (F134): the rows of `docs/CHANGES.md` between the version that was here and
+the new one. It keeps the two versions, and the first header of `flow.py` shows the same rows, once.
 """
 from __future__ import annotations
 
@@ -30,6 +33,9 @@ SETTINGS = CLAUDE / "settings.json"
 HOOK = "skills/flow/scripts/update.py"
 BRANCH = "main"
 ONE_LINE = "https://github.com/Slaxis/Flow#install"
+CHANGELOG = REPO / "docs" / "CHANGES.md"
+SHOWN = 5  # the rows of the changelog a message carries; the rest is counted, with the path of the file
+ROW = re.compile(r"^\|\s*(\d+\.\d+\.\d+)\s*\|[^|]*\|\s*(.*?)\s*\|\s*$")
 
 
 def git(*args: str, wait: int = 30) -> str | None:
@@ -77,6 +83,67 @@ def write(path: Path, data: dict) -> None:
     os.replace(new, path)
 
 
+# ----------------------------------------------------------------------------------------- what changed
+
+def changes(before: str, after: str) -> list[tuple[str, str]]:
+    """The rows of the changelog above `before` and up to `after`, the newest first: the version, what you see."""
+    low, high = number(before), number(after)
+    try:
+        lines = CHANGELOG.read_text(encoding="utf-8").splitlines()
+    except (OSError, ValueError):
+        return []
+    rows = [m.groups() for m in map(ROW.match, lines) if m]
+    return sorted(((v, text) for v, text in rows if low and high and low < number(v) <= high),
+                  key=lambda row: number(row[0]), reverse=True) if low and high else []
+
+
+def told(first: str, before: str, after: str) -> str:
+    """The message of an update: its first line, then the rows of the changelog between the two versions."""
+    rows = changes(before, after)
+    lines = [first, *(f"- {v}: {text}" for v, text in rows[:SHOWN])]
+    if len(rows) > SHOWN:
+        lines.append(f"- and {len(rows) - SHOWN} more: {CHANGELOG}")
+    return "\n".join(lines)
+
+
+def keep_move(state: dict, before: str, after: str) -> str:
+    """Keeps the two versions for the first header of `flow.py` to show. A move not shown yet keeps its start, which
+    this returns: two updates in a row are told as one."""
+    waiting = state.get("changed")
+    start = waiting.get("from") if isinstance(waiting, dict) and number(str(waiting.get("from"))) else before
+    state.update(changed={"from": start, "to": after}, seen=after)
+    return start
+
+
+def waiting() -> tuple[str, str] | None:
+    """The move the header has not shown yet, when it ends at the version of this folder: (before, after)."""
+    move = read_state().get("changed")
+    if not isinstance(move, dict):
+        return None
+    before, after = str(move.get("from")), str(move.get("to"))
+    return (before, after) if number(before) and number(after) and after == installed() else None
+
+
+def shown() -> None:
+    """The header showed it: it is not said again."""
+    state = read_state()
+    if state.pop("changed", None) is not None:
+        write(STATE, state)
+
+
+def noticed(state: dict) -> str | None:
+    """The update made by the code of before F134, which kept no record of it: the version that was here, read from
+    what git keeps of the last merge. Asked once on a machine (`seen` marks it), and only of a clone on `main`: a
+    checkout of another branch moves at every merge of who builds Flow, and is no release."""
+    if "seen" in state:
+        return None
+    have = state["seen"] = installed()
+    if not (REPO / ".git").exists() or git("symbolic-ref", "--short", "HEAD") != BRANCH:
+        return None
+    before = git("show", "ORIG_HEAD:skills/flow/VERSION") or ""
+    return before if number(before) and number(have) and number(before) < number(have) else None
+
+
 # ---------------------------------------------------------------------------------------------- the check
 
 def newer(listing: str | None, have: str) -> list[str]:
@@ -121,24 +188,19 @@ def relink() -> bool:
     return linked()
 
 
-def check(today: str) -> dict | None:
-    """What the hook answers to Claude Code, or None for nothing to say."""
-    state = read_state()
-    if state.get("off") or state.get("checked") == today:
-        return None
-    state["checked"] = today
-    write(STATE, state)
+def follow(state: dict, have: str) -> dict | None:
+    """Asks the remote for a release and follows it when that is safe. What to say, or None."""
 
     def once(key: str, text: str) -> dict | None:
         if state.get("told") == key:
             return None
-        write(STATE, {**state, "told": key})
+        state["told"] = key
+        write(STATE, state)
         return {"systemMessage": text}
 
     if not (REPO / ".git").exists():
-        return once("zip", f"Flow {installed()} came from a zip and cannot update itself. "
+        return once("zip", f"Flow {have} came from a zip and cannot update itself. "
                            f"To follow new releases, install it from GitHub: {ONE_LINE}")
-    have = installed()
     tag = newest_release(have)
     if not tag:
         return None
@@ -148,10 +210,34 @@ def check(today: str) -> dict | None:
     if why:
         return once(tag, f"Flow {tag[1:]} is out (here: {have}). {REPO} did not update itself: {why}. "
                          "Open Claude Code there and say \"update flow\".")
+    start = keep_move(state, have, tag[1:])
+    write(STATE, state)
     missing = "" if relink() else " A new skill has no link yet: run the installer of that folder."
-    return {"systemMessage": f"Flow updated itself: {have} → {tag[1:]}. What changed: "
-                             f"{REPO / 'docs' / 'CHANGES.md'}.{missing}",
+    return {"systemMessage": told(f"Flow updated itself: {start} → {tag[1:]}.{missing}", start, tag[1:]),
             "hookSpecificOutput": {"hookEventName": "SessionStart", "reloadSkills": True}}
+
+
+def check(today: str) -> dict | None:
+    """What the hook answers to Claude Code, or None for nothing to say."""
+    state = read_state()
+    if state.get("off"):
+        return None
+    was, have = dict(state), installed()
+    before = noticed(state)
+    news = None
+    if before:
+        start = keep_move(state, before, have)
+        news = {"systemMessage": told(f"Flow is now {have} (it was {start}).", start, have)}
+    if state.get("checked") == today:
+        if state != was:
+            write(STATE, state)
+        return news
+    state["checked"] = today
+    write(STATE, state)
+    answer = follow(state, have)
+    if news and answer and "hookSpecificOutput" not in answer:
+        answer = {"systemMessage": news["systemMessage"] + "\n\n" + answer["systemMessage"]}
+    return answer or news
 
 
 # ----------------------------------------------------------------------------------------------- the hook

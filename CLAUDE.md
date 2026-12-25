@@ -33,7 +33,8 @@ user's language, without asking them to read anything:
      yet, `/flow init` asks the same.
    - Nothing is pushed or opened in your name unless you add `--act`.
    - Flow looks for a new release once a day, by the hook the installer added to `~/.claude/settings.json`, and
-     follows it by itself when this folder is a clone on `main` with no change of theirs. "pare de atualizar
+     follows it by itself when this folder is a clone on `main` with no change of theirs; the first `/flow` after an
+     update opens with what changed. "pare de atualizar
      sozinho" → `<python> ~/.claude/skills/flow/scripts/update.py --off` (`--on` brings it back).
    - `flow-cheat-sheet.html` in this folder is a wish, the installation and the three commands to get by, on one screen: offer to open it. Every command is in
      `flow-commands.html`: name it, no more.

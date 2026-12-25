@@ -124,7 +124,8 @@ each round of fixes, and then builds it all.
    per `/flow` at most: the loop always meets the hand test, and a release closes only when the last
    test of its version approves it with no correction left (F27, F49): corrections are built first, and the
    next version waits for its own test; expansions hold nothing, they go to the next plan.
-5. **Report:** one line per step run (the skill, what it did, the version), then the report of the last
+5. **Report:** `news` set in a step (Flow updated itself, F134) → the report opens with its lines, as they are.
+   Then one line per step run (the skill, what it did, the version), then the report of the last
    skill as it is, then the 🔒 line: what the author does now, in their words (`why`), and how to come
    back (`/f` is short for each, and `/f` alone is `/flow yes`): `/flow <notes>` after a test, `/flow <ideas>` on an empty plan, `/flow yes` on a plan in
    `semi`, `/flow --manual` to drive. With `explain: plain`, each step line starts with the step's

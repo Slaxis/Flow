@@ -210,7 +210,7 @@
 | F151 | três dúvidas da revisão do idioma | - | todo | each has a red test and its fix, or is dropped with why |
 | F148 | o pedido com muitas features | F144 | todo | a batch of ten prints their count and the name of the release, then the ids |
 | F149 | testes que rodam na página | - | todo | the two projects built from a wish: coverage ⚪ or real, never 0% with green tests |
-| F150 | o canon em uma linha no modo simples | F32 | todo | with `explain: plain`, a composed release prints one line of the canon |
+| F150 | o canon em uma linha no modo simples | F32, F178 | todo | with `explain: plain`, a composed release prints one line of the canon |
 | F44 | o "Próximo" do `--workspace` segue o modo | | done | `8d092a1` em dev (0.8.4): `next_line`, a mesma frase do `--next`, cortada nos dois pontos (`auto`, `semi`) ou no ` · ` (`manual`); na Vila mudaram só as linhas da `app` e da `lib` do `workspace.txt`; na Arcade, 4 dos 8 projetos mudaram, 1,30 s contra 1,32 s; `test_the_workspace_says_next_what_next_says_in_each_project`, `test_a_manual_project_keeps_the_short_suggestion` |
 | F45 | um projeto sem pasta é dito sem pasta | | done | `adfba07` em dev (0.8.3): `why_missing`; a Vila ganhou o `blog` (pasta sem Flow) e o pedido R7, e o diff gravado mudou só as linhas do R5 e do R7; `test_a_request_to_a_named_project_with_no_folder_says_the_folder_is_missing`, `test_a_request_to_a_folder_with_no_flow_says_to_start_flow_there` |
 | T38 | o `/canon` grava `.flow/` fora do git | | done | `c40a721` em dev (0.7.1): 4 testes de `CanonOutOfGitTest`, 3 falham sem a mudança; `.flow/canon/` e o histórico no `.git/info/exclude`, o `layers.toml` visível |
@@ -258,7 +258,7 @@
 |---|---|---|---|---|
 | F139 | the grill: the request is questioned before the plan | - | todo | a vague request gets its questions first, and the plan carries the answers |
 | F138 | `--cry`: one agent writes the tests, another the code, a third reviews by the author's requirements | - | todo | the same feature built with and without it: defects found after, time and energy side by side |
-| F140 | each role in a model of its own | F138 | todo | the ledger shows two models in the agents of one feature |
+| F140 | each role in a model of its own | F138, F176 | todo | the ledger shows two models in the agents of one feature |
 
 ## P70 · The report of a turn
 
@@ -285,3 +285,46 @@
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
 | F152 | os passos do teste abrem onde testar | | todo | each **Test** step of a report carries what opens it (a link or a command), by the recipe of `flow.md`; a project with no recipe is told so once |
+
+## P81 · The team of Flow: who is who
+
+| Id | Feature | Depende de | Estado | Prova |
+|---|---|---|---|---|
+| T88 | o teste de fumaça dos agentes com nome |  | todo | a note in `research/data/`, with what was expected written first: the agent of a call that named a model and an effort ran in them, by the ledger; what a call with none inherits; whether the effort of the session can be read |
+| F174 | os papéis no contrato |  | todo | a test holds that the contract names each role with what it reads, what it returns and where it may write, and that every skill that opens an agent names its role |
+| F175 | os agentes do Flow com nome | T88, F174 | todo | after the install the five agents are in the user's folder of agents, and the uninstall takes them out; the package carries them and `SECURITY.md` lists the folder; a hostile review opens `flow-hostile`, by the ledger |
+
+## P82 · The operator calibrates the team
+
+| Id | Feature | Depende de | Estado | Prova |
+|---|---|---|---|---|
+| F176 | o time e o teto no projeto | F175 | todo | `flow.py --team` with the model of the session prints the model and the load of each role, none above the ceiling; `--config --team` keeps a role and the ceiling, and refuses by name a word nobody knows; the Vila has a team and its outputs are recorded |
+| F177 | a calibração do time na entrevista | F176 | todo | the start of a new project shows the three teams with what each spends, the plan carries the line 👥, and nothing is written before the yes; a project with no team is asked once, and a "not now" leaves one line in `/flow config` |
+
+## P83 · The speech button
+
+| Id | Feature | Depende de | Estado | Prova |
+|---|---|---|---|---|
+| F178 | o botão da fala |  | todo | the outputs of the Vila recorded at the three levels; a test holds that an alert, a question that waits and a deviation show at `straight`; `explain: plain` reads as `lesson`; the ledger keeps the level |
+
+## P84 · The team, measured
+
+| Id | Feature | Depende de | Estado | Prova |
+|---|---|---|---|---|
+| F179 | o razão por papel | F176 | todo | the line of a reviewed batch carries each role with its seniority, load, tokens and result; `flow.py --energy` shows the energy by team |
+| T89 | a prova das recomendações do time | F176 | todo | the question and the hypotheses dated before the first run; the same rounds with two teams, bugs found and tokens side by side, in `research/data/` |
+| F184 | o doctor do time | F168, F179 | todo | the doctor of a project whose reviewer found nothing for three releases recommends less load, once, with the command; a no is kept and the line stays; in `auto` nothing changes in `flow.json` |
+
+## P85 · The auxiliaries read, the controller decides
+
+| Id | Feature | Depende de | Estado | Prova |
+|---|---|---|---|---|
+| F180 | o `/canon` no laboratório | F175 | todo | a review of the Vila opens `flow-lab`; the report and the items are the same as before, and the tokens the controller reads fall, by the ledger |
+| F181 | o batedor nas leituras em largura | F175 | todo | bare `/hostile` on the Vila opens `flow-scout` for the sweep, and the offer of the five attacks is still the controller's |
+
+## P86 · What a command puts in the conversation
+
+| Id | Feature | Depende de | Estado | Prova |
+|---|---|---|---|---|
+| F182 | a dieta das skills | F174 | todo | what each command loads, measured before and after: `/flow` and `/feature` fall; a test holds each skill to the files it must read, so no rule leaves the path of a skill that needs it |
+| F183 | o cabeçalho já no texto da skill | T88 | todo | on Windows and on a POSIX shell, `/flow` opens with the header with no call made by the agent; `SECURITY.md` says what runs when a skill loads |

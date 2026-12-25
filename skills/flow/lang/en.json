@@ -116,7 +116,7 @@
   "doctor.measured": "{n} releases measured",
   "doctor.measured.one": "{n} release measured",
   "doctor.never": " · no alert in these releases: {names}",
-  "doctor.no_episode": "- none: no measure reached the time for the remedy",
+  "doctor.no_episode": "- none in these releases: no measure reached the time for the remedy",
   "doctor.no_treatment": "No remedy to take: every measure is quiet.",
   "doctor.now": "now",
   "doctor.open": "**open**",

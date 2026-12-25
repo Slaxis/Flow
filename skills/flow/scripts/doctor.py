@@ -183,7 +183,7 @@ def screen(title: str, found: dict | None) -> list[str]:
     for r in sorted(seen, key=lambda r: (-(r["now"]["urgency"] if r["now"] else 0), r["field"])):
         now = r["now"]
         cells = (f"{_measure(now['x'], r['unit'])} {now['zone']}" + as_of(r["at"] if r["stale"] else None), f"{now['urgency']:.2f}",
-                 MARK[now["level"]] if now["level"] else UNMEASURED) if now else ("—", "—", UNMEASURED)
+                 MARK[now["level"]]) if now else ("—", "—", UNMEASURED)
         out.append(f"| {r['name']} | {r['solid']} | `{spark([pt and pt['d'] for pt in r['points'][start:]])}` | "
                    + " | ".join(cells) + " |")
     scores = found["scores"][start:]

@@ -1377,8 +1377,12 @@ class FlowTest(unittest.TestCase):
         self.assertIn("1 remédio, 1 para agora", out)
         quiet = (self.visits({}), self.run_flow("--doctor"))[1]
         self.assertIn("✅ **tranquilo** · 1 release medido", quiet)
-        self.assertIn("- nenhum: nenhuma medida chegou à hora do remédio", quiet)
+        self.assertIn("- nenhum nestes releases: nenhuma medida chegou à hora do remédio", quiet)
         self.assertIn("Nenhum remédio a tomar", quiet)
+        healed = (self.visits({"complexity_excess_over_10": 250}, {"complexity_excess_over_10": 100}), self.run_flow("--doctor"))[1]
+        self.assertIn("| excesso de complexidade | ●●●○○ | `▇▂` | 100 🟡 | 0.60 | ✅ |", healed,
+                      "a measure that is quiet now says so: `·` is only for what was not measured")
+        self.assertIn("- ⚠️ excesso de complexidade · `0.0.0` (1 release) · melhor no `0.1.0`: 250 → 100", healed)
         english = (self.visits({"complexity_excess_over_10": 250}, said="en"), self.run_flow("--doctor"))[1]
         self.assertIn("⚠️ **time for the remedy** · 1 release measured · in alert for 1 release", english)
         self.assertIn("| 1 | `/canon simplify` | complexity excess | 250 → 132 | ⚠️ now |", english)

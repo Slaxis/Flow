@@ -116,7 +116,7 @@
   "doctor.measured": "{n} releases medidos",
   "doctor.measured.one": "{n} release medido",
   "doctor.never": " · sem alerta nestes releases: {names}",
-  "doctor.no_episode": "- nenhum: nenhuma medida chegou à hora do remédio",
+  "doctor.no_episode": "- nenhum nestes releases: nenhuma medida chegou à hora do remédio",
   "doctor.no_treatment": "Nenhum remédio a tomar: todas as medidas estão tranquilas.",
   "doctor.now": "agora",
   "doctor.open": "**aberto**",

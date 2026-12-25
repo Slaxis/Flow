@@ -162,9 +162,10 @@ is the author's to pull.
 ```
             /roadmap              /feature            /pr              /release --close
  ideas ──────────────► todo ─► doing ─────► built ─────────► review ─► dev ─────────────► done
- a release ──unfolds──┘                                                │ you test the build
-        ▲                                                              │ of dev by hand
-        └──────────────── /test-notes: the notes become items ◄────────┘
+ a release ──unfolds──┘                                                │ canon measured,   │
+        ▲                                                              │ tested by hand    ▼
+        ├──────────────── /test-notes: the notes become items ◄────────┘              /flow doctor
+        └──────────────── /canon <remedy>: the remedy becomes items ◄── a remedy is due ───┘
  🔒 only you: test by hand · publish (push, PR, merge, tag, tracker: --act) · give the ideas
  /flow = does the next step (auto) or says where I am (--manual) · /checklist · /canon = review of the repo
 ```

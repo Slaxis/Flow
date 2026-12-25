@@ -1747,6 +1747,41 @@ class DocsTest(unittest.TestCase):
             text = (repo / name).read_text(encoding="utf-8")
             self.assertIsNone(re.search(r"\b\d+\.\d+\.\d+\b", text), f"{name} carries a version number")
 
+    def test_the_cycle_is_drawn_the_same_in_the_contract_the_flow_skill_and_the_readme(self):
+        # F164: one drawing of the cycle, with the measure of the canon and the remedy in it. It is the first thing
+        # every skill reads, what /flow shows and what the repo's page shows: three copies, held equal here.
+        repo, drawn = SCRIPT.parents[3], {}
+        for name in ("skills/flow/contract.md", "skills/flow/SKILL.md", "README.md"):
+            lines = (repo / name).read_text(encoding="utf-8").split("\n")
+            at = next(i for i, line in enumerate(lines) if line.startswith(" ideas ──"))
+            drawn[name] = lines[at - 1:at + 5]
+        contract = drawn.pop("skills/flow/contract.md")
+        for step in ("/roadmap", "/feature", "/pr", "/release --close", "canon measured", "tested by hand",
+                     "/test-notes: the notes become items", "/flow doctor", "a remedy is due",
+                     "/canon <remedy>: the remedy becomes items"):
+            self.assertIn(step, "\n".join(contract), f"the cycle of the contract never shows {step!r}")
+        for name, lines in drawn.items():
+            self.assertEqual(lines, contract, f"{name} draws another cycle than the contract")
+
+    def test_the_model_says_what_the_canon_is_and_who_says_when_a_remedy_is_due(self):
+        # F164: the step after a release (the measure, the remedy) is in the model, where every agent reads it first.
+        contract = (SCRIPT.parents[1] / "contract.md").read_text(encoding="utf-8")
+        model = " ".join(contract[contract.index("## 1. The model"):contract.index("## 2. The project")].split())
+        self.assertIn("The canon is the set of versioned files that defines the system: requirement, code and tests",
+                      model)
+        self.assertIn("the doctor says when a remedy is due", model)
+        for named in ("`flow.py --canon`", "`flow.py --doctor`", "`/flow doctor`", "`/canon <remedy>`", "(G4)",
+                      "a release never closes without them"):
+            self.assertIn(named, model, f"the model never says {named}")
+
+    def test_the_table_of_calls_lists_the_quadrant_and_the_doctor(self):
+        # F164: what the skills call to read the measure of a release is in the table every skill reads.
+        contract = (SCRIPT.parents[1] / "contract.md").read_text(encoding="utf-8")
+        calls = re.findall(r"(?m)^\| `flow\.py (--[\w-]+)", contract)
+        for call in ("--canon", "--quadrant", "--doctor"):
+            self.assertIn(call, calls, f"the table of calls misses flow.py {call}")
+        self.assertEqual(calls.index("--quadrant"), calls.index("--canon") + 1, "the quadrant sits beside the canon")
+
     def test_the_readme_names_every_skill_every_word_of_flow_and_only_files_that_exist(self):
         # T21: the README is the repo's page; a skill, an argument or a file it misses is the page gone stale.
         repo = SCRIPT.parents[3]

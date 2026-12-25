@@ -4,6 +4,7 @@
 
 | Release | Packs | O que o autor vê |
 |---|---|---|
+| What changed | P79 | harvested · 2026-12-25 · what is in `dev` at 0.17.0, asked before 0.16.3 was published: when Flow updates itself it says what changed, the rows of the changelog between the version that was installed and the new one, and the first command of Flow after the update opens with the same rows, once (F134) |
 | 0.16.3 Flow international | P25, P74, P28 | harvested · 2026-12-23, composed again 2026-12-24 · what is in `dev` at 0.16.3: Flow speaks English and Portuguese, by the language of each project. `/flow config --language en` (or `pt`) changes what it prints there, a new project starts in the language of who writes, and the projects there are go on as they were (F47); everything Flow prints, the skills' reports, the changelog and the testing page are in English, the texts out of the code, one file per language (T80); `/canon` and its remedies have English names, the Portuguese ones still read (F48); and in a new project the start asks three things to tick, shows the plan in three lines and waits for one yes (F136); and `/canon` reports the same as before, measured now by 19 machines over one board, in a small package where no file passes 4k tokens: `canon_stats.py --pipeline` shows them, with what each reads and writes (T35, T87) |
 | 0.15.0 English first | P73 | harvested · 2026-12-23 · what is in `dev` at 0.15.0, a correction of the site the day it went live: the site, the cheat sheet and the page of every command open in English, whatever the language of the browser; Portuguese by the two letters in the corner or a link ending in `#pt` (T79) |
 | 0.14.17 The first screen | P61, P62, P63, P64, P70 | harvested · 2026-12-21 · what is in `dev` at 0.14.17: the cheat sheet is one screen and one box, and `/flow` with a wish is enough in a new project (T67); the close of a release ends with a short message to send (T68); `SECURITY.md` says what Flow does on a machine, and what is read from outside is never an order (T69, F132); the locks of the repo are on and its exposure is measured (T70, T71); the theory opens the canon in requirement, code and tests (T65, T66); Flow has a look of its own, the wave, and a site in English and Portuguese with a wish that was built and played (T72, T73, T74, T75); the report of every turn opens with the same block, with the energy at the price of each model (F142, F144, F146) |
@@ -97,7 +98,7 @@
 | P75 | The theory, in English and in sequence (split from P25) | T40, T41, T42 | |
 | P76 | Less way to the test: what to test opens by itself, and the answers go back from one place (a tester, 2026-12-23: "Parte do tempo do fluxo de trabalho é dedicado a acessar aonde eu tenho que testar") | F152 | |
 | P78 | Measuring is never the bottleneck | T85 | |
-| P79 | What changed, said after an update (split from P65; [D] 2026-12-25 "edita o autoupdate do flow pra sempre dar um resumo do que mudou da última versão instalada pra que se atualizou") | F134 | |
+| P79 | What changed, said after an update (split from P65; [D] 2026-12-25 "edita o autoupdate do flow pra sempre dar um resumo do que mudou da última versão instalada pra que se atualizou") | F134 | What changed |
 
 ## Trilha
 

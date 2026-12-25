@@ -40,6 +40,10 @@ that pulls the score most. Replayed over the twelve measured releases of this re
 - **The treatment** is the smallest sequence: the measures in alert grouped by the remedy that treats them (four
   remedies for ten measures), the most urgent first, one remedy per release. Testing what exists comes before any
   other when the reach of the tests is red.
+- **The target of a measure** [P] is the first value, as it is printed, at which it is quiet with nothing getting
+  worse: brought there, it has left the warning. The edge of the warning is still inside it.
+- **A measure the last release did not take** keeps its level and its remedy by its last value, and the screen
+  says which release that value is of: nobody saw it get better.
 - `flow.py --remedy` leaves; what it said is the first row of the treatment.
 
 ## Still open

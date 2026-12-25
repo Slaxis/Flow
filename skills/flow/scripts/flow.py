@@ -113,7 +113,6 @@ from scoreboard import (CANON_MEASURES, REVIEWED, _vkey, canon, canon_delta, cou
 from rc import (ASKED_FIX, MOVED_ON, NO_RC, PROVEN, holds, move_lines, move_problems, proof, proof_lines, prover_test, tally, users, verdict_lines,
                 verdicts)
 from turn import turn_block
-import update
 from track import move_pointer, pointer, refusal, stretch, track_header, track_moves, track_problems, track_table
 
 HERE = Path(__file__).resolve().parent
@@ -1194,8 +1193,9 @@ def news() -> list[str]:
     the two versions outside the project; the first header shows them and clears them. Where the home cannot be
     written (a sandbox), it is said again until it can: said twice is better than never."""
     try:
+        import update  # here, and not on top: it names the home folder, and a machine with none still runs every command
         move = update.waiting(__file__)
-    except OSError:
+    except (OSError, RuntimeError):
         return []
     if not move:
         return []

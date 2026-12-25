@@ -453,7 +453,7 @@ def chip(key: str) -> str:
 
 
 def release_canons(p) -> list[dict]:
-    """The canon of each release, in the order they were first measured: one measured twice counts by its last."""
+    """The canon of each release, oldest first: one measured twice counts by its last measure, and takes its place."""
     by = {}
     for l in ledger_lines(p):
         if l.get("kind") == "canon":

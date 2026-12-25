@@ -1578,6 +1578,24 @@ class FlowTest(unittest.TestCase):
         self.assertIn("por uma medida que o último release não tirou", st["why"])
         self.assertIn("`/flow doctor yes` aplica `/canon modularizar`, `/flow doctor no` recusa", st["why"])
 
+    def test_an_old_alert_beside_a_fresh_warning_of_the_same_remedy_is_still_applied_by_nobody(self):
+        """Found by the hostile review of F167 (promise): the crossed commits urgent by a value the last release did
+        not take, and the large files at a warning it did take. One remedy treats both, and the warning alone asks
+        nothing: the alert rests only on the old value, so `auto` stops and asks."""
+        old, gone = {"cross_package_commit_ratio": 0.55}, {"cross_package_commit_ratio": None}
+        warned = {"file_excess_over_4k_tokens": 20000}
+        self.direct()
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        self.assertEqual(self.visits(warned, warned)["level"], 1, "the warning alone calls nobody")
+        found = self.visits({**old, **warned}, {**gone, **warned})
+        self.assertEqual([(m["field"], m["level"], m["at"]) for m in found["treatment"][0]["measures"]],
+                         [("cross_package_commit_ratio", 3, 0), ("file_excess_over_4k_tokens", 1, None)])
+        st = self.auto()
+        self.assertEqual((st["run"], st["stop"], st["kind"]), (None, True, "remedy"))
+        self.assertIn("por uma medida que o último release não tirou", st["why"])
+        self.visits({**old, **warned}, {"cross_package_commit_ratio": 0.55, **warned})
+        self.assertEqual(self.auto()["run"], "/flow doctor yes", "taken by the last release, it is applied")
+
     def test_urgent_the_doctor_holds_the_close_for_the_authors_yes(self):
         """In place of the two releases in the debt (F36): at urgent, the close asks for the author's explicit yes."""
         self.direct()

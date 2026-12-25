@@ -122,7 +122,8 @@ def treatment(rows: list[dict], limits: tuple = LIMITS) -> list[dict]:
         out.append({"remedy": key, "command": f"/canon {said_as('remedies', key)}",
                     "level": max(r["now"]["level"] for r in treats),
                     "measures": [{"field": r["field"], "name": r["name"], "unit": r["unit"], "value": r["now"]["x"],
-                                  "target": target(r, limits), "at": r["at"] if r["stale"] else None}
+                                  "level": r["now"]["level"], "target": target(r, limits),
+                                  "at": r["at"] if r["stale"] else None}
                                  for r in treats]})
     return out
 
@@ -164,9 +165,12 @@ def due(found: dict | None) -> dict | None:
     if not found or found["level"] < DUE or not found["treatment"]:
         return None
     first, last = found["treatment"][0], found["answer"] or {}
+    # the alert is of the measures at time for the remedy or above: one at a warning asks nothing, old or not. With
+    # none there (the net put testing first), every measure of the remedy speaks
+    alert = [m for m in first["measures"] if m["level"] >= DUE] or first["measures"]
     return {"level": found["level"], "since": found["since"], "version": found["versions"][-1],
             "remedy": first["remedy"], "command": first["command"],
-            "stale": all(m["at"] is not None for m in first["measures"]),
+            "stale": all(m["at"] is not None for m in alert),
             "answer": last.get("answer"), "on": str(last.get("at") or "")[:10]}
 
 

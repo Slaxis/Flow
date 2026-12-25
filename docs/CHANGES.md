@@ -5,6 +5,7 @@ lines between the version you had and the new one.
 
 | Version | Ids | What you see |
 |---|---|---|
+| 0.18.1 | F164 | The drawing of the cycle now shows what happens after a release: its canon is measured, `/flow doctor` says when a remedy is due, and the remedy (`/canon <remedy>`) becomes items of the plan, as the notes of your test do. It is the same drawing in the contract every skill reads first, in `/flow` and in the README. |
 | 0.18.0 | F166 | `/flow doctor` shows the health of the code across the releases, on one screen: the verdict (quiet, a warning, time for the remedy, urgent), the history of each measure that was ever in alert, the episodes, and the treatment, which is the fewest remedies in the order to take them, each with the number to reach. A measure that only stopped getting worse keeps its level until it gets better. `flow.py --remedy` is gone: the first row of the treatment says what it said |
 | 0.17.0 | F134 | when Flow updates itself, it says what changed: the lines of this page between the version you had and the new one, the newest first. Your first command of Flow after the update opens with the same lines, once, in case the first message went by. The update that brings this one is made by the version you have, which keeps no record: it is told when you open the next session; from then on, at once |
 | 0.16.3 | T87 | nothing changes in what `/canon` reports, and its command is the same: inside, the one file of its measures became a small package, each file small enough to read whole, so a change to one measure touches one file |

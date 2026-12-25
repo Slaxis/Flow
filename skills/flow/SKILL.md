@@ -84,7 +84,7 @@ four lines of everyday words, with no file name and no word of the process, and 
 - `/flow manual` (and `/flow auto`, `/flow semi`): the gears: it does everything and stops for your test (how a project
   starts), it asks before each round, or you drive each step; the gear changes at any time.
 
-Bare `/flow` there answers as `/flow help`.
+Bare `/flow` there answers as `/flow help`, and so does `/flow doctor`: there is nothing to examine yet.
 
 **A huge wish is taken whole** (T73, [D] "a gente subestima muito o claude"), here or in any project. Never refuse it,
 shrink it or answer with a list of what is hard. The whole wish stays in the plan, in their words, unfolded in pieces;
@@ -224,7 +224,14 @@ automatic `/flow` does not.
 - `/flow semi`: the same checks and the same yes, then `"mode": "semi"`.
 - `/flow help`: writes `"explain": "plain"` in `flow.json` (contract, section 9), so every stop says why
   it exists; `/flow help off` takes it out. Nothing to check. The arguments of `/flow` are English words
-  (`init`, `auto`, `semi`, `manual`, `help`, `config`, `yes`); what the author writes after them, in any language.
+  (`init`, `auto`, `semi`, `manual`, `help`, `config`, `doctor`, `yes`); what the author writes after them, in any language.
+- `/flow doctor` (F166): the health of the canon across the releases: `flow.py --doctor`, pasted as it prints, every block
+  of it: the verdict (✅ quiet, 💊 a warning, ⚠️ time for the remedy, 🛑 urgent), the dossier (one line per measure
+  that was ever in alert, its distance from green release by release), the episodes of alert and how each ended, and
+  the treatment: the smallest sequence of remedies, one per release, the most urgent first. It only reads. End with
+  the command of the first remedy of the treatment (`/canon <remedy>`), not run; with none to take, with the `👉`
+  of `flow.py --next`. A project with no release measured yet → say so in one line: the canon is measured when a
+  release is composed.
 - `/flow config`: the flags this project keeps (contract, section 3): `flow.py --config`, pasted as it prints.
   `/flow config --subagents --no-hostile` → `flow.py --config subagents,no-hostile`, which writes them in
   `flow.json` and prints the same table; the author typing it is the yes. A refusal is relayed as it prints.

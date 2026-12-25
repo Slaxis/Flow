@@ -25,7 +25,8 @@ Every command, with two examples, is in `flow-commands.html` (English and Portug
 **Three levels, one switch.** `/flow auto` (a new project's default): one iteration at a time, you only
 test. `/flow semi`: it stops for your yes on the plan of each release before building it. `/flow manual`:
 it shows where you are and you run each skill. Move between them as the project moves: auto to prototype
-fast, semi and manual to work the details. `/flow help` makes every stop say, in plain words, why it
+fast, semi and manual to work the details. `/flow doctor` shows the health of the code across the releases: the
+history of each measure and the smallest sequence of remedies. `/flow help` makes every stop say, in plain words, why it
 stopped and where you are in the cycle; `/flow help off` takes it out. `/flow config
 --subagents` keeps a flag on in the project, in any level; `/flow config` shows what is on. `/flow config
 --effort low` turns every extra off in one word (`high` turns them all on; `medium`, the default, is today's Flow).

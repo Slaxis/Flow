@@ -245,7 +245,7 @@
   "prep.states_same": "the checklist agrees with git",
   "quadrant.brake": "🛑 **Brake:** {n} releases in a row in the debt; the next one closes only with the author's yes, and the plan reserves a pack for the remedy.",
   "quadrant.columns": "| Release | Score | Change | S̄ | Closeness to the target | Quadrant |",
-  "quadrant.reserve": "⚠️ **Reserve:** the last release fell in the debt; the next plan reserves a pack for the remedy of the measure that pulls the score most.",
+  "quadrant.reserve": "⚠️ **Reserve:** the last release fell in the debt; the next plan reserves a pack for the first remedy the doctor names, when it names one (`/flow doctor`).",
   "quality.line": "💬 the instructions of this repo: q = {q} {arrow} · {triages}, {notes} notes, {noisy} with noise",
   "quality.start": "💬 the instructions of this repo: q = {q}, the starting point · no triage yet",
   "quality.triages": "{n} triages",

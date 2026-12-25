@@ -245,7 +245,7 @@
   "prep.states_same": "o checklist confere com o git",
   "quadrant.brake": "🛑 **Freio:** {n} releases seguidos na dívida; o próximo só fecha com o sim do autor, e o plano reserva um pack para o remédio.",
   "quadrant.columns": "| Release | Nota | Variação | S̄ | Proximidade do alvo | Quadrante |",
-  "quadrant.reserve": "⚠️ **Reserva:** o último release caiu na dívida; o próximo plano reserva um pack para o remédio da medida que mais puxa a nota.",
+  "quadrant.reserve": "⚠️ **Reserva:** o último release caiu na dívida; o próximo plano reserva um pack para o primeiro remédio que o doctor indicar, quando ele indicar algum (`/flow doctor`).",
   "quality.line": "💬 as instruções deste repo: q = {q} {arrow} · {triages}, {notes} notas, {noisy} com ruído",
   "quality.start": "💬 as instruções deste repo: q = {q}, o ponto de partida · nenhuma triagem ainda",
   "quality.triages": "{n} triagens",

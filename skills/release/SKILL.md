@@ -31,7 +31,8 @@ Composes the next release, as a proposal the author accepts or cuts.
 - **The reserve (F36).** `FLOW --quadrant`: when the last release fell in the debt (⚠️, the author pleased
   while the canon's score fell), the plan reserves one pack for the first remedy of the doctor's treatment,
   before the author's packs: `FLOW --doctor` names it and its command (`/canon <remedy>`), whose
-  items fill the pack (F43, F166). One remedy per release. Say so in one line with the table.
+  items fill the pack (F43, F166). One remedy per release. Say so in one line with the table. When the doctor names
+  none (the score fell with every measure still quiet), nothing is reserved: say that instead.
 - Write, after a yes: the row in the Releases table (`| Release | Packs | What the author sees |`), with its
   origin, and the release of each pack; the checklist sections of its packs, one line per feature with
   its proof (how we will know it works). With `--tracker`, the release's items on the tracker; without

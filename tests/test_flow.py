@@ -1298,6 +1298,29 @@ class FlowTest(unittest.TestCase):
         self.assertIn("| commits cruzados | ●●●○○ | `············` | 55% 🔴 (no `0.0.0`) |", self.run_flow("--doctor"),
                       "its row stays in the dossier when the last measure is older than the releases shown")
 
+    def test_the_reserve_of_a_release_in_the_debt_is_the_doctors_first_remedy_when_it_names_one(self):
+        """Found by the hostile review of F166 (promise): a release in the debt was promised a pack "for the remedy of
+        the measure that pulls the score most", named by the doctor, and the doctor, with every measure quiet, names
+        none. The one who decides is the doctor: the line and the skill say so."""
+        ledger = self.dir / ".claude" / "flow-ledger.jsonl"
+        ledger.parent.mkdir(exist_ok=True)
+        lines = [{"kind": "canon", "release": "Um", "version": "0.1.0", "summary": {**self.CLEAN, "complexity_excess_over_10": 50}},
+                 {"kind": "notes", "version": "0.1.0", "approve": 2, "expand": 0, "correct": 0},
+                 {"kind": "canon", "release": "Dois", "version": "0.2.0", "summary": {**self.CLEAN, "complexity_excess_over_10": 75}},
+                 {"kind": "notes", "version": "0.2.0", "approve": 2, "expand": 0, "correct": 0}]
+        ledger.write_text("".join(json.dumps(l) + "\n" for l in lines), encoding="utf-8")
+        out = self.run_flow("--quadrant")
+        self.assertIn("⚠️ dívida |", out)
+        self.assertIn("**Reserva:**", out)
+        self.assertIn("o primeiro remédio que o doctor indicar, quando ele indicar algum (`/flow doctor`)", out)
+        self.assertEqual(json.loads(self.run_flow("--doctor", "--json"))["treatment"], [], "the score fell 2 points, and no measure left the green")
+        skill = (SCRIPT.parents[2] / "release" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("When the doctor names\n  none", skill)
+        for code in ("en", "pt"):
+            said = json.loads((SCRIPT.parents[1] / "lang" / f"{code}.json").read_text(encoding="utf-8"))["texts"]
+            self.assertNotIn("pulls the score most", said["quadrant.reserve"])
+            self.assertNotIn("puxa a nota", said["quadrant.reserve"])
+
     def test_the_treatment_is_the_fewest_remedies_the_most_urgent_first_and_testing_before_all(self):
         """"o melhor tratamento (sequência mínima de remédios)": four remedies for ten measures, one row each."""
         found = self.visits({}, {"propagation_cost": 0.40, "file_excess_over_4k_tokens": 20000,

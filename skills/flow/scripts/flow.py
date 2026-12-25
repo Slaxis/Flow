@@ -1188,8 +1188,31 @@ def cmd_json(args, now: Plan) -> None:
            "next": suggest(now), "inbox": inbox(p), "asked": own_requests(now)}, 1)
 
 
+def news() -> list[str]:
+    """After an update of Flow (F134): the two versions and the rows of the changelog between them. The update keeps
+    the two versions outside the project; the first header shows them and clears them. Where the home cannot be
+    written (a sandbox), it is said again until it can: said twice is better than never."""
+    try:
+        import update  # here, and not on top: it names the home folder, and a machine with none still runs every command
+        move = update.waiting(__file__)
+    except (OSError, RuntimeError):
+        return []
+    if not move:
+        return []
+    try:
+        update.shown()
+    except OSError:
+        pass
+    rows = update.changes(*move)
+    out = [T("news.title", before=move[0], after=move[1]), *(f"- **{v}** · {text}" for v, text in rows[:update.SHOWN])]
+    if len(rows) > update.SHOWN:
+        out.append(T("news.more", n=len(rows) - update.SHOWN, path=update.CHANGELOG.as_posix()))
+    return out
+
+
 def cmd_auto(args, now: Plan) -> None:
-    _json(auto_step(now, args.go, flag_words(args.flags), args.effort))
+    said = news()
+    _json({**auto_step(now, args.go, flag_words(args.flags), args.effort), **({"news": said} if said else {})})
 
 
 def cmd_config(args, now: Plan) -> None:
@@ -1230,6 +1253,9 @@ def cmd_header(args, now: Plan) -> None:
     if args.since:
         before = Plan.load(p, args.since[4:]) if args.since.startswith("git:") else \
             json.loads(Path(args.since).read_text(encoding="utf-8"))
+    said = [] if args.save and not args.since else news()  # a call that only keeps the numbers is no reply
+    if said:
+        print("\n".join(said) + "\n")
     print("\n".join(header(now, before)))
     extra = details(now, before) + request_lines(now) + [f"- {line}" for line in warnings(p)]
     if extra:

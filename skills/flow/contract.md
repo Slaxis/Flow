@@ -231,6 +231,9 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   are marked `[P]`, the author's decisions `[D]` (or the marks `flow.md` names).
 - **Every reply that moves the plan** opens with the header of `flow.py` and closes with the priority
   list of `/roadmap`.
+- **After an update of Flow** the header opens with what changed (🆕, F134), once: it goes in the reply as it
+  prints, before anything else. Its rows come from the changelog, in English: in a project of another language, say
+  them in it.
 - **Questions** go numbered, the recommended answer first and in bold, so the author can answer
   "(1) ok (2) ok".
 - **Language (T80, F47):** the skills are written in English, and so are their report templates, which are

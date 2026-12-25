@@ -1475,6 +1475,84 @@ class FlowTest(unittest.TestCase):
 
 
 
+    # F134: after an update of Flow, the first header opens with what changed, once.
+
+    def with_an_update(self, before, after=None, installed_flow=True):
+        """Runs flow.py with a home of its own, where the update left the two versions, through the link of that home
+        as the skills run it (or by its own path). Returns the runner, the file and the version."""
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(tmp.cleanup)
+        home = Path(tmp.name).resolve() / "a home"
+        state = home / ".claude" / "flow-update.json"
+        link = home / ".claude" / "skills" / "flow"
+        link.parent.mkdir(parents=True)
+        if os.name == "nt":
+            sh(home, "cmd", "/c", "mklink", "/J", str(link), str(SCRIPT.parents[1]))
+        else:
+            link.symlink_to(SCRIPT.parents[1], target_is_directory=True)
+        self.addCleanup(os.rmdir if os.name == "nt" else os.unlink, link)  # the link only, before the folder goes
+        installed = (SCRIPT.parents[1] / "VERSION").read_text(encoding="utf-8").strip()
+        state.write_text(json.dumps({"checked": "2026-01-01", "changed": {"from": before, "to": after or installed}}),
+                         encoding="utf-8")
+        env = {**os.environ, "USERPROFILE": str(home), "HOME": str(home)}
+        script = link / "scripts" / "flow.py" if installed_flow else SCRIPT
+
+        def run(*args):
+            out = subprocess.run([sys.executable, str(script), *args], cwd=self.dir, capture_output=True, text=True,
+                                 encoding="utf-8", env=env)
+            self.assertEqual((out.returncode, out.stderr), (0, ""))
+            return out.stdout
+        return run, state, installed
+
+    def test_after_an_update_the_first_header_opens_with_what_changed_and_the_second_does_not(self):
+        rows = re.findall(r"^\| (\d+\.\d+\.\d+) \|", (SCRIPT.parents[3] / "docs" / "CHANGES.md").read_text(encoding="utf-8"), re.M)
+        run, state, installed = self.with_an_update(rows[2])
+        first = run().splitlines()
+        self.assertEqual(first[0], f"🆕 **O Flow se atualizou: {rows[2]} → {installed}** · o que mudou")
+        self.assertEqual([line.split(" · ")[0] for line in first[1:3]], [f"- **{v}**" for v in rows[:2]])
+        self.assertEqual(first[3:5], ["", "### Test · v0.2.0"], "then the header, as always")
+        self.assertEqual(run(), self.run_flow(), "the second header says nothing of it")
+        self.assertEqual(json.loads(state.read_text(encoding="utf-8")), {"checked": "2026-01-01"})
+
+    def test_what_changed_over_many_versions_shows_five_rows_and_counts_the_rest(self):
+        run, _, installed = self.with_an_update("0.3.0")
+        block = run().split("\n\n")[0].splitlines()
+        self.assertEqual(len(block), 7, block)
+        self.assertRegex(block[6], r"^- … e mais \d+ versões, em `.*docs/CHANGES\.md`$")
+
+    def test_what_changed_comes_in_the_language_of_the_project(self):
+        cfg = self.dir / ".claude" / "flow.json"
+        cfg.write_text(json.dumps({**json.loads(cfg.read_text()), "language": "en"}))
+        run, _, installed = self.with_an_update("0.15.0")
+        self.assertEqual(run().splitlines()[0], f"🆕 **Flow updated: 0.15.0 → {installed}** · what changed")
+
+    def test_the_automatic_step_carries_what_changed_once(self):
+        run, _, installed = self.with_an_update("0.15.0")
+        news = json.loads(run("--auto"))["news"]
+        self.assertIn(f"0.15.0 → {installed}", news[0])
+        self.assertTrue(news[1].startswith(f"- **{installed}** · "))
+        self.assertNotIn("news", json.loads(run("--auto")))
+        self.assertNotIn("🆕", run())
+
+    def test_a_checkout_run_by_its_own_path_neither_shows_nor_clears_what_changed(self):
+        run, state, _ = self.with_an_update("0.15.0", installed_flow=False)
+        self.assertEqual(run(), self.run_flow())
+        self.assertNotIn("news", json.loads(run("--auto")))
+        self.assertIn("changed", json.loads(state.read_text(encoding="utf-8")))
+
+    def test_a_state_of_the_update_that_cannot_be_read_never_stops_the_header(self):
+        run, state, _ = self.with_an_update("0.15.0")
+        for broken in ("{", "[1, 2]", '{"changed": "soon"}', '{"changed": {"from": 3, "to": null}}', ""):
+            state.write_text(broken, encoding="utf-8")
+            self.assertEqual(run(), self.run_flow(), broken)
+
+    def test_no_other_command_spends_what_changed(self):
+        run, state, _ = self.with_an_update("0.15.0")
+        for args in (["--next"], ["--json"], ["--top", "3"], ["--config"]):
+            self.assertNotIn("🆕", run(*args))
+        self.assertIn("changed", json.loads(state.read_text(encoding="utf-8")))
+
+
 class DocsTest(unittest.TestCase):
     def test_the_docs_a_reader_opens_carry_no_version_number(self):
         # skills/flow/VERSION is the only place the version is written; a number copied into a doc goes stale.

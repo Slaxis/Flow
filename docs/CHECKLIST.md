@@ -200,6 +200,8 @@
 | F160 | o histórico do canon nas bordas | - | todo | the four red tests of `.flow/hostile/2026-12-24/` on the history and the exclude go green |
 | F161 | nomes iguais que o canon confunde | - | todo | the five red tests of `.flow/hostile/2026-12-24/` on what the canon reads go green |
 | F162 | a linha de comando do canon nas bordas | - | todo | the red test of the redirected stdout of `.flow/hostile/2026-12-24/` goes green, `python -OO` runs, and each hypothesis has its test, red first |
+| F169 | a seta do bloco do canon | - | todo | the red test of `.flow/hostile/2026-12-25/f166/` on the arrow goes green, and the block, the contract, `/feature` and `/test-notes` say the same thing of a row that got worse |
+| F170 | quatro dúvidas do ledger que o doctor lê | - | todo | each has a red test and its fix, or is dropped with why |
 | F143 | the edge of one point of the score | - | todo | a change of exactly one point reads the same whatever the numbers |
 | F147 | a energia de features inteiras | - | todo | the five red tests of 2026-12-22 pass in `tests/` |
 | F151 | três dúvidas da revisão do idioma | - | todo | each has a red test and its fix, or is dropped with why |
@@ -224,8 +226,8 @@
 | F14 | perfil de canon do projeto | F13 | todo | |
 | F15 | achados viram itens | | done | `964a47f` em dev (0.9.0): o passo 5 do `/canon` termina com `/roadmap /canon: [1] <ação> (C2, medida agora → alvo)`; o `/roadmap` guarda o princípio e o número no item; `test_the_findings_of_the_canon_reach_the_plan_with_their_principle_and_number` falha sem a mudança |
 | F16 | o plano mede o canon | F14 | todo | |
-| F164 | o ciclo mostra a medição e o remédio | | todo | a reader of section 1 of the contract finds the measure of the canon and the remedy in the diagram and in the model; one test holds the three drawings of the cycle equal; `--quadrant` and `--remedy` are in the table of calls; on the Vila, `--next` after a close names the remedy that is due |
-| F166 | o flow doctor: dossiê e tratamento | | todo | `flow.py --doctor` prints, on the Vila and on this repo, the verdict, the dossier of each measure across the releases, the episodes of alert and the smallest sequence of remedies; the process asks the doctor only for its level |
+| F164 | o ciclo mostra a medição e o remédio | | todo | a reader of section 1 of the contract finds the measure of the canon and the remedy in the diagram and in the model; one test holds the three drawings of the cycle equal; `--quadrant` is in the table of calls, beside `--doctor`; the model defines the canon in one sentence and names the doctor as the one who says when a remedy is due |
+| F166 | o flow doctor: dossiê e tratamento | | dev | 0.18.0: `flow.py --doctor` prints, on the Vila and on this repo, the verdict, the dossier of each measure across the releases, the episodes of alert and the smallest sequence of remedies (`tests/golden/flow/app/doctor.txt`; 15 tests of the doctor in `tests/test_flow.py`); `doctor.py` imports only the texts and the scoreboard, and `--remedy` is no call any more; hostile review by two agents (promise, stale): 4 bugs of the feature fixed, each with its test; decision 0022 |
 | F167 | o alerta do processo chama o doctor | F166 | todo | on the Vila, `--next` and `--auto` name the doctor when its level asks; in `auto` the step is the first remedy of the treatment; in `semi` and `manual` the yes is asked, and a no is one line of the ledger that the next call still reads |
 | F168 | os limiares do doctor, por projeto | F166 | todo | `flow.py --config --remedy late` keeps the word and the doctor of the Vila changes its level with it; a word nobody knows is refused by name; with no word the effort decides |
 | F29 | a escada antes de escrever | | done | 0.6.1: os sete degraus no passo 7 do `/feature`, o que nunca se corta, e **A escada** no relatório (`test_feature_climbs_the_ladder_before_writing_and_never_cuts_what_was_asked`) |

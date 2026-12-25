@@ -50,7 +50,8 @@ stopped and where you are in the cycle; `/flow help off` takes it out. `/flow co
 - **Every release is measured.** When a release is composed, Flow measures its canon: the versioned files that
   define the system (requirement, code and tests). `/flow doctor` reads those measures across the releases and
   says when a remedy is due; the remedy (`/canon <remedy>`) proposes items for the plan, as the notes of your
-  test do.
+  test do. When one is due every report says so, and `/flow` asks before starting anything new (in `auto` it
+  applies the first remedy). A no is kept and the alert goes on; at urgent a release closes only with your yes.
 - **🔒 Never without you.** Nothing is pushed, opened or written in your name without `--act`, and a
   release closes only after your hand test. A skill run alone stops for your yes; `--dont-ask`,
   `--release`, `--subagents`, `--verify` and `--tracker` each open one thing.

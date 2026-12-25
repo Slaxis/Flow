@@ -17,3 +17,4 @@
 - 🔴 R5 → site: the folder of `site` does not exist
 - 🔴 R7 → blog: `blog` has no Flow yet: `/flow init` there
 - 📦 lib cut `v0.2.1-rc1`: F7 still says `v0.2.0`; the same item comes to say the new version
+- 🛑 urgent · in alert for 1 release · refused on 2026-11-21: `/flow doctor`

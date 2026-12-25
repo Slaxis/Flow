@@ -104,11 +104,13 @@ each round of fixes, and then builds it all.
    `/roadmap` with the text first. In `semi`, `/flow yes`, or text that approves the plan shown last in
    any language ("yes", "ok", "go", "sim", "vai") → `--go` below; text that changes it → `/roadmap` with it, then the plan again.
    A question about Flow itself (whether it is safe, what a chip means) → answer it from section 4 and stop: it is
-   neither a note nor an idea. Nothing → go on.
+   neither a note nor an idea. `/flow doctor no`, or text that refuses the remedy the doctor asked for last ("no",
+   "not now", "não", "agora não") → `flow.py --doctor no`, its line relayed, then go on. Nothing → go on.
 2. **The loop.** Run `flow.py --auto` (with `--go` after the author's yes, and `--flags <flags>` with the
    ones they typed, below). `run` set → invoke that skill as if the author had typed it (`--dont-ask`
    is in the command); `run` is `/feature <the pack of the 1st of the list> ...` (the words between `<>` come in the project's language) → make the priority list as
-   `/roadmap` does and take the open features of the pack of its first item. After each skill, run
+   `/roadmap` does and take the open features of the pack of its first item; `run` is `/flow doctor yes` → the
+   doctor's first remedy, applied as section 4 says for a yes, with no question (F167). After each skill, run
    `--auto` again. Stop when `stop` is true (after running its `run`, if any), or when a skill stops
    (red tests, a conflict, a decision with no safe default): relay its question.
 3. **The plan before a build (F24).** `brief` is the name of the track (`track`; `trilha` in a Portuguese project) → a leap: `flow.py --brief <that name>`, and `/leap` says how it is
@@ -116,7 +118,11 @@ each round of fixes, and then builds it all.
    building: `flow.py --brief "<brief>"` for a release, `--brief <pack ids>` for the pack you took from
    the priority list (`brief: pack`), pasted as it prints, then one line of what the author will be
    able to try. In `auto` go on; in `semi` it is the stop (`run` is null, `then` is what the yes runs):
-   end with `/flow yes` to build it and `/flow <what to change>` to change it.
+   end with `/flow yes` to build it and `/flow <what to change>` to change it. `brief` is `doctor` → a remedy is
+   due: the screen of `flow.py --doctor`, pasted as it prints, in place of a plan. In `auto` go on; in `semi` it is
+   the stop, which ends with `/flow yes` to apply the remedy and `/flow doctor no` to refuse it. With `run` null and
+   no `then`, in `auto` and in `semi` alike → the alert rests on a measure the last release did not take: paste the
+   screen and ask, never apply; `/flow yes` applies nothing there, only `/flow doctor yes` does.
 4. **Flags.** `--subagents`, `--verify`, `--hostile`, or their `--no-`, typed after `/flow` go to every
    `/feature` of the loop (`--flags subagents,no-hostile`); those the project keeps come in `run` by
    themselves. Never add a flag the author neither typed nor keeps. `--act` and `--tracker` do
@@ -143,8 +149,8 @@ python "${CLAUDE_SKILL_DIR}/scripts/flow.py" --next
 ```
 
 Paste the first output as it prints (it is markdown, not inside a code block), then the `👉` line. Its
-lines that start with `- ` go as they are, every one: comment after them, never in their place (a
-summary of the requests once dropped the warning under them). When
+lines that start with `- ` go as they are, every one, the doctor's alert (`- ⚠️`, `- 🛑`) with them: comment
+after them, never in their place (a summary of the requests once dropped the warning under them). When
 `flow.json` names an integration branch, run `--sync` first and say which states it would change (it
 writes nothing without `--fix`; offer it). No project found → **No project here yet**, above.
 
@@ -202,7 +208,7 @@ automatic `/flow` does not.
   |---|---|---|---|
   | ✅ healthy | high | rose | pleased, and each round gets cheaper |
   | 🟢 stable | high | stayed | pleased; worth watching |
-  | ⚠️ debt | high | fell | pleased while the code gets worse: the next plan reserves a pack for the remedy |
+  | ⚠️ debt | high | fell | pleased while the code gets worse: `/flow doctor` says whether a remedy is due |
   | 🔵 noise | low | rose | the code got better, but not what was wanted: the request arrived with noise; the 💡 Instruction tip of the next triage helps |
   | 💬 align | low | stayed | what is asked and what is built do not meet yet: talk about the request |
   | 🔴 critical | low | fell | not pleased, and the code gets worse |
@@ -233,6 +239,16 @@ automatic `/flow` does not.
   the command of the first remedy of the treatment (`/canon <remedy>`), not run; with none to take, with the `👉`
   of `flow.py --next`. A project with no release measured yet → say so in one line: the canon is measured when a
   release is composed.
+  - **A remedy is due** (F167: ⚠️ or 🛑, and the screen ends with its own `👉`): the process calls the doctor. The
+    header of every reply carries the alert, and before anything new starts `flow.py --next` names `/flow doctor`.
+    Ask the author, in one line with the first remedy and what it treats: yes or no. Never answer for them in
+    `semi` or `manual`.
+  - `/flow doctor yes` (a yes to that question, `/f`; in `auto`, the loop by itself): `flow.py --doctor yes`, which
+    keeps the answer, then `/canon <remedy> --dont-ask` for the first remedy. Its items enter the plan at the head
+    of the track, before the author's next item (`/roadmap`). End with the command that builds the first of them.
+  - `/flow doctor no` (a no): `flow.py --doctor no`, its line relayed. Nothing else changes: the alert stays in every
+    header, and the question comes back when the next release is measured. Never argue with a no.
+  - At 🛑 a release closes only with the author's explicit yes (`/release --close`), whatever was answered here.
 - `/flow config`: the flags this project keeps (contract, section 3): `flow.py --config`, pasted as it prints.
   `/flow config --subagents --no-hostile` → `flow.py --config subagents,no-hostile`, which writes them in
   `flow.json` and prints the same table; the author typing it is the yes. A refusal is relayed as it prints.

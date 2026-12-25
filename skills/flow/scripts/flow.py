@@ -20,8 +20,7 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
                                         the ledger, and what changed since the canon of the release before
     python flow.py --doctor             the health of the canon across the releases: the dossier of each measure,
                                         the episodes of alert and the smallest sequence of remedies
-    python flow.py --quadrant           the last 3 releases in the quadrant: the score, S̄, ρ, and the reserve
-                                        or the brake when they fell in the debt
+    python flow.py --quadrant           the last 3 releases in the quadrant: the score, S̄, ρ
     python flow.py --energy             the energy of a feature, by mode and effort
     python flow.py --leap [ID] [--flags dont-ask,verify] [--effort high] [--go]
                                         the track: what is left up to the pointer of the release, and after it;
@@ -108,9 +107,9 @@ from gitwatch import git, observe
 from lang import T, languages, name as said_as, names, read as words_of, use
 from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order, version, versions_in,
                   versions_proved, write_states)
-from scoreboard import (CANON_MEASURES, REVIEWED, _vkey, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
+from scoreboard import (CANON_MEASURES, REVIEWED, _vkey, canon, canon_delta, counts, hand_test, ledger, ledger_lines, notes_line, parse_notes,
                         instruction_quality, quality_line, quadrant_table, quadrants, satisfaction, satisfaction_line, to_correct)
-from doctor import exam, screen
+from doctor import ANSWERS, MARK, URGENT, answer, due, exam, level, screen
 from rc import (ASKED_FIX, MOVED_ON, NO_RC, PROVEN, holds, move_lines, move_problems, proof, proof_lines, prover_test, tally, users, verdict_lines,
                 verdicts)
 from turn import turn_block
@@ -362,6 +361,51 @@ def details(now: dict, before: dict | None) -> list[str]:
     return out + [f"- {WRONG} {line}" for line in track_problems(now) + move_problems(now)]
 
 
+def _alert(call: dict) -> str:
+    return f"{MARK[call['level']]} {T('doctor.level.' + str(call['level']))} · {T('doctor.in_alert', n=call['since'])}"
+
+
+def doctor_lines(p: Project) -> list[str]:
+    """The alert of the process (F167): while a remedy is due and the author did not accept it, every header says
+    to call the doctor; a refusal is said with it, and the alert goes on."""
+    call = due(exam(p))
+    if not call or call["answer"] == "yes":
+        return []
+    refused = T("header.doctor_refused", on=call["on"]) if call["answer"] else ""
+    return [f"{_alert(call)}{refused}: `/flow doctor`"]
+
+
+def _doctor_call(p: Project) -> dict | None:
+    """What the doctor asks before anything new starts: its first remedy, once per release measured (the author's
+    answer, yes or no, is the end of the question)."""
+    call = due(exam(p))
+    return None if not call or call["answer"] else call
+
+
+def _doctor_hint(p: Project) -> str | None:
+    call = _doctor_call(p)
+    return call and T("next.doctor", alert=_alert(call), command=call["command"])
+
+
+def _doctor_step(p: Project) -> dict | None:
+    """The doctor's step of the automatic /flow: `auto` applies the first remedy and `semi` asks first (`ask`). An
+    alert that rests only on a value the last release did not take is applied by nobody: the author answers."""
+    call = _doctor_call(p)
+    if not call:
+        return None
+    said = {"alert": _alert(call), "command": call["command"]}
+    if call["stale"]:
+        return _step(None, True, T("auto.remedy_old", **said), brief="doctor", kind="remedy")
+    return {**_step("/flow doctor yes", False, T("auto.remedy", **said), brief="doctor", kind="remedy"),
+            "ask": T("auto.remedy_first", **said)}
+
+
+def _held(p: Project, text: str) -> str:
+    """Urgent, the doctor holds the close of a release for the author's explicit yes (F167, where F36 braked on two
+    releases in the debt)."""
+    return T(text) if level(p) == URGENT else ""
+
+
 def request_lines(now: Plan) -> list[str]:
     p = now.project
     out = []
@@ -419,7 +463,7 @@ def _ready_hint(now: Plan, names: str, doing: list[str], todo: list[str]) -> str
     if wait:  # a library that names provers: what its proof waits for (F113)
         return T("next.proof_wait", wait=wait, names=names)
     return {
-        "close": T("next.close", who=closed_by(now), names=names),
+        "close": T("next.close", who=closed_by(now), names=names) + _held(now.project, "next.held"),
         "test": T("next.test", dev=dev, names=names),
         "yes": T("next.yes", v=v, names=names),
         "retest": T("next.retest", dev=dev, v=v, names=names),
@@ -447,7 +491,7 @@ def _work_hint(p: Project, pl: dict, doing: list[str], todo: list[str], waiting:
         return T("next.hand_open", ids=", ".join(sorted(p.hand)))
     if p.limits.get("built") and len(pl["built"]) >= p.limits["built"]:
         return T("next.pile_full")
-    asked = _request_hint(p, waiting)
+    asked = _doctor_hint(p) or _request_hint(p, waiting)  # what is underway is finished; nothing new before these
     if asked:
         return asked
     if todo:
@@ -465,7 +509,8 @@ def suggest(now: Plan) -> str:
         return publish
     leap = _leap_step(now, one=not flags_on(p)["dont-ask"])
     if leap:
-        return (_starts_new(now, leap) and _request_hint(p)) or \
+        leap = _underway_first(now, leap) or leap
+        return (_starts_new(now, leap) and (_doctor_hint(p) or _request_hint(p))) or \
             (f"👉 `{leap['run']}` · {leap['why']}." if leap["run"] else f"👉 {leap['why']}.")
     doing, todo = now.underway(), now.planned(pl["todo"])
     step, waiting = _dev_hint(now, pl, doing, todo)
@@ -558,13 +603,13 @@ def proof_wait(now: Plan, work: list[str]) -> str | None:
 
 # Why each stop of the automatic /flow exists, in everyday words, for a project with `explain: plain` (F17).
 # Each is the text `explain.<kind>` of the language.
-EXPLAIN = ("test", "retest", "plan", "publish", "empty")
+EXPLAIN = ("test", "retest", "plan", "publish", "empty", "remedy")
 
 
 # The cycle of the cheat sheet, and the place of each kind of step in it: with `explain: plain`, every step
 # says where the author is, so the first project teaches the cycle by going round it (F18).
 CYCLE = 5  # its steps are the texts `cycle.1` to `cycle.5`
-PLACE = {"empty": 0, "ask": 0, "plan": 0, "build": 1, "publish": 2, "test": 3, "retest": 3}
+PLACE = {"empty": 0, "ask": 0, "plan": 0, "remedy": 0, "build": 1, "publish": 2, "test": 3, "retest": 3}
 PLACE_CLOSE = 4
 
 
@@ -741,13 +786,22 @@ def _leap_step(now: Plan, one: bool = False) -> dict | None:
     # With no integration branch what is built is `done`, never in `dev`, until the release takes a version: the test
     # is asked here, and nothing after the pointer starts.
     if test_stage(now, []) == "close":
-        return _step("/release --close", True, T("leap.close"), kind="publish")
+        return _step("/release --close", True, T("leap.close") + _held(now.project, "auto.held"), kind="publish")
     return _step(None, True, T("leap.reached_test", id=to, v=now["version"]), kind="test")
 
 
 def _starts_new(now: Plan, step: dict) -> bool:
     """A request of another project comes before starting anything new, and after finishing what is underway."""
     return bool(step["ids"]) and not any(now["state"][i] == "doing" for i in step["ids"])
+
+
+def _underway_first(now: Plan, step: dict) -> dict | None:
+    """With the doctor waiting, a stretch that mixes what is underway with what is new is not built in one go: what is
+    underway finishes, and the new ones start after the question (F167)."""
+    doing = [i for i in step["ids"] or [] if now["state"][i] == "doing"]
+    if not doing or len(doing) == len(step["ids"]) or not _doctor_call(now.project):
+        return None
+    return _step(f"/feature [{', '.join(doing)}] --dont-ask", False, T("auto.finish_doing"), doing, kind="build")
 
 
 def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None, effort: str | None = None,
@@ -768,9 +822,12 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None,
         st["run"] += "".join(f" --{'' if on[f] else 'no-'}{f}" for f in PASS_FLAGS
                              if f in typed or on[f] != KEPT_FLAGS[f][1])  # /feature reads the kept ones by itself
     st["ignored"] = [f"--{'' if v else 'no-'}{f}" for f, v in typed.items() if f not in PASS_FLAGS]
-    if p.mode == "semi" and st["brief"] and not go:
+    ask = st.pop("ask", None)
+    if p.mode == "semi" and st["brief"] and st["run"] and not go:  # a stop with nothing to run asks for no yes
         st.update(then=st["run"], run=None, stop=True, kind="plan",
                   why=T("auto.plan_first"))
+        if ask:  # a remedy asks its own question where a build shows its plan
+            st.update(kind="remedy", why=ask)
     if p.cfg.get("explain") == "plain":
         st["where"] = where(st["kind"], st["run"])
         if st["stop"]:
@@ -814,7 +871,8 @@ def _release_step(now: Plan, ready: list[dict], todo: list[str], doing: list[str
     v = now["version"]
     stage = test_stage(now, doing + todo)  # a correction already started is still to build (F70)
     if stage == "close":
-        return _step("/release --close", True, T("auto.close", who=closed_by(now), name=ready[0]["name"]), kind="publish")
+        return _step("/release --close", True, T("auto.close", who=closed_by(now), name=ready[0]["name"])
+                     + _held(p, "auto.held"), kind="publish")
     wait = proof_wait(now, doing + todo)
     if wait:  # a library that names provers waits for them, not for notes typed here (F113)
         return _step(None, True, T("auto.proof_wait", wait=wait), kind="test")
@@ -860,7 +918,8 @@ def _auto_step(now: Plan, one: bool = False) -> dict:
         if any(r["status"] == ASKED for r in inbox(p)) else None
     leap = _leap_step(now, one)
     if leap:
-        return (_starts_new(now, leap) and asked) or leap
+        leap = _underway_first(now, leap) or leap
+        return (_starts_new(now, leap) and (_doctor_step(p) or asked)) or leap
     todo, doing = now.planned(pl["todo"]), now.underway()
     ready = now.ready_releases()
     if ready:
@@ -871,8 +930,9 @@ def _auto_step(now: Plan, one: bool = False) -> dict:
     unfold = now.unfolding()
     if unfold:
         return _step(None, True, T("auto.unfold", packs=_packs(unfold[1]), release=unfold[0]), kind="empty")
-    if asked:
-        return asked
+    remedy = _doctor_step(p) if asked or todo or not pl["dev"] else None  # what is in dev is composed first
+    if remedy or asked:
+        return remedy or asked
     if todo:
         return _pack_step(now, todo)
     if pl["dev"]:
@@ -1091,8 +1151,15 @@ def cmd_canon(args, now: Plan) -> None:
 
 
 def cmd_doctor(args, now: Plan) -> None:
+    """The doctor's screen; with `yes` or `no`, keeps the author's answer to its first remedy (F167)."""
     p = now.project
     found = exam(p)
+    if args.doctor:
+        if not (found and found["treatment"]):
+            sys.exit(f"flow: {T('nothing_written')}\n- {T('doctor.no_remedy')}")
+        line = answer(p, found, args.doctor)
+        print(T(f"doctor.answered.{args.doctor}", v=line["version"], command=found["treatment"][0]["command"]))
+        return
     _json(found, 1) if args.json else print("\n".join(screen(p.title, found)))
 
 
@@ -1100,7 +1167,7 @@ def cmd_quadrant(args, now: Plan) -> None:
     p = now.project
     rows = quadrants(p)
     if args.json:
-        _json({"releases": rows, "debt_streak": debt_streak(rows)}, 1)
+        _json({"releases": rows}, 1)
     else:
         print("\n".join(quadrant_table(rows)) if rows else T("canon.none"))
 
@@ -1258,7 +1325,7 @@ def cmd_header(args, now: Plan) -> None:
     if said:
         print("\n".join(said) + "\n")
     print("\n".join(header(now, before)))
-    extra = details(now, before) + request_lines(now) + [f"- {line}" for line in warnings(p)]
+    extra = details(now, before) + request_lines(now) + [f"- {line}" for line in doctor_lines(p) + warnings(p)]
     if extra:
         print("\n" + "\n".join(extra))
     if args.save:
@@ -1326,7 +1393,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--quadrant", action="store_true")
     ap.add_argument("--energy", action="store_true")
     ap.add_argument("--leap", nargs="?", const="", metavar="ID")
-    ap.add_argument("--doctor", action="store_true")
+    ap.add_argument("--doctor", nargs="?", const="", choices=("", *ANSWERS), metavar="yes|no")
     ap.add_argument("--notes", metavar="VERSION")
     ap.add_argument("--fates", default="")
     ap.add_argument("--kinds", default="")

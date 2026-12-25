@@ -32,3 +32,5 @@
 | 3 | `/canon apagar` | código morto | 3 → 2 | ⚠️ agora |
 
 3 remédios, 3 para agora · o alvo é o valor em que a medida sai do aviso
+
+✋ remédio 1 recusado em 2026-11-21 · `/flow doctor yes` muda a resposta

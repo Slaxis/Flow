@@ -196,8 +196,10 @@ class ExampleTest(unittest.TestCase):
                                  "site": "a pasta de `site` não existe"}, "why each project asked has no plan")
         ledger = [json.loads(l) for l in (EXAMPLE / "app" / ".claude" / "flow-ledger.jsonl").read_text(
             encoding="utf-8").splitlines()]
-        self.assertEqual({l["kind"] for l in ledger}, {"canon", "notes", "feature"})
-        self.assertIn("a dívida", self.out[name_of("app", ["--quadrant"])])
+        self.assertEqual({l["kind"] for l in ledger}, {"canon", "notes", "feature", "remedy"})
+        self.assertIn("⚠️ dívida", self.out[name_of("app", ["--quadrant"])])
+        self.assertIn("- 🛑 urgente · em alerta há 1 release · recusado em 2026-11-21: `/flow doctor`",
+                      self.out[name_of("app", [])].splitlines(), "the alert of the process, after a refusal")
         self.assertIn("`/canon testar`", self.out[name_of("app", ["--doctor"])])
         sync = self.out[name_of("lib", ["--sync"])]
         self.assertIn("F5: review -> dev", sync, "the git ahead of the checklist")

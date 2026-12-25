@@ -49,12 +49,26 @@ def ledger(p, now: dict, base: str, ids: list[str], model: str, tests: str, kind
         line["hostile"] = hostile
     if kind == "feature":
         line["why"] = feature_canon(p, line)
+    keep_line(p, {k: v for k, v in line.items() if k != "why"})
+    return line
+
+
+def keep_line(p, line: dict) -> dict:
+    """One more line of the ledger, which never enters git."""
     path = p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl")
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps({k: v for k, v in line.items() if k != "why"}, ensure_ascii=False, default=int) + "\n")
+        f.write(json.dumps(line, ensure_ascii=False, default=int) + "\n")
     keep_out_of_git(path)
     return line
+
+
+def remedy_line(p, release, version, level: int, remedy: str, said: str) -> dict:
+    """What the author answered to the first remedy of the doctor (F167), for the release it was asked of: its name is
+    what the answer is found by, since a release measured again after its corrections is at another version."""
+    return keep_line(p, {"at": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "project": p.title,
+                         "kind": "remedy", "release": release, "version": version, "level": level, "remedy": remedy,
+                         "answer": said})
 
 
 # The canon block's measures, from the most solid to the softest (the solidity 1 to 5 is their only weight),
@@ -128,12 +142,7 @@ def canon(p, now: dict, release: str) -> tuple[dict, dict | None]:
         "languages": data["graph"]["languages_analyzed"],
         "summary": data["summary"],
     }
-    path = p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(line, ensure_ascii=False, default=int) + "\n")
-    keep_out_of_git(path)
-    return line, prev
+    return keep_line(p, line), prev
 
 
 def _measure(x, unit: str = "n") -> str:
@@ -353,12 +362,7 @@ def hand_test(p, now: dict, version: str, fates: dict[str, int], kinds: dict[str
         "satisfaction": None if s is None else round(s, 3), "conflicts": conflicts,
         **({"rcs": rcs} if rcs else {}),
     }
-    path = p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(line, ensure_ascii=False) + "\n")
-    keep_out_of_git(path)
-    return line, prev
+    return keep_line(p, line), prev
 
 
 def to_correct(line: dict) -> int:
@@ -437,7 +441,8 @@ def quality_line(r: dict) -> str:
              notes=r["notes"], noisy=r["noisy"])
 
 
-# The quadrant of a release (F36): the satisfaction of its tests (high from SAT_HIGH) against where the score
+# The quadrant of a release (F36): a portrait, which decides nothing: what a release in the debt asks for is said by
+# the doctor (F167). The satisfaction of its tests (high from SAT_HIGH) against where the score
 # of the canon went since the release before (a change under CANON_EPS stayed). The goal is the corner (1, 1);
 # ρ = 1 − D is how close the release got (the theory, "O estado do projeto").
 SAT_HIGH = 0.5
@@ -445,7 +450,6 @@ SAT_HIGH = 0.5
 # cheat sheet, never the table. Here its key; `chip` gives it as the language writes it (T80).
 QUADRANTS = {("high", "up"): "healthy", ("high", "same"): "stable", ("high", "down"): "debt",
              ("low", "up"): "noise", ("low", "same"): "align", ("low", "down"): "critical"}
-DEBT = "debt"
 
 
 def chip(key: str) -> str:
@@ -486,17 +490,6 @@ def quadrants(p, last: int = 3) -> list[dict]:
     return rows[-last:]
 
 
-def debt_streak(rows: list[dict]) -> int:
-    """How many releases in a row, up to the last, fell in the debt: one reserves a pack of the canon in the
-    next plan; two need the author's yes to close."""
-    n = 0
-    for r in reversed(rows):
-        if r["quadrant"] != chip(DEBT):
-            break
-        n += 1
-    return n
-
-
 def quadrant_table(rows: list[dict]) -> list[str]:
     pct = lambda x: "—" if x is None else f"{x:.0%}"
     out = [T("quadrant.columns"), "|---|:-:|:-:|:-:|:-:|---|"]
@@ -504,11 +497,6 @@ def quadrant_table(rows: list[dict]) -> list[str]:
         dq = "—" if r["dQ"] is None else f"{r['dQ'] * 100:+.1f} pt"
         s = "—" if r["S"] is None else f"{face(r['S'])} {r['S']:.2f}"
         out.append(f"| v{r['version']} {r['release']} | {pct(r['Q'])} | {dq} | {s} | {pct(r['rho'])} | {r['quadrant'] or '—'} |")
-    n = debt_streak(rows)
-    if n == 1:
-        out += ["", T("quadrant.reserve")]
-    elif n >= 2:
-        out += ["", T("quadrant.brake", n=n)]
     return out
 
 

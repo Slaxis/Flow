@@ -84,7 +84,7 @@ In the author's language, short, in this order:
 
 4. **No change to the plan:** one line each for already planned, already there, answered, approved and decision. Every note number appears in 3 or in 4.
 5. **To decide:** the conflicts and the questions, numbered, the recommended answer first and in bold, 12 at most.
-6. **The release:** `flow.py --quadrant`, pasted as it prints (the last releases in the quadrant, F36). When the notes approve the version in `dev`, one line saying the release can close (`/release --close`); when they do not, what holds it.
+6. **The release:** `flow.py --quadrant`, pasted as it prints (the last releases in the quadrant, F36). When the notes approve the version in `dev`, one line saying the release can close (`/release --close`); when they do not, what holds it. When `flow.py --next` says the doctor holds the close (🛑), say that the close will ask for the author's explicit yes: the header is silent about it once the remedy was accepted.
 7. **The priority list:** the next 10, as `/roadmap` defines it. It closes the report, and every later reply of the same triage that moves the plan.
 
 Then stop. Do not plan or start the first item of the list: the author picks.

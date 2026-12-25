@@ -250,6 +250,39 @@ class TrackTest(unittest.TestCase):
         self.flow("--notes", "0.1.0", "--fates", "aprovou=1")
         self.assertNotIn("/release --close", self.flow("--next"))
 
+    # ------------------------------------------------ F167, the doctor before the new ones of the stretch
+
+    def due(self):
+        """One release measured with a remedy due, and the author said nothing yet."""
+        (self.dir / ".claude" / "flow-ledger.jsonl").write_text(json.dumps(
+            {"kind": "canon", "release": "R0", "version": "0.0.9", "summary": {
+                "module_cycles": 0, "propagation_cost": 0.05, "complexity_excess_over_10": 250,
+                "reached_by_tests_ratio": 0.9, "file_excess_over_4k_tokens": 0}}) + "\n", encoding="utf-8")
+        self.assertIn("⚠️ hora do remédio · em alerta há 1 release: `/flow doctor`", self.flow())
+
+    def test_a_stretch_with_one_underway_finishes_it_and_starts_nothing_new_before_the_doctor(self):
+        """Found by the hostile review of F167 (promise): "before anything new starts the next step is `/flow doctor`".
+        With a pointer, one feature underway and two new, the stretch was built in one go and the release composed,
+        the question never asked."""
+        for mode in ("auto", "semi"):
+            self.config(mode)
+            self.plan("F3", "F2, F1, F3, F4, F5", {"F2": "doing"})
+            self.due()
+            st = json.loads(self.flow("--auto"))
+            self.assertEqual((st["run"], st["ids"], st["stop"]), ("/feature [F2] --dont-ask", ["F2"], False), mode)
+            self.plan("F3", "F2, F1, F3, F4, F5", {"F2": "dev"})
+            st = json.loads(self.flow("--auto"))
+            self.assertEqual(st.get("then") or st["run"], "/flow doctor yes", f"{mode}: then the doctor, before the new ones")
+            self.plan("F3", "F2, F1, F3, F4, F5", {"F2": "doing"})
+            self.flow("--doctor", "no")
+            st = json.loads(self.flow("--auto"))
+            self.assertEqual(st.get("then") or st["run"], "/feature [F2, F1, F3] --dont-ask --release",
+                             f"{mode}: answered, the stretch is built at once")
+        self.config("manual", flags={"dont-ask": True})
+        self.plan("F3", "F2, F1, F3, F4, F5", {"F2": "doing"})
+        self.due()
+        self.assertIn("👉 `/feature [F2] --dont-ask` · termina o que está em andamento", self.flow("--next"))
+
 
 if __name__ == "__main__":
     unittest.main()

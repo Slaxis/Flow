@@ -509,6 +509,7 @@ def suggest(now: Plan) -> str:
         return publish
     leap = _leap_step(now, one=not flags_on(p)["dont-ask"])
     if leap:
+        leap = _underway_first(now, leap) or leap
         return (_starts_new(now, leap) and (_doctor_hint(p) or _request_hint(p))) or \
             (f"👉 `{leap['run']}` · {leap['why']}." if leap["run"] else f"👉 {leap['why']}.")
     doing, todo = now.underway(), now.planned(pl["todo"])
@@ -794,6 +795,15 @@ def _starts_new(now: Plan, step: dict) -> bool:
     return bool(step["ids"]) and not any(now["state"][i] == "doing" for i in step["ids"])
 
 
+def _underway_first(now: Plan, step: dict) -> dict | None:
+    """With the doctor waiting, a stretch that mixes what is underway with what is new is not built in one go: what is
+    underway finishes, and the new ones start after the question (F167)."""
+    doing = [i for i in step["ids"] or [] if now["state"][i] == "doing"]
+    if not doing or len(doing) == len(step["ids"]) or not _doctor_call(now.project):
+        return None
+    return _step(f"/feature [{', '.join(doing)}] --dont-ask", False, T("auto.finish_doing"), doing, kind="build")
+
+
 def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None, effort: str | None = None,
               leap: bool = False) -> dict:
     """The next step of the automatic /flow (decision 0009): the command it runs, and whether it stops
@@ -908,6 +918,7 @@ def _auto_step(now: Plan, one: bool = False) -> dict:
         if any(r["status"] == ASKED for r in inbox(p)) else None
     leap = _leap_step(now, one)
     if leap:
+        leap = _underway_first(now, leap) or leap
         return (_starts_new(now, leap) and (_doctor_step(p) or asked)) or leap
     todo, doing = now.planned(pl["todo"]), now.underway()
     ready = now.ready_releases()

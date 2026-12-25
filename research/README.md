@@ -8,7 +8,10 @@ antes de medir; cada achado aponta para os dados de onde saiu. Decisão: `docs/d
 Para explicar o Flow a alguém sem matemática: [`pitch.md`](pitch.md), o Flow em palavras simples.
 
 Leituras ainda sem achado: [`data/2026-12-24-fases-dos-tres-blocos.md`](data/2026-12-24-fases-dos-tres-blocos.md), o que a
-literatura diz dos três blocos do canon ao longo da vida de um projeto (a base do T86).
+literatura diz dos três blocos do canon ao longo da vida de um projeto (a base do T86); e
+[`data/2026-12-25-fontes-complexidade-fabrica-e-agentes.md`](data/2026-12-25-fontes-complexidade-fabrica-e-agentes.md),
+o que ela diz dos tipos de decisão dentro da complexidade e do remédio de cada forma, da fábrica escura e de agentes
+que chamam agentes (ainda sem item no plano).
 
 ## Pergunta
 

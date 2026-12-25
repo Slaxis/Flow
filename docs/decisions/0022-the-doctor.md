@@ -35,7 +35,8 @@ that pulls the score most. Replayed over the twelve measured releases of this re
 - **Three levels** [P]: a warning from 1.0, time for the remedy from 2.0, urgent from 3.0. Calibrated on one repo
   and twelve releases: a place to start, that F168 opens to each project.
 - **A level only goes down when the measure gets better.** One that only stopped getting worse is still where it
-  was: the alert does not blink.
+  was: the alert does not blink. One exception, found by the hostile review: a measure warned only for rising,
+  quiet where it stands, was told to stop getting worse, and when it stops the warning ends.
 - **The treatment** is the smallest sequence: the measures in alert grouped by the remedy that treats them (four
   remedies for ten measures), the most urgent first, one remedy per release. Testing what exists comes before any
   other when the reach of the tests is red.

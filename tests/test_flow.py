@@ -1239,6 +1239,21 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(c(150, 200, 199.6), [1, 3, 3], "a change the author would not read is no improvement")
         self.assertEqual(c(150, 200, None, 200), [1, 3, 3], "a release that did not measure it changes nothing")
 
+    def test_a_measure_warned_only_for_rising_is_quiet_again_when_it_stops(self):
+        """Found by the hostile review of F166 (promise): under the line of the warning, a measure is warned only by
+        its rise and told to stop getting worse. It stopped, and the same line came back release after release."""
+        c = lambda *values: self.visits(*({"complexity_excess_over_10": v} for v in values))
+        rising = c(100, 130)
+        self.assertEqual(self.measure(rising)["now"]["level"], 1)
+        self.assertIsNone(rising["treatment"][0]["measures"][0]["target"], "the target is to stop getting worse")
+        self.assertIn("130 → parar de piorar", self.run_flow("--doctor"))
+        stopped = c(100, 130, 130)
+        self.assertEqual((self.measure(stopped)["now"]["level"], stopped["treatment"]), (0, []), "it did what was asked")
+        self.assertEqual(self.measure(c(100, 130, 129.8))["now"]["level"], 0, "the same number printed is a stop too")
+        self.assertEqual(self.measure(c(100, 130, 131))["now"]["level"], 1, "still rising, however little")
+        self.assertEqual(self.measure(c(100, 160, 160))["now"]["level"], 2,
+                         "inside the warning where it stands, it holds its level until it gets better")
+
     def test_the_level_of_the_doctor_is_the_highest_among_the_measures_and_since_when(self):
         found = self.visits({"complexity_excess_over_10": 125}, {"complexity_excess_over_10": 162.5},
                             {"complexity_excess_over_10": 162.5, "propagation_cost": 0.12})

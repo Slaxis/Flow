@@ -35,7 +35,9 @@ def level_of(urgency: float, limits: tuple = LIMITS) -> int:
 def chart(visits: list[dict], limits: tuple = LIMITS) -> list[dict]:
     """One row per measure, with one point per release: the value, its distance from green (0 to 1), its urgency
     and its level. The urgency only goes down when the measure got better: one that only stopped getting worse is
-    still where it was. A release that did not take the measure has no point."""
+    still where it was. The one exception is a measure warned only for rising, quiet where it stands: to stop was
+    the target it was given, and when it stops the warning ends. A release that did not take the measure has no
+    point."""
     rows = []
     for field, _, good, unit, solid, green, red in CANON_MEASURES:
         if field in SAME_FACT:
@@ -51,7 +53,8 @@ def chart(visits: list[dict], limits: tuple = LIMITS) -> list[dict]:
             rise = max(0.0, d - last["d"]) if last else 0.0
             urgency = round(weight * min(1.0, d + HORIZON * rise), 2)  # as it is printed: the level is read from it
             better = last is not None and d < last["d"] and _measure(x, unit) != _measure(last["x"], unit)
-            if last and not better:
+            stopped = not rise and level_of(round(weight * d, 2), limits) == QUIET
+            if last and not better and not stopped:
                 urgency = max(urgency, last["urgency"])
             last = {"x": x, "d": d, "urgency": urgency, "level": level_of(urgency, limits), "zone": zone(x, good, green, red)}
             points.append(last)

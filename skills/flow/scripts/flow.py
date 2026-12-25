@@ -1190,15 +1190,19 @@ def cmd_json(args, now: Plan) -> None:
 
 
 def news() -> list[str]:
-    """Once after an update of Flow (F134): the two versions and the rows of the changelog between them. The update
-    keeps the two versions outside the project; the first header shows them, and it is not said again."""
+    """After an update of Flow (F134): the two versions and the rows of the changelog between them. The update keeps
+    the two versions outside the project; the first header shows them and clears them. Where the home cannot be
+    written (a sandbox), it is said again until it can: said twice is better than never."""
     try:
         move = update.waiting(__file__)
-        if not move:
-            return []
-        update.shown()
     except OSError:
         return []
+    if not move:
+        return []
+    try:
+        update.shown()
+    except OSError:
+        pass
     rows = update.changes(*move)
     out = [T("news.title", before=move[0], after=move[1]), *(f"- **{v}** · {text}" for v, text in rows[:update.SHOWN])]
     if len(rows) > update.SHOWN:

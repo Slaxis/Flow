@@ -78,9 +78,17 @@ def write(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     new = path.with_name(path.name + ".flow-new")
     new.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    if path.exists():
-        shutil.copymode(path, new)
-    os.replace(new, path)
+    try:
+        if path.exists():
+            shutil.copymode(path, new)
+        os.replace(new, path)
+    except OSError:  # a file that refuses to be replaced: nothing of the try is left beside it
+        try:
+            os.chmod(new, 0o600)
+            new.unlink()
+        except OSError:
+            pass
+        raise
 
 
 # ----------------------------------------------------------------------------------------- what changed

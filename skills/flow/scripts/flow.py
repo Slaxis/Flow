@@ -1249,7 +1249,7 @@ def cmd_header(args, now: Plan) -> None:
     if args.since:
         before = Plan.load(p, args.since[4:]) if args.since.startswith("git:") else \
             json.loads(Path(args.since).read_text(encoding="utf-8"))
-    said = news()
+    said = [] if args.save and not args.since else news()  # a call that only keeps the numbers is no reply
     if said:
         print("\n".join(said) + "\n")
     print("\n".join(header(now, before)))

@@ -1477,18 +1477,28 @@ class FlowTest(unittest.TestCase):
 
     # F134: after an update of Flow, the first header opens with what changed, once.
 
-    def with_an_update(self, before, after=None):
-        """Runs flow.py with a home of its own, where the update left the two versions. Returns the runner and the file."""
-        home = self.dir / "a home"
+    def with_an_update(self, before, after=None, installed_flow=True):
+        """Runs flow.py with a home of its own, where the update left the two versions, through the link of that home
+        as the skills run it (or by its own path). Returns the runner, the file and the version."""
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(tmp.cleanup)
+        home = Path(tmp.name).resolve() / "a home"
         state = home / ".claude" / "flow-update.json"
-        state.parent.mkdir(parents=True)
+        link = home / ".claude" / "skills" / "flow"
+        link.parent.mkdir(parents=True)
+        if os.name == "nt":
+            sh(home, "cmd", "/c", "mklink", "/J", str(link), str(SCRIPT.parents[1]))
+        else:
+            link.symlink_to(SCRIPT.parents[1], target_is_directory=True)
+        self.addCleanup(os.rmdir if os.name == "nt" else os.unlink, link)  # the link only, before the folder goes
         installed = (SCRIPT.parents[1] / "VERSION").read_text(encoding="utf-8").strip()
         state.write_text(json.dumps({"checked": "2026-01-01", "changed": {"from": before, "to": after or installed}}),
                          encoding="utf-8")
         env = {**os.environ, "USERPROFILE": str(home), "HOME": str(home)}
+        script = link / "scripts" / "flow.py" if installed_flow else SCRIPT
 
         def run(*args):
-            out = subprocess.run([sys.executable, str(SCRIPT), *args], cwd=self.dir, capture_output=True, text=True,
+            out = subprocess.run([sys.executable, str(script), *args], cwd=self.dir, capture_output=True, text=True,
                                  encoding="utf-8", env=env)
             self.assertEqual((out.returncode, out.stderr), (0, ""))
             return out.stdout
@@ -1524,9 +1534,10 @@ class FlowTest(unittest.TestCase):
         self.assertNotIn("news", json.loads(run("--auto")))
         self.assertNotIn("🆕", run())
 
-    def test_an_update_of_another_folder_of_flow_is_not_shown_nor_cleared_here(self):
-        run, state, _ = self.with_an_update("0.15.0", after="99.0.0")
+    def test_a_checkout_run_by_its_own_path_neither_shows_nor_clears_what_changed(self):
+        run, state, _ = self.with_an_update("0.15.0", installed_flow=False)
         self.assertEqual(run(), self.run_flow())
+        self.assertNotIn("news", json.loads(run("--auto")))
         self.assertIn("changed", json.loads(state.read_text(encoding="utf-8")))
 
     def test_a_state_of_the_update_that_cannot_be_read_never_stops_the_header(self):

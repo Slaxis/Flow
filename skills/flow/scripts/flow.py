@@ -1193,7 +1193,7 @@ def news() -> list[str]:
     """Once after an update of Flow (F134): the two versions and the rows of the changelog between them. The update
     keeps the two versions outside the project; the first header shows them, and it is not said again."""
     try:
-        move = update.waiting()
+        move = update.waiting(__file__)
         if not move:
             return []
         update.shown()

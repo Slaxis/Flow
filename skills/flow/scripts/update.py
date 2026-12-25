@@ -115,13 +115,22 @@ def keep_move(state: dict, before: str, after: str) -> str:
     return start
 
 
-def waiting() -> tuple[str, str] | None:
-    """The move the header has not shown yet, when it ends at the version of this folder: (before, after)."""
-    move = read_state().get("changed")
-    if not isinstance(move, dict):
+def is_installed(script: str) -> bool:
+    """This script was run through its link in `~/.claude/skills`, as the skills run it. A checkout run by its own
+    path is of who builds or tests Flow."""
+    here = os.path.normcase(os.path.normpath(os.path.abspath(script)))
+    return here.startswith(os.path.normcase(str(CLAUDE / "skills")) + os.sep)
+
+
+def waiting(script: str) -> tuple[str, str] | None:
+    """The move the header has not shown yet: the version that was here when it began, and the one of now, which may be
+    past the one the update reached (a pull by hand after it). Only the Flow that is installed shows it, and clears
+    it: a run by another path reads nothing of the home."""
+    if not is_installed(script):
         return None
-    before, after = str(move.get("from")), str(move.get("to"))
-    return (before, after) if number(before) and number(after) and after == installed() else None
+    move = read_state().get("changed")
+    before, have = str(move.get("from")) if isinstance(move, dict) else "", installed()
+    return (before, have) if number(before) and number(have) and number(before) < number(have) else None
 
 
 def shown() -> None:

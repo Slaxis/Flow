@@ -395,7 +395,7 @@ def _doctor_step(p: Project) -> dict | None:
         return None
     said = {"alert": _alert(call), "command": call["command"]}
     if call["stale"]:
-        return _step(None, True, T("auto.remedy_old", **said), kind="remedy")
+        return _step(None, True, T("auto.remedy_old", **said), brief="doctor", kind="remedy")
     return {**_step("/flow doctor yes", False, T("auto.remedy", **said), brief="doctor", kind="remedy"),
             "ask": T("auto.remedy_first", **said)}
 
@@ -823,7 +823,7 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None,
                              if f in typed or on[f] != KEPT_FLAGS[f][1])  # /feature reads the kept ones by itself
     st["ignored"] = [f"--{'' if v else 'no-'}{f}" for f, v in typed.items() if f not in PASS_FLAGS]
     ask = st.pop("ask", None)
-    if p.mode == "semi" and st["brief"] and not go:
+    if p.mode == "semi" and st["brief"] and st["run"] and not go:  # a stop with nothing to run asks for no yes
         st.update(then=st["run"], run=None, stop=True, kind="plan",
                   why=T("auto.plan_first"))
         if ask:  # a remedy asks its own question where a build shows its plan

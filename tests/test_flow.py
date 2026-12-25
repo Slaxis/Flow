@@ -1577,6 +1577,13 @@ class FlowTest(unittest.TestCase):
         self.assertEqual((st["run"], st["stop"], st["kind"]), (None, True, "remedy"))
         self.assertIn("por uma medida que o último release não tirou", st["why"])
         self.assertIn("`/flow doctor yes` aplica `/canon modularizar`, `/flow doctor no` recusa", st["why"])
+        self.assertEqual(st["brief"], "doctor", "the contract: `brief` is `doctor` when a remedy is due")
+        self.set_cfg(mode="semi")
+        for go in ((), ("--go",)):  # found by the hostile review of F167: in semi the stop had no brief
+            st = json.loads(self.run_flow("--auto", *go))
+            self.assertEqual((st["run"], st["stop"], st["kind"], st["brief"], st.get("then")),
+                             (None, True, "remedy", "doctor", None), "a yes to the plan applies nothing here")
+            self.assertIn("por uma medida que o último release não tirou", st["why"])
 
     def test_an_old_alert_beside_a_fresh_warning_of_the_same_remedy_is_still_applied_by_nobody(self):
         """Found by the hostile review of F167 (promise): the crossed commits urgent by a value the last release did
@@ -1621,6 +1628,7 @@ class FlowTest(unittest.TestCase):
         text = {name: " ".join((skills / name / "SKILL.md").read_text(encoding="utf-8").split())
                 for name in ("flow", "release", "roadmap", "canon", "test-notes")}
         for said in ("`run` is `/flow doctor yes`", "`brief` is `doctor`", "`flow.py --doctor yes`, which keeps the answer",
+                     "With `run` null and no `then`, in `auto` and in `semi` alike",
                      "`flow.py --doctor no`, its line relayed", "Never answer for them in `semi` or `manual`",
                      "Never argue with a no", "the doctor's alert (`- ⚠️`, `- 🛑`) with them"):
             self.assertIn(said, text["flow"])

@@ -120,9 +120,9 @@ each round of fixes, and then builds it all.
    able to try. In `auto` go on; in `semi` it is the stop (`run` is null, `then` is what the yes runs):
    end with `/flow yes` to build it and `/flow <what to change>` to change it. `brief` is `doctor` → a remedy is
    due: the screen of `flow.py --doctor`, pasted as it prints, in place of a plan. In `auto` go on; in `semi` it is
-   the stop, which ends with `/flow yes` to apply the remedy and `/flow doctor no` to refuse it. A `run` that is
-   null with `kind: remedy` in `auto` → the alert rests on a measure the last release did not take: paste the
-   screen and ask, never apply.
+   the stop, which ends with `/flow yes` to apply the remedy and `/flow doctor no` to refuse it. With `run` null and
+   no `then`, in `auto` and in `semi` alike → the alert rests on a measure the last release did not take: paste the
+   screen and ask, never apply; `/flow yes` applies nothing there, only `/flow doctor yes` does.
 4. **Flags.** `--subagents`, `--verify`, `--hostile`, or their `--no-`, typed after `/flow` go to every
    `/feature` of the loop (`--flags subagents,no-hostile`); those the project keeps come in `run` by
    themselves. Never add a flag the author neither typed nor keeps. `--act` and `--tracker` do

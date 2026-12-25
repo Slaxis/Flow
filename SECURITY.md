@@ -43,7 +43,7 @@ Outside your project:
 | `~/.claude/skills/` | one link per skill, to the folder of Flow |
 | `~/.claude/skills-backup-<date>/` | a skill of the same name you already had: moved there, never deleted |
 | `~/.claude/settings.json` | the one hook above; nothing else in it is touched |
-| `~/.claude/flow-update.json` | the day of the last check, whether you turned it off, and the two versions of the last update, until the first command shows what changed |
+| `~/.claude/flow-update.json` | the day of the last check, whether you turned it off, the release it already told you of, the version it last saw, and the two versions of the last update, until the first command shows what changed |
 | `~/.claude/flow/` | the clone, when you installed by the one line of the README |
 | `~/.claude/projects/` | read only, by `skills/flow/scripts/energy.py`: the token counters, the model and the time of each answer of your sessions, never what was said. It tells what a batch cost, and stays on your machine |
 

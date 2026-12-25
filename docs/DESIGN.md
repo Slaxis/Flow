@@ -243,7 +243,10 @@ ele fizer"; 2026-12-25 "edita o autoupdate do flow pra sempre dar um resumo do q
 que se atualizou". An update says the rows of `docs/CHANGES.md` between the two versions, the newest first, five at
 most and the rest counted; `update.py` keeps the two versions in `~/.claude/flow-update.json` (`changed`), and the first
 header of `flow.py`, or the first step of the automatic `/flow` (`news`), shows the same rows and clears them. Two
-updates nobody saw are told as one, from the first version.
+updates nobody saw are told as one, from the first version, and up to the version of now when a pull by hand came
+after. Only the Flow that is installed shows and clears it, that is, `flow.py` run through its link in
+`~/.claude/skills`: a checkout run by its own path (the tests, who builds Flow) reads nothing of the home. A call that
+only saves the numbers (`--save`) spends nothing; where the home cannot be written it is said again until it can.
 
 [P] The update is made by the code that was installed, so the one that brings F134 is made by a code that keeps no
 record. The hook of the new code asks git once (`seen` marks it) for the version before the last merge (`ORIG_HEAD`),

@@ -206,13 +206,14 @@ def relink() -> bool:
 
 
 def follow(state: dict, have: str) -> dict | None:
-    """Asks the remote for a release and follows it when that is safe. What to say, or None."""
+    """Asks the remote for a release and follows it when that is safe. What to say, or None. The remote may take
+    seconds, and a header of another session may clear what changed meanwhile: what is written after the wait starts
+    from the file as it is then, never from the `state` read before it."""
 
     def once(key: str, text: str) -> dict | None:
         if state.get("told") == key:
             return None
-        state["told"] = key
-        write(STATE, state)
+        write(STATE, {**read_state(), "told": key})
         return {"systemMessage": text}
 
     if not (REPO / ".git").exists():
@@ -227,6 +228,7 @@ def follow(state: dict, have: str) -> dict | None:
     if why:
         return once(tag, f"Flow {tag[1:]} is out (here: {have}). {REPO} did not update itself: {why}. "
                          "Open Claude Code there and say \"update flow\".")
+    state = read_state()
     start = keep_move(state, have, tag[1:])
     write(STATE, state)
     missing = "" if relink() else " A new skill has no link yet: run the installer of that folder."

@@ -63,10 +63,12 @@ def keep_line(p, line: dict) -> dict:
     return line
 
 
-def remedy_line(p, version, level: int, remedy: str, said: str) -> dict:
-    """What the author answered to the first remedy of the doctor (F167), for the release it was asked of."""
+def remedy_line(p, release, version, level: int, remedy: str, said: str) -> dict:
+    """What the author answered to the first remedy of the doctor (F167), for the release it was asked of: its name is
+    what the answer is found by, since a release measured again after its corrections is at another version."""
     return keep_line(p, {"at": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "project": p.title,
-                         "kind": "remedy", "version": version, "level": level, "remedy": remedy, "answer": said})
+                         "kind": "remedy", "release": release, "version": version, "level": level, "remedy": remedy,
+                         "answer": said})
 
 
 # The canon block's measures, from the most solid to the softest (the solidity 1 to 5 is their only weight),

@@ -1412,8 +1412,8 @@ class FlowTest(unittest.TestCase):
                       "alerta continua", self.run_flow("--doctor"))
         self.assertIn("✋ remédio recusado para o `0.0.0`", self.run_flow("--doctor", "no"))
         line = self.remedies()[-1]
-        self.assertEqual({k: line[k] for k in ("version", "level", "remedy", "answer")},
-                         {"version": "0.0.0", "level": 2, "remedy": "simplify", "answer": "no"})
+        self.assertEqual({k: line[k] for k in ("release", "version", "level", "remedy", "answer")},
+                         {"release": "R0", "version": "0.0.0", "level": 2, "remedy": "simplify", "answer": "no"})
         screen = self.run_flow("--doctor")
         self.assertIn(f"✋ remédio 1 recusado em {line['at'][:10]} · `/flow doctor yes` muda a resposta", screen)
         self.assertNotIn("aplica o remédio 1", screen, "asked once: the answer is on the screen in its place")
@@ -1437,6 +1437,24 @@ class FlowTest(unittest.TestCase):
         found = json.loads(self.run_flow("--doctor", "--json"))
         self.assertEqual((found["treatment"][0]["remedy"], found["answer"]), ("modularize", None),
                          "measured again, the first remedy is another: the yes was to the old one")
+
+    def test_the_answer_stays_when_the_release_is_measured_again_at_another_version(self):
+        """Found by the hostile review of F167 (promise): "asked once per release". The corrections of the hand test
+        move the version, and the release is measured again when it is composed again or closed: the same release and
+        the same first remedy, so the yes stays, the header is silent and `auto` does not apply the remedy twice."""
+        self.direct()
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        self.visits({"complexity_excess_over_10": 250})
+        self.assertEqual(self.auto()["run"], "/flow doctor yes")
+        self.run_flow("--doctor", "yes")
+        with (self.dir / ".claude" / "flow-ledger.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"kind": "canon", "release": "R0", "version": "0.0.1",
+                                "summary": {**self.CLEAN, "complexity_excess_over_10": 250}}) + "\n")
+        found = json.loads(self.run_flow("--doctor", "--json"))
+        self.assertEqual((found["releases"], found["versions"], found["treatment"][0]["remedy"]), (1, ["0.0.1"], "simplify"))
+        self.assertEqual((found["answer"] or {}).get("answer"), "yes", "one release, measured twice: it was asked once")
+        self.assertNotIn("/flow doctor", self.run_flow())
+        self.assertTrue(self.auto()["run"].startswith("/feature"))
 
     def test_with_no_remedy_named_an_answer_is_refused_and_nothing_is_written(self):
         self.visits({})

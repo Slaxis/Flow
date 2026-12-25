@@ -137,23 +137,24 @@ def exam(p, limits: tuple = LIMITS) -> dict | None:
              for at_release in zip(*(_held(r["points"]) for r in rows))]
     since = next((n for n, lv in enumerate(reversed(worst)) if lv < DUE), len(worst))
     steps = treatment(rows, limits)
-    return {"level": worst[-1], "since": since, "releases": len(visits),
+    return {"level": worst[-1], "since": since, "releases": len(visits), "release": visits[-1].get("release"),
             "versions": [v.get("version") for v in visits], "scores": [canon_score(v.get("summary")) for v in visits],
             "rows": rows, "episodes": episodes(rows, len(visits) - 1), "treatment": steps,
-            "answer": said(p, visits[-1].get("version"), steps)}
+            "answer": said(p, visits[-1].get("release"), steps)}
 
 
-def said(p, version, steps: list[dict]) -> dict | None:
+def said(p, release, steps: list[dict]) -> dict | None:
     """The author's last word to the first remedy of this release: None when nothing was said, or when the release was
-    measured again and its first remedy is another."""
-    last = next((l for l in reversed(ledger_lines(p)) if l.get("kind") == "remedy" and l.get("version") == version
+    measured again and its first remedy is another. A release is its name, as in `release_canons`: measured again at
+    another version, after the corrections of its test, it is still the one that was asked."""
+    last = next((l for l in reversed(ledger_lines(p)) if l.get("kind") == "remedy" and l.get("release") == release
                  and l.get("answer") in ANSWERS), None)
     return last if last and steps and last.get("remedy") == steps[0]["remedy"] else None
 
 
 def answer(p, found: dict, word: str) -> dict:
     """Keeps the author's word to the first remedy of the treatment, for the last release measured."""
-    return remedy_line(p, found["versions"][-1], found["level"], found["treatment"][0]["remedy"], word)
+    return remedy_line(p, found["release"], found["versions"][-1], found["level"], found["treatment"][0]["remedy"], word)
 
 
 def due(found: dict | None) -> dict | None:

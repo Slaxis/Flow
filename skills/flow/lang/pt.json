@@ -99,6 +99,7 @@
   "cycle.4": "🧪 você testa",
   "cycle.5": "📤 pronto",
   "cycle.where": "📍 passo {at} de {of}: {path}",
+  "doctor.as_of": " (no `{v}`)",
   "doctor.better": "melhor no `{v}`: {a} → {b}",
   "doctor.columns": "| Medida | Solidez | Histórico | Hoje | Urgência | Nível |",
   "doctor.dossier": "**📋 Dossiê**",

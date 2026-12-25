@@ -1275,6 +1275,29 @@ class FlowTest(unittest.TestCase):
         screen = self.run_flow("--doctor")
         self.assertIn("- 🛑 propagação · `0.0.0` (1 release) · sem medida desde então", screen)
 
+    def test_a_measure_the_last_release_did_not_take_keeps_its_level_and_its_remedy(self):
+        """Found by the hostile review of F166 (promise): the urgent measure was missing from the canon of the last
+        release (no git history to read there), and the doctor went from urgent to quiet, "every measure is quiet"
+        right under "not measured since". Nobody saw it get better."""
+        seen = self.visits({"cross_package_commit_ratio": 0.55})
+        self.assertEqual((seen["level"], [s["remedy"] for s in seen["treatment"]]), (3, ["modularize"]))
+        gone = self.visits({"cross_package_commit_ratio": 0.55}, {"cross_package_commit_ratio": None},
+                           {"cross_package_commit_ratio": None})
+        self.assertEqual((gone["level"], gone["since"]), (3, 3), "the level stays, and the releases in alert go on counting")
+        self.assertEqual([s["remedy"] for s in gone["treatment"]], ["modularize"])
+        self.assertEqual(gone["treatment"][0]["measures"][0]["at"], 0, "and the treatment says which release its value is of")
+        out = self.run_flow("--doctor")
+        self.assertIn("🛑 **urgente** · 3 releases medidos · em alerta há 3 releases", out)
+        self.assertIn("| commits cruzados | ●●●○○ | `█··` | 55% 🔴 (no `0.0.0`) | 3.00 | 🛑 |", out)
+        self.assertIn("| 1 | `/canon modularizar` | commits cruzados | 55% (no `0.0.0`) → 29% | 🛑 agora |", out)
+        self.assertNotIn("Nenhum remédio a tomar", out)
+        back = self.visits({"cross_package_commit_ratio": 0.55}, {"cross_package_commit_ratio": None},
+                           {"cross_package_commit_ratio": 0.10})
+        self.assertEqual((back["level"], back["treatment"]), (0, []), "measured again and better: quiet")
+        old = self.visits({"cross_package_commit_ratio": 0.55}, *({"cross_package_commit_ratio": None} for _ in range(13)))
+        self.assertIn("| commits cruzados | ●●●○○ | `············` | 55% 🔴 (no `0.0.0`) |", self.run_flow("--doctor"),
+                      "its row stays in the dossier when the last measure is older than the releases shown")
+
     def test_the_treatment_is_the_fewest_remedies_the_most_urgent_first_and_testing_before_all(self):
         """"o melhor tratamento (sequência mínima de remédios)": four remedies for ten measures, one row each."""
         found = self.visits({}, {"propagation_cost": 0.40, "file_excess_over_4k_tokens": 20000,

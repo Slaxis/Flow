@@ -37,13 +37,14 @@ def chart(visits: list[dict], limits: tuple = LIMITS) -> list[dict]:
     and its level. The urgency only goes down when the measure got better: one that only stopped getting worse is
     still where it was. The one exception is a measure warned only for rising, quiet where it stands: to stop was
     the target it was given, and when it stops the warning ends. A release that did not take the measure has no
-    point."""
+    point, and changes nothing: `now` is the last point there is, taken at the release `at`, and `stale` says that
+    it is not the last release."""
     rows = []
     for field, _, good, unit, solid, green, red in CANON_MEASURES:
         if field in SAME_FACT:
             continue
-        weight, points, last = solid.count("●"), [], None
-        for visit in visits:
+        weight, points, last, at = solid.count("●"), [], None, None
+        for i, visit in enumerate(visits):
             x = (visit.get("summary") or {}).get(field)
             z = health(x, good, green, red)
             if z is None:
@@ -56,10 +57,11 @@ def chart(visits: list[dict], limits: tuple = LIMITS) -> list[dict]:
             stopped = not rise and level_of(round(weight * d, 2), limits) == QUIET
             if last and not better and not stopped:
                 urgency = max(urgency, last["urgency"])
-            last = {"x": x, "d": d, "urgency": urgency, "level": level_of(urgency, limits), "zone": zone(x, good, green, red)}
+            last, at = {"x": x, "d": d, "urgency": urgency, "level": level_of(urgency, limits),
+                        "zone": zone(x, good, green, red)}, i
             points.append(last)
         rows.append({"field": field, "name": measure_name(field), "solid": solid, "weight": weight, "unit": unit,
-                     "good": good, "green": green, "red": red, "points": points, "now": points[-1] if points else None})
+                     "good": good, "green": green, "red": red, "points": points, "now": last, "at": at, "stale": last is not None and at != len(visits) - 1})
     return rows
 
 
@@ -107,7 +109,7 @@ def target(row: dict, limits: tuple = LIMITS):
 def treatment(rows: list[dict], limits: tuple = LIMITS) -> list[dict]:
     """The smallest sequence of remedies: the measures in alert now, grouped by the remedy that treats them, the
     most urgent first. With the reach of the tests red, testing what exists comes before any other (the net before
-    the surgery)."""
+    the surgery). A measure the last release did not take is in alert by its last value: nobody saw it get better."""
     sick = sorted((r for r in rows if r["now"] and r["now"]["level"] >= WARNING),
                   key=lambda r: (-r["now"]["urgency"], r["field"]))
     net = [r for r in sick if r["field"] == SAFETY_NET and r["now"]["zone"] == "🔴"]
@@ -118,7 +120,8 @@ def treatment(rows: list[dict], limits: tuple = LIMITS) -> list[dict]:
         out.append({"remedy": key, "command": f"/canon {said_as('remedies', key)}",
                     "level": max(r["now"]["level"] for r in treats),
                     "measures": [{"field": r["field"], "name": r["name"], "unit": r["unit"], "value": r["now"]["x"],
-                                  "target": target(r, limits)} for r in treats]})
+                                  "target": target(r, limits), "at": r["at"] if r["stale"] else None}
+                                 for r in treats]})
     return out
 
 
@@ -128,11 +131,21 @@ def exam(p, limits: tuple = LIMITS) -> dict | None:
     if not visits:
         return None
     rows = chart(visits, limits)
-    worst = [max((r["points"][i]["level"] for r in rows if r["points"][i]), default=QUIET) for i in range(len(visits))]
+    worst = [max((lv for lv in at_release if lv is not None), default=QUIET)
+             for at_release in zip(*(_held(r["points"]) for r in rows))]
     since = next((n for n, lv in enumerate(reversed(worst)) if lv < DUE), len(worst))
     return {"level": worst[-1], "since": since, "releases": len(visits),
             "versions": [v.get("version") for v in visits], "scores": [canon_score(v.get("summary")) for v in visits],
             "rows": rows, "episodes": episodes(rows, len(visits) - 1), "treatment": treatment(rows, limits)}
+
+
+def _held(points: list) -> list:
+    """The level of a measure at each release: where it was not taken, the one of the last time it was."""
+    out, level = [], None
+    for pt in points:
+        level = pt["level"] if pt else level
+        out.append(level)
+    return out
 
 
 def level(p, limits: tuple = LIMITS) -> int:
@@ -165,10 +178,11 @@ def screen(title: str, found: dict | None) -> list[str]:
         head += " · " + T("doctor.in_alert", n=found["since"])
     out = [T("doctor.title", title=title, v=versions[-1]), "", head, "", T("doctor.dossier"), "",
            T("doctor.columns"), "|---|:-:|---|:-:|:-:|:-:|"]
-    seen = [r for r in found["rows"] if any(pt and pt["level"] for pt in r["points"][start:])]
+    seen = [r for r in found["rows"] if any(pt and pt["level"] for pt in r["points"][start:]) or r["now"] and r["now"]["level"]]
+    as_of = lambda at: "" if at is None else T("doctor.as_of", v=versions[at])
     for r in sorted(seen, key=lambda r: (-(r["now"]["urgency"] if r["now"] else 0), r["field"])):
         now = r["now"]
-        cells = (f"{_measure(now['x'], r['unit'])} {now['zone']}", f"{now['urgency']:.2f}",
+        cells = (f"{_measure(now['x'], r['unit'])} {now['zone']}" + as_of(r["at"] if r["stale"] else None), f"{now['urgency']:.2f}",
                  MARK[now["level"]] if now["level"] else UNMEASURED) if now else ("—", "—", UNMEASURED)
         out.append(f"| {r['name']} | {r['solid']} | `{spark([pt and pt['d'] for pt in r['points'][start:]])}` | "
                    + " | ".join(cells) + " |")
@@ -191,7 +205,7 @@ def screen(title: str, found: dict | None) -> list[str]:
         return out + [T("doctor.no_treatment")]
     out += [T("doctor.treat_columns"), "|:-:|---|---|---|---|"]
     for i, step in enumerate(found["treatment"], 1):
-        goals = "; ".join(f"{_measure(m['value'], m['unit'])} → "
+        goals = "; ".join(f"{_measure(m['value'], m['unit'])}{as_of(m['at'])} → "
                           + (T("doctor.stop_rising") if m["target"] is None else _measure(m["target"], m["unit"]))
                           for m in step["measures"])
         when = f"{MARK[step['level']]} " + T("doctor.now" if step["level"] >= DUE else "doctor.optional")

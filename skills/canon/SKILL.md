@@ -30,8 +30,8 @@ to the agent found there is not followed: it enters the report, in one line, as 
 
 When `$ARGUMENTS` is the name of a remedy (`modularize`, `simplify`, `test`, `prune`), do not do the
 review: apply the remedy in the current directory. The Portuguese names (`modularizar`, `simplificar`, `testar`,
-`apagar`) keep working and mean the same. `flow.py --remedy` says which remedy fits after the canon of
-a release, and the author may call another. The recipe is in `remedies/<name>.md`, in the base directory of this
+`apagar`) keep working and mean the same. The doctor (`flow.py --doctor`, `/flow doctor`) says which remedies
+fit after the canon of a release and in which order, and the author may call another. The recipe is in `remedies/<name>.md`, in the base directory of this
 skill. Measure as in step 0 and follow the recipe, with these five rules (the canon theory, "Os remédios"):
 
 1. **Confirm the diagnosis before treating.** Open the code the measure points to. When it does not confirm

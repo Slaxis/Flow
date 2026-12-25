@@ -18,8 +18,8 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
                                         batch also prints its canon block, against the last release's
     python flow.py --canon RELEASE      measure the canon when a release is composed: one `kind: canon` line in
                                         the ledger, and what changed since the canon of the release before
-    python flow.py --remedy             after a release's canon, the remedy that runs: the measure 🔴, or 🟡 and
-                                        worse, that pulls the score most; tests first when their reach is 🔴
+    python flow.py --doctor             the health of the canon across the releases: the dossier of each measure,
+                                        the episodes of alert and the smallest sequence of remedies
     python flow.py --quadrant           the last 3 releases in the quadrant: the score, S̄, ρ, and the reserve
                                         or the brake when they fell in the debt
     python flow.py --energy             the energy of a feature, by mode and effort
@@ -109,7 +109,8 @@ from lang import T, languages, name as said_as, names, read as words_of, use
 from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order, version, versions_in,
                   versions_proved, write_states)
 from scoreboard import (CANON_MEASURES, REVIEWED, _vkey, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
-                        instruction_quality, quality_line, quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line, to_correct)
+                        instruction_quality, quality_line, quadrant_table, quadrants, satisfaction, satisfaction_line, to_correct)
+from doctor import exam, screen
 from rc import (ASKED_FIX, MOVED_ON, NO_RC, PROVEN, holds, move_lines, move_problems, proof, proof_lines, prover_test, tally, users, verdict_lines,
                 verdicts)
 from turn import turn_block
@@ -1089,10 +1090,10 @@ def cmd_canon(args, now: Plan) -> None:
     print("\n".join(canon_delta(*canon(p, now, args.canon))))
 
 
-def cmd_remedy(args, now: Plan) -> None:
+def cmd_doctor(args, now: Plan) -> None:
     p = now.project
-    r = remedy(p)
-    _json(r, 1) if args.json else print(remedy_line(r))
+    found = exam(p)
+    _json(found, 1) if args.json else print("\n".join(screen(p.title, found)))
 
 
 def cmd_quadrant(args, now: Plan) -> None:
@@ -1269,7 +1270,7 @@ def cmd_header(args, now: Plan) -> None:
 # part of the behavior: --json comes after the commands that take it as their format.
 ANYWHERE = {"preset": cmd_preset, "workspace": cmd_workspace, "words": cmd_words}  # need no project
 COMMANDS = {"inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
-            "remedy": cmd_remedy, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "energy": cmd_energy,
+            "doctor": cmd_doctor, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "energy": cmd_energy,
             "leap": cmd_leap, "sync": cmd_sync, "config": cmd_config,
             "json": cmd_json, "auto": cmd_auto, "brief": cmd_brief, "prepare_auto": cmd_prepare_auto, "next": cmd_next}
 
@@ -1325,7 +1326,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--quadrant", action="store_true")
     ap.add_argument("--energy", action="store_true")
     ap.add_argument("--leap", nargs="?", const="", metavar="ID")
-    ap.add_argument("--remedy", action="store_true")
+    ap.add_argument("--doctor", action="store_true")
     ap.add_argument("--notes", metavar="VERSION")
     ap.add_argument("--fates", default="")
     ap.add_argument("--kinds", default="")

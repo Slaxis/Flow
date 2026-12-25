@@ -1,5 +1,5 @@
 """The scoreboard, for flow.py (T45): the ledger, the canon of a batch and of a release, the satisfaction of the
-hand tests, the quadrant and the remedy. It reads and writes the ledger and runs canon_stats; it knows nothing of
+hand tests and the quadrant. It reads and writes the ledger and runs canon_stats; it knows nothing of
 the plan and never imports flow.py."""
 from __future__ import annotations
 
@@ -452,16 +452,22 @@ def chip(key: str) -> str:
     return T(f"chip.{key}")
 
 
-def quadrants(p, last: int = 3) -> list[dict]:
-    """The last releases of the ledger in the quadrant, oldest first, each with its score, its change, S̄
-    and ρ. A release measured twice counts by its last canon."""
+def release_canons(p) -> list[dict]:
+    """The canon of each release, oldest first: one measured twice counts by its last measure, and takes its place."""
     by = {}
     for l in ledger_lines(p):
         if l.get("kind") == "canon":
             by.pop(l.get("release"), None)
             by[l.get("release")] = l
+    return list(by.values())
+
+
+def quadrants(p, last: int = 3) -> list[dict]:
+    """The last releases of the ledger in the quadrant, oldest first, each with its score, its change, S̄
+    and ρ. A release measured twice counts by its last canon."""
     rows, prev = [], None
-    for name, l in by.items():
+    for l in release_canons(p):
+        name = l.get("release")
         now = l.get("summary")
         q, sat = canon_score(now), satisfaction(p, upto=l.get("version"))
         row = {"release": name, "version": l.get("version"), "Q": q, "dQ": None, "S": sat and sat["S"],
@@ -503,55 +509,6 @@ def quadrant_table(rows: list[dict]) -> list[str]:
         out += ["", T("quadrant.reserve")]
     elif n >= 2:
         out += ["", T("quadrant.brake", n=n)]
-    return out
-
-
-# The remedy of each measure (F42, the theory's "Os remédios"): four remedies for the ten measures, each a
-# recipe in canon/remedies/ that /canon <measure> reads. Only proposes items; /feature builds them.
-REMEDIES = {"module_cycles": "modularize", "modules_in_cycles": "modularize", "propagation_cost": "modularize",
-            "cross_package_commit_ratio": "modularize", "complexity_excess_over_10": "simplify",
-            "reached_by_tests_ratio": "test", "file_excess_over_4k_tokens": "modularize",
-            "dead_candidates": "prune", "closure_tokens_median": "modularize", "closure_tokens_p90": "modularize"}
-SAFETY_NET = "reached_by_tests_ratio"
-
-
-def remedy(p) -> dict | None:
-    """Which remedy runs after a release's canon (F43): among the measures 🔴, or 🟡 and worse than the
-    release before, the one that pulls the score most (solidity × distance from green). With the tests' reach
-    🔴, testing what exists comes first, whatever the pull of the others (the safety net before surgery)."""
-    canons = [l for l in ledger_lines(p) if l.get("kind") == "canon"]
-    if not canons:
-        return None
-    now = canons[-1]
-    before = next((l for l in reversed(canons) if l.get("release") != now.get("release")), None)
-    picks = []
-    for k, _, good, unit, solid, green, red in CANON_MEASURES:
-        x, a = now.get("summary", {}).get(k), (before or {}).get("summary", {}).get(k)
-        z = health(x, good, green, red)
-        if z is None:
-            continue
-        worse = a is not None and _measure(a, unit) != _measure(x, unit) and (x > a) == (good == "down")
-        zn = zone(x, good, green, red)
-        if zn == "🔴" or (zn == "🟡" and worse):
-            picks.append({"measure": measure_name(k), "field": k, "value": _measure(x, unit), "zone": zn,
-                          "pull": solid.count("●") * (1 - z), "remedy": T(f"remedy.{REMEDIES[k]}"),
-                          "release": now.get("release")})
-    if not picks:
-        return {"remedy": None, "release": now.get("release")}
-    net = next((m for m in picks if m["field"] == SAFETY_NET and m["zone"] == "🔴"), None)
-    best = max(picks, key=lambda m: m["pull"])
-    return {**(net or best), "safety_net": net is not None and net is not best, "others": len(picks) - 1}
-
-
-def remedy_line(r: dict | None) -> str:
-    if r is None:
-        return T("canon.none")
-    if r["remedy"] is None:
-        return T("remedy.none", release=r["release"])
-    out = T("remedy.line", remedy=r["remedy"], measure=r["measure"], value=r["value"], zone=r["zone"],
-            pull=f"{r['pull']:.2f}", command=said_as("remedies", REMEDIES[r["field"]]))
-    if r["safety_net"]:
-        out += T("remedy.net")
     return out
 
 

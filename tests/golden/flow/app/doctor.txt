@@ -1,0 +1,34 @@
+### 🩺 Flow doctor · 🧺 Feira · v0.2.0
+
+🛑 **urgente** · 2 releases medidos · em alerta há 1 release
+
+**📋 Dossiê**
+
+| Medida | Solidez | Histórico | Hoje | Urgência | Nível |
+|---|:-:|---|:-:|:-:|:-:|
+| ciclos | ●●●●● | `▁█` | 1 🔴 | 5.00 | 🛑 |
+| propagação | ●●●●○ | `▂▄` | 18% 🟡 | 4.00 | 🛑 |
+| commits cruzados | ●●●○○ | `▃▄` | 35% 🟡 | 2.50 | ⚠️ |
+| código morto | ●●○○○ | `▂▅` | 3 🟡 | 2.00 | ⚠️ |
+| cobertura de testes | ●●○○○ | `▁█` | 55% 🔴 | 2.00 | ⚠️ |
+| **nota do canon** | | `▂▅` | 48% | | |
+
+`0.1.0` → `0.2.0` · barra alta é longe do verde · `·` é sem medida · sem alerta nestes releases: excesso de complexidade, arquivos grandes, massa (mediana), massa (p90)
+
+**📜 Episódios**
+
+- 🛑 ciclos · `0.2.0` (1 release) · **aberto**
+- 🛑 propagação · `0.2.0` (1 release) · **aberto**
+- ⚠️ commits cruzados · `0.2.0` (1 release) · **aberto**
+- ⚠️ código morto · `0.2.0` (1 release) · **aberto**
+- ⚠️ cobertura de testes · `0.2.0` (1 release) · **aberto**
+
+**💊 Tratamento** (a menor sequência, um remédio por release)
+
+| # | Remédio | Trata | Hoje → alvo | Quando |
+|:-:|---|---|---|---|
+| 1 | `/canon testar` | cobertura de testes | 55% → 71% | ⚠️ agora |
+| 2 | `/canon modularizar` | ciclos, propagação, commits cruzados | 1 → 0; 18% → 14%; 35% → 29% | 🛑 agora |
+| 3 | `/canon apagar` | código morto | 3 → 2 | ⚠️ agora |
+
+3 remédios, 3 para agora · o alvo é o valor em que a medida sai do aviso

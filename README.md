@@ -25,7 +25,8 @@ Every command, with two examples, is in `flow-commands.html` (English and Portug
 **Three levels, one switch.** `/flow auto` (a new project's default): one iteration at a time, you only
 test. `/flow semi`: it stops for your yes on the plan of each release before building it. `/flow manual`:
 it shows where you are and you run each skill. Move between them as the project moves: auto to prototype
-fast, semi and manual to work the details. `/flow help` makes every stop say, in plain words, why it
+fast, semi and manual to work the details. `/flow doctor` shows the health of the code across the releases: the
+history of each measure and the smallest sequence of remedies. `/flow help` makes every stop say, in plain words, why it
 stopped and where you are in the cycle; `/flow help off` takes it out. `/flow config
 --subagents` keeps a flag on in the project, in any level; `/flow config` shows what is on. `/flow config
 --effort low` turns every extra off in one word (`high` turns them all on; `medium`, the default, is today's Flow).
@@ -112,7 +113,8 @@ skills/flow/contract.md       the rules every skill reads first
 skills/flow/scripts/flow.py   the commands: the piles, --next, --auto, --sync
 skills/flow/scripts/plan.py   what a project is: its folder, its workspace, its plan
 skills/flow/scripts/track.py   the order of the features, and the pointer of the release on it
-skills/flow/scripts/scoreboard.py   the ledger, the canon's block and score, the satisfaction, the quality of the instructions, the quadrant, the remedy
+skills/flow/scripts/scoreboard.py   the ledger, the canon's block and score, the satisfaction, the quality of the instructions, the quadrant
+skills/flow/scripts/doctor.py   the health of the canon across the releases: the dossier, the episodes of alert, the treatment
 skills/flow/scripts/turn.py     the block a report opens with: what a batch asked, changed, cost and left
 skills/flow/scripts/rc.py       the rc of a library, read from its tags: who uses it, where each stands, what its test said
 skills/flow/scripts/energy.py   what a batch really cost, in tokens, read from the sessions on this machine

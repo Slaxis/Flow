@@ -1200,33 +1200,219 @@ class FlowTest(unittest.TestCase):
         self.assertIn("**Reserva:**", out)
         self.assertNotIn("**Freio:**", out)
 
-    def test_the_remedy_is_the_heaviest_pull_among_the_bad_and_tests_come_first(self):
-        # F42, F43: 🔴, or 🟡 and worse, by solidity × distance from green; a 🔴 reach of the tests goes first
-        clean = {"module_cycles": 0, "propagation_cost": 0.05, "complexity_excess_over_10": 0,
-                 "reached_by_tests_ratio": 0.9, "file_excess_over_4k_tokens": 0}
+    # F166, decision 0022: the doctor. The canon of each release in the ledger, read as a dossier.
+    CLEAN = {"module_cycles": 0, "propagation_cost": 0.05, "complexity_excess_over_10": 0,
+             "reached_by_tests_ratio": 0.9, "file_excess_over_4k_tokens": 0}
+
+    def visits(self, *summaries, said="pt"):
+        """One release per summary, in the ledger of the project; then the doctor."""
         ledger = self.dir / ".claude" / "flow-ledger.jsonl"
         ledger.parent.mkdir(exist_ok=True)
-        def canon(*summaries, said="pt"):
-            ledger.write_text("".join(json.dumps({"kind": "canon", "release": f"R{i}", "version": f"0.{i}.0",
-                                                  "summary": {**clean, **s}}) + "\n"
-                                      for i, s in enumerate(summaries)), encoding="utf-8")
-            cfg = self.dir / ".claude" / "flow.json"
-            cfg.write_text(json.dumps({**json.loads(cfg.read_text()), "language": said}))
-            return self.run_flow("--remedy")
-        self.assertIn("nenhum remédio depois de R1", canon({}, {}))
-        out = canon({}, {"complexity_excess_over_10": 400, "propagation_cost": 0.40})
-        self.assertIn("**modularizar** · propagação 40% 🔴 · puxão 4.00 · `/canon modularizar`", out)
-        self.assertIn("**simplificar**", canon({}, {"complexity_excess_over_10": 400, "file_excess_over_4k_tokens": 9000}))
-        self.assertIn("nenhum remédio", canon({"file_excess_over_4k_tokens": 9000}, {"file_excess_over_4k_tokens": 9000}),
-                      "a 🟡 that did not get worse calls no remedy")
-        out = canon({}, {"module_cycles": 2, "reached_by_tests_ratio": 0.4})
-        self.assertIn("**testar o que existe**", out)
-        self.assertIn("a rede antes da cirurgia", out)
-        import lang
-        self.assertIn("`/canon modularize`", canon({}, {"complexity_excess_over_10": 400, "propagation_cost": 0.40}, said="en"))
-        for name in lang.read("en")["remedies"].values():  # T80: the recipes are named as the English command
-            recipe = SCRIPT.parents[2] / "canon" / "remedies" / f"{name}.md"
-            self.assertIn("## 1. Confirm the diagnosis", recipe.read_text(encoding="utf-8"), name)
+        ledger.write_text("".join(json.dumps({"kind": "canon", "release": f"R{i}", "version": f"0.{i}.0",
+                                              "summary": {k: v for k, v in {**self.CLEAN, **s}.items() if v is not None}}) + "\n"
+                                  for i, s in enumerate(summaries)), encoding="utf-8")
+        cfg = self.dir / ".claude" / "flow.json"
+        cfg.write_text(json.dumps({**json.loads(cfg.read_text()), "language": said}))
+        return json.loads(self.run_flow("--doctor", "--json"))
+
+    def measure(self, found, field="complexity_excess_over_10"):
+        return next(r for r in found["rows"] if r["field"] == field)
+
+    def test_the_urgency_is_the_solidity_times_the_distance_two_releases_ahead(self):
+        """"o flow é um controlador": where the measure will be in two releases if nothing changes, by its solidity."""
+        still = self.measure(self.visits({"complexity_excess_over_10": 175}))["now"]
+        self.assertAlmostEqual(still["d"], 0.5)
+        self.assertAlmostEqual(still["urgency"], 1.5, msg="3 of solidity × half of the way to red")
+        self.assertEqual(still["level"], 1, "a warning")
+        rising = self.measure(self.visits({"complexity_excess_over_10": 150}, {"complexity_excess_over_10": 175}))["now"]
+        self.assertAlmostEqual(rising["urgency"], 3 * (0.5 + 2 * 0.1), msg="it rose 0.1: two releases ahead it is at 0.7")
+        self.assertEqual(rising["level"], 2, "the same value, getting worse, is time for the remedy")
+        red = self.measure(self.visits({"propagation_cost": 0.60}), "propagation_cost")["now"]
+        self.assertEqual((red["urgency"], red["level"]), (4.0, 3), "past red the distance is 1: urgent")
+        soft = self.measure(self.visits({"closure_tokens_p90": 90000}), "closure_tokens_p90")["now"]
+        self.assertEqual(soft["level"], 1, "the softest measure, alone and red, is only a warning")
+
+    def test_a_level_only_goes_down_when_the_measure_gets_better(self):
+        c = lambda *values: [pt["level"] for pt in self.measure(self.visits(*({"complexity_excess_over_10": v} for v in values)))["points"] if pt]
+        self.assertEqual(c(150, 200, 200), [1, 3, 3], "it stopped getting worse: still where it was")
+        self.assertEqual(c(150, 200, 200, 180), [1, 3, 3, 1], "it got better: the level is the one of the value now")
+        self.assertEqual(c(150, 200, 199.6), [1, 3, 3], "a change the author would not read is no improvement")
+        self.assertEqual(c(150, 200, None, 200), [1, 3, 3], "a release that did not measure it changes nothing")
+
+    def test_a_measure_warned_only_for_rising_is_quiet_again_when_it_stops(self):
+        """Found by the hostile review of F166 (promise): under the line of the warning, a measure is warned only by
+        its rise and told to stop getting worse. It stopped, and the same line came back release after release."""
+        c = lambda *values: self.visits(*({"complexity_excess_over_10": v} for v in values))
+        rising = c(100, 130)
+        self.assertEqual(self.measure(rising)["now"]["level"], 1)
+        self.assertIsNone(rising["treatment"][0]["measures"][0]["target"], "the target is to stop getting worse")
+        self.assertIn("130 → parar de piorar", self.run_flow("--doctor"))
+        stopped = c(100, 130, 130)
+        self.assertEqual((self.measure(stopped)["now"]["level"], stopped["treatment"]), (0, []), "it did what was asked")
+        self.assertEqual(self.measure(c(100, 130, 129.8))["now"]["level"], 0, "the same number printed is a stop too")
+        self.assertEqual(self.measure(c(100, 130, 131))["now"]["level"], 1, "still rising, however little")
+        self.assertEqual(self.measure(c(100, 160, 160))["now"]["level"], 2,
+                         "inside the warning where it stands, it holds its level until it gets better")
+
+    def test_the_level_of_the_doctor_is_the_highest_among_the_measures_and_since_when(self):
+        found = self.visits({"complexity_excess_over_10": 125}, {"complexity_excess_over_10": 162.5},
+                            {"complexity_excess_over_10": 162.5, "propagation_cost": 0.12})
+        self.assertEqual([self.measure(found, f)["now"]["level"] for f in ("complexity_excess_over_10", "propagation_cost")], [2, 1])
+        self.assertEqual((found["level"], found["since"]), (2, 2), "time for the remedy, for two releases")
+        self.assertEqual((self.visits({}, {})["level"], self.visits({}, {})["since"]), (0, 0))
+
+    def test_an_episode_says_where_it_began_how_long_it_lasted_and_how_it_ended(self):
+        found = self.visits({"propagation_cost": 0.60}, {"propagation_cost": None, "complexity_excess_over_10": 250},
+                            {"propagation_cost": None, "complexity_excess_over_10": 250},
+                            {"propagation_cost": 0.12, "complexity_excess_over_10": 250})
+        first, second = found["episodes"]
+        self.assertEqual((first["field"], first["from"], first["to"], first["peak"]), ("propagation_cost", 0, 0, 3))
+        self.assertEqual((first["end"], first["at"]), ("better", 3), "it came back lower at the fourth release")
+        self.assertEqual((second["field"], second["from"], second["to"], second["end"]),
+                         ("complexity_excess_over_10", 1, 3, "open"), "in the order they began; this one reaches today")
+        gone = self.visits({"propagation_cost": 0.60}, {"propagation_cost": None})["episodes"]
+        self.assertEqual(gone[0]["end"], "unmeasured", "nobody measured it again: it did not get better")
+        screen = self.run_flow("--doctor")
+        self.assertIn("- 🛑 propagação · `0.0.0` (1 release) · sem medida desde então", screen)
+
+    def test_a_measure_the_last_release_did_not_take_keeps_its_level_and_its_remedy(self):
+        """Found by the hostile review of F166 (promise): the urgent measure was missing from the canon of the last
+        release (no git history to read there), and the doctor went from urgent to quiet, "every measure is quiet"
+        right under "not measured since". Nobody saw it get better."""
+        seen = self.visits({"cross_package_commit_ratio": 0.55})
+        self.assertEqual((seen["level"], [s["remedy"] for s in seen["treatment"]]), (3, ["modularize"]))
+        gone = self.visits({"cross_package_commit_ratio": 0.55}, {"cross_package_commit_ratio": None},
+                           {"cross_package_commit_ratio": None})
+        self.assertEqual((gone["level"], gone["since"]), (3, 3), "the level stays, and the releases in alert go on counting")
+        self.assertEqual([s["remedy"] for s in gone["treatment"]], ["modularize"])
+        self.assertEqual(gone["treatment"][0]["measures"][0]["at"], 0, "and the treatment says which release its value is of")
+        out = self.run_flow("--doctor")
+        self.assertIn("🛑 **urgente** · 3 releases medidos · em alerta há 3 releases", out)
+        self.assertIn("| commits cruzados | ●●●○○ | `█··` | 55% 🔴 (no `0.0.0`) | 3.00 | 🛑 |", out)
+        self.assertIn("| 1 | `/canon modularizar` | commits cruzados | 55% (no `0.0.0`) → 29% | 🛑 agora |", out)
+        self.assertNotIn("Nenhum remédio a tomar", out)
+        back = self.visits({"cross_package_commit_ratio": 0.55}, {"cross_package_commit_ratio": None},
+                           {"cross_package_commit_ratio": 0.10})
+        self.assertEqual((back["level"], back["treatment"]), (0, []), "measured again and better: quiet")
+        old = self.visits({"cross_package_commit_ratio": 0.55}, *({"cross_package_commit_ratio": None} for _ in range(13)))
+        self.assertIn("| commits cruzados | ●●●○○ | `············` | 55% 🔴 (no `0.0.0`) |", self.run_flow("--doctor"),
+                      "its row stays in the dossier when the last measure is older than the releases shown")
+
+    def test_the_reserve_of_a_release_in_the_debt_is_the_doctors_first_remedy_when_it_names_one(self):
+        """Found by the hostile review of F166 (promise): a release in the debt was promised a pack "for the remedy of
+        the measure that pulls the score most", named by the doctor, and the doctor, with every measure quiet, names
+        none. The one who decides is the doctor: the line and the skill say so."""
+        ledger = self.dir / ".claude" / "flow-ledger.jsonl"
+        ledger.parent.mkdir(exist_ok=True)
+        lines = [{"kind": "canon", "release": "Um", "version": "0.1.0", "summary": {**self.CLEAN, "complexity_excess_over_10": 50}},
+                 {"kind": "notes", "version": "0.1.0", "approve": 2, "expand": 0, "correct": 0},
+                 {"kind": "canon", "release": "Dois", "version": "0.2.0", "summary": {**self.CLEAN, "complexity_excess_over_10": 75}},
+                 {"kind": "notes", "version": "0.2.0", "approve": 2, "expand": 0, "correct": 0}]
+        ledger.write_text("".join(json.dumps(l) + "\n" for l in lines), encoding="utf-8")
+        out = self.run_flow("--quadrant")
+        self.assertIn("⚠️ dívida |", out)
+        self.assertIn("**Reserva:**", out)
+        self.assertIn("o primeiro remédio que o doctor indicar, quando ele indicar algum (`/flow doctor`)", out)
+        self.assertEqual(json.loads(self.run_flow("--doctor", "--json"))["treatment"], [], "the score fell 2 points, and no measure left the green")
+        skill = (SCRIPT.parents[2] / "release" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("When the doctor names\n  none", skill)
+        for code in ("en", "pt"):
+            said = json.loads((SCRIPT.parents[1] / "lang" / f"{code}.json").read_text(encoding="utf-8"))["texts"]
+            self.assertNotIn("pulls the score most", said["quadrant.reserve"])
+            self.assertNotIn("puxa a nota", said["quadrant.reserve"])
+
+    def test_the_treatment_is_the_fewest_remedies_the_most_urgent_first_and_testing_before_all(self):
+        """"o melhor tratamento (sequência mínima de remédios)": four remedies for ten measures, one row each."""
+        found = self.visits({}, {"propagation_cost": 0.40, "file_excess_over_4k_tokens": 20000,
+                                 "complexity_excess_over_10": 250})
+        steps = found["treatment"]
+        self.assertEqual([s["remedy"] for s in steps], ["modularize", "simplify"], "two measures, one remedy: one row")
+        self.assertEqual([m["field"] for m in steps[0]["measures"]], ["propagation_cost", "file_excess_over_4k_tokens"])
+        self.assertEqual([s["level"] for s in steps], [3, 3])
+        self.assertEqual(steps[0]["command"], "/canon modularizar", "the command, as the language of the project says it")
+        net = self.visits({}, {"propagation_cost": 0.40, "reached_by_tests_ratio": 0.4})["treatment"]
+        self.assertEqual([s["remedy"] for s in net], ["test", "modularize"], "the net before the surgery")
+        yellow = self.visits({}, {"propagation_cost": 0.40, "reached_by_tests_ratio": 0.7})["treatment"]
+        self.assertEqual([s["remedy"] for s in yellow], ["modularize", "test"], "a reach that is not red waits its turn")
+        self.assertEqual(self.visits({}, {})["treatment"], [])
+        self.assertEqual(self.visits({}, {"propagation_cost": 0.40}, said="en")["treatment"][0]["command"], "/canon modularize")
+
+    def test_the_target_is_where_the_warning_ends_or_only_to_stop_getting_worse(self):
+        goal = lambda *v: self.visits(*({"complexity_excess_over_10": x} for x in v))["treatment"][0]["measures"][0]["target"]
+        self.assertEqual(goal(250), 132, "3 of solidity: the warning goes up to a third of the way, 133")
+        self.assertIsNone(goal(100, 130), "under the line already: the warning is only the trend")
+        cycles = self.visits({"module_cycles": 2})["treatment"][0]["measures"][0]
+        self.assertEqual((cycles["value"], cycles["target"]), (2, 0), "a measure with no yellow goes back to green")
+
+    def test_a_measure_brought_to_its_target_has_left_the_warning(self):
+        """Found by the hostile review of F166 (promise): the target was the edge of the warning, which is inside it,
+        and the measure brought there was asked for `15% → 15%`. "The target is the value at which the measure leaves
+        the warning": the first printed value that is quiet."""
+        for field, start, printed in (("propagation_cost", 0.18, "14%"), ("cross_package_commit_ratio", 0.35, "29%"),
+                                      ("reached_by_tests_ratio", 0.55, "71%"), ("complexity_excess_over_10", 250, "132"),
+                                      ("file_excess_over_4k_tokens", 20000, "17.4k"), ("dead_candidates", 3, "2"),
+                                      ("module_cycles", 2, "0"), ("closure_tokens_p90", 90000, "49.8k")):
+            with self.subTest(field):
+                step = self.visits({field: start})["treatment"][0]
+                goal = next(m for m in step["measures"] if m["field"] == field)["target"]
+                self.assertIn(f"→ {printed}", self.run_flow("--doctor"))
+                there = self.visits({field: start}, {field: goal})
+                self.assertEqual(self.measure(there, field)["now"]["level"], 0, f"at {printed} it is quiet")
+                self.assertEqual(there["treatment"], [], "and nothing is asked of it again")
+
+    def test_the_doctor_prints_the_verdict_the_dossier_the_episodes_and_the_treatment(self):
+        self.visits({"complexity_excess_over_10": 150}, {"complexity_excess_over_10": 200},
+                    {"complexity_excess_over_10": 200, "file_excess_over_4k_tokens": 9000})
+        out = self.run_flow("--doctor")
+        self.assertIn("### 🩺 Flow doctor · ", out.splitlines()[0])
+        self.assertIn("🛑 **urgente** · 3 releases medidos · em alerta há 2 releases", out)
+        self.assertIn("| excesso de complexidade | ●●●○○ | `▄▅▅` | 200 🟡 | 3.00 | 🛑 |", out,
+                      "the urgency of the release where it rose stays: nothing got better since")
+        self.assertIn("`0.0.0` → `0.2.0` · barra alta é longe do verde", out)
+        self.assertIn("- 🛑 excesso de complexidade · `0.1.0` → `0.2.0` (2 releases) · **aberto**", out)
+        self.assertIn("| 1 | `/canon simplificar` | excesso de complexidade | 200 → 132 | 🛑 agora |", out)
+        self.assertNotIn("| arquivos grandes |", out, "a measure with no alert has no row: it is named in the legend")
+        self.assertIn("sem alerta nestes releases: ciclos, propagação, cobertura de testes, arquivos grandes\n", out,
+                      "and one that no release measured is not named at all")
+        self.assertIn("1 remédio, 1 para agora", out)
+        quiet = (self.visits({}), self.run_flow("--doctor"))[1]
+        self.assertIn("✅ **tranquilo** · 1 release medido", quiet)
+        self.assertIn("- nenhum nestes releases: nenhuma medida chegou à hora do remédio", quiet)
+        self.assertIn("Nenhum remédio a tomar", quiet)
+        healed = (self.visits({"complexity_excess_over_10": 250}, {"complexity_excess_over_10": 100}), self.run_flow("--doctor"))[1]
+        self.assertIn("| excesso de complexidade | ●●●○○ | `▇▂` | 100 🟡 | 0.60 | ✅ |", healed,
+                      "a measure that is quiet now says so: `·` is only for what was not measured")
+        self.assertIn("- ⚠️ excesso de complexidade · `0.0.0` (1 release) · melhor no `0.1.0`: 250 → 100", healed)
+        english = (self.visits({"complexity_excess_over_10": 250}, said="en"), self.run_flow("--doctor"))[1]
+        self.assertIn("⚠️ **time for the remedy** · 1 release measured · in alert for 1 release", english)
+        self.assertIn("| 1 | `/canon simplify` | complexity excess | 250 → 132 | ⚠️ now |", english)
+
+    def test_the_dossier_shows_the_last_twelve_releases_and_the_episodes_that_reach_them(self):
+        old = [{"propagation_cost": 0.60}, {"propagation_cost": 0.05}]
+        self.visits(*old, *({"complexity_excess_over_10": 100 + i} for i in range(12)))
+        out = self.run_flow("--doctor")
+        self.assertIn("`0.2.0` → `0.13.0`", out)
+        row = next(l for l in out.splitlines() if l.startswith("| excesso de complexidade"))
+        self.assertEqual(len(row.split("`")[1]), 12, "twelve bars, one per release shown")
+        self.assertNotIn("propagação ·", out, "an episode that ended before the window is out of the screen")
+
+    def test_with_no_release_measured_the_doctor_says_so_and_its_level_is_quiet(self):
+        self.assertIn("nenhum canon de release no ledger ainda", self.run_flow("--doctor"))
+        self.assertEqual(self.run_flow("--doctor", "--json").strip(), "null")
+        sys.path.insert(0, str(SCRIPT.parent))
+        import doctor
+        from plan import Project
+        self.assertEqual(doctor.level(Project.find(self.dir, None)), doctor.QUIET)
+
+    def test_the_doctor_knows_nothing_of_the_process(self):
+        """"a gente isola a lógica do processo do doctor": it imports the texts and the scoreboard, never the plan, the
+        track or flow.py; and the old call of the remedy is gone."""
+        tree = ast.parse((SCRIPT.parent / "doctor.py").read_text(encoding="utf-8"))
+        imported = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)} | \
+                   {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+        self.assertEqual(imported, {"__future__", "lang", "scoreboard"})
+        out = subprocess.run([sys.executable, str(SCRIPT), "--remedy"], cwd=self.dir, capture_output=True, text=True)
+        self.assertEqual(out.returncode, 2, "--remedy is no call any more: the doctor's treatment says it")
 
     def test_feature_climbs_the_ladder_before_writing_and_never_cuts_what_was_asked(self):
         # F29: the seven rungs of the ladder in /feature's implement step, the first that holds wins

@@ -25,7 +25,7 @@ STATES = ["todo", "doing", "built", "review", "dev", "done"]
 # The commands that only read, per folder of the example. The ones that write (--ledger, --canon, --notes,
 # --sync --fix) stay out: they would change the example itself.
 READS = [[], ["--json"], ["--next"], ["--auto"], ["--auto", "--go"], ["--top", "10"], ["--sync"],
-         ["--quadrant"], ["--remedy"], ["--prepare-auto"], ["--config"], ["--energy"], ["--leap"]]
+         ["--quadrant"], ["--doctor"], ["--prepare-auto"], ["--config"], ["--energy"], ["--leap"]]
 COMMANDS = {
     "app": READS + [["--brief", "A feira no bolso"], ["--brief", "P4"], ["--requests"]],
     "lib": READS + [["--brief", "Moedas"], ["--inbox"]],
@@ -181,7 +181,7 @@ class ExampleTest(unittest.TestCase):
 
     def test_the_example_reaches_every_table_flow_reads(self):
         """So the example cannot shrink unseen: every state, closed and open releases, a release partly in dev,
-        the piles at their limit, each status of a request, each kind of ledger line, the quadrant and a remedy."""
+        the piles at their limit, each status of a request, each kind of ledger line, the quadrant and the doctor."""
         app = json.loads(self.out[name_of("app", ["--json"])])
         lib = json.loads(self.out[name_of("lib", ["--json"])])
         states = set(app["state"].values()) | set(lib["state"].values())
@@ -198,7 +198,7 @@ class ExampleTest(unittest.TestCase):
             encoding="utf-8").splitlines()]
         self.assertEqual({l["kind"] for l in ledger}, {"canon", "notes", "feature"})
         self.assertIn("a dívida", self.out[name_of("app", ["--quadrant"])])
-        self.assertIn("testar", self.out[name_of("app", ["--remedy"])])
+        self.assertIn("`/canon testar`", self.out[name_of("app", ["--doctor"])])
         sync = self.out[name_of("lib", ["--sync"])]
         self.assertIn("F5: review -> dev", sync, "the git ahead of the checklist")
         self.assertIn("conferem", self.out[name_of("app", ["--sync"])])

@@ -144,12 +144,12 @@ def exam(p, limits: tuple = LIMITS) -> dict | None:
 
 
 def said(p, release, steps: list[dict]) -> dict | None:
-    """The author's last word to the first remedy of this release: None when nothing was said, or when the release was
-    measured again and its first remedy is another. A release is its name, as in `release_canons`: measured again at
-    another version, after the corrections of its test, it is still the one that was asked."""
-    last = next((l for l in reversed(ledger_lines(p)) if l.get("kind") == "remedy" and l.get("release") == release
-                 and l.get("answer") in ANSWERS), None)
-    return last if last and steps and last.get("remedy") == steps[0]["remedy"] else None
+    """The author's last word to the first remedy of this release: None when nothing was said of it, as when the
+    release was measured again and its first remedy is another. A release is its name, as in `release_canons`: measured
+    again at another version, after the corrections of its test, it is still the one that was asked."""
+    first = steps[0]["remedy"] if steps else None
+    return next((l for l in reversed(ledger_lines(p)) if l.get("kind") == "remedy" and l.get("release") == release
+                 and l.get("remedy") == first and l.get("answer") in ANSWERS), None)
 
 
 def answer(p, found: dict, word: str) -> dict:

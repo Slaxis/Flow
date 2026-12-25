@@ -1456,6 +1456,26 @@ class FlowTest(unittest.TestCase):
         self.assertNotIn("/flow doctor", self.run_flow())
         self.assertTrue(self.auto()["run"].startswith("/feature"))
 
+    def test_the_last_word_about_a_remedy_holds_when_it_is_the_first_again(self):
+        """A hypothesis of the hostile review of F167 (promise), settled by this test: a yes to one remedy, the release
+        measured again with another first and refused, then measured again with the old one first: the yes to it was
+        hidden by the later line, about another remedy, and the question came back."""
+        ledger = self.dir / ".claude" / "flow-ledger.jsonl"
+        again = lambda **s: ledger.open("a", encoding="utf-8").write(json.dumps(
+            {"kind": "canon", "release": "R0", "version": "0.0.0", "summary": {**self.CLEAN, **s}}) + "\n")
+        first = lambda: (lambda f: (f["treatment"][0]["remedy"], (f["answer"] or {}).get("answer")))(
+            json.loads(self.run_flow("--doctor", "--json")))
+        self.visits({"complexity_excess_over_10": 250})
+        self.run_flow("--doctor", "yes")
+        again(propagation_cost=0.6)
+        self.assertEqual(first(), ("modularize", None))
+        self.run_flow("--doctor", "no")
+        self.assertEqual(first(), ("modularize", "no"))
+        again(complexity_excess_over_10=250)
+        self.assertEqual(first(), ("simplify", "yes"), "the author's last word about this remedy, for this release")
+        self.run_flow("--doctor", "no")
+        self.assertEqual(first(), ("simplify", "no"), "and the last word wins")
+
     def test_with_no_remedy_named_an_answer_is_refused_and_nothing_is_written(self):
         self.visits({})
         call = lambda word: subprocess.run([sys.executable, str(SCRIPT), "--doctor", word], cwd=self.dir,

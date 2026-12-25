@@ -166,49 +166,61 @@ def _end(e: dict, versions: list) -> str:
     return T(f"doctor.{e['end']}")
 
 
-def screen(title: str, found: dict | None) -> list[str]:
-    """The doctor's screen: the verdict, the dossier (one line per measure that was ever in alert, its distance from
-    green across the last releases), the episodes and the treatment."""
-    if found is None:
-        return [T("canon.none")]
-    versions, start = found["versions"], max(0, found["releases"] - WINDOW)
-    word = T(f"doctor.level.{found['level']}")
-    head = f"{MARK[found['level']]} **{word}** · " + T("doctor.measured", n=found["releases"])
-    if found["since"]:
-        head += " · " + T("doctor.in_alert", n=found["since"])
-    out = [T("doctor.title", title=title, v=versions[-1]), "", head, "", T("doctor.dossier"), "",
-           T("doctor.columns"), "|---|:-:|---|:-:|:-:|:-:|"]
+def _as_of(versions: list, at) -> str:
+    """Beside a value that is not of the last release: which release it is of."""
+    return "" if at is None else T("doctor.as_of", v=versions[at])
+
+
+def _dossier(found: dict, start: int) -> list[str]:
+    """One line per measure that was in alert in the releases shown, or is now; the others are named under it."""
+    versions = found["versions"]
     seen = [r for r in found["rows"] if any(pt and pt["level"] for pt in r["points"][start:]) or r["now"] and r["now"]["level"]]
-    as_of = lambda at: "" if at is None else T("doctor.as_of", v=versions[at])
-    for r in sorted(seen, key=lambda r: (-(r["now"]["urgency"] if r["now"] else 0), r["field"])):
+    out = [T("doctor.dossier"), "", T("doctor.columns"), "|---|:-:|---|:-:|:-:|:-:|"]
+    for r in sorted(seen, key=lambda r: (-r["now"]["urgency"], r["field"])):
         now = r["now"]
-        cells = (f"{_measure(now['x'], r['unit'])} {now['zone']}" + as_of(r["at"] if r["stale"] else None), f"{now['urgency']:.2f}",
-                 MARK[now["level"]]) if now else ("—", "—", UNMEASURED)
+        today = f"{_measure(now['x'], r['unit'])} {now['zone']}" + _as_of(versions, r["at"] if r["stale"] else None)
         out.append(f"| {r['name']} | {r['solid']} | `{spark([pt and pt['d'] for pt in r['points'][start:]])}` | "
-                   + " | ".join(cells) + " |")
+                   f"{today} | {now['urgency']:.2f} | {MARK[now['level']]} |")
     scores = found["scores"][start:]
     last = "—" if scores[-1] is None else f"{scores[-1]:.0%}"
     out.append(f"| **{T('doctor.score')}** | | `{spark([None if q is None else 1 - q for q in scores])}` | {last} | | |")
     quiet = [r["name"] for r in found["rows"] if r not in seen and any(r["points"][start:])]
-    out += ["", T("doctor.legend", a=versions[start], b=versions[-1])
-            + (T("doctor.never", names=", ".join(quiet)) if quiet else "")]
-    out += ["", T("doctor.episodes"), ""]
+    return out + ["", T("doctor.legend", a=versions[start], b=versions[-1])
+                  + (T("doctor.never", names=", ".join(quiet)) if quiet else "")]
+
+
+def _episodes(found: dict, start: int) -> list[str]:
+    versions = found["versions"]
     shown = [e for e in found["episodes"] if e.get("at", e["to"]) >= start]
-    for e in shown:
-        n = e["to"] - e["from"] + 1
-        span = T("doctor.span", a=versions[e["from"]], b=versions[e["to"]], n=n)
-        out.append(f"- {MARK[e['peak']]} {e['name']} · {span} · {_end(e, versions)}")
-    if not shown:
-        out.append(T("doctor.no_episode"))
-    out += ["", T("doctor.treatment"), ""]
-    if not found["treatment"]:
-        return out + [T("doctor.no_treatment")]
-    out += [T("doctor.treat_columns"), "|:-:|---|---|---|---|"]
-    for i, step in enumerate(found["treatment"], 1):
-        goals = "; ".join(f"{_measure(m['value'], m['unit'])}{as_of(m['at'])} → "
+    lines = [f"- {MARK[e['peak']]} {e['name']} · "
+             + T("doctor.span", a=versions[e["from"]], b=versions[e["to"]], n=e["to"] - e["from"] + 1)
+             + f" · {_end(e, versions)}" for e in shown]
+    return [T("doctor.episodes"), "", *(lines or [T("doctor.no_episode")])]
+
+
+def _treatment(found: dict) -> list[str]:
+    steps, versions = found["treatment"], found["versions"]
+    if not steps:
+        return [T("doctor.treatment"), "", T("doctor.no_treatment")]
+    out = [T("doctor.treatment"), "", T("doctor.treat_columns"), "|:-:|---|---|---|---|"]
+    for i, step in enumerate(steps, 1):
+        goals = "; ".join(f"{_measure(m['value'], m['unit'])}{_as_of(versions, m['at'])} → "
                           + (T("doctor.stop_rising") if m["target"] is None else _measure(m["target"], m["unit"]))
                           for m in step["measures"])
         when = f"{MARK[step['level']]} " + T("doctor.now" if step["level"] >= DUE else "doctor.optional")
         out.append(f"| {i} | `{step['command']}` | {', '.join(m['name'] for m in step['measures'])} | {goals} | {when} |")
-    due = sum(step["level"] >= DUE for step in found["treatment"])
-    return out + ["", T("doctor.total", n=len(found["treatment"])) + T("doctor.total_now", n=due) + T("doctor.total_note")]
+    due = sum(step["level"] >= DUE for step in steps)
+    return out + ["", T("doctor.total", n=len(steps)) + T("doctor.total_now", n=due) + T("doctor.total_note")]
+
+
+def screen(title: str, found: dict | None) -> list[str]:
+    """The doctor's screen: the verdict, the dossier (one line per measure in alert in the last releases, its distance
+    from green across them), the episodes and the treatment."""
+    if found is None:
+        return [T("canon.none")]
+    start = max(0, found["releases"] - WINDOW)
+    head = f"{MARK[found['level']]} **{T('doctor.level.' + str(found['level']))}** · " + T("doctor.measured", n=found["releases"])
+    if found["since"]:
+        head += " · " + T("doctor.in_alert", n=found["since"])
+    return [T("doctor.title", title=title, v=found["versions"][-1]), "", head, "",
+            *_dossier(found, start), "", *_episodes(found, start), "", *_treatment(found)]

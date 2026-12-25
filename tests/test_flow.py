@@ -1636,7 +1636,8 @@ class FlowTest(unittest.TestCase):
         self.assertIn("**The remedy first (F167).**", text["release"])
         self.assertIn("go to the head of the track, in one pack, before the author's next item (F167)", text["roadmap"])
         self.assertIn("With `--dont-ask` (the author's yes to the doctor, `/flow doctor yes`", text["canon"])
-        self.assertIn("the close will ask for the author's explicit yes", text["test-notes"])
+        self.assertIn("When `flow.py --next` says the doctor holds the close (🛑), say that the close will ask for the "
+                      "author's explicit yes", text["test-notes"], "after a yes the header is silent, and the hold stays")
         for old in ("(F36)", "reserves a pack", "two releases in a row in the debt"):
             for name, words in text.items():
                 self.assertNotIn(old, words, f"/{name} still says the rule of the debt")

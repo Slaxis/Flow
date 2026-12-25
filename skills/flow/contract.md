@@ -6,11 +6,12 @@ worker knows only what its brief says.
 ## 1. The model
 
 ```
-          /roadmap               /feature              /pr                 /release --close
- ideas ──────────► todo ──► doing ──────► built ──────────► review ──► dev ─────────────────► done
- a release ─unfold─┘                                                  │ the author tests the build
-       ▲                                                              │ of dev by hand (G4)
-       └──────────────────── /test-notes: notes become items ◄────────┘
+            /roadmap              /feature            /pr              /release --close
+ ideas ──────────────► todo ─► doing ─────► built ─────────► review ─► dev ─────────────► done
+ a release ──unfolds──┘                                                │ canon measured,   │
+        ▲                                                              │ tested by hand    ▼
+        ├──────────────── /test-notes: the notes become items ◄────────┘              /flow doctor
+        └──────────────── /canon <remedy>: the remedy becomes items ◄── a remedy is due ───┘
 ```
 
 - **release ⊃ pack ⊃ feature.** The feature is the only thing that is built: one idea, one branch;
@@ -19,6 +20,13 @@ worker knows only what its brief says.
   features; it closes when its whole scope is in `dev`, and anything missing is a cut that needs the
   owner's yes. `harvested`: it is whatever the author cuts from `dev`. One project may have both.
 - **A feature's release is optional** until the release is cut.
+- **Every release is measured, and the doctor says when a remedy is due.** The canon is the set of versioned
+  files that defines the system: requirement, code and tests. Its measures are taken when a release is composed
+  (`flow.py --canon`), before the author tests the build of `dev` by hand (G4), so the ones that got worse are
+  notes of that triage; a release never closes without them. `flow.py --doctor` (`/flow doctor`) reads them
+  across the releases and says the level (quiet, a warning, time for the remedy, urgent) and the smallest
+  sequence of remedies. A remedy (`/canon <remedy>`) proposes items, as the notes of a test do: neither builds,
+  both fill `todo`.
 - **A tracker** (Jira, GitHub issues), when the project has one, is the source of releases and packs and
   wins on what it owns: titles, points, status. Features live only in the repo.
 
@@ -79,6 +87,7 @@ instead of counting by hand.
 | `flow.py --energy` | the energy of a feature in this project, by mode × effort |
 | `flow.py --doctor` | the health of the canon across the releases: its level (quiet, a warning, time for the remedy, urgent), the dossier of each measure, the episodes of alert and the smallest sequence of remedies (`/flow doctor`) |
 | `flow.py --canon RELEASE` | the canon of a release: one `kind: canon` line of the ledger, and what changed since the one before |
+| `flow.py --quadrant` | the last releases in the quadrant: the score of each canon and where it went, against the author's satisfaction (the chips of `/flow`, section 4) |
 | `flow.py --notes VERSION --fates ... --kinds ... --conflicts N [--asked R7,R8] [--flags no-tips]` | the hand test of a version (`1.2.0` or `v1.2.0`; text that names no version, or more than one, is refused): one `kind: notes` line with the fates of its triage, the kind of each note that became work (`correction`, `expansion`, `hostile`) and the satisfaction `S = (a+x)/(a+x+c)`, which only a correction lowers (decision 0013), and how it moved since the test before Under it, the quality of the instructions of this repo (F21, decision 0016): `q ← q + α (y − q)`, from 0.3, `y` the share of the triage's notes with no noise (`already planned`, `merged`, a conflict), `α = n/(n+5)`; it belongs to the repo and names no one. `--asked` names the requests this triage opened: with them, the line gets the verdict of each library of `uses` that stands on an rc (`rcs`, section 10), printed as `🧪 lib `v1.2.0-rc2`: ok` or `pediu R7`; an id that is no open request of the plan is refused |
 | `flow.py --config [subagents,no-hostile]` | the flags that hold in this project and where each comes from; with flags, keeps them in `flow.json` (`/flow config`) |
 | `flow.py --preset NAME` | a `flow.json` to start from |

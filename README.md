@@ -38,14 +38,19 @@ stopped and where you are in the cycle; `/flow help off` takes it out. `/flow co
 ```
             /roadmap              /feature            /pr              /release --close
  ideas ──────────────► todo ─► doing ─────► built ─────────► review ─► dev ─────────────► done
- a release ─unfold─┘                                                   │ the author tests the
-        ▲                                                              │ build of dev by hand
-        └──────────────── /test-notes: notes become items ◄────────────┘
+ a release ──unfolds──┘                                                │ canon measured,   │
+        ▲                                                              │ tested by hand    ▼
+        ├──────────────── /test-notes: the notes become items ◄────────┘              /flow doctor
+        └──────────────── /canon <remedy>: the remedy becomes items ◄── a remedy is due ───┘
 ```
 
 - **release ⊃ pack ⊃ feature.** A feature is one idea, one branch; PR-sized only where the project sets
   a size. A release is either planned from above (a tracker, a client) and unfolded, or harvested from
   what was built.
+- **Every release is measured.** When a release is composed, Flow measures its canon: the versioned files that
+  define the system (requirement, code and tests). `/flow doctor` reads those measures across the releases and
+  says when a remedy is due; the remedy (`/canon <remedy>`) proposes items for the plan, as the notes of your
+  test do.
 - **🔒 Never without you.** Nothing is pushed, opened or written in your name without `--act`, and a
   release closes only after your hand test. A skill run alone stops for your yes; `--dont-ask`,
   `--release`, `--subagents`, `--verify` and `--tracker` each open one thing.

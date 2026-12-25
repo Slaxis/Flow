@@ -25,6 +25,7 @@ REMEDIES = {"module_cycles": "modularize", "modules_in_cycles": "modularize", "p
             "reached_by_tests_ratio": "test", "file_excess_over_4k_tokens": "modularize",
             "dead_candidates": "prune", "closure_tokens_median": "modularize", "closure_tokens_p90": "modularize"}
 SAFETY_NET = "reached_by_tests_ratio"  # red, testing what exists comes before any other remedy
+STEP = {"n": 1, "%": 0.01, "k": 100}  # what the last digit printed of a measure is worth, by its unit
 
 
 def level_of(urgency: float, limits: tuple = LIMITS) -> int:
@@ -55,7 +56,7 @@ def chart(visits: list[dict], limits: tuple = LIMITS) -> list[dict]:
             last = {"x": x, "d": d, "urgency": urgency, "level": level_of(urgency, limits), "zone": zone(x, good, green, red)}
             points.append(last)
         rows.append({"field": field, "name": measure_name(field), "solid": solid, "weight": weight, "unit": unit,
-                     "green": green, "red": red, "points": points, "now": points[-1] if points else None})
+                     "good": good, "green": green, "red": red, "points": points, "now": points[-1] if points else None})
     return rows
 
 
@@ -81,13 +82,23 @@ def episodes(rows: list[dict], last: int) -> list[dict]:
     return sorted(out, key=lambda e: (e["from"], -e["peak"], e["field"]))
 
 
+def at_rest(row: dict, x, limits: tuple = LIMITS) -> int:
+    """The level the measure would have at this value with nothing getting worse."""
+    return level_of(round(row["weight"] * (1 - health(x, row["good"], row["green"], row["red"])), 2), limits)
+
+
 def target(row: dict, limits: tuple = LIMITS):
-    """The value at which the measure leaves the warning with nothing getting worse. None when it is already
-    there: the warning comes only from the trend, and the target is to stop getting worse."""
-    d = min(1.0, limits[0] / row["weight"])
-    if row["now"]["d"] < d:
+    """The first value, as it is printed, at which the measure at rest is quiet: brought there, it has left the
+    warning. None when it is quiet where it stands: the warning comes only from the rise, and the target is to stop
+    getting worse."""
+    if at_rest(row, row["now"]["x"], limits) == QUIET:
         return None
-    return row["green"] + d * (row["red"] - row["green"])
+    step = STEP[row["unit"]]
+    edge = row["green"] + min(1.0, limits[0] / row["weight"]) * (row["red"] - row["green"])
+    n, toward_green = round(edge / step), -1 if row["good"] == "down" else 1
+    while at_rest(row, n * step, limits) != QUIET:  # the edge is still inside the warning: one digit further
+        n += toward_green
+    return n * step
 
 
 def treatment(rows: list[dict], limits: tuple = LIMITS) -> list[dict]:

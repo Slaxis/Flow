@@ -1278,10 +1278,26 @@ class FlowTest(unittest.TestCase):
 
     def test_the_target_is_where_the_warning_ends_or_only_to_stop_getting_worse(self):
         goal = lambda *v: self.visits(*({"complexity_excess_over_10": x} for x in v))["treatment"][0]["measures"][0]["target"]
-        self.assertAlmostEqual(goal(250), 50 + 250 / 3, msg="3 of solidity leaves the warning at a third of the way")
+        self.assertEqual(goal(250), 132, "3 of solidity: the warning goes up to a third of the way, 133")
         self.assertIsNone(goal(100, 130), "under the line already: the warning is only the trend")
         cycles = self.visits({"module_cycles": 2})["treatment"][0]["measures"][0]
         self.assertEqual((cycles["value"], cycles["target"]), (2, 0), "a measure with no yellow goes back to green")
+
+    def test_a_measure_brought_to_its_target_has_left_the_warning(self):
+        """Found by the hostile review of F166 (promise): the target was the edge of the warning, which is inside it,
+        and the measure brought there was asked for `15% → 15%`. "The target is the value at which the measure leaves
+        the warning": the first printed value that is quiet."""
+        for field, start, printed in (("propagation_cost", 0.18, "14%"), ("cross_package_commit_ratio", 0.35, "29%"),
+                                      ("reached_by_tests_ratio", 0.55, "71%"), ("complexity_excess_over_10", 250, "132"),
+                                      ("file_excess_over_4k_tokens", 20000, "17.4k"), ("dead_candidates", 3, "2"),
+                                      ("module_cycles", 2, "0"), ("closure_tokens_p90", 90000, "49.8k")):
+            with self.subTest(field):
+                step = self.visits({field: start})["treatment"][0]
+                goal = next(m for m in step["measures"] if m["field"] == field)["target"]
+                self.assertIn(f"→ {printed}", self.run_flow("--doctor"))
+                there = self.visits({field: start}, {field: goal})
+                self.assertEqual(self.measure(there, field)["now"]["level"], 0, f"at {printed} it is quiet")
+                self.assertEqual(there["treatment"], [], "and nothing is asked of it again")
 
     def test_the_doctor_prints_the_verdict_the_dossier_the_episodes_and_the_treatment(self):
         self.visits({"complexity_excess_over_10": 150}, {"complexity_excess_over_10": 200},
@@ -1293,7 +1309,7 @@ class FlowTest(unittest.TestCase):
                       "the urgency of the release where it rose stays: nothing got better since")
         self.assertIn("`0.0.0` → `0.2.0` · barra alta é longe do verde", out)
         self.assertIn("- 🛑 excesso de complexidade · `0.1.0` → `0.2.0` (2 releases) · **aberto**", out)
-        self.assertIn("| 1 | `/canon simplificar` | excesso de complexidade | 200 → 133 | 🛑 agora |", out)
+        self.assertIn("| 1 | `/canon simplificar` | excesso de complexidade | 200 → 132 | 🛑 agora |", out)
         self.assertNotIn("| arquivos grandes |", out, "a measure with no alert has no row: it is named in the legend")
         self.assertIn("sem alerta nestes releases: ciclos, propagação, cobertura de testes, arquivos grandes\n", out,
                       "and one that no release measured is not named at all")
@@ -1304,7 +1320,7 @@ class FlowTest(unittest.TestCase):
         self.assertIn("Nenhum remédio a tomar", quiet)
         english = (self.visits({"complexity_excess_over_10": 250}, said="en"), self.run_flow("--doctor"))[1]
         self.assertIn("⚠️ **time for the remedy** · 1 release measured · in alert for 1 release", english)
-        self.assertIn("| 1 | `/canon simplify` | complexity excess | 250 → 133 | ⚠️ now |", english)
+        self.assertIn("| 1 | `/canon simplify` | complexity excess | 250 → 132 | ⚠️ now |", english)
 
     def test_the_dossier_shows_the_last_twelve_releases_and_the_episodes_that_reach_them(self):
         old = [{"propagation_cost": 0.60}, {"propagation_cost": 0.05}]

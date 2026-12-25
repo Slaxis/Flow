@@ -168,7 +168,9 @@ skills/flow/scripts/plan.py  what a project is: Project, Workspace and the Plan 
 skills/flow/scripts/track.py  the track: the order the author left, the pointer of the release, the stretch up to it
 skills/flow/scripts/scoreboard.py  the ledger, the canon block and score, the satisfaction, the quality of the instructions, the quadrant
 skills/flow/scripts/doctor.py  the health of the canon across the releases (F166, decision 0022): the urgency and the level of each
-                             measure, the dossier, the episodes, the treatment; it knows nothing of the plan or of the modes
+                             measure, the dossier, the episodes, the treatment, and the author's answer to its first remedy;
+                             it knows nothing of the plan or of the modes: flow.py asks it what is due and does the rest
+                             (F167, decision 0023: the alert of the header, the step before anything new, the close held)
 skills/flow/scripts/turn.py   the block of a turn (F142): seven rows from the lines of the ledger, for the report of a batch
 skills/flow/scripts/rc.py     the rc of a library (P59): the tags `v<version>-rc<n>` the author cut, the verdict of who uses it
 skills/flow/scripts/energy.py  what a batch really cost, read from the sessions of the agent, for scoreboard.py; energy.json

@@ -26,7 +26,11 @@ worker knows only what its brief says.
   notes of that triage; a release never closes without them. `flow.py --doctor` (`/flow doctor`) reads them
   across the releases and says the level (quiet, a warning, time for the remedy, urgent) and the smallest
   sequence of remedies. A remedy (`/canon <remedy>`) proposes items, as the notes of a test do: neither builds,
-  both fill `todo`.
+  both fill `todo`. **When a remedy is due the process calls the doctor** (F167, decision 0023): the header of
+  every reply says so, and before anything new starts the next step is `/flow doctor`. `auto` applies the first
+  remedy; `semi` and `manual` ask. The answer is kept (`flow.py --doctor yes|no`): a yes is silence until the next
+  release is measured, a no leaves the alert where it is. At urgent a release closes only with the author's
+  explicit yes.
 - **A tracker** (Jira, GitHub issues), when the project has one, is the source of releases and packs and
   wins on what it owns: titles, points, status. Features live only in the repo.
 
@@ -79,13 +83,13 @@ instead of counting by hand.
 | `flow.py --top 10` | the bar of the priority list |
 | `flow.py --next` | the one skill to run next (in `mode: auto`, what `/flow` will run) |
 | `flow.py --prepare-auto` | is the repo ready for `mode: auto`: each check as JSON, 🔴 blocks, ⚠️ weighs, ✅ ready (`/flow auto`) |
-| `flow.py --auto [--go] [--flags subagents,no-hostile]` | the next step of the automatic `/flow`, as JSON: `run` (the command, or null), `stop` (a 🔒 after it), `why`, `brief` (the release or `pack` about to start), in `semi` `then` (what the author's yes, `--go`, runs), `ignored` (flags that do not pass) |
+| `flow.py --auto [--go] [--flags subagents,no-hostile]` | the next step of the automatic `/flow`, as JSON: `run` (the command, or null), `stop` (a 🔒 after it), `why`, `brief` (the release or `pack` about to start; `doctor` when a remedy is due), in `semi` `then` (what the author's yes, `--go`, runs), `ignored` (flags that do not pass) |
 | `flow.py --brief RELEASE\|P1,P2` | the plan of a release or of packs before they are built: packs, features, states, dependencies |
 | `flow.py --sync [--fix]` | the states against git and the provider; `--fix` writes them |
 | `flow.py --ledger REV --ids A,B --model M --tests P/F/S [--hostile bugs=1,old=2,...]` | one line of the ledger, with what the batch really cost; with the counts of its hostile reviews, and the `--effort` and `--flags` typed for it |
 | `flow.py --leap [ID] [--flags ...] [--effort X] [--go]` | the track: what is left up to the pointer of the release, and after it, and the command that builds it; with an id, moves the pointer there first (refused, with nothing written, when the id is closed, unknown or out of the track) |
 | `flow.py --energy` | the energy of a feature in this project, by mode × effort |
-| `flow.py --doctor` | the health of the canon across the releases: its level (quiet, a warning, time for the remedy, urgent), the dossier of each measure, the episodes of alert and the smallest sequence of remedies (`/flow doctor`) |
+| `flow.py --doctor [yes\|no]` | the health of the canon across the releases: its level (quiet, a warning, time for the remedy, urgent), the dossier of each measure, the episodes of alert and the smallest sequence of remedies (`/flow doctor`); with `yes` or `no`, keeps the author's answer to its first remedy, one `kind: remedy` line of the ledger |
 | `flow.py --canon RELEASE` | the canon of a release: one `kind: canon` line of the ledger, and what changed since the one before |
 | `flow.py --quadrant` | the last releases in the quadrant: the score of each canon and where it went, against the author's satisfaction (the chips of `/flow`, section 4) |
 | `flow.py --notes VERSION --fates ... --kinds ... --conflicts N [--asked R7,R8] [--flags no-tips]` | the hand test of a version (`1.2.0` or `v1.2.0`; text that names no version, or more than one, is refused): one `kind: notes` line with the fates of its triage, the kind of each note that became work (`correction`, `expansion`, `hostile`) and the satisfaction `S = (a+x)/(a+x+c)`, which only a correction lowers (decision 0013), and how it moved since the test before Under it, the quality of the instructions of this repo (F21, decision 0016): `q ← q + α (y − q)`, from 0.3, `y` the share of the triage's notes with no noise (`already planned`, `merged`, a conflict), `α = n/(n+5)`; it belongs to the repo and names no one. `--asked` names the requests this triage opened: with them, the line gets the verdict of each library of `uses` that stands on an rc (`rcs`, section 10), printed as `🧪 lib `v1.2.0-rc2`: ok` or `pediu R7`; an id that is no open request of the plan is refused |
@@ -233,7 +237,7 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
 | G2 verifier | before `built` | a fresh agent that gets the plan and the diff, not the builder's report, and tries to refute | with `--verify` |
 | G2h hostile review | the feature committed and green, before `built` (or the merge into `dev`) | a fresh agent that gets the files, one angle and what is already known of those files, never the plan, and tries to break them (`/hostile`) | yes, in a feature that changes code; off with `--no-hostile` |
 | G3 review | in `review` | the PR: CI, reviewers, or the user's merge | when `ship` is `pr` |
-| G4 hand test | from `dev` to `main` | the author, by hand: an approval and no correction left; an expansion goes to the next plan. In a library that names `provers`, the ok of each of them for its newest rc is that hand test (section 10) | yes |
+| G4 hand test | from `dev` to `main` | the author, by hand: an approval and no correction left; an expansion goes to the next plan. In a library that names `provers`, the ok of each of them for its newest rc is that hand test (section 10) At the doctor's urgent (🛑) the close also asks for the author's explicit yes, in every mode (F167) | yes |
 
 ## 9. Shared habits
 
@@ -266,7 +270,8 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   composed also writes its canon (`flow.py --canon`, `kind: canon`): the summary of `canon_stats`, the
   state `C_t` of the research; its measures that got worse are the canon's notes in the triage of that release. A
   batch measures it too, with no line of its own: `--ledger` keeps it in the batch's line. Each
-  `/test-notes` writes its satisfaction (`flow.py --notes`, `kind: notes`), the `S_t` of the research. It is never
+  `/test-notes` writes its satisfaction (`flow.py --notes`, `kind: notes`), the `S_t` of the research. The author's
+  answer to a remedy the doctor asked for is one more (`flow.py --doctor yes|no`, `kind: remedy`). It is never
   committed either: written after the commit it counts, it could never be in it, so `flow.py` keeps it
   in the `.gitignore` of the repo that holds it.
 

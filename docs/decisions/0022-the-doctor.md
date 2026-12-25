@@ -48,7 +48,7 @@ that pulls the score most. Replayed over the twelve measured releases of this re
 
 ## Still open
 
-- What the process does at each level, by mode (F167), and the rule of the two releases in the debt (F36) until then.
+- What the process does at each level, by mode, and the rule of the two releases in the debt (F36): decision 0023.
 - The limits as the project's choice (F168).
 - The count that compares what a remedy costs with what the debt adds to each next feature needs the ledgers of more
   projects: a question for the research, written before it is measured.

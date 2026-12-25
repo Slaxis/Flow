@@ -1559,6 +1559,29 @@ class FlowTest(unittest.TestCase):
         self.set_cfg(mode="manual")
         self.assertIn("🛑 O doctor segura o fechamento: ele pede o seu sim explícito (`/flow doctor`).", self.run_flow("--next"))
 
+    def test_the_skills_say_what_the_process_does_when_a_remedy_is_due(self):
+        """F167: the rule is in the script, and the skills that run it say the same; the rule of F36 is in none."""
+        skills = SCRIPT.parents[2]
+        text = {name: " ".join((skills / name / "SKILL.md").read_text(encoding="utf-8").split())
+                for name in ("flow", "release", "roadmap", "canon", "test-notes")}
+        for said in ("`run` is `/flow doctor yes`", "`brief` is `doctor`", "`flow.py --doctor yes`, which keeps the answer",
+                     "`flow.py --doctor no`, its line relayed", "Never answer for them in `semi` or `manual`",
+                     "Never argue with a no", "the doctor's alert (`- ⚠️`, `- 🛑`) with them"):
+            self.assertIn(said, text["flow"])
+        self.assertIn("**The brake (F167):** `FLOW --doctor --json`", text["release"])
+        self.assertIn("**The remedy first (F167).**", text["release"])
+        self.assertIn("go to the head of the track, in one pack, before the author's next item (F167)", text["roadmap"])
+        self.assertIn("With `--dont-ask` (the author's yes to the doctor, `/flow doctor yes`", text["canon"])
+        self.assertIn("the close will ask for the author's explicit yes", text["test-notes"])
+        for old in ("(F36)", "reserves a pack", "two releases in a row in the debt"):
+            for name, words in text.items():
+                self.assertNotIn(old, words, f"/{name} still says the rule of the debt")
+        contract = " ".join((skills / "flow" / "contract.md").read_text(encoding="utf-8").split())
+        self.assertIn("**When a remedy is due the process calls the doctor** (F167, decision 0023)", contract)
+        self.assertIn("At the doctor's urgent (🛑) the close also asks for the author's explicit yes, in every mode", contract)
+        self.assertIn("| `flow.py --doctor [yes\\|no]` |", contract)
+        self.assertTrue((SCRIPT.parents[3] / "docs" / "decisions" / "0023-the-process-calls-the-doctor.md").is_file())
+
     def test_the_doctor_knows_nothing_of_the_process(self):
         """"a gente isola a lógica do processo do doctor": it imports the texts and the scoreboard, never the plan, the
         track or flow.py; and the old call of the remedy is gone."""

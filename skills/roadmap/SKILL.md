@@ -149,7 +149,9 @@ The order is saved in the roadmap, in a section of its own, so that every sessio
 - `/roadmap` and `/test-notes` write the order; `/checklist` only reads it; only `/leap` moves the pointer. A plan
   with no track and more than a few open features → write one, from the priority list, and say so in one line.
 - **Where a new item enters:** a correction of what was tested goes before the pointer, for this release to carry; an
-  expansion, an idea or an old bug after it, at the place its gain ÷ cost gives. An item the track holds moves only
+  expansion, an idea or an old bug after it, at the place its gain ÷ cost gives. The items of a remedy the doctor
+  says is due (⚠️ or 🛑 in `flow.py --doctor`) go to the head of the track, in one pack, before the author's next
+  item (F167); of a remedy taken at a warning (💊), where their gain ÷ cost gives. An item the track holds moves only
   when what decided its place changed. `flow.py --since` says what moved: that line goes in the reply.
 - The priority list is then the first 10 of `flow.py --leap`, with their gain, cost and why.
 

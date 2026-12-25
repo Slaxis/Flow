@@ -28,11 +28,10 @@ Composes the next release, as a proposal the author accepts or cuts.
   something the author can test by hand, not a pile of features; or, at the end, take what is already in
   `dev` as the release.
 - A release takes packs whole. To ship part of a pack, split it in the roadmap first.
-- **The reserve (F36).** `FLOW --quadrant`: when the last release fell in the debt (⚠️, the author pleased
-  while the canon's score fell), the plan reserves one pack for the first remedy of the doctor's treatment,
-  before the author's packs: `FLOW --doctor` names it and its command (`/canon <remedy>`), whose
-  items fill the pack (F43, F166). One remedy per release. Say so in one line with the table. When the doctor names
-  none (the score fell with every measure still quiet), nothing is reserved: say that instead.
+- **The remedy first (F167).** The header carries the doctor's alert (`- ⚠️` or `- 🛑`, ending in `/flow doctor`)
+  → a remedy is due and was not accepted: answer it before composing, as `/flow doctor` says. Accepted, its items
+  are at the head of the track and their pack is the first of this release, before the author's packs. One remedy
+  per release. Refused, say so in one line with the plan: the alert goes on.
 - Write, after a yes: the row in the Releases table (`| Release | Packs | What the author sees |`), with its
   origin, and the release of each pack; the checklist sections of its packs, one line per feature with
   its proof (how we will know it works). With `--tracker`, the release's items on the tracker; without
@@ -51,8 +50,10 @@ Composes the next release, as a proposal the author accepts or cuts.
    of the close, never here: the date, the version, the rc, the names of the provers, "ok". It names no other
    version (not the one a prover was at): an entry proves the version it starts with. When `--next`
    says what the proof waits for, relay that line and stop. Tests and simulations alone never close it.
-   **The brake (F36):** `FLOW --quadrant` after the release's canon; two releases in a row in the debt
-   (🛑) → paste the table and close only with the author's explicit yes to it, even with `--dont-ask`.
+   **The brake (F167):** `FLOW --doctor --json` after the release's canon; `level` 3 (🛑 urgent; `FLOW --next`
+   says it on its line) → paste the verdict and the treatment of `FLOW --doctor` and close only with the author's
+   explicit yes to it, even with `--dont-ask` and in `auto`. A remedy accepted does not lift it: the measure of the
+   next release does.
 3. **The validation** of `flow.md` on the integration branch, once. **The canon:** when the ledger has no
    `kind: canon` line for this version (a release composed by `--plan`, not by `/feature --release`), run
    `FLOW --canon "<release name>"` now. Its block goes in the PR body and in the report, as it printed

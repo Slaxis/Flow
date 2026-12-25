@@ -47,7 +47,8 @@ skill. Measure as in step 0 and follow the recipe, with these five rules (the ca
 The report, short: the diagnosis confirmed (or not), the net, the items in a table
 `| # | Item | Measure: now → target | Depends on |`, and one line of the cost: how many items, and whether the
 remedy pays for itself (a short-lived project, a prototype, may refuse it). End with the command that takes the
-items to the plan: `/roadmap <the items>`.
+items to the plan: `/roadmap <the items>`. With `--dont-ask` (the author's yes to the doctor, `/flow doctor yes`, or
+the automatic `/flow`: F167), run that `/roadmap` yourself with every item, and say which ids entered.
 
 ## Step 0. Measure
 

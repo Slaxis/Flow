@@ -32,3 +32,5 @@
 | 3 | `/canon prune` | dead code | 3 → 2 | ⚠️ now |
 
 3 remedies, 3 for now · the target is the value at which the measure leaves the warning
+
+✋ remedy 1 refused on 2026-11-21 · `/flow doctor yes` changes the answer

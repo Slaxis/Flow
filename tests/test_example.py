@@ -196,7 +196,7 @@ class ExampleTest(unittest.TestCase):
                                  "site": "a pasta de `site` não existe"}, "why each project asked has no plan")
         ledger = [json.loads(l) for l in (EXAMPLE / "app" / ".claude" / "flow-ledger.jsonl").read_text(
             encoding="utf-8").splitlines()]
-        self.assertEqual({l["kind"] for l in ledger}, {"canon", "notes", "feature"})
+        self.assertEqual({l["kind"] for l in ledger}, {"canon", "notes", "feature", "remedy"})
         self.assertIn("a dívida", self.out[name_of("app", ["--quadrant"])])
         self.assertIn("`/canon testar`", self.out[name_of("app", ["--doctor"])])
         sync = self.out[name_of("lib", ["--sync"])]

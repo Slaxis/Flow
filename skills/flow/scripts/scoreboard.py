@@ -49,12 +49,24 @@ def ledger(p, now: dict, base: str, ids: list[str], model: str, tests: str, kind
         line["hostile"] = hostile
     if kind == "feature":
         line["why"] = feature_canon(p, line)
+    keep_line(p, {k: v for k, v in line.items() if k != "why"})
+    return line
+
+
+def keep_line(p, line: dict) -> dict:
+    """One more line of the ledger, which never enters git."""
     path = p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl")
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps({k: v for k, v in line.items() if k != "why"}, ensure_ascii=False, default=int) + "\n")
+        f.write(json.dumps(line, ensure_ascii=False, default=int) + "\n")
     keep_out_of_git(path)
     return line
+
+
+def remedy_line(p, version, level: int, remedy: str, said: str) -> dict:
+    """What the author answered to the first remedy of the doctor (F167), for the release it was asked of."""
+    return keep_line(p, {"at": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "project": p.title,
+                         "kind": "remedy", "version": version, "level": level, "remedy": remedy, "answer": said})
 
 
 # The canon block's measures, from the most solid to the softest (the solidity 1 to 5 is their only weight),
@@ -128,12 +140,7 @@ def canon(p, now: dict, release: str) -> tuple[dict, dict | None]:
         "languages": data["graph"]["languages_analyzed"],
         "summary": data["summary"],
     }
-    path = p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(line, ensure_ascii=False, default=int) + "\n")
-    keep_out_of_git(path)
-    return line, prev
+    return keep_line(p, line), prev
 
 
 def _measure(x, unit: str = "n") -> str:
@@ -353,12 +360,7 @@ def hand_test(p, now: dict, version: str, fates: dict[str, int], kinds: dict[str
         "satisfaction": None if s is None else round(s, 3), "conflicts": conflicts,
         **({"rcs": rcs} if rcs else {}),
     }
-    path = p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(line, ensure_ascii=False) + "\n")
-    keep_out_of_git(path)
-    return line, prev
+    return keep_line(p, line), prev
 
 
 def to_correct(line: dict) -> int:

@@ -110,7 +110,7 @@ from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order,
                   versions_proved, write_states)
 from scoreboard import (CANON_MEASURES, REVIEWED, _vkey, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
                         instruction_quality, quality_line, quadrant_table, quadrants, satisfaction, satisfaction_line, to_correct)
-from doctor import exam, screen
+from doctor import ANSWERS, answer, exam, screen
 from rc import (ASKED_FIX, MOVED_ON, NO_RC, PROVEN, holds, move_lines, move_problems, proof, proof_lines, prover_test, tally, users, verdict_lines,
                 verdicts)
 from turn import turn_block
@@ -1091,8 +1091,15 @@ def cmd_canon(args, now: Plan) -> None:
 
 
 def cmd_doctor(args, now: Plan) -> None:
+    """The doctor's screen; with `yes` or `no`, keeps the author's answer to its first remedy (F167)."""
     p = now.project
     found = exam(p)
+    if args.doctor:
+        if not (found and found["treatment"]):
+            sys.exit(f"flow: {T('nothing_written')}\n- {T('doctor.no_remedy')}")
+        line = answer(p, found, args.doctor)
+        print(T(f"doctor.answered.{args.doctor}", v=line["version"], command=found["treatment"][0]["command"]))
+        return
     _json(found, 1) if args.json else print("\n".join(screen(p.title, found)))
 
 
@@ -1326,7 +1333,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--quadrant", action="store_true")
     ap.add_argument("--energy", action="store_true")
     ap.add_argument("--leap", nargs="?", const="", metavar="ID")
-    ap.add_argument("--doctor", action="store_true")
+    ap.add_argument("--doctor", nargs="?", const="", choices=("", *ANSWERS), metavar="yes|no")
     ap.add_argument("--notes", metavar="VERSION")
     ap.add_argument("--fates", default="")
     ap.add_argument("--kinds", default="")

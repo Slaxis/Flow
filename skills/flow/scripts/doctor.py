@@ -1,11 +1,12 @@
 """The doctor, for flow.py (F166): the health of the canon across the releases. It reads the canon the ledger keeps
 of each release and gives the dossier of each measure, the episodes of alert and the smallest sequence of remedies.
-It knows nothing of the plan, of the modes or of the steps of the process, and never imports flow.py: the process
-asks it only for its level."""
+It keeps what the author answered to its first remedy (F167). It knows nothing of the plan, of the modes or of the
+steps of the process, and never imports flow.py: the process asks it only what is due."""
 from __future__ import annotations
 
 from lang import T, name as said_as
-from scoreboard import CANON_MEASURES, SAME_FACT, _measure, canon_score, health, measure_name, release_canons, zone
+from scoreboard import (CANON_MEASURES, SAME_FACT, _measure, canon_score, health, ledger_lines, measure_name,
+                        release_canons, remedy_line, zone)
 
 # The urgency of a measure: its solidity (1 to 5) times the distance from green it would have HORIZON releases
 # ahead if it kept getting worse as in the last one. A remedy takes one release to apply and one to confirm.
@@ -26,6 +27,7 @@ REMEDIES = {"module_cycles": "modularize", "modules_in_cycles": "modularize", "p
             "dead_candidates": "prune", "closure_tokens_median": "modularize", "closure_tokens_p90": "modularize"}
 SAFETY_NET = "reached_by_tests_ratio"  # red, testing what exists comes before any other remedy
 STEP = {"n": 1, "%": 0.01, "k": 100}  # what the last digit printed of a measure is worth, by its unit
+ANSWERS = ("yes", "no")  # what the author says to the first remedy; kept for the release it was asked of
 
 
 def level_of(urgency: float, limits: tuple = LIMITS) -> int:
@@ -134,9 +136,37 @@ def exam(p, limits: tuple = LIMITS) -> dict | None:
     worst = [max((lv for lv in at_release if lv is not None), default=QUIET)
              for at_release in zip(*(_held(r["points"]) for r in rows))]
     since = next((n for n, lv in enumerate(reversed(worst)) if lv < DUE), len(worst))
+    steps = treatment(rows, limits)
     return {"level": worst[-1], "since": since, "releases": len(visits),
             "versions": [v.get("version") for v in visits], "scores": [canon_score(v.get("summary")) for v in visits],
-            "rows": rows, "episodes": episodes(rows, len(visits) - 1), "treatment": treatment(rows, limits)}
+            "rows": rows, "episodes": episodes(rows, len(visits) - 1), "treatment": steps,
+            "answer": said(p, visits[-1].get("version"), steps)}
+
+
+def said(p, version, steps: list[dict]) -> dict | None:
+    """The author's last word to the first remedy of this release: None when nothing was said, or when the release was
+    measured again and its first remedy is another."""
+    last = next((l for l in reversed(ledger_lines(p)) if l.get("kind") == "remedy" and l.get("version") == version
+                 and l.get("answer") in ANSWERS), None)
+    return last if last and steps and last.get("remedy") == steps[0]["remedy"] else None
+
+
+def answer(p, found: dict, word: str) -> dict:
+    """Keeps the author's word to the first remedy of the treatment, for the last release measured."""
+    return remedy_line(p, found["versions"][-1], found["level"], found["treatment"][0]["remedy"], word)
+
+
+def due(found: dict | None) -> dict | None:
+    """What the process needs when a remedy is due (F167): the level, for how many releases, the first remedy, whether
+    its alert rests only on values the last release did not take (`stale`), and the author's answer for this release.
+    None under time for the remedy."""
+    if not found or found["level"] < DUE or not found["treatment"]:
+        return None
+    first, last = found["treatment"][0], found["answer"] or {}
+    return {"level": found["level"], "since": found["since"], "version": found["versions"][-1],
+            "remedy": first["remedy"], "command": first["command"],
+            "stale": all(m["at"] is not None for m in first["measures"]),
+            "answer": last.get("answer"), "on": str(last.get("at") or "")[:10]}
 
 
 def _held(points: list) -> list:
@@ -209,8 +239,14 @@ def _treatment(found: dict) -> list[str]:
                           for m in step["measures"])
         when = f"{MARK[step['level']]} " + T("doctor.now" if step["level"] >= DUE else "doctor.optional")
         out.append(f"| {i} | `{step['command']}` | {', '.join(m['name'] for m in step['measures'])} | {goals} | {when} |")
-    due = sum(step["level"] >= DUE for step in steps)
-    return out + ["", T("doctor.total", n=len(steps)) + T("doctor.total_now", n=due) + T("doctor.total_note")]
+    now = sum(step["level"] >= DUE for step in steps)
+    out += ["", T("doctor.total", n=len(steps)) + T("doctor.total_now", n=now) + T("doctor.total_note")]
+    last = found["answer"]
+    if last:
+        out += ["", T(f"doctor.said.{last['answer']}", on=str(last.get("at") or "")[:10])]
+    elif found["level"] >= DUE:
+        out += ["", T("doctor.ask", command=steps[0]["command"])]
+    return out
 
 
 def screen(title: str, found: dict | None) -> list[str]:

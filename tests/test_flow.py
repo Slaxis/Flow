@@ -1404,6 +1404,74 @@ class FlowTest(unittest.TestCase):
         from plan import Project
         self.assertEqual(doctor.level(Project.find(self.dir, None)), doctor.QUIET)
 
+    # F167, decision 0023: the process calls the doctor. First, the author's answer to its first remedy.
+    def remedies(self):
+        ledger = (self.dir / ".claude" / "flow-ledger.jsonl").read_text(encoding="utf-8").splitlines()
+        return [l for l in map(json.loads, ledger) if l.get("kind") == "remedy"]
+
+    def test_the_answer_to_the_doctor_is_kept_for_the_release_it_was_asked_of(self):
+        """"um não fica gravado": the author's word to the first remedy is one line of the ledger, of the last release
+        measured; the screen says it, and the last word wins."""
+        self.visits({"complexity_excess_over_10": 250})
+        self.assertIn("👉 `/flow doctor yes` aplica o remédio 1 (`/canon simplificar`) · `/flow doctor no` recusa, e o "
+                      "alerta continua", self.run_flow("--doctor"))
+        self.assertIn("✋ remédio recusado para o `0.0.0`", self.run_flow("--doctor", "no"))
+        line = self.remedies()[-1]
+        self.assertEqual({k: line[k] for k in ("version", "level", "remedy", "answer")},
+                         {"version": "0.0.0", "level": 2, "remedy": "simplify", "answer": "no"})
+        screen = self.run_flow("--doctor")
+        self.assertIn(f"✋ remédio 1 recusado em {line['at'][:10]} · `/flow doctor yes` muda a resposta", screen)
+        self.assertNotIn("aplica o remédio 1", screen, "asked once: the answer is on the screen in its place")
+        self.assertIn("✅ remédio aceito para o `0.0.0`: rode `/canon simplificar`", self.run_flow("--doctor", "yes"))
+        self.assertEqual(json.loads(self.run_flow("--doctor", "--json"))["answer"]["answer"], "yes")
+        self.assertIn("✅ remédio 1 aceito em", self.run_flow("--doctor"))
+
+    def test_an_answer_is_of_one_release_and_of_one_remedy(self):
+        """After a yes, silence only until the next release is measured: the answer does not reach the release after
+        it, nor a first remedy that changed when the release was measured again."""
+        self.visits({"complexity_excess_over_10": 250})
+        self.run_flow("--doctor", "yes")
+        ledger = self.dir / ".claude" / "flow-ledger.jsonl"
+        kept = ledger.read_text(encoding="utf-8")
+        canon = lambda release, version, **s: json.dumps({"kind": "canon", "release": release, "version": version,
+                                                          "summary": {**self.CLEAN, **s}}) + "\n"
+        ledger.write_text(kept + canon("R1", "0.1.0", complexity_excess_over_10=250), encoding="utf-8")
+        found = json.loads(self.run_flow("--doctor", "--json"))
+        self.assertEqual((found["level"], found["answer"]), (2, None), "the next release asks again")
+        ledger.write_text(kept + canon("R0", "0.0.0", propagation_cost=0.6), encoding="utf-8")
+        found = json.loads(self.run_flow("--doctor", "--json"))
+        self.assertEqual((found["treatment"][0]["remedy"], found["answer"]), ("modularize", None),
+                         "measured again, the first remedy is another: the yes was to the old one")
+
+    def test_with_no_remedy_named_an_answer_is_refused_and_nothing_is_written(self):
+        self.visits({})
+        call = lambda word: subprocess.run([sys.executable, str(SCRIPT), "--doctor", word], cwd=self.dir,
+                                           capture_output=True, text=True, encoding="utf-8")
+        out = call("yes")
+        self.assertEqual(out.returncode, 1)
+        self.assertIn("nada foi gravado", out.stderr)
+        self.assertIn("o doctor não indica remédio nenhum: não há o que responder", out.stderr)
+        self.assertEqual(self.remedies(), [])
+        self.visits({"complexity_excess_over_10": 250})
+        self.assertEqual(call("talvez").returncode, 2, "the answer is yes or no")
+        self.assertEqual(self.remedies(), [])
+
+    def test_a_remedy_is_due_from_time_for_the_remedy_up_and_says_what_the_process_needs(self):
+        """"a gente isola a lógica do processo do doctor": the process asks one thing, what is due."""
+        import doctor
+        self.assertIsNone(doctor.due(None), "no release measured")
+        self.assertIsNone(doctor.due(self.visits({"complexity_excess_over_10": 175})), "a warning asks nothing")
+        due = doctor.due(self.visits({}, {"complexity_excess_over_10": 250}, {"complexity_excess_over_10": 250}))
+        self.assertEqual(due, {"level": 3, "since": 2, "version": "0.2.0", "remedy": "simplify",
+                               "command": "/canon simplificar", "stale": False, "answer": None, "on": ""},
+                         "it jumped from green to near red: urgent, and held while it does not get better")
+        self.run_flow("--doctor", "no")
+        said = doctor.due(json.loads(self.run_flow("--doctor", "--json")))
+        self.assertEqual((said["answer"], said["on"]), ("no", self.remedies()[-1]["at"][:10]))
+        old = doctor.due(self.visits({"cross_package_commit_ratio": 0.55}, {"cross_package_commit_ratio": None}))
+        self.assertEqual((old["level"], old["remedy"], old["stale"]), (3, "modularize", True),
+                         "in alert only by a value the last release did not take")
+
     def test_the_doctor_knows_nothing_of_the_process(self):
         """"a gente isola a lógica do processo do doctor": it imports the texts and the scoreboard, never the plan, the
         track or flow.py; and the old call of the remedy is gone."""

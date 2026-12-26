@@ -1771,6 +1771,33 @@ class FlowTest(unittest.TestCase):
         self.assertIn("🔴 `remedy: ", self.run_flow())
         self.assertFalse(json.loads(self.run_flow("--doctor", "--json"))["off"], "what nobody can read silences nothing")
 
+    def test_the_line_of_off_names_the_word_that_brings_the_question_back_with_the_same_alert(self):
+        """Found by the hostile review of F168 (promise): the 🔕 line named `--remedy standard` whatever the limits. At
+        effort high the alert of `off` is read early, and `standard` starts later: no question came, the alert left."""
+        back = re.compile(r"`/flow config (--remedy \w+)` traz a pergunta de volta")
+        for cfg, excess, word in (({"effort": "high", "remedy": "off"}, 175, "early"),
+                                  ({"effort": "low", "remedy": "off"}, 300, "late"),
+                                  ({"remedy": {"limits": [0.5, 1.5, 2.5], "off": True}}, 175, "early"),
+                                  ({"remedy": "off"}, 250, "standard")):
+            with self.subTest(cfg=cfg):
+                self.direct()
+                self.set_cfg(mode="manual", effort=cfg.get("effort", "medium"), remedy=cfg["remedy"])
+                self.set_states(F2="todo", F3="todo", F4="todo")
+                self.visits({"complexity_excess_over_10": excess})
+                header = [l for l in self.run_flow().splitlines() if "/flow doctor" in l]
+                self.assertEqual(len(header), 1, "the setup: `off`, and the alert in the header")
+                self.assertIn("👉 `/feature`", self.run_flow("--next"), "the setup: nothing asks")
+                named = back.search(self.run_flow("--doctor"))
+                self.assertEqual(named and named.group(1), f"--remedy {word}")
+                self.run_flow("--config", *named.group(1).split())
+                self.assertIn("👉 `/flow doctor`", self.run_flow("--next"), "the command the screen named brings the question back")
+                self.assertEqual([l for l in self.run_flow().splitlines() if "/flow doctor" in l], header, "and the alert is the same")
+        # numbers no word names: no command keeps them, so the line says where the `off` is
+        self.set_cfg(effort="medium", remedy={"limits": [0.4, 0.8, 1.2], "off": True})
+        said = self.run_flow("--doctor")
+        self.assertIn('tire o `"off": true` do `remedy` em `flow.json`', said)
+        self.assertNotIn("--remedy", said.split("🔕")[1])
+
     def test_numbers_written_by_hand_hold_and_wrong_ones_are_a_red_warning(self):
         self.set_cfg(remedy={"limits": [0.4, 0.8, 1.2]})
         found = self.visits({"complexity_excess_over_10": 175})

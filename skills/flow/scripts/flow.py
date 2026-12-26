@@ -1231,6 +1231,12 @@ def cmd_canon(args, now: Plan) -> None:
     print("\n".join(canon_delta(*canon(p, now, args.canon))))
 
 
+def _off_line(dose: dict) -> str:
+    """The 🔕 line of the screen: what brings the question back with the alert read as it is, the word of the limits
+    in force. Numbers no word names stay as they are only by the author's hand."""
+    return T("doctor.off", word=dose["word"]) if dose["word"] else T("doctor.off_hand")
+
+
 def _answered(word: str, found: dict, off: bool) -> str:
     """Which line confirms the answer. A no says what goes on after it, and that is the process's to say: under time
     for the remedy nothing was asking, and with `remedy: off` only the alert of the header goes on."""
@@ -1243,7 +1249,8 @@ def cmd_doctor(args, now: Plan) -> None:
     """The doctor's screen, read with the limits of the project (F168); with `yes` or `no`, keeps the author's answer
     to its first remedy (F167)."""
     p = now.project
-    off, found = remedy_of(p)["off"], examined(p)
+    dose, found = remedy_of(p), examined(p)
+    off = dose["off"]
     if args.doctor:
         if not (found and found["treatment"]):
             sys.exit(f"flow: {T('nothing_written')}\n- {T('doctor.no_remedy')}")
@@ -1252,7 +1259,7 @@ def cmd_doctor(args, now: Plan) -> None:
         return
     if args.json:
         return _json(found and {**found, "off": off}, 1)
-    print("\n".join(screen(p.title, found) + (["", T("doctor.off")] if off and found else [])))
+    print("\n".join(screen(p.title, found) + (["", _off_line(dose)] if off and found else [])))
 
 
 def cmd_quadrant(args, now: Plan) -> None:

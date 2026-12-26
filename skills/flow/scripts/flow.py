@@ -1238,11 +1238,13 @@ def _off_line(dose: dict) -> str:
 
 
 def _answered(word: str, found: dict, off: bool) -> str:
-    """Which line confirms the answer. A no says what goes on after it, and that is the process's to say: under time
-    for the remedy nothing was asking, and with `remedy: off` only the alert of the header goes on."""
-    if word == "yes" or found["level"] >= DUE and not off:
+    """Which line confirms the answer. A no says what goes on after it, and that is the process's to say: with
+    `remedy: off` only the alert of the header goes on, at any level; under time for the remedy nothing was asking."""
+    if word == "yes":
         return word
-    return "no_warning" if found["level"] < DUE else "no_off"
+    if off:
+        return "no_off"
+    return word if found["level"] >= DUE else "no_warning"
 
 
 def cmd_doctor(args, now: Plan) -> None:

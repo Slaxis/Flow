@@ -1798,6 +1798,20 @@ class FlowTest(unittest.TestCase):
         self.assertIn('tire o `"off": true` do `remedy` em `flow.json`', said)
         self.assertNotIn("--remedy", said.split("🔕")[1])
 
+    def test_with_off_a_no_at_a_warning_promises_no_question(self):
+        """Found by the hostile review of F168 (promise): the level was read before `off`, so the no at a warning said
+        "if the measure gets worse, the doctor asks" in a project where nothing asks."""
+        self.direct()
+        self.set_cfg(mode="manual", remedy="off")
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        self.assertEqual(self.visits({"complexity_excess_over_10": 175})["level"], 1, "the setup: a warning")
+        said = self.run_flow("--doctor", "no")
+        self.assertIn("Com `remedy: off`, o processo não volta a perguntar.", said)
+        self.assertNotIn("o doctor pergunta", said)
+        worse = self.visits({"complexity_excess_over_10": 175}, {"complexity_excess_over_10": 190})
+        self.assertEqual(worse["level"], 2, "the setup: the measure got worse")
+        self.assertIn("👉 `/feature`", self.run_flow("--next"), "and nothing asks, as the line said")
+
     def test_numbers_written_by_hand_hold_and_wrong_ones_are_a_red_warning(self):
         self.set_cfg(remedy={"limits": [0.4, 0.8, 1.2]})
         found = self.visits({"complexity_excess_over_10": 175})

@@ -1812,6 +1812,47 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(worse["level"], 2, "the setup: the measure got worse")
         self.assertIn("👉 `/feature`", self.run_flow("--next"), "and nothing asks, as the line said")
 
+    def test_a_no_at_a_warning_is_no_answer_to_the_remedy_that_comes_due_after_it(self):
+        """Found by the hostile review of F168 (two agents, each by itself): the no at a warning was read as the
+        refusal of the remedy that came due later in the same release, by a new measure or by limits moved. Nothing
+        asked, and the header said "refused", against "if the measure gets worse, the doctor asks"."""
+        def warned():
+            self.direct()
+            self.set_cfg(mode="manual", remedy="standard")
+            self.set_states(F2="todo", F3="todo", F4="todo")
+            found = self.visits({"complexity_excess_over_10": 100}, {"complexity_excess_over_10": 125})
+            self.assertEqual((found["level"], found["release"]), (1, "R1"), "the setup: a warning, 1.5 of urgency")
+            self.assertIn("Se a medida piorar, o doctor pergunta.", self.run_flow("--doctor", "no"))
+            self.assertIn("👉 `/feature`", self.run_flow("--next"))
+
+        def measured_again_worse():  # the corrections of the hand test moved the version of the same release
+            with (self.dir / ".claude" / "flow-ledger.jsonl").open("a", encoding="utf-8") as f:
+                f.write(json.dumps({"kind": "canon", "release": "R1", "version": "0.1.1",
+                                    "summary": {**self.CLEAN, "complexity_excess_over_10": 140}}) + "\n")
+
+        for name, worse in (("measured again", measured_again_worse),
+                            ("the limits moved", lambda: self.run_flow("--config", "--remedy", "early"))):
+            with self.subTest(name):
+                warned()
+                worse()
+                found = json.loads(self.run_flow("--doctor", "--json"))
+                self.assertEqual((found["level"], found["releases"], found["answer"]), (2, 2, None), "the same release, now due")
+                self.assertIn("👉 `/flow doctor`", self.run_flow("--next"), "the doctor asks")
+                self.assertNotIn("recusado em", self.run_flow(), "nobody refused the remedy that is due")
+                self.set_cfg(mode="auto")
+                self.assertEqual(self.auto()["run"], "/flow doctor yes")
+                # a no to the remedy that is due is the end of the question, as it was
+                self.set_cfg(mode="manual")
+                self.assertIn("a pergunta volta quando o próximo release for medido", self.run_flow("--doctor", "no"))
+                self.assertIn("👉 `/feature`", self.run_flow("--next"))
+                self.assertIn("recusado em", self.run_flow())
+        # a yes at a warning took the remedy: it stays the answer when the release comes due
+        warned()
+        self.run_flow("--doctor", "yes")
+        measured_again_worse()
+        self.assertEqual(json.loads(self.run_flow("--doctor", "--json"))["answer"]["answer"], "yes")
+        self.assertIn("👉 `/feature`", self.run_flow("--next"))
+
     def test_numbers_written_by_hand_hold_and_wrong_ones_are_a_red_warning(self):
         self.set_cfg(remedy={"limits": [0.4, 0.8, 1.2]})
         found = self.visits({"complexity_excess_over_10": 175})

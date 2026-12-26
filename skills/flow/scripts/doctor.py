@@ -184,16 +184,24 @@ def exam(p, limits: tuple = LIMITS, horizon: float = HORIZON) -> dict | None:
             "limits": list(limits), "horizon": horizon,
             "versions": [v.get("version") for v in visits], "scores": [canon_score(v.get("summary")) for v in visits],
             "rows": rows, "episodes": episodes(rows, len(visits) - 1), "treatment": steps,
-            "answer": said(p, visits[-1].get("release"), steps)}
+            "answer": said(p, visits[-1].get("release"), steps, worst[-1])}
 
 
-def said(p, release, steps: list[dict]) -> dict | None:
+def said(p, release, steps: list[dict], level: int = DUE) -> dict | None:
     """The author's last word to the first remedy of this release: None when nothing was said of it, as when the
     release was measured again and its first remedy is another. A release is its name, as in `release_canons`: measured
-    again at another version, after the corrections of its test, it is still the one that was asked."""
+    again at another version, after the corrections of its test, it is still the one that was asked. A no given at a
+    warning, when nothing was asking, is no answer to the remedy that came due after it (F168): the doctor asks."""
     first = steps[0]["remedy"] if steps else None
-    return next((l for l in reversed(ledger_lines(p)) if l.get("kind") == "remedy" and l.get("release") == release
+    last = next((l for l in reversed(ledger_lines(p)) if l.get("kind") == "remedy" and l.get("release") == release
                  and l.get("remedy") == first and l.get("answer") in ANSWERS), None)
+    return None if last and level >= DUE and _unasked(last) else last
+
+
+def _unasked(line: dict) -> bool:
+    """A no kept under time for the remedy: nothing was asking when it was said."""
+    was = line.get("level")
+    return line["answer"] == "no" and isinstance(was, int) and was < DUE
 
 
 def answer(p, found: dict, word: str) -> dict:

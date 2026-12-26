@@ -249,6 +249,10 @@ automatic `/flow` does not.
   - `/flow doctor no` (a no): `flow.py --doctor no`, its line relayed. Nothing else changes: the alert stays in every
     header, and the question comes back when the next release is measured. Never argue with a no.
   - At 🛑 a release closes only with the author's explicit yes (`/release --close`), whatever was answered here.
+  - **By the limits of the project** (F168): the levels start where `remedy` of `flow.json` says (below, `/flow
+    config --remedy`), and the screen prints those limits when they are not the standard. With `remedy: off` the
+    screen ends with a 🔕 line: here nothing asks and no close is held, so do not ask either; the alert stays in the
+    header, and `/flow doctor yes` or `no` still keep the author's answer when they give one.
 - `/flow config`: the flags this project keeps (contract, section 3): `flow.py --config`, pasted as it prints.
   `/flow config --subagents --no-hostile` → `flow.py --config subagents,no-hostile`, which writes them in
   `flow.json` and prints the same table; the author typing it is the yes. A refusal is relayed as it prints.
@@ -256,6 +260,10 @@ automatic `/flow` does not.
   section 3); `/flow --effort high` holds for one call: `flow.py --auto --effort high`, which puts it in `run`.
   `/flow config --language en` → `flow.py --config --language en` keeps the language Flow prints in here (F47: `en`,
   `pt`; one with no file is refused by name). The plan is not rewritten: only what Flow says around it changes.
+  `/flow config --remedy late` → `flow.py --config --remedy late` keeps when the doctor speaks here (F168: `early`,
+  `standard`, `late`, `off`; another word is refused by name; contract, section 3). With none kept, the effort says
+  it. Numbers of the project's own are written in `flow.json` by the author's hand: never write them for them
+  without being asked, and never turn the doctor `off` by yourself.
 - `/flow manual`: writes `"mode": "manual"`; nothing to check. The author moves between the three as
   the project moves (decision 0009): `auto` to prototype fast, `semi` and `manual` to work the details.
 

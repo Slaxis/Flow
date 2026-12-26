@@ -1787,6 +1787,29 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(self.visits({"reached_by_tests_ratio": 0.7, "module_cycles": 1})["treatment"][0]["remedy"], "modularize",
                          "yellow, the net is one more measure: the most urgent comes first")
 
+    def test_the_docs_say_when_the_doctor_speaks_and_what_off_ends(self):
+        """F168: the rule is in the script; the contract, the skills that run it and the pages say the same."""
+        root = SCRIPT.parents[3]
+        text = lambda path: " ".join((root / path).read_text(encoding="utf-8").split())
+        contract = text("skills/flow/contract.md")
+        for said in ("**When the doctor speaks is the project's choice** (F168, decision 0025)",
+                     "`off` ends the question and the hold of the close, never the alert",
+                     "| `flow.py --config --remedy early\\|standard\\|late\\|off` |",
+                     "`low` is `late`, `medium` is `standard`, `high` is `early`",
+                     '`"remedy": {"limits": [a, b, c], "horizon": n}`',
+                     "unless the project keeps `remedy: off` (F168)"):
+            self.assertIn(said, contract)
+        flow = text("skills/flow/SKILL.md")
+        for said in ("`/flow config --remedy late` → `flow.py --config --remedy late`", "never turn the doctor `off` by yourself",
+                     "With `remedy: off` the screen ends with a 🔕 line"):
+            self.assertIn(said, flow)
+        self.assertIn("A project that keeps `remedy: off` (F168: `off` is true in that JSON", text("skills/release/SKILL.md"))
+        self.assertIn("`/flow config --remedy late`", text("README.md"))
+        self.assertEqual((root / "flow-commands.html").read_text(encoding="utf-8").count("<code>--remedy late</code>"), 2)
+        self.assertTrue((root / "docs" / "decisions" / "0025-when-the-doctor-speaks-is-the-projects-choice.md").is_file())
+        import doctor  # the words and the numbers the docs say are those of the script
+        self.assertEqual(doctor.SCHEDULES, {"early": (0.5, 1.5, 2.5), "standard": (1.0, 2.0, 3.0), "late": (1.5, 2.5, 3.5)})
+
     def test_a_no_at_a_warning_speaks_of_no_alert(self):
         """Promised in the report of F167: at a warning nothing in the process asks, so no alert goes on."""
         self.visits({"complexity_excess_over_10": 175})

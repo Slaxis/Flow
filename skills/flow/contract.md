@@ -30,7 +30,9 @@ worker knows only what its brief says.
   every reply says so, and before anything new starts the next step is `/flow doctor`. `auto` applies the first
   remedy; `semi` and `manual` ask. The answer is kept (`flow.py --doctor yes|no`): a yes is silence until the next
   release is measured, a no leaves the alert where it is. At urgent a release closes only with the author's
-  explicit yes.
+  explicit yes. **When the doctor speaks is the project's choice** (F168, decision 0025): `/flow config --remedy
+  early|standard|late` keeps in `flow.json` the three urgencies its levels start at; with none, the effort says it.
+  `off` ends the question and the hold of the close, never the alert: the line stays in every header.
 - **A tracker** (Jira, GitHub issues), when the project has one, is the source of releases and packs and
   wins on what it owns: titles, points, status. Features live only in the repo.
 
@@ -94,6 +96,7 @@ instead of counting by hand.
 | `flow.py --quadrant` | the last releases in the quadrant: the score of each canon and where it went, against the author's satisfaction (the chips of `/flow`, section 4) |
 | `flow.py --notes VERSION --fates ... --kinds ... --conflicts N [--asked R7,R8] [--flags no-tips]` | the hand test of a version (`1.2.0` or `v1.2.0`; text that names no version, or more than one, is refused): one `kind: notes` line with the fates of its triage, the kind of each note that became work (`correction`, `expansion`, `hostile`) and the satisfaction `S = (a+x)/(a+x+c)`, which only a correction lowers (decision 0013), and how it moved since the test before Under it, the quality of the instructions of this repo (F21, decision 0016): `q ← q + α (y − q)`, from 0.3, `y` the share of the triage's notes with no noise (`already planned`, `merged`, a conflict), `α = n/(n+5)`; it belongs to the repo and names no one. `--asked` names the requests this triage opened: with them, the line gets the verdict of each library of `uses` that stands on an rc (`rcs`, section 10), printed as `🧪 lib `v1.2.0-rc2`: ok` or `pediu R7`; an id that is no open request of the plan is refused |
 | `flow.py --config [subagents,no-hostile]` | the flags that hold in this project and where each comes from; with flags, keeps them in `flow.json` (`/flow config`) |
+| `flow.py --config --remedy early\|standard\|late\|off` | keeps when the doctor speaks in this project; a word it does not know is refused by name, with nothing written |
 | `flow.py --preset NAME` | a `flow.json` to start from |
 | `flow.py --workspace` | one row per project of the workspace; under the table, the rc each library has in proof (section 10) |
 | `flow.py --inbox` / `--requests` | what the other projects ask of this one, and the rc it has in proof, per project that uses it; what this one asked |
@@ -135,6 +138,15 @@ only), then what the project keeps, then the effort, then the default.
 angles on every feature that changes code (not only on `core`), and opens Flow's agents (the hostile ones, the
 verifier) with `effort: high`. `/flow config --effort low` keeps it in `flow.json`; `/flow --effort high` holds for
 one call. `--tips`, `--dont-ask`, the canon's measure and every 🔒 stay out of it.
+
+**The remedy** (F168, decision 0025) is when the doctor speaks: the three urgencies its levels start at (a warning,
+time for the remedy, urgent). `/flow config --remedy early` (0.5, 1.5, 2.5), `standard` (1, 2, 3) or `late` (1.5,
+2.5, 3.5) keeps the word in `flow.json`. With none, the effort says it: `low` is `late`, `medium` is `standard`,
+`high` is `early`. `off` changes no limit: the process asks nothing and holds no close, and the alert stays in every
+header. Numbers of the project's own go in `flow.json` by hand, `"remedy": {"limits": [a, b, c], "horizon": n}`
+(three limits above zero, each above the one before; how many releases ahead the doctor looks, 2 when not said); a
+value Flow cannot read is a 🔴 warning, and the effort says it again. `flow.py --doctor` prints the limits it reads
+by when they are not the standard.
 
 | Flag | `auto` | `semi` | `manual` |
 |---|---|---|---|
@@ -237,7 +249,7 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
 | G2 verifier | before `built` | a fresh agent that gets the plan and the diff, not the builder's report, and tries to refute | with `--verify` |
 | G2h hostile review | the feature committed and green, before `built` (or the merge into `dev`) | a fresh agent that gets the files, one angle and what is already known of those files, never the plan, and tries to break them (`/hostile`) | yes, in a feature that changes code; off with `--no-hostile` |
 | G3 review | in `review` | the PR: CI, reviewers, or the user's merge | when `ship` is `pr` |
-| G4 hand test | from `dev` to `main` | the author, by hand: an approval and no correction left; an expansion goes to the next plan. In a library that names `provers`, the ok of each of them for its newest rc is that hand test (section 10) At the doctor's urgent (🛑) the close also asks for the author's explicit yes, in every mode (F167) | yes |
+| G4 hand test | from `dev` to `main` | the author, by hand: an approval and no correction left; an expansion goes to the next plan. In a library that names `provers`, the ok of each of them for its newest rc is that hand test (section 10) At the doctor's urgent (🛑) the close also asks for the author's explicit yes, in every mode (F167), unless the project keeps `remedy: off` (F168) | yes |
 
 ## 9. Shared habits
 

@@ -106,8 +106,9 @@ each round of fixes, and then builds it all.
    A question about Flow itself (whether it is safe, what a chip means) → answer it from section 4 and stop: it is
    neither a note nor an idea. `/flow doctor no`, or text that refuses the remedy the doctor asked for last ("no",
    "not now", "não", "agora não") → `flow.py --doctor no`, its line relayed, then go on. Nothing → go on.
-2. **The loop.** Run `flow.py --auto` (with `--go` after the author's yes, and `--flags <flags>` with the
-   ones they typed, below). `run` set → invoke that skill as if the author had typed it (`--dont-ask`
+2. **The loop.** Run `flow.py --auto` (with `--go <kind>` after the author's yes, the `kind` of the stop they said
+   yes to, `plan` or `remedy`: a yes to a plan never applies a remedy that came due since, which comes back as a new
+   stop to show (F168); and `--flags <flags>` with the ones they typed, below). `run` set → invoke that skill as if the author had typed it (`--dont-ask`
    is in the command); `run` is `/feature <the pack of the 1st of the list> ...` (the words between `<>` come in the project's language) → make the priority list as
    `/roadmap` does and take the open features of the pack of its first item; `run` is `/flow doctor yes` → the
    doctor's first remedy, applied as section 4 says for a yes, with no question (F167). After each skill, run
@@ -249,6 +250,10 @@ automatic `/flow` does not.
   - `/flow doctor no` (a no): `flow.py --doctor no`, its line relayed. Nothing else changes: the alert stays in every
     header, and the question comes back when the next release is measured. Never argue with a no.
   - At 🛑 a release closes only with the author's explicit yes (`/release --close`), whatever was answered here.
+  - **By the limits of the project** (F168): the levels start where `remedy` of `flow.json` says (below, `/flow
+    config --remedy`), and the screen prints those limits when they are not the standard. With `remedy: off` the
+    screen ends with a 🔕 line: here nothing asks and no close is held, so do not ask either; the alert stays in the
+    header, and `/flow doctor yes` or `no` still keep the author's answer when they give one.
 - `/flow config`: the flags this project keeps (contract, section 3): `flow.py --config`, pasted as it prints.
   `/flow config --subagents --no-hostile` → `flow.py --config subagents,no-hostile`, which writes them in
   `flow.json` and prints the same table; the author typing it is the yes. A refusal is relayed as it prints.
@@ -256,6 +261,10 @@ automatic `/flow` does not.
   section 3); `/flow --effort high` holds for one call: `flow.py --auto --effort high`, which puts it in `run`.
   `/flow config --language en` → `flow.py --config --language en` keeps the language Flow prints in here (F47: `en`,
   `pt`; one with no file is refused by name). The plan is not rewritten: only what Flow says around it changes.
+  `/flow config --remedy late` → `flow.py --config --remedy late` keeps when the doctor speaks here (F168: `early`,
+  `standard`, `late`, `off`; another word is refused by name; contract, section 3). With none kept, the effort says
+  it. Numbers of the project's own are written in `flow.json` by the author's hand: never write them for them
+  without being asked, and never turn the doctor `off` by yourself.
 - `/flow manual`: writes `"mode": "manual"`; nothing to check. The author moves between the three as
   the project moves (decision 0009): `auto` to prototype fast, `semi` and `manual` to work the details.
 

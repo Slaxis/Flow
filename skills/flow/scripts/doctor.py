@@ -1,8 +1,11 @@
 """The doctor, for flow.py (F166): the health of the canon across the releases. It reads the canon the ledger keeps
 of each release and gives the dossier of each measure, the episodes of alert and the smallest sequence of remedies.
-It keeps what the author answered to its first remedy (F167). It knows nothing of the plan, of the modes or of the
-steps of the process, and never imports flow.py: the process asks it only what is due."""
+It keeps what the author answered to its first remedy (F167). From which urgency each level starts is given by who
+calls it (F168). It knows nothing of the plan, of the modes, of the effort or of the steps of the process, and never
+imports flow.py: the process asks it only what is due."""
 from __future__ import annotations
+
+import math
 
 from lang import T, name as said_as
 from scoreboard import (CANON_MEASURES, SAME_FACT, _measure, canon_score, health, ledger_lines, measure_name,
@@ -14,6 +17,9 @@ HORIZON = 2
 # From which urgency each level starts. Quiet is under the first.
 QUIET, WARNING, DUE, URGENT = range(4)
 LIMITS = (1.0, 2.0, 3.0)
+# F168: when the doctor speaks is each project's choice. A word is the three urgencies the levels start at;
+# `standard` is the one the count was calibrated on (decision 0022).
+SCHEDULES = {"early": (0.5, 1.5, 2.5), "standard": LIMITS, "late": (1.5, 2.5, 3.5)}
 MARK = ("✅", "💊", "⚠️", "🛑")
 WINDOW = 12  # the releases a dossier shows
 BARS = "▁▂▃▄▅▆▇█"
@@ -34,7 +40,34 @@ def level_of(urgency: float, limits: tuple = LIMITS) -> int:
     return sum(urgency >= x for x in limits)
 
 
-def chart(visits: list[dict], limits: tuple = LIMITS) -> list[dict]:
+def _number(x) -> float | None:
+    """A number a hand wrote in JSON, as a float: no true or false, no text, nothing without an end."""
+    try:
+        x = float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else math.nan
+    except OverflowError:  # a whole number too long to be one
+        return None
+    return x if math.isfinite(x) else None
+
+
+def by_hand(written, limits: tuple) -> tuple[tuple, float] | None:
+    """The limits and the horizon a project wrote as numbers, `{"limits": [a, b, c], "horizon": n}`, each one
+    optional: `limits` is what holds with none written. None when they cannot be read: three numbers above zero,
+    each above the one before, and a horizon of zero or more. A limit of zero would leave no measure quiet."""
+    if not isinstance(written, dict) or not written or set(written) - {"limits", "horizon"}:
+        return None
+    three, ahead = written.get("limits", list(limits)), _number(written.get("horizon", HORIZON))
+    three = [_number(x) for x in three] if isinstance(three, list) and len(three) == 3 else [None]
+    if None in three or ahead is None:
+        return None
+    return (tuple(three), abs(ahead)) if 0 < three[0] < three[1] < three[2] and ahead >= 0 else None
+
+
+def said_limits(limits: tuple) -> str:
+    """The three limits as people read them, each with the mark of the level it starts."""
+    return " · ".join(f"{mark} {x:g}" for mark, x in zip(MARK[1:], limits))
+
+
+def chart(visits: list[dict], limits: tuple = LIMITS, horizon: float = HORIZON) -> list[dict]:
     """One row per measure, with one point per release: the value, its distance from green (0 to 1), its urgency
     and its level. The urgency only goes down when the measure got better: one that only stopped getting worse is
     still where it was. The one exception is a measure warned only for rising, quiet where it stands: to stop was
@@ -54,7 +87,7 @@ def chart(visits: list[dict], limits: tuple = LIMITS) -> list[dict]:
                 continue
             d = 1 - z
             rise = max(0.0, d - last["d"]) if last else 0.0
-            urgency = round(weight * min(1.0, d + HORIZON * rise), 2)  # as it is printed: the level is read from it
+            urgency = round(weight * min(1.0, d + horizon * rise), 2)  # as it is printed: the level is read from it
             better = last is not None and d < last["d"] and _measure(x, unit) != _measure(last["x"], unit)
             stopped = not rise and level_of(round(weight * d, 2), limits) == QUIET
             if last and not better and not stopped:
@@ -108,49 +141,67 @@ def target(row: dict, limits: tuple = LIMITS):
     return n * step
 
 
+def _case(r: dict, limits: tuple) -> dict:
+    """One measure of a remedy: where it stands and where the remedy should bring it. A net the limits leave quiet
+    is in the treatment by its zone: its target is to leave the red."""
+    own = limits if r["now"]["level"] >= WARNING else (r["weight"],)
+    return {"field": r["field"], "name": r["name"], "unit": r["unit"], "value": r["now"]["x"], "level": r["now"]["level"],
+            "target": target(r, own), "at": r["at"] if r["stale"] else None}
+
+
 def treatment(rows: list[dict], limits: tuple = LIMITS) -> list[dict]:
     """The smallest sequence of remedies: the measures in alert now, grouped by the remedy that treats them, the
     most urgent first. With the reach of the tests red, testing what exists comes before any other (the net before
-    the surgery). A measure the last release did not take is in alert by its last value: nobody saw it get better."""
+    the surgery): by its zone, whatever level the limits of the project give it (F168), and as due as the surgery it
+    comes before. Alone it asks nothing: there is no surgery. A measure the last release did not take is in alert by
+    its last value: nobody saw it get better."""
     sick = sorted((r for r in rows if r["now"] and r["now"]["level"] >= WARNING),
                   key=lambda r: (-r["now"]["urgency"], r["field"]))
-    net = [r for r in sick if r["field"] == SAFETY_NET and r["now"]["zone"] == "🔴"]
-    order = list(dict.fromkeys(REMEDIES[r["field"]] for r in net + sick))
+    net = [r for r in rows if r["field"] == SAFETY_NET and r["now"] and r["now"]["zone"] == "🔴"] if sick else []
+    treated = list({r["field"]: r for r in net + sick}.values())
     out = []
-    for key in order:
-        treats = [r for r in sick if REMEDIES[r["field"]] == key]
+    for key in dict.fromkeys(REMEDIES[r["field"]] for r in treated):
+        treats = [r for r in treated if REMEDIES[r["field"]] == key]
         out.append({"remedy": key, "command": f"/canon {said_as('remedies', key)}",
-                    "level": max(r["now"]["level"] for r in treats),
-                    "measures": [{"field": r["field"], "name": r["name"], "unit": r["unit"], "value": r["now"]["x"],
-                                  "level": r["now"]["level"], "target": target(r, limits),
-                                  "at": r["at"] if r["stale"] else None}
-                                 for r in treats]})
+                    "level": max(r["now"]["level"] for r in treats), "measures": [_case(r, limits) for r in treats]})
+    if net:
+        out[0]["level"] = max(step["level"] for step in out)
     return out
 
 
-def exam(p, limits: tuple = LIMITS) -> dict | None:
-    """What the doctor finds in the ledger of a project; None when no release had its canon measured."""
+def exam(p, limits: tuple = LIMITS, horizon: float = HORIZON) -> dict | None:
+    """What the doctor finds in the ledger of a project, read with the limits and the horizon given; None when no
+    release had its canon measured."""
     visits = release_canons(p)
     if not visits:
         return None
-    rows = chart(visits, limits)
+    rows = chart(visits, limits, horizon)
     worst = [max((lv for lv in at_release if lv is not None), default=QUIET)
              for at_release in zip(*(_held(r["points"]) for r in rows))]
     since = next((n for n, lv in enumerate(reversed(worst)) if lv < DUE), len(worst))
     steps = treatment(rows, limits)
     return {"level": worst[-1], "since": since, "releases": len(visits), "release": visits[-1].get("release"),
+            "limits": list(limits), "horizon": horizon,
             "versions": [v.get("version") for v in visits], "scores": [canon_score(v.get("summary")) for v in visits],
             "rows": rows, "episodes": episodes(rows, len(visits) - 1), "treatment": steps,
-            "answer": said(p, visits[-1].get("release"), steps)}
+            "answer": said(p, visits[-1].get("release"), steps, worst[-1])}
 
 
-def said(p, release, steps: list[dict]) -> dict | None:
+def said(p, release, steps: list[dict], level: int = DUE) -> dict | None:
     """The author's last word to the first remedy of this release: None when nothing was said of it, as when the
     release was measured again and its first remedy is another. A release is its name, as in `release_canons`: measured
-    again at another version, after the corrections of its test, it is still the one that was asked."""
+    again at another version, after the corrections of its test, it is still the one that was asked. A no given at a
+    warning, when nothing was asking, is no answer to the remedy that came due after it (F168): the doctor asks."""
     first = steps[0]["remedy"] if steps else None
-    return next((l for l in reversed(ledger_lines(p)) if l.get("kind") == "remedy" and l.get("release") == release
+    last = next((l for l in reversed(ledger_lines(p)) if l.get("kind") == "remedy" and l.get("release") == release
                  and l.get("remedy") == first and l.get("answer") in ANSWERS), None)
+    return None if last and level >= DUE and _unasked(last) else last
+
+
+def _unasked(line: dict) -> bool:
+    """A no kept under time for the remedy: nothing was asking when it was said."""
+    was = line.get("level")
+    return line["answer"] == "no" and isinstance(was, int) and was < DUE
 
 
 def answer(p, found: dict, word: str) -> dict:
@@ -166,12 +217,16 @@ def due(found: dict | None) -> dict | None:
         return None
     first, last = found["treatment"][0], found["answer"] or {}
     # the alert is of the measures at time for the remedy or above: one at a warning asks nothing, old or not. With
-    # none there (the net put testing first), every measure of the remedy speaks
-    alert = [m for m in first["measures"] if m["level"] >= DUE] or first["measures"]
+    # none there, the net was put first and is due by the surgery behind it: the alert is of that surgery (F168)
+    alert = _alert_of(first) or [m for step in found["treatment"] for m in _alert_of(step)]
     return {"level": found["level"], "since": found["since"], "version": found["versions"][-1],
             "remedy": first["remedy"], "command": first["command"],
             "stale": all(m["at"] is not None for m in alert),
             "answer": last.get("answer"), "on": str(last.get("at") or "")[:10]}
+
+
+def _alert_of(step: dict) -> list[dict]:
+    return [m for m in step["measures"] if m["level"] >= DUE]
 
 
 def _held(points: list) -> list:
@@ -183,9 +238,9 @@ def _held(points: list) -> list:
     return out
 
 
-def level(p, limits: tuple = LIMITS) -> int:
+def level(p, limits: tuple = LIMITS, horizon: float = HORIZON) -> int:
     """All the process needs to know: 0 quiet, 1 a warning, 2 time for the remedy, 3 urgent."""
-    found = exam(p, limits)
+    found = exam(p, limits, horizon)
     return found["level"] if found else QUIET
 
 
@@ -263,5 +318,9 @@ def screen(title: str, found: dict | None) -> list[str]:
     head = f"{MARK[found['level']]} **{T('doctor.level.' + str(found['level']))}** · " + T("doctor.measured", n=found["releases"])
     if found["since"]:
         head += " · " + T("doctor.in_alert", n=found["since"])
-    return [T("doctor.title", title=title, v=found["versions"][-1]), "", head, "",
+    # what the project chose is said, so each level is read by it
+    own = [T("doctor.limits", limits=said_limits(found["limits"]), standard=said_limits(LIMITS))] * (tuple(found["limits"]) != LIMITS) \
+        + [T("doctor.horizon", n=found["horizon"], standard=HORIZON)] * (found["horizon"] != HORIZON)
+    own = [" ".join(own), ""] if own else []
+    return [T("doctor.title", title=title, v=found["versions"][-1]), "", head, "", *own,
             *_dossier(found, start), "", *_episodes(found, start), "", *_treatment(found)]

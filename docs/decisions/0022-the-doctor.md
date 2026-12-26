@@ -33,7 +33,7 @@ that pulls the score most. Replayed over the twelve measured releases of this re
   would have two releases ahead if it kept getting worse as in the last one: `w × min(1, d + 2 × rise)`. Two
   releases: one to apply a remedy, one to confirm it.
 - **Three levels** [P]: a warning from 1.0, time for the remedy from 2.0, urgent from 3.0. Calibrated on one repo
-  and twelve releases: a place to start, that F168 opens to each project.
+  and twelve releases: a place to start, that F168 opens to each project (decision 0025: these are `standard`).
 - **A level only goes down when the measure gets better.** One that only stopped getting worse is still where it
   was: the alert does not blink. One exception, found by the hostile review: a measure warned only for rising,
   quiet where it stands, was told to stop getting worse, and when it stops the warning ends.
@@ -49,6 +49,6 @@ that pulls the score most. Replayed over the twelve measured releases of this re
 ## Still open
 
 - What the process does at each level, by mode, and the rule of the two releases in the debt (F36): decision 0023.
-- The limits as the project's choice (F168).
+- The limits as the project's choice: decision 0025 (F168).
 - The count that compares what a remedy costs with what the debt adds to each next feature needs the ledgers of more
   projects: a question for the research, written before it is measured.

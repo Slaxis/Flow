@@ -1653,9 +1653,340 @@ class FlowTest(unittest.TestCase):
         tree = ast.parse((SCRIPT.parent / "doctor.py").read_text(encoding="utf-8"))
         imported = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)} | \
                    {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
-        self.assertEqual(imported, {"__future__", "lang", "scoreboard"})
+        self.assertEqual(imported, {"__future__", "math", "lang", "scoreboard"})
         out = subprocess.run([sys.executable, str(SCRIPT), "--remedy"], cwd=self.dir, capture_output=True, text=True)
-        self.assertEqual(out.returncode, 2, "--remedy is no call any more: the doctor's treatment says it")
+        self.assertEqual(out.returncode, 2, "--remedy alone is no call: the doctor's treatment says the remedy, and "
+                                            "the word of F168 goes with --config")
+
+    # F168, decision 0025: when the doctor speaks is each project's choice.
+    def kept_cfg(self):
+        return json.loads((self.dir / ".claude" / "flow.json").read_text(encoding="utf-8"))
+
+    def refused_call(self, *args):
+        out = subprocess.run([sys.executable, str(SCRIPT), *args], cwd=self.dir, capture_output=True, text=True, encoding="utf-8")
+        self.assertNotEqual(out.returncode, 0)
+        return out.stderr
+
+    OWN_LIMITS = "Limiares deste projeto: 💊 0.5 · ⚠️ 1.5 · 🛑 2.5 (o padrão é 💊 1 · ⚠️ 2 · 🛑 3)."
+
+    def test_the_word_of_the_remedy_changes_the_level_of_the_doctor(self):
+        """"como o operador pode configurar os limiares pro seu gosto?": one word in flow.json, and the three limits
+        the levels start at are another."""
+        level = lambda v: self.visits({"complexity_excess_over_10": v})["level"]
+        self.assertEqual((level(150), level(175)), (1, 1), "standard: an urgency of 1.2 and one of 1.5 are warnings")
+        self.assertNotIn("Limiares deste projeto", self.run_flow("--doctor"), "the standard is not said")
+        self.assertIn("| remedy | early (💊 0.5 · ⚠️ 1.5 · 🛑 2.5) | guardado no projeto |", self.run_flow("--config", "--remedy", "early"))
+        self.assertEqual(self.kept_cfg()["remedy"], "early")
+        self.assertEqual((level(150), level(175)), (1, 2), "early: 1.5 is already time for the remedy")
+        self.assertIn("- ⚠️ hora do remédio · em alerta há 1 release: `/flow doctor`", self.run_flow().splitlines())
+        self.assertIn(self.OWN_LIMITS, self.run_flow("--doctor").splitlines(), "the screen says the limits it reads by")
+        self.run_flow("--config", "--remedy=late", "--no-tips")
+        self.assertEqual((self.kept_cfg()["remedy"], self.kept_cfg()["flags"]), ("late", {"tips": False}), "beside a flag")
+        self.assertEqual((level(150), level(175)), (0, 1), "late: 1.2 is quiet")
+        self.assertNotIn("/flow doctor", self.run_flow())
+        self.assertEqual(json.loads(self.run_flow("--config", "--remedy", "standard", "--json"))["remedy"], "standard")
+
+    def test_with_no_word_the_effort_says_when_the_doctor_speaks(self):
+        """Who spends less is told later, who asks for more care is told earlier; a word kept wins over it."""
+        for effort, value, word, level in (("low", 150, "late", 0), ("medium", 150, "standard", 1),
+                                           ("medium", 175, "standard", 1), ("high", 175, "early", 2)):
+            self.set_cfg(effort=effort)
+            self.assertEqual(self.visits({"complexity_excess_over_10": value})["level"], level, effort)
+            self.assertEqual(json.loads(self.run_flow("--config", "--json"))["remedy"], word)
+        self.assertIn("| remedy | early (💊 0.5 · ⚠️ 1.5 · 🛑 2.5) | effort high |", self.run_flow("--config"))
+        self.set_cfg(remedy="late")
+        self.assertEqual(json.loads(self.run_flow("--doctor", "--json"))["level"], 1, "the word kept, not the effort")
+        self.assertIn("| remedy | late (💊 1.5 · ⚠️ 2.5 · 🛑 3.5) | guardado no projeto |", self.run_flow("--config"))
+
+    def test_a_word_the_doctor_does_not_know_is_refused_by_name_and_nothing_is_written(self):
+        before = (self.dir / ".claude" / "flow.json").read_bytes()
+        for word in ("never", "", "Early"):
+            said = self.refused_call("--config", "--remedy", word, "--no-tips", "--effort", "low")
+            self.assertIn(f'flow: nada foi gravado\n- `--remedy "{word}"` não é uma palavra do doctor (early, standard, late, off)', said)
+            self.assertEqual((self.dir / ".claude" / "flow.json").read_bytes(), before, "nor what was typed beside it")
+
+    def test_remedy_off_silences_the_question_and_lets_the_close_go_and_the_alert_stays(self):
+        """The author's yes to the plan of F168, by decision 0023 ("o piloto pode insistir em ir pra direção errada, e
+        o flow vai seguir alertando a urgência"): `off` ends the question and the hold, never the alert."""
+        self.direct()
+        self.set_cfg(mode="manual")
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        self.visits({"complexity_excess_over_10": 250})
+        self.assertIn("👉 `/flow doctor`", self.run_flow("--next"))
+        self.assertIn("| remedy | off | guardado no projeto |", self.run_flow("--config", "--remedy", "off"))
+        self.assertIn("👉 `/feature`", self.run_flow("--next"), "nothing asks before what is new")
+        self.assertIn(f"- {self.DUE_LINE}: `/flow doctor`", self.run_flow().splitlines(), "the alert stays in the header")
+        self.assertIn("🔕 `remedy: off`: aqui o processo não pergunta nada e não segura o fechamento.", self.run_flow("--doctor"))
+        self.assertTrue(json.loads(self.run_flow("--doctor", "--json"))["off"])
+        self.set_cfg(mode="auto")
+        self.assertNotEqual(self.auto().get("kind"), "remedy", "in auto, no remedy is applied by itself")
+        said = self.run_flow("--doctor", "no")
+        self.assertIn("o alerta continua no cabeçalho", said)
+        self.assertNotIn("a pergunta volta", said, "with `off` it does not come back")
+        self.assertIn("recusado em", self.run_flow(), "refused, the header still alerts")
+        # the close: urgent holds it, `off` lets it go
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        with (self.dir / "docs" / "CHECKLIST.md").open("a", encoding="utf-8") as f:
+            f.write("| T1 | teste na mão | | doing | 2026-12-14 · 0.2.0 · tudo ok |\n")
+        self.visits({"propagation_cost": 0.6})
+        st = self.auto()
+        self.assertEqual(st["run"], "/release --close")
+        self.assertNotIn("🛑", st["why"], "`off`: the doctor holds no close")
+        self.assertIn("- 🛑 urgente · em alerta há 1 release: `/flow doctor`", self.run_flow().splitlines())
+        self.set_cfg(remedy="standard")
+        self.assertIn("🛑 o doctor segura o fechamento", self.auto()["why"], "without `off` it is held again")
+        self.assertFalse(json.loads(self.run_flow("--doctor", "--json"))["off"])
+
+    def test_off_typed_over_a_word_or_numbers_changes_no_limit(self):
+        """Found by the hostile review of F168 (promise): `off` took the place of the word kept, so the alert went back
+        to the limits of the effort. Over `early` it left the header; over `late` one appeared that was not there."""
+        for kept_one, excess, level, limits, row in (
+                ("early", 175, 2, [0.5, 1.5, 2.5], "| remedy | off · early (💊 0.5 · ⚠️ 1.5 · 🛑 2.5) | guardado no projeto |"),
+                ("late", 250, 1, [1.5, 2.5, 3.5], "| remedy | off · late (💊 1.5 · ⚠️ 2.5 · 🛑 3.5) | guardado no projeto |"),
+                ({"limits": [0.4, 0.8, 1.2], "horizon": 0}, 175, 3, [0.4, 0.8, 1.2], "| remedy | off · 💊 0.4 · ⚠️ 0.8 · 🛑 1.2 | guardado no projeto |")):
+            with self.subTest(over=kept_one):
+                self.direct()
+                self.set_cfg(mode="manual", remedy=kept_one)
+                self.set_states(F2="todo", F3="todo", F4="todo")
+                before = self.visits({"complexity_excess_over_10": excess})
+                self.assertEqual((before["level"], before["limits"]), (level, limits), "the setup")
+                header = [l for l in self.run_flow().splitlines() if "/flow doctor" in l]
+                self.assertIn(row, self.run_flow("--config", "--remedy", "off"))
+                after = json.loads(self.run_flow("--doctor", "--json"))
+                self.assertEqual((after["off"], after["level"], after["limits"], after["horizon"]),
+                                 (True, level, limits, before["horizon"]), "`off` changes no limit")
+                self.assertEqual([l for l in self.run_flow().splitlines() if "/flow doctor" in l], header,
+                                 "the alert of the header is the one that was there, and no other")
+                self.assertIn("👉 `/feature`", self.run_flow("--next"), "and nothing asks")
+                self.assertEqual(self.kept_cfg()["remedy"], {"limits": limits, "horizon": before["horizon"], "off": True})
+                self.assertEqual(json.loads(self.run_flow("--config", "--json"))["remedy"], self.kept_cfg()["remedy"])
+                self.assertIn(row, self.run_flow("--config", "--remedy", "off"), "typed twice, the same")
+        self.assertIn("| remedy | late (💊 1.5 · ⚠️ 2.5 · 🛑 3.5) | guardado no projeto |", self.run_flow("--config", "--remedy", "late"),
+                      "a word takes the place of it all, and the question is back")
+        self.assertEqual(self.kept_cfg()["remedy"], "late")
+        # by hand: `off` beside nothing is `off`; one that is no true or false is a value nobody reads
+        self.set_cfg(remedy={"off": True})
+        self.assertIn("| remedy | off | guardado no projeto |", self.run_flow("--config"))
+        self.set_cfg(remedy={"limits": [0.4, 0.8, 1.2], "off": "yes"})
+        self.assertIn("🔴 `remedy: ", self.run_flow())
+        self.assertFalse(json.loads(self.run_flow("--doctor", "--json"))["off"], "what nobody can read silences nothing")
+
+    def test_the_line_of_off_names_the_word_that_brings_the_question_back_with_the_same_alert(self):
+        """Found by the hostile review of F168 (promise): the 🔕 line named `--remedy standard` whatever the limits. At
+        effort high the alert of `off` is read early, and `standard` starts later: no question came, the alert left."""
+        back = re.compile(r"`/flow config (--remedy \w+)` traz a pergunta de volta")
+        for cfg, excess, word in (({"effort": "high", "remedy": "off"}, 175, "early"),
+                                  ({"effort": "low", "remedy": "off"}, 300, "late"),
+                                  ({"remedy": {"limits": [0.5, 1.5, 2.5], "off": True}}, 175, "early"),
+                                  ({"remedy": "off"}, 250, "standard")):
+            with self.subTest(cfg=cfg):
+                self.direct()
+                self.set_cfg(mode="manual", effort=cfg.get("effort", "medium"), remedy=cfg["remedy"])
+                self.set_states(F2="todo", F3="todo", F4="todo")
+                self.visits({"complexity_excess_over_10": excess})
+                header = [l for l in self.run_flow().splitlines() if "/flow doctor" in l]
+                self.assertEqual(len(header), 1, "the setup: `off`, and the alert in the header")
+                self.assertIn("👉 `/feature`", self.run_flow("--next"), "the setup: nothing asks")
+                named = back.search(self.run_flow("--doctor"))
+                self.assertEqual(named and named.group(1), f"--remedy {word}")
+                self.run_flow("--config", *named.group(1).split())
+                self.assertIn("👉 `/flow doctor`", self.run_flow("--next"), "the command the screen named brings the question back")
+                self.assertEqual([l for l in self.run_flow().splitlines() if "/flow doctor" in l], header, "and the alert is the same")
+        # numbers no word names: no command keeps them, so the line says where the `off` is
+        self.set_cfg(effort="medium", remedy={"limits": [0.4, 0.8, 1.2], "off": True})
+        said = self.run_flow("--doctor")
+        self.assertIn('tire o `"off": true` do `remedy` em `flow.json`', said)
+        self.assertNotIn("--remedy", said.split("🔕")[1])
+
+    def test_with_off_a_no_at_a_warning_promises_no_question(self):
+        """Found by the hostile review of F168 (promise): the level was read before `off`, so the no at a warning said
+        "if the measure gets worse, the doctor asks" in a project where nothing asks."""
+        self.direct()
+        self.set_cfg(mode="manual", remedy="off")
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        self.assertEqual(self.visits({"complexity_excess_over_10": 175})["level"], 1, "the setup: a warning")
+        said = self.run_flow("--doctor", "no")
+        self.assertIn("Com `remedy: off`, o processo não volta a perguntar.", said)
+        self.assertNotIn("o doctor pergunta", said)
+        worse = self.visits({"complexity_excess_over_10": 175}, {"complexity_excess_over_10": 190})
+        self.assertEqual(worse["level"], 2, "the setup: the measure got worse")
+        self.assertIn("👉 `/feature`", self.run_flow("--next"), "and nothing asks, as the line said")
+
+    def test_a_no_at_a_warning_is_no_answer_to_the_remedy_that_comes_due_after_it(self):
+        """Found by the hostile review of F168 (two agents, each by itself): the no at a warning was read as the
+        refusal of the remedy that came due later in the same release, by a new measure or by limits moved. Nothing
+        asked, and the header said "refused", against "if the measure gets worse, the doctor asks"."""
+        def warned():
+            self.direct()
+            self.set_cfg(mode="manual", remedy="standard")
+            self.set_states(F2="todo", F3="todo", F4="todo")
+            found = self.visits({"complexity_excess_over_10": 100}, {"complexity_excess_over_10": 125})
+            self.assertEqual((found["level"], found["release"]), (1, "R1"), "the setup: a warning, 1.5 of urgency")
+            self.assertIn("Se a medida piorar, o doctor pergunta.", self.run_flow("--doctor", "no"))
+            self.assertIn("👉 `/feature`", self.run_flow("--next"))
+
+        def measured_again_worse():  # the corrections of the hand test moved the version of the same release
+            with (self.dir / ".claude" / "flow-ledger.jsonl").open("a", encoding="utf-8") as f:
+                f.write(json.dumps({"kind": "canon", "release": "R1", "version": "0.1.1",
+                                    "summary": {**self.CLEAN, "complexity_excess_over_10": 140}}) + "\n")
+
+        for name, worse in (("measured again", measured_again_worse),
+                            ("the limits moved", lambda: self.run_flow("--config", "--remedy", "early"))):
+            with self.subTest(name):
+                warned()
+                worse()
+                found = json.loads(self.run_flow("--doctor", "--json"))
+                self.assertEqual((found["level"], found["releases"], found["answer"]), (2, 2, None), "the same release, now due")
+                self.assertIn("👉 `/flow doctor`", self.run_flow("--next"), "the doctor asks")
+                self.assertNotIn("recusado em", self.run_flow(), "nobody refused the remedy that is due")
+                self.set_cfg(mode="auto")
+                self.assertEqual(self.auto()["run"], "/flow doctor yes")
+                # a no to the remedy that is due is the end of the question, as it was
+                self.set_cfg(mode="manual")
+                self.assertIn("a pergunta volta quando o próximo release for medido", self.run_flow("--doctor", "no"))
+                self.assertIn("👉 `/feature`", self.run_flow("--next"))
+                self.assertIn("recusado em", self.run_flow())
+        # a yes at a warning took the remedy: it stays the answer when the release comes due
+        warned()
+        self.run_flow("--doctor", "yes")
+        measured_again_worse()
+        self.assertEqual(json.loads(self.run_flow("--doctor", "--json"))["answer"]["answer"], "yes")
+        self.assertIn("👉 `/feature`", self.run_flow("--next"))
+
+    def test_the_net_put_first_is_as_old_as_the_surgery_it_comes_before(self):
+        """Found by the hostile review of F168 (promise): with the net first by its zone and only a warning by itself,
+        "old" was read from the net alone, and `auto` applied a remedy due only by a value the last release did not
+        take, against "applied by nobody: the author answers"."""
+        net = {"reached_by_tests_ratio": 0.55}  # red: 2.0 of urgency, a warning by `late`
+        surgery, gone = {"cross_package_commit_ratio": 0.55}, {"cross_package_commit_ratio": None}  # 3.0: due by `late`
+        self.direct()
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        self.set_cfg(remedy="late")
+        found = self.visits({**surgery, **net}, {**gone, **net})
+        self.assertEqual((found["level"], [(s["remedy"], [(m["field"], m["level"], m["at"]) for m in s["measures"]])
+                                           for s in found["treatment"]]),
+                         (2, [("test", [("reached_by_tests_ratio", 1, None)]),
+                              ("modularize", [("cross_package_commit_ratio", 2, 0)])]),
+                         "the setup: due only by the crossed commits of the first release; the net is a warning")
+        st = self.auto()
+        self.assertEqual((st["run"], st["stop"], st["kind"]), (None, True, "remedy"), "nobody applies it: the author answers")
+        self.assertIn("por uma medida que o último release não tirou", st["why"])
+        self.visits({**surgery, **net}, {**surgery, **net})
+        self.assertEqual(self.auto()["run"], "/flow doctor yes", "taken by the last release, `auto` applies the net")
+        self.visits(net, net)
+        self.assertTrue(self.auto()["run"].startswith("/feature"), "alone the net asks nothing: there is no surgery")
+
+    def test_in_semi_the_yes_to_a_plan_applies_no_remedy_that_came_due_since(self):
+        """Found by the hostile review of F168 (frozen): between the plan and the yes the author moved when the doctor
+        speaks (the word, or the effort with no word kept), a warning became time for the remedy, and the yes applied
+        it: a remedy nobody showed, in the mode where it is asked first. The yes says the stop it was given to."""
+        build = "/feature [F2, F3, F4] --dont-ask --release"
+        step = lambda *go: json.loads(self.run_flow("--auto", *go))
+        for moved in (("--remedy", "early"), ("--effort", "high")):
+            with self.subTest(moved=moved):
+                self.direct()
+                self.set_cfg(mode="semi", effort="medium", remedy="standard" if moved[0] == "--remedy" else {"off": False})
+                self.set_states(F2="todo", F3="todo", F4="todo")
+                self.assertEqual(self.visits({"complexity_excess_over_10": 175})["level"], 1, "the setup: a warning")
+                shown = step()
+                self.assertEqual((shown["run"], shown["kind"], shown["brief"], shown["then"]), (None, "plan", "Second", build))
+                self.run_flow("--config", *moved)
+                self.assertEqual(json.loads(self.run_flow("--doctor", "--json"))["level"], 2, "1.5 is time for the remedy now")
+                yes = step("--go", "plan")
+                self.assertEqual((yes["run"], yes["stop"], yes["kind"], yes["then"]), (None, True, "remedy", "/flow doctor yes"),
+                                 "the remedy is asked: the yes was to a plan")
+                self.assertIn("`/flow yes` aplica, `/flow doctor no` recusa", yes["why"])
+                self.assertEqual(step("--go", "remedy")["run"], "/flow doctor yes", "asked, this yes is to the remedy")
+                self.run_flow("--doctor", "no")
+                asked = step("--go", "remedy")
+                self.assertEqual((asked["run"], asked["kind"], asked["then"].startswith(build)), (None, "plan", True),
+                                 "and a yes to a remedy builds nothing")
+                self.assertTrue(step("--go", "plan")["run"].startswith(build))
+                self.assertTrue(step("--go")["run"].startswith(build), "a yes that names no stop is to whatever comes first, as before")
+        refused = subprocess.run([sys.executable, str(SCRIPT), "--auto", "--go", "release"], cwd=self.dir, capture_output=True, text=True)
+        self.assertEqual(refused.returncode, 2, "a kind nobody knows is refused, and nothing runs")
+
+    def test_numbers_written_by_hand_hold_and_wrong_ones_are_a_red_warning(self):
+        self.set_cfg(remedy={"limits": [0.4, 0.8, 1.2]})
+        found = self.visits({"complexity_excess_over_10": 175})
+        self.assertEqual((found["level"], found["limits"], found["horizon"]), (3, [0.4, 0.8, 1.2], 2), "1.5 is urgent here")
+        self.assertIn("Limiares deste projeto: 💊 0.4 · ⚠️ 0.8 · 🛑 1.2 (o padrão é 💊 1 · ⚠️ 2 · 🛑 3).", self.run_flow("--doctor").splitlines())
+        self.assertIn("| remedy | 💊 0.4 · ⚠️ 0.8 · 🛑 1.2 | guardado no projeto |", self.run_flow("--config"))
+        self.assertEqual(json.loads(self.run_flow("--config", "--json"))["remedy"], {"limits": [0.4, 0.8, 1.2], "horizon": 2})
+        self.set_cfg(remedy={"horizon": 0}, effort="high")
+        rising = self.visits({"complexity_excess_over_10": 150}, {"complexity_excess_over_10": 175})
+        self.assertAlmostEqual(self.measure(rising)["now"]["urgency"], 1.5, msg="looking no release ahead, the rise adds nothing")
+        self.assertEqual(rising["limits"], [0.5, 1.5, 2.5], "the limits not written are those of the effort")
+        self.assertIn(self.OWN_LIMITS + " Ele olha 0 releases à frente (o padrão é 2).", self.run_flow("--doctor").splitlines())
+        for wrong in ({"limits": [1, 1, 2]}, {"limits": [0, 1, 2]}, {"limits": [1, 2]}, {"limits": [1, 2, "3"]},
+                      {"limits": [True, 2, 3]}, {"limit": [1, 2, 3]}, {"horizon": -1}, {}, "soon", 3, ["late"]):
+            self.set_cfg(remedy=wrong)
+            self.assertIn(f"- 🔴 `remedy: {json.dumps(wrong)}` não é uma palavra do doctor (early, standard, late, off), "
+                          "nem números que ele leia", self.run_flow(), wrong)
+            self.assertEqual(json.loads(self.run_flow("--doctor", "--json"))["limits"], [0.5, 1.5, 2.5], "as none: the effort's")
+            self.assertEqual(json.loads(self.run_flow("--config", "--json"))["remedy"], "early")
+        self.run_flow("--config", "--remedy", "late")
+        self.assertEqual(self.kept_cfg()["remedy"], "late", "a word typed takes the place of what was there")
+        self.assertNotIn("`remedy:", self.run_flow())
+
+    def test_numbers_no_float_can_hold_are_a_warning_and_never_a_crash(self):
+        cfg = self.dir / ".claude" / "flow.json"
+        for raw in ('{"limits": [1, 2, 1e999]}', '{"limits": [1, 2, NaN]}', '{"horizon": Infinity}',
+                    '{"limits": [1, 2, 1' + "0" * 400 + ']}', '{"horizon": 1' + "0" * 400 + '}'):
+            cfg.write_text(json.dumps(self.kept_cfg() | {"remedy": 0}).replace('"remedy": 0', f'"remedy": {raw}'), encoding="utf-8")
+            self.visits({"complexity_excess_over_10": 175})
+            self.assertIn("- 🔴 `remedy: ", self.run_flow(), raw[:30])
+
+    def test_with_the_reach_of_the_tests_red_testing_comes_first_whatever_the_limits_say(self):
+        """From the hostile review of F166: the net before the surgery is decided by the zone of the reach of the
+        tests, not by the level the limits of the project give it."""
+        sick = {"reached_by_tests_ratio": 0.55, "module_cycles": 1}
+        self.set_cfg(remedy={"limits": [2.5, 3.5, 4.5]})
+        found = self.visits(sick)
+        self.assertEqual(self.measure(found, "reached_by_tests_ratio")["now"]["level"], 0, "2.0: quiet by these limits")
+        first = found["treatment"][0]
+        self.assertEqual((first["remedy"], first["level"], found["treatment"][1]["remedy"]), ("test", 3, "modularize"),
+                         "the net is as due as the surgery it comes before")
+        self.assertIn("| 1 | `/canon testar` | cobertura de testes | 55% → 61% | 🛑 agora |", self.run_flow("--doctor"),
+                      "quiet by the limits, its target is to leave the red")
+        self.assertEqual(self.visits({"reached_by_tests_ratio": 0.55})["treatment"], [], "alone, no surgery to come before")
+        self.set_cfg(remedy="late")
+        self.assertIn("| 1 | `/canon testar` | cobertura de testes | 55% → 66% | 🛑 agora |", (self.visits(sick), self.run_flow("--doctor"))[1])
+        self.set_cfg(remedy="standard")
+        self.assertEqual(self.visits({"reached_by_tests_ratio": 0.7, "module_cycles": 1})["treatment"][0]["remedy"], "modularize",
+                         "yellow, the net is one more measure: the most urgent comes first")
+
+    def test_the_docs_say_when_the_doctor_speaks_and_what_off_ends(self):
+        """F168: the rule is in the script; the contract, the skills that run it and the pages say the same."""
+        root = SCRIPT.parents[3]
+        text = lambda path: " ".join((root / path).read_text(encoding="utf-8").split())
+        contract = text("skills/flow/contract.md")
+        for said in ("**When the doctor speaks is the project's choice** (F168, decision 0025)",
+                     "`off` ends the question and the hold of the close, never the alert",
+                     "| `flow.py --config --remedy early\\|standard\\|late\\|off` |",
+                     "`low` is `late`, `medium` is `standard`, `high` is `early`",
+                     '`"remedy": {"limits": [a, b, c], "horizon": n}`',
+                     "unless the project keeps `remedy: off` (F168)"):
+            self.assertIn(said, contract)
+        flow = text("skills/flow/SKILL.md")
+        for said in ("`/flow config --remedy late` → `flow.py --config --remedy late`", "never turn the doctor `off` by yourself",
+                     "With `remedy: off` the screen ends with a 🔕 line",
+                     "with `--go <kind>` after the author's yes, the `kind` of the stop they said yes to, `plan` or `remedy`"):
+            self.assertIn(said, flow)
+        self.assertIn("A project that keeps `remedy: off` (F168: `off` is true in that JSON", text("skills/release/SKILL.md"))
+        self.assertIn("`/flow config --remedy late`", text("README.md"))
+        self.assertEqual((root / "flow-commands.html").read_text(encoding="utf-8").count("<code>--remedy late</code>"), 2)
+        self.assertTrue((root / "docs" / "decisions" / "0025-when-the-doctor-speaks-is-the-projects-choice.md").is_file())
+        import doctor  # the words and the numbers the docs say are those of the script
+        self.assertEqual(doctor.SCHEDULES, {"early": (0.5, 1.5, 2.5), "standard": (1.0, 2.0, 3.0), "late": (1.5, 2.5, 3.5)})
+
+    def test_a_no_at_a_warning_speaks_of_no_alert(self):
+        """Promised in the report of F167: at a warning nothing in the process asks, so no alert goes on."""
+        self.visits({"complexity_excess_over_10": 175})
+        said = self.run_flow("--doctor", "no")
+        self.assertIn("✋ remédio recusado para o `0.0.0`. É só um aviso: nada no processo pedia esse remédio.", said)
+        self.assertNotIn("o alerta continua", said)
+        self.assertNotIn("/flow doctor", self.run_flow())
 
     def test_feature_climbs_the_ladder_before_writing_and_never_cuts_what_was_asked(self):
         # F29: the seven rungs of the ladder in /feature's implement step, the first that holds wins

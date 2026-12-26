@@ -53,7 +53,8 @@ Composes the next release, as a proposal the author accepts or cuts.
    **The brake (F167):** `FLOW --doctor --json` after the release's canon; `level` 3 (🛑 urgent; `FLOW --next`
    says it on its line) → paste the verdict and the treatment of `FLOW --doctor` and close only with the author's
    explicit yes to it, even with `--dont-ask` and in `auto`. A remedy accepted does not lift it: the measure of the
-   next release does.
+   next release does. A project that keeps `remedy: off` (F168: `off` is true in that JSON, and `FLOW --next` says
+   no hold) is not held: paste the verdict all the same, and go on.
 3. **The validation** of `flow.md` on the integration branch, once. **The canon:** when the ledger has no
    `kind: canon` line for this version (a release composed by `--plan`, not by `/feature --release`), run
    `FLOW --canon "<release name>"` now. Its block goes in the PR body and in the report, as it printed

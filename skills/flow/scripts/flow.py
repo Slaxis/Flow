@@ -6,7 +6,7 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --since S.json       ... with what changed since S.json (or git:REV, docs in git)
     python flow.py --top 10             the bar of a priority list of 10
     python flow.py --next               the one skill to run next
-    python flow.py --auto [--go] [--flags subagents,verify]   the next step of the automatic /flow, as JSON
+    python flow.py --auto [--go [plan|remedy]] [--flags subagents,verify]   the next step of the automatic /flow, as JSON
     python flow.py --config [FLAGS]     the flags this project keeps on; with FLAGS (subagents,no-hostile), keep them
     python flow.py --brief RELEASE|P1,P2   the plan of a release or of packs before they are built
     python flow.py --sync [--fix]       compare the states with git and the provider; --fix writes them
@@ -20,6 +20,8 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
                                         the ledger, and what changed since the canon of the release before
     python flow.py --doctor             the health of the canon across the releases: the dossier of each measure,
                                         the episodes of alert and the smallest sequence of remedies
+    python flow.py --config --remedy WORD   keep when the doctor speaks here: early, standard, late, or off (the
+                                        process neither asks nor holds the close; the alert stays in the header)
     python flow.py --quadrant           the last 3 releases in the quadrant: the score, S̄, ρ
     python flow.py --energy             the energy of a feature, by mode and effort
     python flow.py --leap [ID] [--flags dont-ask,verify] [--effort high] [--go]
@@ -56,6 +58,9 @@ The project is the nearest folder, from the current one up, with `.claude/flow.j
       "uses": {"engine": "addons/engine"},      checkouts of other projects (from the folder of .claude/):
                                                 read-only here, changed only through a request
       "flags": {"subagents": true},             optional: the flags kept on or off (--config writes them)
+      "remedy": "late",                         optional: when the doctor speaks (early, standard, late, off; with
+                                                none, by the effort), or its numbers written by hand:
+                                                {"limits": [1.2, 2.4, 3.6], "horizon": 2}
       "core": ["src/engine.py"],                optional: the files where a mistake costs most; a feature that
                                                 touches one gets two angles of the hostile review
       "ledger": ".claude/flow-ledger.jsonl"
@@ -109,7 +114,7 @@ from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order,
                   versions_proved, write_states)
 from scoreboard import (CANON_MEASURES, REVIEWED, _vkey, canon, canon_delta, counts, hand_test, ledger, ledger_lines, notes_line, parse_notes,
                         instruction_quality, quality_line, quadrant_table, quadrants, satisfaction, satisfaction_line, to_correct)
-from doctor import ANSWERS, MARK, URGENT, answer, due, exam, level, screen
+from doctor import ANSWERS, DUE, HORIZON, MARK, SCHEDULES, URGENT, answer, by_hand, due, exam, level, said_limits, screen
 from rc import (ASKED_FIX, MOVED_ON, NO_RC, PROVEN, holds, move_lines, move_problems, proof, proof_lines, prover_test, tally, users, verdict_lines,
                 verdicts)
 from turn import turn_block
@@ -368,7 +373,7 @@ def _alert(call: dict) -> str:
 def doctor_lines(p: Project) -> list[str]:
     """The alert of the process (F167): while a remedy is due and the author did not accept it, every header says
     to call the doctor; a refusal is said with it, and the alert goes on."""
-    call = due(exam(p))
+    call = due(examined(p))
     if not call or call["answer"] == "yes":
         return []
     refused = T("header.doctor_refused", on=call["on"]) if call["answer"] else ""
@@ -377,8 +382,8 @@ def doctor_lines(p: Project) -> list[str]:
 
 def _doctor_call(p: Project) -> dict | None:
     """What the doctor asks before anything new starts: its first remedy, once per release measured (the author's
-    answer, yes or no, is the end of the question)."""
-    call = due(exam(p))
+    answer, yes or no, is the end of the question). A project that keeps `remedy: off` is asked nothing (F168)."""
+    call = None if remedy_of(p)["off"] else due(examined(p))
     return None if not call or call["answer"] else call
 
 
@@ -402,8 +407,9 @@ def _doctor_step(p: Project) -> dict | None:
 
 def _held(p: Project, text: str) -> str:
     """Urgent, the doctor holds the close of a release for the author's explicit yes (F167, where F36 braked on two
-    releases in the debt)."""
-    return T(text) if level(p) == URGENT else ""
+    releases in the debt). `remedy: off` lets it go (F168): the alert of the header is all that stays."""
+    dose = remedy_of(p)
+    return T(text) if not dose["off"] and level(p, dose["limits"], dose["horizon"]) == URGENT else ""
 
 
 def request_lines(now: Plan) -> list[str]:
@@ -663,6 +669,71 @@ def effort_of(p: Project, typed: str | None = None) -> str:
     return typed or (kept_one if kept_one in tuple(EFFORTS) else "medium")
 
 
+# F168: when the doctor speaks is each project's. With no word kept, the effort says it: who spends less is told
+# later, who asks for more care is told earlier. `off` changes no limit: it silences the process, and is kept beside
+# the limits it was typed over.
+REMEDY_BY_EFFORT = {"low": "late", "medium": "standard", "high": "early"}
+REMEDY_OFF = "off"
+REMEDY_WORDS = (*SCHEDULES, REMEDY_OFF)
+
+
+def _off_apart(written) -> tuple:
+    """`off`, and what it was typed over: `"off"` alone, or `"off": true` beside the numbers."""
+    if written == REMEDY_OFF:
+        return None, True
+    if isinstance(written, dict) and isinstance(written.get("off"), bool):
+        return {k: v for k, v in written.items() if k != "off"} or None, written["off"]
+    return written, False
+
+
+def remedy_of(p: Project) -> dict:
+    """When the doctor speaks in this project (F168): the `remedy` of flow.json, else the word of the effort kept. A
+    word gives the three limits; numbers written by hand hold when the doctor can read them, and those of a word read
+    as that word. `off` silences the process (no question, no hold of the close) and changes no limit: the alert is
+    read by what `off` was typed over, else by the effort. `own` says the limits are the project's and not the
+    effort's. A value nobody can read is as none, and `wrong` says so."""
+    when, off = _off_apart(p.cfg.get("remedy"))
+    word = REMEDY_BY_EFFORT[effort_of(p)]
+    dose = {"word": word, "limits": SCHEDULES[word], "horizon": HORIZON, "off": off, "kept": off, "own": False, "wrong": False}
+    if when is None:
+        return dose
+    numbers = (SCHEDULES[when], HORIZON) if when in tuple(SCHEDULES) else by_hand(when, SCHEDULES[word])
+    if not numbers:
+        return {**dose, "off": False, "kept": False, "wrong": True}
+    named = next((w for w, three in SCHEDULES.items() if (three, HORIZON) == numbers), None)
+    return {**dose, "word": named, "limits": numbers[0], "horizon": numbers[1], "kept": True, "own": True}
+
+
+def remedy_to_keep(p: Project, word: str):
+    """What `--config --remedy <word>` writes. `off` typed over limits of the project's own is kept beside them, so
+    that it changes no limit; a word takes the place of everything."""
+    dose = remedy_of(p)
+    if word != REMEDY_OFF or not dose["own"]:
+        return word
+    return {"limits": list(dose["limits"]), "horizon": dose["horizon"], "off": True}
+
+
+def examined(p: Project) -> dict | None:
+    """What the doctor finds here, read with the limits of the project."""
+    dose = remedy_of(p)
+    return exam(p, dose["limits"], dose["horizon"])
+
+
+def remedy_said(dose: dict):
+    """The `remedy` of a project as flow.json would say it: the word or the numbers, and `off` alone or beside them."""
+    numbers = {"limits": list(dose["limits"]), "horizon": dose["horizon"]}
+    if dose["off"]:
+        return {**numbers, "off": True} if dose["own"] else REMEDY_OFF
+    return dose["word"] or numbers
+
+
+def remedy_row(p: Project) -> str:
+    dose = remedy_of(p)
+    when = f"{dose['word']} ({said_limits(dose['limits'])})" if dose["word"] else said_limits(dose["limits"])
+    now = when if not dose["off"] else f"{REMEDY_OFF} · {when}" if dose["own"] else REMEDY_OFF
+    return f"| remedy | {now} | {T('flags.effort_kept') if dose['kept'] else f'effort {effort_of(p)}'} |"
+
+
 def flags_on(p: Project, typed: dict[str, bool] | None = None, effort: str | None = None) -> dict[str, bool]:
     """Each flag on or off: what was typed in this call, else what the project keeps, else the effort, else the
     default."""
@@ -675,7 +746,9 @@ def flag_warnings(p: Project) -> list[str]:
     effort = p.cfg.get("effort")
     wrong_effort = [] if effort is None or effort in tuple(EFFORTS) else \
         [f"{WRONG} {T('config.bad_effort', effort=json.dumps(effort, ensure_ascii=False))}"]
-    return language_warnings(p) + wrong_effort + _flag_warnings(p)
+    wrong_remedy = [f"{WRONG} {T('config.bad_remedy', value=json.dumps(p.cfg['remedy'], ensure_ascii=False), allowed=', '.join(REMEDY_WORDS))}"] \
+        if remedy_of(p)["wrong"] else []
+    return language_warnings(p) + wrong_effort + wrong_remedy + _flag_warnings(p)
 
 
 def language_warnings(p: Project) -> list[str]:
@@ -758,7 +831,8 @@ def flags_table(p: Project) -> list[str]:
     return [T("flags.title", title=p.title, mode=p.mode), "", T("flags.columns"), "|---|:-:|---|",
             f"| effort | {effort} | {T('flags.effort_kept') if p.cfg.get('effort') in tuple(EFFORTS) else T('flags.default')} |",
             *(f"| `--{f}` | {T('flags.on') if on[f] else T('flags.off')} | {origin(f)} |" for f in KEPT_FLAGS),
-            language_row(p), "", T("flags.how"), "", T("flags.language_how", languages=", ".join(languages()))]
+            remedy_row(p), language_row(p), "", T("flags.how"), "", T("flags.remedy_how", words=", ".join(REMEDY_WORDS)), "",
+            T("flags.language_how", languages=", ".join(languages()))]
 
 
 def _leap_step(now: Plan, one: bool = False) -> dict | None:
@@ -823,16 +897,23 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None,
                              if f in typed or on[f] != KEPT_FLAGS[f][1])  # /feature reads the kept ones by itself
     st["ignored"] = [f"--{'' if v else 'no-'}{f}" for f, v in typed.items() if f not in PASS_FLAGS]
     ask = st.pop("ask", None)
-    if p.mode == "semi" and st["brief"] and st["run"] and not go:  # a stop with nothing to run asks for no yes
-        st.update(then=st["run"], run=None, stop=True, kind="plan",
-                  why=T("auto.plan_first"))
-        if ask:  # a remedy asks its own question where a build shows its plan
-            st.update(kind="remedy", why=ask)
+    if p.mode == "semi":
+        _wait_for_yes(st, ask, go)
     if p.cfg.get("explain") == "plain":
         st["where"] = where(st["kind"], st["run"])
         if st["stop"]:
             st["explain"] = T(f"explain.{st['kind']}")
     return st
+
+
+def _wait_for_yes(st: dict, ask: "str | None", go) -> None:
+    """In `semi`, a step with something to run and a plan to show stops for the author's yes first: a stop with
+    nothing to run asks for no yes. A remedy asks its own question where a build shows its plan. The yes may say the
+    stop it was given to (`go` is `plan` or `remedy`, F168): it lifts that kind only, so a remedy that came due after
+    a plan was shown is asked, never applied unseen."""
+    stop = dict(kind="remedy", why=ask) if ask else dict(kind="plan", why=T("auto.plan_first"))
+    if st["brief"] and st["run"] and go not in (True, stop["kind"]):
+        st.update(then=st["run"], run=None, stop=True, **stop)
 
 
 def next_line(now: Plan, short: bool = False) -> str:
@@ -1049,6 +1130,13 @@ def refuse_language(code: str | None) -> None:
                  + T("config.bad_language", value=json.dumps(code, ensure_ascii=False), allowed=", ".join(languages())))
 
 
+def refuse_remedy(word: str | None) -> None:
+    """A word the doctor does not know is refused by name, before anything is written (F168)."""
+    if word is not None and word not in REMEDY_WORDS:
+        sys.exit(f"flow: {T('nothing_written')}\n- "
+                 + T("config.bad_remedy_word", value=json.dumps(word, ensure_ascii=False), allowed=", ".join(REMEDY_WORDS)))
+
+
 def cmd_preset(args) -> None:
     refuse_language(args.language)
     _json(preset(args.preset, args.language), 2)
@@ -1150,17 +1238,37 @@ def cmd_canon(args, now: Plan) -> None:
     print("\n".join(canon_delta(*canon(p, now, args.canon))))
 
 
+def _off_line(dose: dict) -> str:
+    """The 🔕 line of the screen: what brings the question back with the alert read as it is, the word of the limits
+    in force. Numbers no word names stay as they are only by the author's hand."""
+    return T("doctor.off", word=dose["word"]) if dose["word"] else T("doctor.off_hand")
+
+
+def _answered(word: str, found: dict, off: bool) -> str:
+    """Which line confirms the answer. A no says what goes on after it, and that is the process's to say: with
+    `remedy: off` only the alert of the header goes on, at any level; under time for the remedy nothing was asking."""
+    if word == "yes":
+        return word
+    if off:
+        return "no_off"
+    return word if found["level"] >= DUE else "no_warning"
+
+
 def cmd_doctor(args, now: Plan) -> None:
-    """The doctor's screen; with `yes` or `no`, keeps the author's answer to its first remedy (F167)."""
+    """The doctor's screen, read with the limits of the project (F168); with `yes` or `no`, keeps the author's answer
+    to its first remedy (F167)."""
     p = now.project
-    found = exam(p)
+    dose, found = remedy_of(p), examined(p)
+    off = dose["off"]
     if args.doctor:
         if not (found and found["treatment"]):
             sys.exit(f"flow: {T('nothing_written')}\n- {T('doctor.no_remedy')}")
         line = answer(p, found, args.doctor)
-        print(T(f"doctor.answered.{args.doctor}", v=line["version"], command=found["treatment"][0]["command"]))
+        print(T(f"doctor.answered.{_answered(args.doctor, found, off)}", v=line["version"], command=found["treatment"][0]["command"]))
         return
-    _json(found, 1) if args.json else print("\n".join(screen(p.title, found)))
+    if args.json:
+        return _json(found and {**found, "off": off}, 1)
+    print("\n".join(screen(p.title, found) + (["", _off_line(dose)] if off and found else [])))
 
 
 def cmd_quadrant(args, now: Plan) -> None:
@@ -1292,14 +1400,18 @@ def cmd_config(args, now: Plan) -> None:
     if why:
         sys.exit(f"flow: {T('nothing_written')}\n" + "\n".join(f"- {w}" for w in why))
     refuse_language(args.language)
+    refuse_remedy(args.remedy)
     if args.language:  # the table below already comes in it
         keep_member(p, "language", args.language)
         use(args.language)
     if args.effort:  # first: the flags typed beside it are written against it
         keep_member(p, "effort", args.effort)
+    if args.remedy:
+        keep_member(p, "remedy", remedy_to_keep(p, args.remedy))
     if words:
         keep_flags(p, words)
-    _json({**flags_on(p), "effort": effort_of(p), "language": p.language}) if args.json else print("\n".join(flags_table(p)))
+    _json({**flags_on(p), "effort": effort_of(p), "remedy": remedy_said(remedy_of(p)), "language": p.language}) if args.json \
+        else print("\n".join(flags_table(p)))
 
 
 def cmd_brief(args, now: Plan) -> None:
@@ -1350,7 +1462,7 @@ def dashed(argv: list[str]) -> list[str]:
     """`--config --subagents --no-hostile` as `--config=--subagents,--no-hostile`: argparse takes a value with
     dashes for an option; each flag after the first joins the same value (F96)."""
     out: list[str] = []
-    valued_options = ("--effort", "--language")
+    valued_options = ("--effort", "--language", "--remedy")
     argv = [part for a in argv  # `--language=en` is `--language en`, as argparse reads it
             for part in (a.split("=", 1) if a.split("=", 1)[0] in valued_options and "=" in a else [a])]
     for valued in valued_options:
@@ -1377,12 +1489,13 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--top", type=int, metavar="N")
     ap.add_argument("--next", action="store_true")
     ap.add_argument("--auto", action="store_true")
-    ap.add_argument("--go", action="store_true")
+    ap.add_argument("--go", nargs="?", const=True, default=False, choices=("plan", "remedy"), metavar="KIND")
     ap.add_argument("--flags", default="")
     ap.add_argument("--brief")
     ap.add_argument("--config", nargs="?", const="", metavar="FLAGS")
     ap.add_argument("--effort", choices=tuple(EFFORTS))
     ap.add_argument("--language", metavar="CODE")
+    ap.add_argument("--remedy", metavar="WORD")
     ap.add_argument("--words", action="store_true")
     ap.add_argument("--prepare-auto", action="store_true")
     ap.add_argument("--sync", action="store_true")

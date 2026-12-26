@@ -31,7 +31,9 @@ stopped and where you are in the cycle; `/flow help off` takes it out. `/flow co
 --subagents` keeps a flag on in the project, in any level; `/flow config` shows what is on. `/flow config
 --effort low` turns every extra off in one word (`high` turns them all on; `medium`, the default, is today's Flow).
 `/flow config --language pt` changes the language Flow prints in for that project: English (`en`) or Portuguese
-(`pt`). A new project starts in the language you write in.
+(`pt`). A new project starts in the language you write in. `/flow config --remedy late` makes the doctor speak later
+in that project (`early`, `standard`, `late`; with none it follows the effort), and `off` stops it from asking and
+from holding a close: the alert stays in every report.
 
 ## The cycle
 

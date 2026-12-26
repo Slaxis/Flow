@@ -8,8 +8,11 @@
 | `--hostile` | ✅ on | effort high |
 | `--dont-ask` | — off | default |
 | `--tips` | ✅ on | default |
+| remedy | early (💊 0.5 · ⚠️ 1.5 · 🛑 2.5) | effort high |
 | language | English (`en`) | kept in the project |
 
 To keep: `/flow config --subagents --no-hostile`, or `/flow config --effort low` (low, medium, high). Typed in a call, a flag holds only there; a flag wins over the effort. `--act` and `--tracker` are typed each time.
+
+Remedy: `/flow config --remedy <word>` (early, standard, late, off) says when the doctor speaks; with none, the effort does (low: late, medium: standard, high: early). `off` asks nothing and does not hold the close: the alert stays in the header. Your own numbers go in `flow.json` by hand: `"remedy": {"limits": [a, b, c], "horizon": n}`.
 
 Language: `/flow config --language <code>` (en, pt) changes what Flow prints here; the plan stays as it is written.

@@ -52,5 +52,5 @@ in the text of two skills: no script said it, so an agent could forget it.
 
 ## Still open
 
-- The limits as the project's choice (F168).
+- The limits as the project's choice: decision 0025 (F168), which also lets a project turn the question and the hold off.
 - The rise of a measure across releases that did not take it (F170).

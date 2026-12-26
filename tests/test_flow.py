@@ -1737,6 +1737,40 @@ class FlowTest(unittest.TestCase):
         self.assertIn("🛑 o doctor segura o fechamento", self.auto()["why"], "without `off` it is held again")
         self.assertFalse(json.loads(self.run_flow("--doctor", "--json"))["off"])
 
+    def test_off_typed_over_a_word_or_numbers_changes_no_limit(self):
+        """Found by the hostile review of F168 (promise): `off` took the place of the word kept, so the alert went back
+        to the limits of the effort. Over `early` it left the header; over `late` one appeared that was not there."""
+        for kept_one, excess, level, limits, row in (
+                ("early", 175, 2, [0.5, 1.5, 2.5], "| remedy | off · early (💊 0.5 · ⚠️ 1.5 · 🛑 2.5) | guardado no projeto |"),
+                ("late", 250, 1, [1.5, 2.5, 3.5], "| remedy | off · late (💊 1.5 · ⚠️ 2.5 · 🛑 3.5) | guardado no projeto |"),
+                ({"limits": [0.4, 0.8, 1.2], "horizon": 0}, 175, 3, [0.4, 0.8, 1.2], "| remedy | off · 💊 0.4 · ⚠️ 0.8 · 🛑 1.2 | guardado no projeto |")):
+            with self.subTest(over=kept_one):
+                self.direct()
+                self.set_cfg(mode="manual", remedy=kept_one)
+                self.set_states(F2="todo", F3="todo", F4="todo")
+                before = self.visits({"complexity_excess_over_10": excess})
+                self.assertEqual((before["level"], before["limits"]), (level, limits), "the setup")
+                header = [l for l in self.run_flow().splitlines() if "/flow doctor" in l]
+                self.assertIn(row, self.run_flow("--config", "--remedy", "off"))
+                after = json.loads(self.run_flow("--doctor", "--json"))
+                self.assertEqual((after["off"], after["level"], after["limits"], after["horizon"]),
+                                 (True, level, limits, before["horizon"]), "`off` changes no limit")
+                self.assertEqual([l for l in self.run_flow().splitlines() if "/flow doctor" in l], header,
+                                 "the alert of the header is the one that was there, and no other")
+                self.assertIn("👉 `/feature`", self.run_flow("--next"), "and nothing asks")
+                self.assertEqual(self.kept_cfg()["remedy"], {"limits": limits, "horizon": before["horizon"], "off": True})
+                self.assertEqual(json.loads(self.run_flow("--config", "--json"))["remedy"], self.kept_cfg()["remedy"])
+                self.assertIn(row, self.run_flow("--config", "--remedy", "off"), "typed twice, the same")
+        self.assertIn("| remedy | late (💊 1.5 · ⚠️ 2.5 · 🛑 3.5) | guardado no projeto |", self.run_flow("--config", "--remedy", "late"),
+                      "a word takes the place of it all, and the question is back")
+        self.assertEqual(self.kept_cfg()["remedy"], "late")
+        # by hand: `off` beside nothing is `off`; one that is no true or false is a value nobody reads
+        self.set_cfg(remedy={"off": True})
+        self.assertIn("| remedy | off | guardado no projeto |", self.run_flow("--config"))
+        self.set_cfg(remedy={"limits": [0.4, 0.8, 1.2], "off": "yes"})
+        self.assertIn("🔴 `remedy: ", self.run_flow())
+        self.assertFalse(json.loads(self.run_flow("--doctor", "--json"))["off"], "what nobody can read silences nothing")
+
     def test_numbers_written_by_hand_hold_and_wrong_ones_are_a_red_warning(self):
         self.set_cfg(remedy={"limits": [0.4, 0.8, 1.2]})
         found = self.visits({"complexity_excess_over_10": 175})

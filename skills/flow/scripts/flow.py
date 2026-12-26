@@ -670,27 +670,47 @@ def effort_of(p: Project, typed: str | None = None) -> str:
 
 
 # F168: when the doctor speaks is each project's. With no word kept, the effort says it: who spends less is told
-# later, who asks for more care is told earlier. `off` changes no limit: it silences the process.
+# later, who asks for more care is told earlier. `off` changes no limit: it silences the process, and is kept beside
+# the limits it was typed over.
 REMEDY_BY_EFFORT = {"low": "late", "medium": "standard", "high": "early"}
 REMEDY_OFF = "off"
 REMEDY_WORDS = (*SCHEDULES, REMEDY_OFF)
 
 
+def _off_apart(written) -> tuple:
+    """`off`, and what it was typed over: `"off"` alone, or `"off": true` beside the numbers."""
+    if written == REMEDY_OFF:
+        return None, True
+    if isinstance(written, dict) and isinstance(written.get("off"), bool):
+        return {k: v for k, v in written.items() if k != "off"} or None, written["off"]
+    return written, False
+
+
 def remedy_of(p: Project) -> dict:
     """When the doctor speaks in this project (F168): the `remedy` of flow.json, else the word of the effort kept. A
-    word gives the three limits; numbers written by hand hold when the doctor can read them; `off` keeps the limits of
-    the effort and silences the process: no question, no hold of the close. A value nobody can read is as none, and
-    `wrong` says so."""
-    kept_one, word = p.cfg.get("remedy"), REMEDY_BY_EFFORT[effort_of(p)]
-    by_effort = {"word": word, "limits": SCHEDULES[word], "horizon": HORIZON, "off": False, "kept": False, "wrong": False}
-    if kept_one in tuple(SCHEDULES):
-        return {**by_effort, "word": kept_one, "limits": SCHEDULES[kept_one], "kept": True}
-    if kept_one == REMEDY_OFF:
-        return {**by_effort, "off": True, "kept": True}
-    numbers = by_hand(kept_one, SCHEDULES[word])
-    if numbers:
-        return {**by_effort, "word": None, "limits": numbers[0], "horizon": numbers[1], "kept": True}
-    return {**by_effort, "wrong": kept_one is not None}
+    word gives the three limits; numbers written by hand hold when the doctor can read them, and those of a word read
+    as that word. `off` silences the process (no question, no hold of the close) and changes no limit: the alert is
+    read by what `off` was typed over, else by the effort. `own` says the limits are the project's and not the
+    effort's. A value nobody can read is as none, and `wrong` says so."""
+    when, off = _off_apart(p.cfg.get("remedy"))
+    word = REMEDY_BY_EFFORT[effort_of(p)]
+    dose = {"word": word, "limits": SCHEDULES[word], "horizon": HORIZON, "off": off, "kept": off, "own": False, "wrong": False}
+    if when is None:
+        return dose
+    numbers = (SCHEDULES[when], HORIZON) if when in tuple(SCHEDULES) else by_hand(when, SCHEDULES[word])
+    if not numbers:
+        return {**dose, "off": False, "kept": False, "wrong": True}
+    named = next((w for w, three in SCHEDULES.items() if (three, HORIZON) == numbers), None)
+    return {**dose, "word": named, "limits": numbers[0], "horizon": numbers[1], "kept": True, "own": True}
+
+
+def remedy_to_keep(p: Project, word: str):
+    """What `--config --remedy <word>` writes. `off` typed over limits of the project's own is kept beside them, so
+    that it changes no limit; a word takes the place of everything."""
+    dose = remedy_of(p)
+    if word != REMEDY_OFF or not dose["own"]:
+        return word
+    return {"limits": list(dose["limits"]), "horizon": dose["horizon"], "off": True}
 
 
 def examined(p: Project) -> dict | None:
@@ -700,13 +720,17 @@ def examined(p: Project) -> dict | None:
 
 
 def remedy_said(dose: dict):
-    """The `remedy` of a project as flow.json would say it: the word, `off`, or the numbers."""
-    return REMEDY_OFF if dose["off"] else dose["word"] or {"limits": list(dose["limits"]), "horizon": dose["horizon"]}
+    """The `remedy` of a project as flow.json would say it: the word or the numbers, and `off` alone or beside them."""
+    numbers = {"limits": list(dose["limits"]), "horizon": dose["horizon"]}
+    if dose["off"]:
+        return {**numbers, "off": True} if dose["own"] else REMEDY_OFF
+    return dose["word"] or numbers
 
 
 def remedy_row(p: Project) -> str:
     dose = remedy_of(p)
-    now = REMEDY_OFF if dose["off"] else f"{dose['word']} ({said_limits(dose['limits'])})" if dose["word"] else said_limits(dose["limits"])
+    when = f"{dose['word']} ({said_limits(dose['limits'])})" if dose["word"] else said_limits(dose["limits"])
+    now = when if not dose["off"] else f"{REMEDY_OFF} · {when}" if dose["own"] else REMEDY_OFF
     return f"| remedy | {now} | {T('flags.effort_kept') if dose['kept'] else f'effort {effort_of(p)}'} |"
 
 
@@ -1367,7 +1391,7 @@ def cmd_config(args, now: Plan) -> None:
     if args.effort:  # first: the flags typed beside it are written against it
         keep_member(p, "effort", args.effort)
     if args.remedy:
-        keep_member(p, "remedy", args.remedy)
+        keep_member(p, "remedy", remedy_to_keep(p, args.remedy))
     if words:
         keep_flags(p, words)
     _json({**flags_on(p), "effort": effort_of(p), "remedy": remedy_said(remedy_of(p)), "language": p.language}) if args.json \

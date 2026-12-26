@@ -25,7 +25,8 @@ as early as a library others depend on, and nobody could say otherwise.
   less is told later; who asks for more care is told earlier. A word kept wins over the effort.
 - **`off` ends the question and the hold, never the alert** [P]. The process asks nothing before what is new, `auto`
   applies no remedy by itself, and urgent holds no close. The line of the alert stays in every header, read by the
-  limits of the effort, and `/flow doctor` answers when called. The controller keeps saying what it sees; the pilot
+  limits it had: those `off` was typed over, kept beside it (`"off": true`), else those of the effort. `/flow doctor`
+  answers when called. The controller keeps saying what it sees; the pilot
   decides. It is the one place where decision 0023 ("at urgent a release closes only with the author's explicit
   yes, in every mode") gives way: the author's standing word, kept in the project, is that yes.
 - **Numbers of the project's own are written by hand,** with no command: `"remedy": {"limits": [a, b, c],

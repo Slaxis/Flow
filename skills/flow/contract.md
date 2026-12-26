@@ -143,7 +143,8 @@ one call. `--tips`, `--dont-ask`, the canon's measure and every 🔒 stay out of
 time for the remedy, urgent). `/flow config --remedy early` (0.5, 1.5, 2.5), `standard` (1, 2, 3) or `late` (1.5,
 2.5, 3.5) keeps the word in `flow.json`. With none, the effort says it: `low` is `late`, `medium` is `standard`,
 `high` is `early`. `off` changes no limit: the process asks nothing and holds no close, and the alert stays in every
-header. Numbers of the project's own go in `flow.json` by hand, `"remedy": {"limits": [a, b, c], "horizon": n}`
+header, read as it was (typed over a word or numbers, `off` is kept beside their limits, as `"off": true`). Numbers of
+the project's own go in `flow.json` by hand, `"remedy": {"limits": [a, b, c], "horizon": n}`
 (three limits above zero, each above the one before; how many releases ahead the doctor looks, 2 when not said); a
 value Flow cannot read is a 🔴 warning, and the effort says it again. `flow.py --doctor` prints the limits it reads
 by when they are not the standard.

@@ -329,3 +329,11 @@
 |---|---|---|---|---|
 | F182 | a dieta das skills | F174 | todo | what each command loads, measured before and after: `/flow` and `/feature` fall; a test holds each skill to the files it must read, so no rule leaves the path of a skill that needs it |
 | F183 | o cabeçalho já no texto da skill | T88 | todo | on Windows and on a POSIX shell, `/flow` opens with the header with no call made by the agent; `SECURITY.md` says what runs when a skill loads |
+
+## P87 · The ruler says what it cannot see
+
+| Id | Feature | Depende de | Estado | Prova |
+|---|---|---|---|---|
+| F186 | aviso: o canon não achou os autoloads | - | todo | in a Godot repo with no `project.godot`, the JSON and the report of `/canon` name the file it did not find and the measures that may be wrong, and `flow.py --doctor` prints the same line; with the file there, nothing is said |
+| F188 | arquivo de linguagem só com o que muda | - | todo | a project file with one block (`autoload`) changes that block and keeps the rest of Flow's; a whole file still works as today; a new `name` is a new language |
+| F187 | o alcance dos testes pelo nome certo | - | todo | the screens of `/canon` and of `/flow doctor` say reach by reference, and that it is no test run; the principles and the page of the theory say the same |

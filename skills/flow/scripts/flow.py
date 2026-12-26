@@ -883,10 +883,8 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None,
     """The next step of the automatic /flow (decision 0009): the command it runs, and whether it stops
     there because what comes next is the author's (the hand test, publishing, the ideas). `brief` names
     what a build is about to start (a release, or the pack of the first priority): `auto` shows its plan
-    and goes on, `semi` stops for the author's yes (`go`) first (F24, F25). The yes may say the stop it was given to,
-    `plan` or `remedy` (F168): then it lifts that kind only, and a remedy that came due after a plan was shown is
-    asked, never applied unseen. `leap`: the author asked for the stretch now (`/leap`), so it comes before what the
-    priority would put first."""
+    and goes on, `semi` stops for the author's yes (`go`) first (F24, F25). `leap`: the author asked for the stretch
+    now (`/leap`), so it comes before what the priority would put first."""
     p = now.project
     typed = typed or {}
     one = p.mode == "manual" and not flags_on(p, typed, effort)["dont-ask"]
@@ -899,14 +897,23 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None,
                              if f in typed or on[f] != KEPT_FLAGS[f][1])  # /feature reads the kept ones by itself
     st["ignored"] = [f"--{'' if v else 'no-'}{f}" for f, v in typed.items() if f not in PASS_FLAGS]
     ask = st.pop("ask", None)
-    shown = "remedy" if ask else "plan"  # a remedy asks its own question where a build shows its plan
-    if p.mode == "semi" and st["brief"] and st["run"] and go not in (True, shown):  # a stop with nothing to run asks for no yes
-        st.update(then=st["run"], run=None, stop=True, kind=shown, why=ask or T("auto.plan_first"))
+    if p.mode == "semi":
+        _wait_for_yes(st, ask, go)
     if p.cfg.get("explain") == "plain":
         st["where"] = where(st["kind"], st["run"])
         if st["stop"]:
             st["explain"] = T(f"explain.{st['kind']}")
     return st
+
+
+def _wait_for_yes(st: dict, ask: "str | None", go) -> None:
+    """In `semi`, a step with something to run and a plan to show stops for the author's yes first: a stop with
+    nothing to run asks for no yes. A remedy asks its own question where a build shows its plan. The yes may say the
+    stop it was given to (`go` is `plan` or `remedy`, F168): it lifts that kind only, so a remedy that came due after
+    a plan was shown is asked, never applied unseen."""
+    stop = dict(kind="remedy", why=ask) if ask else dict(kind="plan", why=T("auto.plan_first"))
+    if st["brief"] and st["run"] and go not in (True, stop["kind"]):
+        st.update(then=st["run"], run=None, stop=True, **stop)
 
 
 def next_line(now: Plan, short: bool = False) -> str:

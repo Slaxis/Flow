@@ -40,7 +40,13 @@ as early as a library others depend on, and nobody could say otherwise.
   comes first whatever level the limits give that measure, and its step is as due as the surgery it comes before.
   Left quiet by the limits, its target is to leave the red. Alone it asks nothing: there is no surgery.
 - **A no at a warning speaks of no alert** (promised in the report of F167): under time for the remedy nothing in
-  the process was asking, and the line that confirms the no says so.
+  the process was asking, and the line that confirms the no says so. It answers none either: when the remedy comes
+  due in the same release, by a new measure or by limits moved, the doctor asks. A yes at a warning took the remedy,
+  and stays the answer.
+- **The yes of `semi` says the stop it was given to** (from the hostile review of this feature): `flow.py --auto --go
+  plan` or `--go remedy`. Moving when the doctor speaks between a plan and its yes could make a remedy due, and the
+  yes to the plan applied it unseen, in the mode where it is asked first. The other kind is now shown, never run.
+  `--go` alone is a yes to whatever comes first, as it was.
 
 ## What it costs
 
@@ -62,6 +68,7 @@ as early as a library others depend on, and nobody could say otherwise.
 ## What moved
 
 - `skills/flow/scripts/doctor.py`: the limits and the horizon are arguments; `by_hand` reads the numbers; the net by
-  its zone. `skills/flow/scripts/flow.py`: `remedy_of`, `--config --remedy`, the row of the table, the warning.
+  its zone, as old as the surgery behind it; the level of a kept answer is read. `skills/flow/scripts/flow.py`:
+  `remedy_of`, `--config --remedy`, the row of the table, the warning, `--go plan|remedy`.
 - The contract (sections 1, 3 and 8), `/flow`, `/release`, the README and the page of commands.
 - The Vila: the app, at effort `high`, is read `early`; the library keeps `late`.

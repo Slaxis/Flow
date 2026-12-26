@@ -123,6 +123,18 @@ ledger of this repo:
   of agents, an agent that opens agents beyond one layer, and an auxiliary stronger than the session, which the
   ceiling forbids.
 
+## 2026-12-26: each role is a sector
+
+- [D] "tudo que consideramos um 'único' agente (doctor, etc) na verdade é um setor, e o mínimo do setor são 3"; "se o
+  sênior considerar o plano do júnior suficiente, aquele setor passa a ser júnior"; "toda vez que executar esse
+  processo, a gente anda 1 unidade no eixo model / effort". Built by F190.
+- [D] The order: the sectors first, with a release of their own; then the graph and the review of the layers: "melhor
+  expandir primeiro, depois refinar".
+- **In conflict with item 3, and open:** there Flow never changes the team, and here the sector moves by the verdict
+  of the calibration. Until the author says, item 3 holds.
+- Open too: when a calibration runs, since it costs two solvers and a judge; and who judges a sector already at the
+  ceiling, above which no auxiliary runs (item 5).
+
 ## What moved
 
 - T88, F174 to F184 and T89 entered the plan, in the packs P81 to P86, after F165 on the track.

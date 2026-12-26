@@ -1876,6 +1876,36 @@ class FlowTest(unittest.TestCase):
         self.visits(net, net)
         self.assertTrue(self.auto()["run"].startswith("/feature"), "alone the net asks nothing: there is no surgery")
 
+    def test_in_semi_the_yes_to_a_plan_applies_no_remedy_that_came_due_since(self):
+        """Found by the hostile review of F168 (frozen): between the plan and the yes the author moved when the doctor
+        speaks (the word, or the effort with no word kept), a warning became time for the remedy, and the yes applied
+        it: a remedy nobody showed, in the mode where it is asked first. The yes says the stop it was given to."""
+        build = "/feature [F2, F3, F4] --dont-ask --release"
+        step = lambda *go: json.loads(self.run_flow("--auto", *go))
+        for moved in (("--remedy", "early"), ("--effort", "high")):
+            with self.subTest(moved=moved):
+                self.direct()
+                self.set_cfg(mode="semi", effort="medium", remedy="standard" if moved[0] == "--remedy" else {"off": False})
+                self.set_states(F2="todo", F3="todo", F4="todo")
+                self.assertEqual(self.visits({"complexity_excess_over_10": 175})["level"], 1, "the setup: a warning")
+                shown = step()
+                self.assertEqual((shown["run"], shown["kind"], shown["brief"], shown["then"]), (None, "plan", "Second", build))
+                self.run_flow("--config", *moved)
+                self.assertEqual(json.loads(self.run_flow("--doctor", "--json"))["level"], 2, "1.5 is time for the remedy now")
+                yes = step("--go", "plan")
+                self.assertEqual((yes["run"], yes["stop"], yes["kind"], yes["then"]), (None, True, "remedy", "/flow doctor yes"),
+                                 "the remedy is asked: the yes was to a plan")
+                self.assertIn("`/flow yes` aplica, `/flow doctor no` recusa", yes["why"])
+                self.assertEqual(step("--go", "remedy")["run"], "/flow doctor yes", "asked, this yes is to the remedy")
+                self.run_flow("--doctor", "no")
+                asked = step("--go", "remedy")
+                self.assertEqual((asked["run"], asked["kind"], asked["then"].startswith(build)), (None, "plan", True),
+                                 "and a yes to a remedy builds nothing")
+                self.assertTrue(step("--go", "plan")["run"].startswith(build))
+                self.assertTrue(step("--go")["run"].startswith(build), "a yes that names no stop is to whatever comes first, as before")
+        refused = subprocess.run([sys.executable, str(SCRIPT), "--auto", "--go", "release"], cwd=self.dir, capture_output=True, text=True)
+        self.assertEqual(refused.returncode, 2, "a kind nobody knows is refused, and nothing runs")
+
     def test_numbers_written_by_hand_hold_and_wrong_ones_are_a_red_warning(self):
         self.set_cfg(remedy={"limits": [0.4, 0.8, 1.2]})
         found = self.visits({"complexity_excess_over_10": 175})
@@ -1940,7 +1970,8 @@ class FlowTest(unittest.TestCase):
             self.assertIn(said, contract)
         flow = text("skills/flow/SKILL.md")
         for said in ("`/flow config --remedy late` → `flow.py --config --remedy late`", "never turn the doctor `off` by yourself",
-                     "With `remedy: off` the screen ends with a 🔕 line"):
+                     "With `remedy: off` the screen ends with a 🔕 line",
+                     "with `--go <kind>` after the author's yes, the `kind` of the stop they said yes to, `plan` or `remedy`"):
             self.assertIn(said, flow)
         self.assertIn("A project that keeps `remedy: off` (F168: `off` is true in that JSON", text("skills/release/SKILL.md"))
         self.assertIn("`/flow config --remedy late`", text("README.md"))

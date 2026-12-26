@@ -106,8 +106,9 @@ each round of fixes, and then builds it all.
    A question about Flow itself (whether it is safe, what a chip means) → answer it from section 4 and stop: it is
    neither a note nor an idea. `/flow doctor no`, or text that refuses the remedy the doctor asked for last ("no",
    "not now", "não", "agora não") → `flow.py --doctor no`, its line relayed, then go on. Nothing → go on.
-2. **The loop.** Run `flow.py --auto` (with `--go` after the author's yes, and `--flags <flags>` with the
-   ones they typed, below). `run` set → invoke that skill as if the author had typed it (`--dont-ask`
+2. **The loop.** Run `flow.py --auto` (with `--go <kind>` after the author's yes, the `kind` of the stop they said
+   yes to, `plan` or `remedy`: a yes to a plan never applies a remedy that came due since, which comes back as a new
+   stop to show (F168); and `--flags <flags>` with the ones they typed, below). `run` set → invoke that skill as if the author had typed it (`--dont-ask`
    is in the command); `run` is `/feature <the pack of the 1st of the list> ...` (the words between `<>` come in the project's language) → make the priority list as
    `/roadmap` does and take the open features of the pack of its first item; `run` is `/flow doctor yes` → the
    doctor's first remedy, applied as section 4 says for a yes, with no question (F167). After each skill, run

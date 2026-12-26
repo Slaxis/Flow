@@ -6,7 +6,7 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --since S.json       ... with what changed since S.json (or git:REV, docs in git)
     python flow.py --top 10             the bar of a priority list of 10
     python flow.py --next               the one skill to run next
-    python flow.py --auto [--go] [--flags subagents,verify]   the next step of the automatic /flow, as JSON
+    python flow.py --auto [--go [plan|remedy]] [--flags subagents,verify]   the next step of the automatic /flow, as JSON
     python flow.py --config [FLAGS]     the flags this project keeps on; with FLAGS (subagents,no-hostile), keep them
     python flow.py --brief RELEASE|P1,P2   the plan of a release or of packs before they are built
     python flow.py --sync [--fix]       compare the states with git and the provider; --fix writes them
@@ -883,8 +883,10 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None,
     """The next step of the automatic /flow (decision 0009): the command it runs, and whether it stops
     there because what comes next is the author's (the hand test, publishing, the ideas). `brief` names
     what a build is about to start (a release, or the pack of the first priority): `auto` shows its plan
-    and goes on, `semi` stops for the author's yes (`go`) first (F24, F25). `leap`: the author asked for the stretch
-    now (`/leap`), so it comes before what the priority would put first."""
+    and goes on, `semi` stops for the author's yes (`go`) first (F24, F25). The yes may say the stop it was given to,
+    `plan` or `remedy` (F168): then it lifts that kind only, and a remedy that came due after a plan was shown is
+    asked, never applied unseen. `leap`: the author asked for the stretch now (`/leap`), so it comes before what the
+    priority would put first."""
     p = now.project
     typed = typed or {}
     one = p.mode == "manual" and not flags_on(p, typed, effort)["dont-ask"]
@@ -897,11 +899,9 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None,
                              if f in typed or on[f] != KEPT_FLAGS[f][1])  # /feature reads the kept ones by itself
     st["ignored"] = [f"--{'' if v else 'no-'}{f}" for f, v in typed.items() if f not in PASS_FLAGS]
     ask = st.pop("ask", None)
-    if p.mode == "semi" and st["brief"] and st["run"] and not go:  # a stop with nothing to run asks for no yes
-        st.update(then=st["run"], run=None, stop=True, kind="plan",
-                  why=T("auto.plan_first"))
-        if ask:  # a remedy asks its own question where a build shows its plan
-            st.update(kind="remedy", why=ask)
+    shown = "remedy" if ask else "plan"  # a remedy asks its own question where a build shows its plan
+    if p.mode == "semi" and st["brief"] and st["run"] and go not in (True, shown):  # a stop with nothing to run asks for no yes
+        st.update(then=st["run"], run=None, stop=True, kind=shown, why=ask or T("auto.plan_first"))
     if p.cfg.get("explain") == "plain":
         st["where"] = where(st["kind"], st["run"])
         if st["stop"]:
@@ -1482,7 +1482,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--top", type=int, metavar="N")
     ap.add_argument("--next", action="store_true")
     ap.add_argument("--auto", action="store_true")
-    ap.add_argument("--go", action="store_true")
+    ap.add_argument("--go", nargs="?", const=True, default=False, choices=("plan", "remedy"), metavar="KIND")
     ap.add_argument("--flags", default="")
     ap.add_argument("--brief")
     ap.add_argument("--config", nargs="?", const="", metavar="FLAGS")

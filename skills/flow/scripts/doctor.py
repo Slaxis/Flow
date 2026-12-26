@@ -217,12 +217,16 @@ def due(found: dict | None) -> dict | None:
         return None
     first, last = found["treatment"][0], found["answer"] or {}
     # the alert is of the measures at time for the remedy or above: one at a warning asks nothing, old or not. With
-    # none there (the net put testing first), every measure of the remedy speaks
-    alert = [m for m in first["measures"] if m["level"] >= DUE] or first["measures"]
+    # none there, the net was put first and is due by the surgery behind it: the alert is of that surgery (F168)
+    alert = _alert_of(first) or [m for step in found["treatment"] for m in _alert_of(step)]
     return {"level": found["level"], "since": found["since"], "version": found["versions"][-1],
             "remedy": first["remedy"], "command": first["command"],
             "stale": all(m["at"] is not None for m in alert),
             "answer": last.get("answer"), "on": str(last.get("at") or "")[:10]}
+
+
+def _alert_of(step: dict) -> list[dict]:
+    return [m for m in step["measures"] if m["level"] >= DUE]
 
 
 def _held(points: list) -> list:

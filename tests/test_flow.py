@@ -1853,6 +1853,29 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(json.loads(self.run_flow("--doctor", "--json"))["answer"]["answer"], "yes")
         self.assertIn("👉 `/feature`", self.run_flow("--next"))
 
+    def test_the_net_put_first_is_as_old_as_the_surgery_it_comes_before(self):
+        """Found by the hostile review of F168 (promise): with the net first by its zone and only a warning by itself,
+        "old" was read from the net alone, and `auto` applied a remedy due only by a value the last release did not
+        take, against "applied by nobody: the author answers"."""
+        net = {"reached_by_tests_ratio": 0.55}  # red: 2.0 of urgency, a warning by `late`
+        surgery, gone = {"cross_package_commit_ratio": 0.55}, {"cross_package_commit_ratio": None}  # 3.0: due by `late`
+        self.direct()
+        self.set_states(F2="todo", F3="todo", F4="todo")
+        self.set_cfg(remedy="late")
+        found = self.visits({**surgery, **net}, {**gone, **net})
+        self.assertEqual((found["level"], [(s["remedy"], [(m["field"], m["level"], m["at"]) for m in s["measures"]])
+                                           for s in found["treatment"]]),
+                         (2, [("test", [("reached_by_tests_ratio", 1, None)]),
+                              ("modularize", [("cross_package_commit_ratio", 2, 0)])]),
+                         "the setup: due only by the crossed commits of the first release; the net is a warning")
+        st = self.auto()
+        self.assertEqual((st["run"], st["stop"], st["kind"]), (None, True, "remedy"), "nobody applies it: the author answers")
+        self.assertIn("por uma medida que o último release não tirou", st["why"])
+        self.visits({**surgery, **net}, {**surgery, **net})
+        self.assertEqual(self.auto()["run"], "/flow doctor yes", "taken by the last release, `auto` applies the net")
+        self.visits(net, net)
+        self.assertTrue(self.auto()["run"].startswith("/feature"), "alone the net asks nothing: there is no surgery")
+
     def test_numbers_written_by_hand_hold_and_wrong_ones_are_a_red_warning(self):
         self.set_cfg(remedy={"limits": [0.4, 0.8, 1.2]})
         found = self.visits({"complexity_excess_over_10": 175})

@@ -130,10 +130,14 @@ ledger of this repo:
   processo, a gente anda 1 unidade no eixo model / effort". Built by F190.
 - [D] The order: the sectors first, with a release of their own; then the graph and the review of the layers: "melhor
   expandir primeiro, depois refinar".
-- **In conflict with item 3, and open:** there Flow never changes the team, and here the sector moves by the verdict
-  of the calibration. Until the author says, item 3 holds.
-- Open too: when a calibration runs, since it costs two solvers and a judge; and who judges a sector already at the
-  ceiling, above which no auxiliary runs (item 5).
+- [D] The six answers of the author, the same day:
+  1. The calibration proposes the step and the author approves it with a yes: item 3 holds.
+  2. It runs only when the author asks for it or the doctor suggests it, never on every task.
+  3. In a sector already at the ceiling, the judge runs at the ceiling too, without knowing whose plan is whose.
+  4. It compares the plans when the role makes one, and the results when it does not (the hostile review: the bugs).
+  5. One axis at a time, the model first with the same effort, then the effort: "tem q ter uma memória pra alternar".
+     The sector remembers which axis it tried last, and the next calibration tries the other.
+  6. The first sector is the hostile review, whose rounds are already stored.
 
 ## What moved
 

@@ -20,5 +20,13 @@ ships with Flow (they are a few lines each). A project brings its own, or fixes 
 `.claude/canon/languages/`, with no new Flow version. Under the `name` of one of Flow's it writes only the blocks that
 change, and `null` takes a block out (F188, [D] 2026-12-25 "mudar só o que escreve"): the rest keeps following Flow.
 
+**Links by id** (F196). [D] 2026-12-27 · "separa o que é Flow, o que é Godot" and what is of a library. Each layer says only what it knows:
+Flow, how to follow a link; the language's file, what the language itself links; the library, its own habits, such as an
+id that is the folder and the name of a file; the project, its exceptions. The block `ids` follows an id cited in the code to
+its file, and through the JSON that declares it to what that declaration cites. A library passes on only the blocks it
+lists in `shared`: where its autoloads are is its own business. Without the block no number moves. Measured on a game of the
+author whose suite runs every file: reach by the tests 51% → 91%, dead-code candidates 68 → 8, modules in cycles
+5 → 27: the missing links hid problems too.
+
 **Left out, on purpose.** Godot scenes (`.tscn`) are data, not code: a scene that ties two scripts makes
 no edge. A scene, resource or `project.godot` that names a script keeps it out of the dead-code list.

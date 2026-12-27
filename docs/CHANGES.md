@@ -5,6 +5,7 @@ lines between the version you had and the new one.
 
 | Version | Ids | What you see |
 |---|---|---|
+| 0.20.3 | F188, F196 | `/canon` can follow files linked by id ("State.hanging" is `state/hanging.gd`), in the code and in the JSON: the project, or a library it uses, says how its ids look. A language file of a project now writes only the blocks that change; one that left a block out to turn it off now says `null` |
 | 0.20.2 | F189 | A yes to the doctor now runs the remedy: until here Claude Code refused to call `/canon` by itself, and the yes was kept with nothing done. `/canon` also answers to "review the structure of this repo", and it may run only its own measuring script without asking, no longer any `python` or `git` |
 | 0.20.1 | F194 | The block that opens the report of a batch says which project moved, by its own name and icon; the wave is only of Flow itself |
 | 0.20.0 | F186 | In a Godot library that registers its autoloads in its plugin, with no `project.godot`, `/canon` and `/flow doctor` now say they did not find the autoloads and which measures may be wrong. While that lasts, the doctor asks no remedy by test coverage or by dead code, which can only look worse than they are |

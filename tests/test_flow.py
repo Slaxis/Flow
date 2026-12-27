@@ -1007,7 +1007,7 @@ class FlowTest(unittest.TestCase):
         out = self.run_flow("--ledger", base, "--ids", "F2")
         self.assertEqual(json.loads(out.splitlines()[0])["ids"], ["F2"])
         why = next(l for l in out.splitlines() if "não medido" in l)
-        self.assertRegex(why, r"não medido: \S*Error: ")
+        self.assertIn("não medido: ValueError: broken.json: no JSON", why)
 
     def test_the_first_canon_of_a_project_has_nothing_to_compare(self):
         out = self.run_flow("--canon", "Second")

@@ -6,6 +6,7 @@ import re
 from collections import defaultdict
 
 from .files import read_text
+from .ids import id_links
 
 # Research and experiment folders: code that is not the product, out of the coverage and of the code measures (F41).
 RESEARCH_DIRS = {"research", "experiments", "notebooks", "scratch"}
@@ -35,6 +36,18 @@ SPEC_HINTS = ("spec/", "specs/", "requirements/", "features/", "docs/requirement
               "docs/decisions/")
 
 
+REGEXES = {"test_file", "test_case", "strings", "declare", "refer_path", "function", "branches", "pattern", "registered_by"}
+
+
+def regexes(block):
+    """Every regex a language file writes, in its blocks too."""
+    for k, v in block.items():
+        if isinstance(v, dict):
+            yield from regexes(v)
+        elif k in REGEXES and v:
+            yield from [v] if isinstance(v, str) else v
+
+
 def language_files(folder):
     """The language files of a folder, each with where it came from. A broken one is named, never skipped in silence."""
     for n in sorted(os.listdir(folder)) if os.path.isdir(folder) else ():
@@ -44,20 +57,42 @@ def language_files(folder):
                 with open(path, encoding="utf-8-sig") as f:
                     lang = json.load(f)
             except ValueError as e:
-                raise ValueError(f"{path}: not a JSON this reads ({e})") from None
+                raise ValueError(f"{n}: no JSON ({path}: {e})") from None
             if not isinstance(lang, dict) or not lang.get("name"):
-                raise ValueError(f"{path}: a language file is an object with a `name`")
+                raise ValueError(f"{n}: no `name` ({path})")
+            try:
+                for regex in regexes(lang):
+                    re.compile(regex)
+            except re.error as e:
+                raise ValueError(f"{n}: a pattern is no regex: {e} ({path})") from None
             yield {**lang, "source_file": path}
 
 
+def libraries(root):
+    """The folders of the libraries checked out in the repo (its git submodules), inside it only."""
+    text = read_text(os.path.join(root, ".gitmodules")) or ""
+    for path in re.findall(r"(?m)^\s*path\s*=\s*(.+?)\s*$", text):
+        path = os.path.normpath(path)
+        if not os.path.isabs(path) and path.split(os.sep)[0] != "..":
+            yield os.path.join(root, path)
+
+
 def load_languages(root=None):
-    """Flow's languages, and the project's on top: under the same `name` it changes only the blocks it writes, and
-    `null` takes a block out (F188). A new `name` is a new language."""
+    """Flow's languages; on top, the blocks a library of the repo says are also of who uses it (`shared`, F196); on top,
+    the project's: under the same `name` it changes only the blocks it writes, and `null` takes a block out (F188). A
+    new `name` is a new language."""
     found = {lang["name"]: lang for lang in language_files(LANG_DIR)}
+    shared = defaultdict(dict)  # kept apart: the language may be one that only the project brings
+    for library in libraries(root) if root else ():
+        for its in language_files(os.path.join(library, *OWN_DIR)):
+            shared[its["name"]].update({k: its[k] for k in its.get("shared", ()) if its.get(k) is not None})
+    for name in found:
+        found[name].update(shared[name])
     for mine in language_files(os.path.join(root, *OWN_DIR)) if root else ():
-        lang = {k: v for k, v in {**found.get(mine["name"], {}), **mine}.items() if v is not None}
+        lang = {k: v for k, v in {**found.get(mine["name"], shared[mine["name"]]), **mine}.items() if v is not None}
         if not lang.get("extensions"):
-            raise ValueError(f"{mine['source_file']}: no `extensions`, and Flow has no language named {mine['name']}")
+            raise ValueError(f"{os.path.basename(mine['source_file'])}: no `extensions`, and Flow has no language "
+                             f"named {mine['name']} ({mine['source_file']})")
         found[lang["name"]] = lang
     return list(found.values())
 
@@ -249,7 +284,9 @@ def lang_analyze(lang, root, rels, texts, fileset):
             funcs.append({**f, "file": rel})
         if lang.get("test_case"):
             cases += len(re.findall(lang["test_case"], text))
-    entries = set()
+    by_id, entries = id_links(lang, root, rels, texts, fileset)
+    for rel, found in by_id.items():
+        edges[rel] |= found
     rule = lang.get("entry_refs")
     if rule:
         for f in fileset:

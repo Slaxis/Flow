@@ -206,6 +206,7 @@
 | F185 | duas escritas no razão e a rede velha | - | todo | each has a red test and its fix, or is dropped with why |
 | F193 | o doctor diz certo o que melhorou | - | todo | the red tests of `.flow/hostile/2026-12-27/` go green; each doubt has its test, red first, or leaves |
 | F195 | os títulos no bloco, com código e barra | - | todo | the two red tests of `.flow/hostile/2026-12-27/` go green; each doubt has its test, red first, or leaves |
+| F197 | o que o canon lê errado do GDScript e JS | F196 | todo | the four red tests of `.flow/hostile/2026-12-27/` go green; each doubt has its test, red first, or leaves |
 | F143 | the edge of one point of the score | - | todo | a change of exactly one point reads the same whatever the numbers |
 | F147 | a energia de features inteiras | - | todo | the five red tests of 2026-12-22 pass in `tests/` |
 | F151 | três dúvidas da revisão do idioma | - | todo | each has a red test and its fix, or is dropped with why |
@@ -330,7 +331,6 @@
 
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
-| F188 | arquivo de linguagem só com o que muda | - | todo | a project file with one block (`autoload`) changes that block and keeps the rest of Flow's; a whole file still works as today; a new `name` is a new language |
 | F187 | o alcance dos testes pelo nome certo | - | todo | the screens of `/canon` and of `/flow doctor` say reach by reference, and that it is no test run; the principles and the page of the theory say the same |
 
 ## P88 · The sectors
@@ -395,5 +395,6 @@
 | F186 | aviso: o canon não achou os autoloads | - | dev | 0.20.0: with a plugin that registers autoloads and no `project.godot`, `graph.blind_spots` names the file and the measures, and `--canon` and `--doctor` print it (`tests/golden/flow/lib/doctor.txt`); the reach and the dead code in doubt ask for no remedy, and a cycle still does; on ten repos of the author the numbers did not change, and only the library that registers autoloads is warned, until its own language file says where they are; hostile review: two bugs of the feature, fixed; by hand: whether the line says what to do |
 | F194 | o bloco diz qual projeto subiu de versão | F142 | dev | 0.20.1: `test_the_block_opens_with_the_project_that_moved`; the 108 batches of the ledger of Flow printed again, and only the first line of each changed; by hand: a batch in another project opens with its own icon and name |
 | F189 | o `/canon` que o automático pode chamar | - | dev | 0.20.2: `test_every_skill_flow_sends_to_can_be_called`; fresh sessions in an invented project: before, the yes was kept and the measure was refused; after, two of two called `/canon`, measured and put four items in the plan; "review the structure" calls it, "find bugs" and "what is the canon?" do not; by hand: `/flow doctor yes` in a project with a remedy due |
-| F196 | o canon segue um id até o arquivo dele | F186 | todo | in an invented game whose files are linked by id, the reach and the dead code read what the run of the suite says; an id named only in a data file counts; what stays unlinked is said, and the doctor asks for no remedy on it; no number moves in a repo with no such rule |
+| F188 | arquivo de linguagem só com o que muda | - | dev | 0.20.3: `test_a_project_language_file_changes_only_the_blocks_it_writes`; the whole file a library of the author already had reads the same as before |
+| F196 | o canon segue um id até o arquivo dele | F186 | dev | 0.20.3: on a game whose suite runs every file, reach 51% → 91%, dead-code candidates 68 → 8, modules in cycles 5 → 27; on five repos with no rule every number is the same; hostile review: eight bugs of the feature, fixed; by hand: with the rule written in the library and the library updated in the game, `/canon` there says about 91% |
 | F135 | the ledger edited by hand | | todo | red first: a line in another encoding is left out and the rest is read; a line added to a ledger with no line break at the end is a line of its own |

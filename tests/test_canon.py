@@ -184,7 +184,7 @@ class CanonTest(unittest.TestCase):
         own = ".claude/canon/languages/gdscript.json"
         files = {"addon/plugin.gd": self.PLUGIN, "addon/links.cfg": "[autoload]\n"}
         self.assertEqual(self.blind({**files, own: json.dumps({**flows, "autoload": {**flows["autoload"], "file": "links.cfg"}})}), [])
-        self.assertEqual(self.blind({**files, own: json.dumps({k: v for k, v in flows.items() if k != "autoload"})}), [],
+        self.assertEqual(self.blind({**files, own: json.dumps({"name": "gdscript", "autoload": None})}), [],
                          "or that says there is none")
 
     def test_a_cycle_of_gd_classes_is_a_module_cycle(self):
@@ -221,6 +221,27 @@ class CanonTest(unittest.TestCase):
         langs = {l["name"]: l for l in canon.languages.load_languages(str(self.root))}
         self.assertIn(".claude/canon/languages", langs["gdscript"]["source_file"])
         self.assertIn("javascript", langs)
+
+    OWN = ".claude/canon/languages/gdscript.json"
+
+    def languages(self, own):
+        self.write({self.OWN: own if isinstance(own, str) else json.dumps(own)})
+        return {l["name"]: l for l in canon.languages.load_languages(str(self.root))}
+
+    def test_a_project_language_file_changes_only_the_blocks_it_writes(self):
+        flows = {l["name"]: l for l in canon.languages.load_languages()}["gdscript"]
+        moved = {"file": "links.cfg", "section": "autoload", "pattern": "x"}
+        mine = self.languages({"name": "gdscript", "autoload": moved})["gdscript"]
+        self.assertEqual(mine["autoload"], moved, "a block is changed whole, never mixed with Flow's")
+        self.assertEqual({k: v for k, v in mine.items() if k not in ("autoload", "source_file")},
+                         {k: v for k, v in flows.items() if k not in ("autoload", "source_file")})
+        self.assertNotIn("autoload", self.languages({"name": "gdscript", "autoload": None})["gdscript"], "null takes it out")
+
+    def test_a_language_file_that_cannot_be_read_is_named(self):
+        self.assertIn("lua", self.languages({"name": "lua", "extensions": [".lua"]}), "a new name is a new language")
+        for own in ("{broken", "[]", {"extensions": [".gd"]}, {"name": "nim"}):
+            with self.assertRaisesRegex(ValueError, "gdscript.json: "):
+                self.languages(own)
 
     def test_js_through_the_table_gives_the_graph_of_before(self):
         files = {

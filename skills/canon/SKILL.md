@@ -68,15 +68,15 @@ current `summary` with that of the last one.
 `<base>/languages/` (today `gdscript.json` and `javascript.json`; Python uses the `ast`). The script detects by
 the extensions of the repo which ones apply. `graph.languages_without_graph` lists the code extensions with no file:
 for them only the measures without a graph hold (size, hotspots, `cochange_code`). A project can bring its own
-language, or correct one of Flow's, in `<target>/.claude/canon/languages/<name>.json` (it wins by the `name`):
-copy one of Flow's files and change the patterns. When a language the repo uses a lot is missing, offer
+language, or correct one of Flow's, in `<target>/.claude/canon/languages/<name>.json`: with the `name` of one of Flow's, it writes
+only the blocks that change, each one whole, and `null` takes a block out (F188). When a language the repo uses a lot is missing, offer
 to write that file.
 
 **What the script could not see** (F186). `graph.blind_spots` lists each file a language reads links from and did not
 find (Godot's autoloads, in a library that registers them in its plugin and has no `project.godot`), with the measures that may be wrong. Not empty → the
 report opens, right after the mission, with one line per entry: the file, the measures by name, and that the project
-says where those names are in `<target>/.claude/canon/languages/<name>.json` (a copy of Flow's file with the
-`autoload` block changed, or without the block when there is none to read). The test coverage and the dead code of
+says where those names are in `<target>/.claude/canon/languages/<name>.json` (the `name` and the
+`autoload` block, or `"autoload": null` when there is none to read). The test coverage and the dead code of
 that run are no finding until then: without those links they can only look worse than they are.
 
 ## Step 1. Identify what the repo is

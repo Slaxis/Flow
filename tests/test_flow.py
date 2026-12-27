@@ -2788,7 +2788,7 @@ class DocsTest(unittest.TestCase):
                 self.assertLess(len(said(block).split()), 75)
                 self.assertIn(f'<footer class="{tongue}"', body)
 
-    TWO_TONGUES = ("index.html", "flow-cheat-sheet.html", "flow-commands.html")
+    TWO_TONGUES = ("index.html", "flow-cheat-sheet.html", "flow-commands.html", "flow-controller.html")
 
     def test_each_page_shows_one_language_at_a_time_even_with_no_script(self):
         for name in self.TWO_TONGUES:
@@ -2818,6 +2818,23 @@ class DocsTest(unittest.TestCase):
                 self.assertTrue(links, f"{name}: {tongue}")
                 for link in links:
                     self.assertTrue(link.endswith(f".html#{tongue}"), f"{name}: {link} leaves the {tongue} reader in another language")
+
+    def test_the_page_of_the_controller_says_the_numbers_the_code_runs(self):
+        page = (SCRIPT.parents[3] / "flow-controller.html").read_text(encoding="utf-8")
+        sys.path.insert(0, str(SCRIPT.parent))
+        try:
+            import doctor
+            import scoreboard
+        finally:
+            sys.path.pop(0)
+        for tongue, last, measures in (("pt", "{} últimos testes", "{} medidas"), ("en", "last {} tests", "{} measures")):
+            text = re.search(rf'(?s)<main class="{tongue}".*?</main>', page)[0]
+            with self.subTest(tongue):
+                self.assertIn(last.format(scoreboard.SAT_WINDOW), text)
+                self.assertIn(measures.format(len(scoreboard.CANON_MEASURES)), text)
+                self.assertIn(f"α = n/(n+{scoreboard.Q_GAIN})", text)
+                self.assertIn(f"+ {doctor.HORIZON} Δd", text)
+                self.assertIn(f"uᵢ ≥ {doctor.LIMITS[doctor.DUE - 1]:g} →", text)
 
     def test_the_page_of_commands_says_the_same_in_both_languages(self):
         page = (SCRIPT.parents[3] / "flow-commands.html").read_text(encoding="utf-8")
@@ -3032,7 +3049,8 @@ class DocsTest(unittest.TestCase):
         self.assertIn("Não precisa fazer nada: ele se atualiza sozinho.", how, "where Flow says how it is got")
 
     # The pages of the stylebook (T72). Each names its colors once, as variables: `bg` and `card` go behind, the rest is text.
-    PAGES = ("index.html", "flow-cheat-sheet.html", "flow-commands.html", "research/canon-theory-folha.html")
+    PAGES = ("index.html", "flow-cheat-sheet.html", "flow-commands.html", "flow-controller.html",
+             "research/canon-theory-folha.html")
 
     def colors(self, page):
         """The themes of a page: its variables, light first and then dark when it has one."""
@@ -3139,7 +3157,7 @@ class DocsTest(unittest.TestCase):
                             "HEAD"], capture_output=True, check=True)
             with zipfile.ZipFile(out) as z:
                 packed = {n for n in z.namelist() if not n.endswith("/")}
-        allowed = re.compile(r"(skills/.+|LICENSE|install\.(ps1|sh)|CLAUDE\.md|README\.md|TESTING\.md|SECURITY\.md|flow-(cheat-sheet|commands)\.html|docs/CHANGES\.md|docs/flow\.png)$")
+        allowed = re.compile(r"(skills/.+|LICENSE|install\.(ps1|sh)|CLAUDE\.md|README\.md|TESTING\.md|SECURITY\.md|flow-(cheat-sheet|commands|controller)\.html|docs/CHANGES\.md|docs/flow\.png)$")
         self.assertEqual(sorted(f for f in packed if not allowed.match(f)), [])
         self.assertIn("skills/flow/scripts/flow.py", packed)
         self.assertIn("docs/CHANGES.md", packed)

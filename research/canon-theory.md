@@ -24,7 +24,7 @@ resto desta teoria é o desdobramento dessas duas lógicas.
 
 > **O Flow é uma mesa de trays conduzida como um sistema de controle.** Cada pedido passa pelas trays:
 > entra, é feito, é revisado, sai. A cada volta, o canon $C_t$ recebe a instrução $I_t$, gasta a energia
-> $e_t$ e vira $C_{t+1}$; o teste do autor mede a satisfação $S_{t+1}$, que decide o que entra na próxima
+> $E_t$ e vira $C_{t+1}$; o teste do autor mede a satisfação $S_{t+1}$, que decide o que entra na próxima
 > volta. O ótimo é chegar à satisfação com a menor energia somada.
 
 ```mermaid
@@ -41,17 +41,17 @@ flowchart LR
 ```
 
 $$
-\text{a volta:} \qquad C_t + I_t \xrightarrow{\;e_t\;} C_{t+1}, \qquad S_{t+1} = S(C_{t+1})
+\text{a volta:} \qquad C_t + I_t \xrightarrow{\;E_t\;} C_{t+1}, \qquad S_{t+1} = S(C_{t+1})
 $$
 
 $$
-\text{o ótimo:} \qquad \min \sum_t e_t \quad \text{até} \quad S_\tau \ge s^*
+\text{o ótimo:} \qquad \min \sum_t E_t \quad \text{até} \quad S_\tau \ge s^*
 $$
 
 | Tray | No Flow | Skill | O controle mede ali |
 |---|---|---|---|
 | 📥 entrada | `todo` | `/roadmap`, `/test-notes` | a instrução $I_t$ e o ruído dela |
-| 🔨 faço | `doing → built` | `/feature` | a energia $e_t$ e o canon $C_{t+1}$ |
+| 🔨 faço | `doing → built` | `/feature` | a energia $E_t$ e o canon $C_{t+1}$ |
 | 👀 reviso | `review → dev` | `/pr`, o teste na mão | a satisfação $S_{t+1}$ |
 | 📤 saída | `done` | `/release --close` | um ponto $t$ da série |
 
@@ -61,7 +61,7 @@ Cada volta sai no relatório como um bloco de sete linhas, impresso pelo Flow (F
 |---|---|
 | 📥 Pedido | $I_t$ |
 | 🔨 Mudança | $\Delta_t$ |
-| ⚡ Energia | $e_t$ |
+| ⚡ Energia | $E_t$ |
 | 🥊 Revisão, 🧪 Testes | o que segurou os erros antes do autor |
 | 🔬 Projeto | $C_t \to C_{t+1}$, pela nota do canon |
 | 🏄 Satisfação | $S_{t+1}$, ainda por medir; ao lado, $\bar S$ dos últimos testes |
@@ -199,6 +199,7 @@ O tempo $t$ conta releases: cada release fechado é um ponto, com um teste na m�
 | $i_t$ | intenção | "a informação compacta real que realmente instrui algo": o que o operador quer, escondido | [D] |
 | $I_t$ | instrução | o que chega de fato: "um sinal contaminado de $i_t$" | [D] |
 | $q_t$ | qualidade da instrução | a fração de $I_t$ que é $i_t$ | [P] |
+| $r_t$, $v_t$ | redundância, contradição | as duas fontes do ruído, em fração da instrução | [P] |
 | $M_t$ | massa | o fecho de contexto da região tocada: "a lupa no canon que eu preciso pra realizar a instrução $I_t$"; massa inercial, em tokens | [D] |
 | $\Delta_t$ | deslocamento | o quanto o canon andou: arquivos e linhas mudados | [P] |
 | $u_t$ | julgamento | o quanto o operador sabe avaliar um plano ou um diff antes do teste; outra coisa que pedir com clareza ($q_t$) | [P] 12-21 |
@@ -209,6 +210,7 @@ O tempo $t$ conta releases: cada release fechado é um ponto, com um teste na m�
 | $E_t$ | energia | os tokens gastos para levar $C_t$ a $C_{t+1}$ | [D] |
 | $T_t$ | tempo | o tempo de relógio desse passo | [D] |
 | $S_t$ | satisfação | a resposta do operador ao teste na mão, tirada da triagem | [D] |
+| $a_t$, $d_t$ | aprovação, demanda | as notas que aprovam, e as que viram trabalho | [D] |
 | $c_t$, $x_t$ | correção, expansão | os dois tipos da demanda: o que está errado, e o que o teste abriu | [D] 12-19 |
 | $c^{\mathcal R}_t$, $c^{\mathcal K}_t$ | correção de requisito, de código | a correção, pela tradução em que nasceu: o pedido não dizia o que se queria, ou o código não faz o que o pedido diz | [P] 12-21 |
 | $\ell$ | camada de um teste | a altura em que o teste entra no software: funcionalidade, componente, integração, serviço | [D] 12-21 |
@@ -218,17 +220,20 @@ O tempo $t$ conta releases: cada release fechado é um ponto, com um teste na m�
 | $w_i$ | solidez | o peso da medida, de 1 a 5: o quanto a literatura sustenta o princípio e o limiar | [D] 12-16 |
 | $Q_t$ | nota do canon | a média dos $z_i$ pesada pelos $w_i$ | [D] 12-16 |
 | $p_i$ | puxão | o quanto a medida $i$ derruba a nota: $w_i\,(1 - z_i)$ | [P] 12-16 |
-| $x_t$ | estado do projeto | o ponto $(\bar S_t, Q_t)$ no quadrado $[0,1]^2$; o alvo é o canto $(1, 1)$ | [P] 12-16 |
-| $D_t$, $\rho_t$ | distância e proximidade do alvo | o módulo do erro, $\lVert (1,1) - x_t \rVert$, normalizado entre 0 e 1; a proximidade é $1 - D_t$, de 0% a 100% | [P] 12-16 |
+| $\xi_t$ | estado do projeto | o ponto $(\bar S_t, Q_t)$ no quadrado $[0,1]^2$; o alvo é o canto $(1, 1)$ | [P] 12-16 |
+| $D_t$, $\rho_t$ | distância e proximidade do alvo | o módulo do erro, $\lVert (1,1) - \xi_t \rVert$, normalizado entre 0 e 1; a proximidade é $1 - D_t$, de 0% a 100% | [P] 12-16 |
+| $\beta_t$, $\tau_t$ | avanço, troca | as duas partes do passo de um release: na direção do alvo, e de lado | [P] 12-16 |
+| $\kappa$ | custo de entrada | o que custa ler um token do contexto uma vez, antes de escrever | [D] 12-27 |
+| $\theta$ | custo de um teste | a energia fixa de compor e testar um release | [P] 12-21 |
 
-As linhas sem data são de 2026-12-14. "faltou uma parada importante na canon theory. o uso de
+Um símbolo nomeia uma coisa só; até 2026-12-27, $c_t$, $x_t$ e $a_t$ nomeavam duas cada um. As linhas sem data são de 2026-12-14. "faltou uma parada importante na canon theory. o uso de
 --subagents" trouxe os agentes, o tempo e a potência.
 
 **A instrução é sinal mais ruído.** O ruído tem duas fontes: a redundância $r_t$ ("dois prompts seguidos com
-80% de overlap") e a contradição $c_t$ ("comandos contraditórios"). [P]
+80% de overlap") e a contradição $v_t$ ("comandos contraditórios"). [P]
 
 $$
-I_t = i_t + \text{ruído}, \qquad q_t = 1 - r_t - c_t \in [0, 1]
+I_t = i_t + \text{ruído}, \qquad q_t = 1 - r_t - v_t \in [0, 1]
 $$
 
 [D] 2026-12-20 · "um estimador dinamico do tipo q_t+1 = q_t com alguma correção": medido por repo (F21), cada
@@ -424,13 +429,13 @@ duas alavancas:
   atenção, e só rende se o operador sabe julgar o plano ($u_t$);
 - **testar mais cedo:** um leap curto. O que se constrói em cima de um pedido mal entendido se perde junto.
 
-**O tamanho do leap.** [P] 2026-12-21 · Um esboço, com três suposições: cada teste tem um custo fixo $c_T$; cada
+**O tamanho do leap.** [P] 2026-12-21 · Um esboço, com três suposições: cada teste tem um custo fixo $\theta$; cada
 feature custa $\bar e$ e sai errada por causa do pedido com chance $1 - q$; e um erro põe a perder uma fração $\varphi$
 do que foi construído depois dele no mesmo leap, em média metade. Num leap de $n$ features, o custo a mais por feature
 e o tamanho que o minimiza são
 
 $$
-\frac{c_T}{n} + (1 - q)\,\varphi\,\bar e\,\frac{n}{2} \quad\Rightarrow\quad n^* = \sqrt{\frac{2\,c_T}{(1 - q)\,\varphi\,\bar e}}
+\frac{\theta}{n} + (1 - q)\,\varphi\,\bar e\,\frac{n}{2} \quad\Rightarrow\quad n^* = \sqrt{\frac{2\,\theta}{(1 - q)\,\varphi\,\bar e}}
 $$
 
 Instrução mais clara, leap maior; teste mais caro, leap maior; features que dependem umas das outras ($\varphi$ alto),
@@ -446,20 +451,32 @@ erro: os modelos ficam menos confiáveis à medida que a entrada cresce (Chroma 
 SWE-bench mostra a queda com o tamanho do contexto). Um erro vira demanda no teste seguinte. Então $M$
 age sobre $E$ direto, pela equação, e de novo por $d_{t+1}$.
 
-**A massa é paga por agente.** [D] Cada agente lê o próprio contexto do zero:
+**A massa é paga por agente.** [D] Cada agente lê o próprio contexto do zero. [D] 2026-12-27 · Essa leitura de
+entrada é um custo à parte: paga-se uma vez por agente, antes de escrever a primeira linha, e não depende de quanto se
+escreve. Com $\kappa$ por token lido na entrada, a energia de um lote com $n$ agentes é
 
 $$
-E_t \approx \frac{k}{q_t} \sum_{j=1}^{n} M_j \, \Delta_j
+E_t \approx \underbrace{\kappa \sum_{j=1}^{n} M_j}_{\text{a entrada}} \;+\; \underbrace{\frac{k}{q_t} \sum_{j=1}^{n} M_j \, \Delta_j}_{\text{a escrita}}
 $$
 
-[P] Separe o fecho de cada agente em uma parte comum $M_c$, que todos leem, e uma parte própria $m_j$:
+A equação de cima é a segunda parte, com um agente só. [P] Separe o fecho de cada agente em uma parte comum $M_c$, que
+todos leem, e uma parte própria $m_j$, com $M_j = M_c + m_j$. O serial é um agente que carrega tudo,
+$M_c + \sum_j m_j$, durante todo o deslocamento $\Delta = \sum_j \Delta_j$. A diferença entre os dois é
 
 $$
-M_j = M_c + m_j \quad\Rightarrow\quad \underbrace{n\,M_c + \sum_j m_j}_{\text{paralelo}} \;-\; \underbrace{M_c + \sum_j m_j}_{\text{serial}} \;=\; (n-1)\,M_c
+E_{\text{paralelo}} - E_{\text{serial}} \;=\; \underbrace{\kappa\,(n-1)\,M_c}_{\text{relê a parte comum}} \;-\; \underbrace{\frac{k}{q_t} \sum_{j=1}^{n} m_j\,(\Delta - \Delta_j)}_{\text{não carrega a parte dos outros}}
 $$
 
-O custo extra do paralelo é $(n-1)\,M_c$: zero num canon modular ($M_c \approx 0$), grande num canon
-emaranhado.
+O paralelo paga por reler o que é comum, e poupa por não carregar o contexto dos outros enquanto escreve. Com partes
+iguais ($m_j = m$, $\Delta_j = \Delta / n$), ele gasta menos que o serial quando
+
+$$
+\frac{M_c}{m} \;<\; \frac{k\,\Delta}{\kappa\,q_t}
+$$
+
+Num canon modular ($M_c \approx 0$) ele compensa; num emaranhado, só se a mudança for grande. Nem $\kappa$ nem $k$ foram
+medidos. Até 2026-12-27 a teoria dizia que o paralelo custa sempre $(n-1)\,M_c$ a mais, e essa conta não saía da
+equação: ela somava só as massas e esquecia os deslocamentos. A revisão hostil da teoria achou o erro (T94).
 
 ```mermaid
 flowchart TB
@@ -594,11 +611,17 @@ círculos" é $V$ não cair: a mesma correção voltando. Com os dois laços, a
 candidata é a distância do estado do projeto ao alvo (a seção do placar define o estado e a distância):
 
 $$
-V_t = D_t = 1 - \rho_t, \qquad V_{t+1} < V_t, \qquad \lim_{t \to \infty} \rho_t = 1
+V_t = D_t = 1 - \rho_t, \qquad \xi_t \notin \mathcal S \;\Rightarrow\; V_{t+1} < V_t
 $$
 
-É uma afirmação que se mede, não uma que se promete: se $V$ não cai de release a release, o controle não
-está funcionando.
+O estado não converge para o canto $(1, 1)$, e sim para uma **região saudável** $\mathcal S$: a satisfação agregada alta
+($\bar S \ge \sigma$, o limiar da seção do placar) e nenhuma medida no vermelho. Fora dela, $V$ tem que cair. Dentro
+dela, ficar parado é saudável: um amarelo estável não se trata, e ninguém persegue os últimos pontos da nota. Quem
+escolhe não pagar a dívida (o protótipo da seção dos remédios) fica fora da região de propósito. Até 2026-12-27 a teoria
+pedia que $V$ caísse sempre e que $\rho$ chegasse a 1, o que contradizia essas regras (T94).
+
+É uma afirmação que se mede, não uma que se promete: se, fora da região, $V$ não cai de release a release, o controle
+não está funcionando. Que $V$ seja uma função de Lyapunov não está provado.
 
 ## O placar
 
@@ -642,7 +665,7 @@ $\Delta Q_t = Q_t - Q_{t-1}$, com uma faixa morta $\varepsilon = 0{,}01$ [P]: um
 | | $\bar S$ baixo | $\bar S$ alto |
 |---|---|---|
 | **$Q$ sobe** ($\Delta Q > \varepsilon$) | **arrumando a coisa errada:** o canon melhora, mas o operador pede outra coisa; o problema está na instrução ($q_t$) | ✅ **saudável:** agrada, e cada volta fica mais barata |
-| **$Q$ parado** | o problema está na instrução | saudável, vigiando |
+| **$Q$ parado** | o problema está na instrução | saudável, vigiando; com uma medida no vermelho, ainda fora da região |
 | **$Q$ cai** ($\Delta Q < -\varepsilon$) | **tudo mal:** não agrada, e o canon piora | ⚠️ **a dívida:** o agente agrada e o canon apodrece |
 
 O quadrante da dívida é o sinal mais útil do placar. É exatamente o que o operador não vê no teste na
@@ -666,68 +689,74 @@ um ponto no quadrado unitário, com a satisfação num eixo e a nota do canon no
 $(1, 1)$: o operador satisfeito com um canon são.
 
 $$
-x_t = (\bar S_t,\; Q_t) \in [0,1]^2, \qquad x^* = (1, 1)
+\xi_t = (\bar S_t,\; Q_t) \in [0,1]^2, \qquad \xi^* = (1, 1)
 $$
 
-O módulo de $x_t$, medido da origem, diz pouco: $(1, 0)$ e $(0, 1)$ têm o mesmo módulo, e um é o operador
+O módulo de $\xi_t$, medido da origem, diz pouco: $(1, 0)$ e $(0, 1)$ têm o mesmo módulo, e um é o operador
 satisfeito com um canon podre, o outro um canon limpo que ninguém quer. O módulo que significa alguma coisa
 é o do **erro**, medido do alvo: a **distância do alvo**, dividida por $\sqrt 2$ para ficar entre 0 (no
-alvo) e 1 (na origem). É ela a função de Lyapunov do controle: tem que cair de release a release. Para
-ler, vira o contrário: a **proximidade do alvo** $\rho_t = 1 - D_t$, que vai de 0% na origem a 100% no
-alvo, e tem que subir. [D] 2026-12-16 · "Então é 1 − distância pro alvo, né, porque aí mais perto → 100%."
+alvo) e 1 (na origem). É ela a candidata a função de Lyapunov do controle: tem que cair até o projeto entrar na
+[região saudável](#o-flow-como-controle). Para ler, vira o contrário: a **proximidade do alvo** $\rho_t = 1 - D_t$, que vai de 0% na origem a 100% no
+alvo, e tem que subir até lá. [D] 2026-12-16 · "Então é 1 − distância pro alvo, né, porque aí mais perto → 100%."
 
 $$
-D_t = \frac{\lVert x^* - x_t \rVert}{\sqrt 2} = \sqrt{\frac{(1 - \bar S_t)^2 + (1 - Q_t)^2}{2}} \in [0, 1], \qquad \rho_t = 1 - D_t
+D_t = \frac{\lVert \xi^* - \xi_t \rVert}{\sqrt 2} = \sqrt{\frac{(1 - \bar S_t)^2 + (1 - Q_t)^2}{2}} \in [0, 1], \qquad \rho_t = 1 - D_t
 $$
 
 A distância euclidiana pesa mais o desequilíbrio que a soma das duas faltas: com a mesma falta somada, um
 projeto que tem toda ela num eixo só está mais longe que um que a divide. É o que se quer, porque o
 desequilíbrio é a dívida (só o operador satisfeito) ou a coisa errada (só o canon são).
 
-Entre dois releases, o estado dá um **passo** $\Delta x_t = x_t - x_{t-1}$. O módulo do passo é o quanto o
+Entre dois releases, o estado dá um **passo** $\Delta \xi_t = \xi_t - \xi_{t-1}$. O módulo do passo é o quanto o
 release mexeu no projeto. Ele se divide em duas partes: o **avanço**, na direção do alvo, e a **troca**, de
 lado, que ganha num eixo e perde no outro:
 
 $$
-a_t = \frac{\Delta \bar S_t + \Delta Q_t}{\sqrt 2}, \qquad \tau_t = \frac{\Delta \bar S_t - \Delta Q_t}{\sqrt 2}, \qquad \lVert \Delta x_t \rVert^2 = a_t^2 + \tau_t^2
+\beta_t = \frac{\Delta \bar S_t + \Delta Q_t}{\sqrt 2}, \qquad \tau_t = \frac{\Delta \bar S_t - \Delta Q_t}{\sqrt 2}, \qquad \lVert \Delta \xi_t \rVert^2 = \beta_t^2 + \tau_t^2
 $$
 
 Uma troca positiva com a nota caindo é satisfação comprada com canon: a dívida, vista no passo.
 
-| Release | $x_t = (\bar S, Q)$ | $\rho_t$ | O passo | $\lVert \Delta x \rVert$ | Avanço | Troca |
+| Release | $\xi_t = (\bar S, Q)$ | $\rho_t$ | O passo | $\lVert \Delta \xi \rVert$ | Avanço | Troca |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
-| 0.3.22 | (0,22; 0,791) | 43% | — | — | — | — |
-| 0.4.0 | (0,60; 0,787) | 68% | (+0,378; −0,004) | 0,378 | +0,264 | +0,270 |
+| 0.3.22 | (0,67; 0,739) | 70% | — | — | — | — |
+| 0.4.0 | (0,80; 0,734) | 76% | (+0,133; −0,005) | 0,133 | +0,091 | +0,098 |
 
-A 0.4.0 foi de 43% a 68% do caminho até o alvo, e todo o passo foi satisfação: a nota
-ficou parada, dentro da faixa morta. A troca é positiva, mas sem a nota cair: ainda não é dívida.
+De um release ao outro, a proximidade foi de 70% a 76%. Todo o passo veio da janela da satisfação, e a nota ficou
+parada, dentro da faixa morta. O teste da própria 0.4.0 ainda não tinha vindo: o passo diz que um teste ruim saiu da
+janela dos três últimos, não que a 0.4.0 agradou.
 
 **O cuidado com a nota.** [D] O `principles.md` já diz "métrica não é meta". Um número só convida a
 otimizar o número. Por isso a nota nunca entra no pedido que o agente recebe, e sempre aparece junto das
 medidas de onde vem, para que se veja a origem.
 
-**O Flow no próprio placar.** Os três últimos releases até 2026-12-16, com a satisfação de então, $a/(a+d)$
-([`data/2026-12-16-placar-e-remedios.md`](data/2026-12-16-placar-e-remedios.md)):
+**O Flow no próprio placar.** Os três últimos releases até 2026-12-16, refeitos em 2026-12-27 com as contas de hoje: a
+satisfação que separa correção de expansão, e os ciclos contados uma vez só. As medidas são as da época
+([`data/2026-12-27-placar-refeito.json`](data/2026-12-27-placar-refeito.json)):
 
 | Release | $Q$ | $\Delta Q$ | $\bar S$ | Onde cai |
 |---|:-:|:-:|:-:|---|
-| 0.3.3 Base | 0,720 | — | — | a linha de base |
-| 0.3.22 O canon em todos os repos | 0,791 | +0,071 | 0,22 | arrumando a coisa errada |
-| 0.4.0 Flow .4 Release | 0,787 | −0,004 | 0,60 | saudável, vigiando (o teste da 0.4.0 ainda não veio) |
+| 0.3.3 Base | 0,650 | — | — | a linha de base |
+| 0.3.22 O canon em todos os repos | 0,739 | +0,089 | 0,67 | saudável |
+| 0.4.0 Flow .4 Release | 0,734 | −0,005 | 0,80 | saudável, vigiando (o teste da 0.4.0 ainda não veio) |
 
 ```
               S̄ baixo             S̄ alto
- Q sobe   │ ● 0.3.22           │ ✅ saudável
-──────────┼─────────╲──────────┼────────────────
- Q parado │          ╲─────────► ● 0.4.0          (faixa morta: |ΔQ| < 0,01)
+ Q sobe   │ coisa errada       │ ● 0.3.22
+──────────┼────────────────────┼───│────────────
+ Q parado │ instrução          │   ▼ ● 0.4.0      (faixa morta: |ΔQ| < 0,01)
 ──────────┼────────────────────┼────────────────
  Q cai    │ tudo mal           │ ⚠️ a dívida
 ```
 
-A leitura: na 0.3.22 o canon melhorou (os testes passaram a alcançar o código), mas o operador pedia
-outra coisa, um passo intermediário entre o manual e o automático. Na 0.4.0 a satisfação subiu e o canon
-ficou parado, levemente para baixo. O que puxa a nota do Flow é a complexidade: 22 funções com mais de 10
-caminhos, puxão 3 (o próximo, arquivos grandes, puxa 2).
+A leitura: na 0.3.22 o canon melhorou (os testes passaram a alcançar o código) e o operador, embora com correções,
+sobretudo pediu mais. Na 0.4.0 o canon ficou parado. A 0.4.0 ainda está fora da região saudável, por uma medida no
+vermelho, que é também a que mais puxa a nota: a complexidade, com 22 funções acima de 10 caminhos, puxão 3 (o próximo,
+arquivos grandes, puxa 2).
+
+**O que o exemplo ensina sobre a conta.** Com a satisfação antiga, $a/(a+d)$, a 0.3.22 tinha $\bar S = 0{,}22$ e caía em
+"arrumando a coisa errada". Nenhum fato mudou, só a fórmula: um pedido de mais contava como defeito. O quadrante depende
+da conta que o produz, e por isso os números crus vão sempre ao lado.
 
 **O atestado.** [D] 2026-12-16 · "Será que o movimento nos quadrantes deveria ser a propaganda / atestado
 de qualidade do Flow?" Sim, com três condições: a trajetória de vários projetos e testadores, nunca o
@@ -917,9 +946,11 @@ guiado pelo domínio para agentes. As duas que foram abertas ensinam o vocabulá
 conversa; nenhuma parte de uma medida, nem fecha com ela. O próprio do Flow é o começo e o fim: o grafo e
 o histórico dizem onde tratar, e a medida diz se o tratamento contou. O miolo vem da literatura.
 
-**O primeiro remédio de cada projeto.** Na linha de base de nove projetos, seis pedem modularizar (cinco
-por ciclos), dois pedem simplificar e um, apagar
-([`data/2026-12-16-placar-e-remedios.md`](data/2026-12-16-placar-e-remedios.md)). Faz sentido construir
+**O primeiro remédio de cada projeto.** Na linha de base de nove projetos, cinco pedem modularizar, todos
+por ciclos, e dois pedem simplificar. Os outros dois não pedem nada: a medida que mais os puxa está no amarelo, e um
+amarelo estável não se trata ([`data/2026-12-16-placar-e-remedios.md`](data/2026-12-16-placar-e-remedios.md)). A cobertura
+ficou fora dessa conta, porque a régua da época errava nela (F41); a regra 2, da rede de testes, não foi conferida aqui e
+pode vir antes em alguns deles. Faz sentido construir
 modularizar primeiro. No Flow de hoje, o remédio da vez é simplificar (T25).
 
 ## Hipóteses
@@ -937,7 +968,7 @@ flowchart LR
     t["releases"] -->|"H4"| S["Sₜ → 1"]
     t -->|"H5 ↑"| q["qualidade qₜ"]
     s["tamanho de sᵢ"] -->|"H6 ótimo"| eta["eficiência η"]
-    Mo["modularidade"] -->|"H7 ↓"| Ov["(n−1)·M_c"]
+    Mo["modularidade"] -->|"H7 ↓"| Ov["paralelo − serial"]
     V["--verify"] -->|"H8 ↓"| d1["dₜ₊₁"]
     W["peso × zona ruim"] -->|"H9 ↑"| d1
     L["a escada"] -->|"H10 ↓"| D
@@ -970,8 +1001,8 @@ flowchart LR
   descrição. [D] "O $s_i$ quem anda somos nós (que publicamos o flow)": $s_i \to s_{i+1}$ é decisão de quem
   mantém o Flow, medida no banco de provas com o canon e a instrução parados. *Mede:* o tamanho das skills
   (F3) e o banco de provas (T12).
-- **H7** O custo extra do paralelo, $(n-1)\,M_c$, cai com a modularidade: num canon modular, `--subagents`
-  gasta perto do serial por $\Delta S$; num emaranhado, passa dele. *Mede:* agentes, tokens por agente e
+- **H7** A diferença de energia entre o paralelo e o serial cai com a modularidade: num canon modular ($M_c$ pequeno),
+  `--subagents` gasta o mesmo que o serial ou menos; num emaranhado, com mudanças pequenas, gasta mais. *Mede:* agentes, tokens por agente e
   flags (F3), contra a massa e a propagação (F11).
 - **H8** O segundo observador se paga: a energia do verificador é menor que a que a queda de $d_{t+1}$
   poupa, ou seja, $\eta$ sobe somando os dois releases. *Mede:* as flags e os tokens do verificador (F3) contra
@@ -991,7 +1022,7 @@ flowchart LR
 - **H13** O remédio escolhido pelo puxão acerta o alvo sem custar satisfação: no canon seguinte a medida
   que o chamou melhora, $Q$ sobe, e $\bar S$ não cai. *Mede:* o canon do release (F11, F34), $\bar S$
   (F35), por remédio aplicado (F42, F43).
-- **H14** Com a reserva e o freio, a dívida não se repete: a proximidade do alvo $\rho_t$ sobe de release a release, e a fração de
+- **H14** Com a reserva e o freio, a dívida não se repete: a proximidade do alvo $\rho_t$ sobe até a região saudável e o projeto fica nela, e a fração de
   releases no quadrante da dívida é menor depois do controle do que antes. *Mede:* o quadrante de cada
   release (F36), em vários projetos (T23).
 - **H15** Descontado o tamanho, a instrução clara barateia: a energia por linha mudada cai quando $q$ sobe. *Mede:* o
@@ -1079,8 +1110,9 @@ Os cruzamentos são do F4. A linha de base $C_0$ de cada repo (T8) está em
   pedido do agente, e os limiares são congelados e datados antes de medir.
 - **Os pesos e os limiares são nossos.** A solidez é a leitura do autor da literatura; $\sigma$,
   $\varepsilon$ e as solidezes de 1 a 3 são escolhas. A H9 existe para que os dados as corrijam.
-- **Medidas que contam o mesmo fato.** "Ciclos" e "módulos em ciclo" pesam 3 cada e medem a mesma coisa:
-  um ciclo derruba a nota duas vezes. [P] Contar as duas como uma só: feito no F34.
+- **Medidas que contam o mesmo fato.** "Ciclos" e "módulos em ciclo" pesam 5 cada e medem a mesma coisa: um ciclo
+  derrubava a nota duas vezes, e a falta de ciclos a inflava. Desde o F34 contam uma vez só. Massa (mediana), massa
+  (p90) e propagação também medem alcance, e ainda contam separadas.
 - **O remédio não aparece no teste na mão.** O operador não vê $\Delta S$ num pack de remédio; a prova de
   que ele contou é só a medida, que é a mesma régua que o chamou.
 - **Fontes de segunda mão.** Os números da escada vêm da medição do próprio autor da skill e de uma

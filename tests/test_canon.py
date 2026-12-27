@@ -239,7 +239,8 @@ class CanonTest(unittest.TestCase):
 
     def test_a_language_file_that_cannot_be_read_is_named(self):
         self.assertIn("lua", self.languages({"name": "lua", "extensions": [".lua"]}), "a new name is a new language")
-        for own in ("{broken", "[]", {"extensions": [".gd"]}, {"name": "nim"}):
+        for own in ("{broken", "[]", {"extensions": [".gd"]}, {"name": "nim"},
+                    {"name": "gdscript", "ids": {"pattern": "(open"}}):
             with self.assertRaisesRegex(ValueError, "gdscript.json: "):
                 self.languages(own)
 
@@ -258,6 +259,14 @@ class CanonTest(unittest.TestCase):
         dead = {d["file"] for d in self.run_canon()["dead_code_candidates"]}
         self.assertEqual(dead & {f for f in self.GAME if "scenery" in f}, {"things/scenery/orphan.gd"},
                          "a file the data names is in use, even when no code of the repo cites that data")
+
+    def test_an_id_is_found_however_the_pattern_and_the_files_are_written(self):
+        groups = {**self.IDS, "pattern": r"[\"']((?:[^\W\d]\w*)(\.\w+)+)[\"'.]"}  # a second group is not the id
+        self.write({self.OWN: json.dumps({"name": "gdscript", "ids": groups})})
+        found = self.deps({"things/scenery/a\u0301rvore.gd": "extends Node\n",  # as a Mac writes the name
+                           "body.gd": 'var b = "Thing.backdrop.park"\n',
+                           "parks.json": '\ufeff[{"id": "Thing.backdrop.park", "tree": "Thing.scenery.\u00e1rvore"}]'})
+        self.assertEqual(found["body.gd"], {"things/scenery/a\u0301rvore.gd"})
 
     def test_with_no_rule_of_ids_a_quoted_id_is_only_a_text(self):
         self.assertFalse(self.deps(self.GAME).get("body.gd"))

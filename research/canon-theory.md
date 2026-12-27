@@ -237,7 +237,8 @@ O tempo $t$ conta releases: cada release fechado é um ponto, com um teste na m�
 | $\kappa$ | custo de entrada | o que custa ler um token do contexto uma vez, antes de escrever | [D] 12-27 |
 | $\theta$ | custo de um teste | a energia fixa de compor e testar um release | [P] 12-21 |
 
-Um símbolo nomeia uma coisa só; até 2026-12-27, $c_t$, $x_t$ e $a_t$ nomeavam duas cada um. As linhas sem data são de 2026-12-14. "faltou uma parada importante na canon theory. o uso de
+Nesta tabela um símbolo nomeia uma coisa só; até 2026-12-27, $c_t$, $x_t$ e $a_t$ nomeavam duas cada um. Contadores e
+índices, como $n$ e $\tau$, valem só na fórmula em que aparecem. As linhas sem data são de 2026-12-14. "faltou uma parada importante na canon theory. o uso de
 --subagents" trouxe os agentes, o tempo e a potência.
 
 **A instrução é sinal mais ruído.** O ruído tem duas fontes: a redundância $r_t$ ("dois prompts seguidos com
@@ -526,9 +527,11 @@ $$
 maximizando a satisfação. "Se basearmos o flow no Kalman no primeiro momento faz muito sentido, é um método
 já provado em muitos domínios."
 
-Tratar o processo de software como uma planta com realimentação não é novo: um grupo de Purdue modelou assim a fase de
-teste, com variáveis de estado. O que a teoria acrescenta é a planta (o canon inteiro, mudado por agentes) e a separação
-entre a correção, que é erro, e a expansão, que é a referência andando.
+Tratar o processo de software como uma planta com realimentação não é novo. Um grupo de Purdue enquadrou assim o processo
+inteiro e modelou a fase de teste com variáveis de estado; a página dele credita a Abdel-Hamid e Madnick a dinâmica de
+sistemas aplicada ao processo, antes disso. O que parece próprio daqui, a confirmar com a leitura dos artigos (T11): a
+planta é o código, mudado por agentes, e não o processo; e a correção, que é erro, fica separada da expansão, que é a
+referência andando.
 
 ```mermaid
 flowchart LR
@@ -623,8 +626,8 @@ Quatro regras para ela:
 4. **Ensinar antes de compensar.** Se a máquina cobre todo pedido ruim, o operador nunca vê o custo dele e $q$ não
    sobe. A Dica de instrução é investimento; a verificação a mais é despesa que se repete.
 
-**Convergência.** A candidata a função de Lyapunov do primeiro laço é a correção: ela deve cair até zero, o canon
-que já não erra. A expansão não precisa cair: um projeto cheio de ideias pode estar convergindo. "Rodar em
+**Convergência.** A candidata a função de Lyapunov do primeiro laço é a correção: ela deve cair, e nenhuma deve
+voltar. A expansão não precisa cair: um projeto cheio de ideias pode estar convergindo. "Rodar em
 círculos" é $V$ não cair: a mesma correção voltando. Com os dois laços, a
 candidata é a distância do estado do projeto ao alvo (a seção do placar define o estado e a distância):
 
@@ -633,7 +636,8 @@ V_t = D_t = 1 - \rho_t, \qquad \xi_t \notin \mathcal S \;\Rightarrow\; V_{t+1} <
 $$
 
 O estado não converge para o canto $(1, 1)$, e sim para uma **região saudável** $\mathcal S$: a satisfação agregada alta
-($\bar S \ge \sigma$, o limiar da seção do placar) e nenhuma medida no vermelho. Fora dela, $V$ tem que cair. Dentro
+($\bar S \ge \sigma$, o limiar da seção do placar), nenhuma correção voltando de um teste para o seguinte e nenhuma medida
+no vermelho. Fora dela, $V$ tem que cair. Dentro
 dela, ficar parado é saudável: um amarelo estável não se trata, e ninguém persegue os últimos pontos da nota. Quem
 escolhe não pagar a dívida (o protótipo da seção dos remédios) fica fora da região de propósito. Até 2026-12-27 a teoria
 pedia que $V$ caísse sempre e que $\rho$ chegasse a 1, o que contradizia essas regras (T94).

@@ -1,1 +1,26 @@
-nenhum canon de release no ledger ainda
+### 🩺 Flow doctor · 🧮 Contas · v0.2.0
+
+✅ **tranquilo** · 1 release medido
+
+Limiares deste projeto: 💊 1.5 · ⚠️ 2.5 · 🛑 3.5 (o padrão é 💊 1 · ⚠️ 2 · 🛑 3).
+
+- ⚪ não achei `project.godot`: os nomes que gdscript tira dele ficaram de fora. Podem estar errados: ciclos, propagação, cobertura de testes, código morto, massa (mediana), massa (p90). Diga onde eles estão em `.claude/canon/languages/gdscript.json`
+- ⚪ enquanto isso, nenhum remédio é pedido por cobertura de testes, código morto: sem esses nomes, só podem parecer piores do que são
+
+**📋 Dossiê**
+
+| Medida | Solidez | Histórico | Hoje | Urgência | Nível |
+|---|:-:|---|:-:|:-:|:-:|
+| código morto | ●●○○○ | `·` | 4 ⚪ | — | ⚪ |
+| cobertura de testes | ●●○○○ | `·` | 58% ⚪ | — | ⚪ |
+| **nota do canon** | | `▂` | 83% | | |
+
+`0.2.0` → `0.2.0` · barra alta é longe do verde · `·` é sem medida · sem alerta nestes releases: ciclos, propagação, commits cruzados, excesso de complexidade, massa (mediana), massa (p90)
+
+**📜 Episódios**
+
+- nenhum nestes releases: nenhuma medida chegou à hora do remédio
+
+**💊 Tratamento** (a menor sequência, um remédio por release)
+
+Nenhum remédio a tomar: todas as medidas estão tranquilas.

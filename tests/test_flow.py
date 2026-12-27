@@ -1391,6 +1391,61 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(len(row.split("`")[1]), 12, "twelve bars, one per release shown")
         self.assertNotIn("propagação ·", out, "an episode that ended before the window is out of the screen")
 
+    # F186: a measure in doubt, because the canon did not find a file it reads links from.
+    BLIND = [{"language": "gdscript", "file": "project.godot",
+              "measures": ["reached_by_tests_ratio", "module_cycles", "propagation_cost", "dead_candidates"]}]
+
+    def in_doubt(self, *summaries, blind):
+        """`visits`, with what each release did not see."""
+        self.visits(*summaries)
+        path = self.dir / ".claude" / "flow-ledger.jsonl"
+        lines = [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines()]
+        path.write_text("".join(json.dumps({**l, **({"blind_spots": b} if b else {})}) + "\n" for l, b in zip(lines, blind)),
+                        encoding="utf-8")
+        return json.loads(self.run_flow("--doctor", "--json"))
+
+    def test_a_reach_in_doubt_does_not_put_the_tests_before_the_surgery(self):
+        sick = {"reached_by_tests_ratio": 0.55, "dead_candidates": 5, "module_cycles": 3}
+        self.assertEqual([s["remedy"] for s in self.visits(sick)["treatment"]], ["test", "modularize", "prune"])
+        found = self.in_doubt(sick, blind=[self.BLIND])
+        self.assertEqual([s["remedy"] for s in found["treatment"]], ["modularize"])
+        self.assertEqual(found["level"], 3, "a cycle in doubt is still a cycle: a link not seen only hides more")
+        out = self.run_flow("--doctor")
+        self.assertIn("não achei `project.godot`", out)
+        self.assertIn("nenhum remédio é pedido por", out)
+        self.assertIn("| cobertura de testes | ●●○○○ | `·` | 55% ⚪ | — | ⚪ |", out)
+
+    def test_a_measure_in_doubt_neither_heals_an_alert_nor_starts_one(self):
+        low = {"reached_by_tests_ratio": 0.55}
+        found = self.in_doubt(low, low, blind=[None, self.BLIND])
+        self.assertEqual((found["level"], found["treatment"]), (0, []))
+        self.assertEqual([e["end"] for e in found["episodes"]], ["unmeasured"], "nobody saw it get better")
+        sure = self.measure(self.in_doubt({"reached_by_tests_ratio": 0.75}, {"reached_by_tests_ratio": 0.70},
+                                          blind=[self.BLIND, None]), "reached_by_tests_ratio")["now"]
+        self.assertAlmostEqual(sure["urgency"], 1.0, msg="the first sure value has no release before it to rise from")
+
+    def test_a_ledger_with_no_blind_spot_or_a_broken_one_reads_as_before(self):
+        sick = {"reached_by_tests_ratio": 0.55, "module_cycles": 3}
+        before = self.visits(sick)
+        for broken in ("project.godot", [None, 3, {"file": "x"}], {"language": "x"},
+                       [{"language": "gdscript", "file": "project.godot", "measures": [["a"], None]}]):
+            found = self.in_doubt(sick, blind=[broken])
+            self.assertEqual(found["treatment"], before["treatment"], broken)
+            self.run_flow("--doctor")
+
+    def test_the_canon_of_a_release_keeps_and_says_what_it_did_not_see(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        import scoreboard
+        line = {"release": "R", "version": "0.1.0", "summary": self.CLEAN}
+        self.assertNotIn("project.godot", "\n".join(scoreboard.canon_delta(line, None)))
+        self.assertIn("project.godot", scoreboard.canon_delta({**line, "blind_spots": self.BLIND}, None)[-1])
+        (self.dir / "a.gd").write_text("extends EditorPlugin\nfunc f():\n\tadd_autoload_singleton(N, P)\n", encoding="utf-8")
+        sh(self.dir, "git", "add", "-A")
+        out = self.run_flow("--canon", "R")
+        self.assertIn("project.godot", out)
+        kept = json.loads((self.dir / ".claude" / "flow-ledger.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+        self.assertEqual(kept["blind_spots"][0]["file"], "project.godot")
+
     def test_with_no_release_measured_the_doctor_says_so_and_its_level_is_quiet(self):
         self.assertIn("nenhum canon de release no ledger ainda", self.run_flow("--doctor"))
         self.assertEqual(self.run_flow("--doctor", "--json").strip(), "null")

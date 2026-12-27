@@ -142,7 +142,24 @@ def canon(p, now: dict, release: str) -> tuple[dict, dict | None]:
         "languages": data["graph"]["languages_analyzed"],
         "summary": data["summary"],
     }
+    if data["graph"].get("blind_spots"):
+        line["blind_spots"] = data["graph"]["blind_spots"]
     return keep_line(p, line), prev
+
+
+def blind_spots(line: dict) -> list[dict]:
+    """What the canon of a release could not see (F186): the language, the file it did not find and the measures that
+    may be wrong. A line written before it, or one a hand broke, has none."""
+    found = line.get("blind_spots")
+    return [b for b in found if isinstance(b, dict) and isinstance(b.get("language"), str) and isinstance(b.get("file"), str)
+            and isinstance(b.get("measures"), list)] if isinstance(found, list) else []
+
+
+def blind_lines(line: dict) -> list[str]:
+    """One line per file the canon did not find, with the measures it may have wrong, in the order of the block."""
+    return [T("canon.blind", file=b["file"], language=b["language"],
+              names=", ".join(measure_name(m[0]) for m in CANON_MEASURES if m[0] in b["measures"] and m[0] not in SAME_FACT))
+            for b in blind_spots(line)]
 
 
 def _measure(x, unit: str = "n") -> str:
@@ -251,7 +268,8 @@ def _score_line(now: dict, before: dict | None) -> str:
 
 def canon_delta(line: dict, prev: dict | None) -> list[str]:
     """The block of a release's canon line, against the release before."""
-    return canon_block(line["release"], line["version"], line["summary"], prev)
+    blind = blind_lines(line)
+    return canon_block(line["release"], line["version"], line["summary"], prev) + ([""] + blind if blind else [])
 
 
 def feature_canon(p, line: dict) -> str | None:

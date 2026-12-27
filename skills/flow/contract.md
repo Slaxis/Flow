@@ -289,7 +289,7 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   in the `.gitignore` of the repo that holds it.
 
 - **The block of the turn** (F142): the report of a batch opens with the block `flow.py --ledger` prints, as it prints:
-  from one version to the next, seven rows always in the same order (📥 what was asked, 🔨 what changed, ⚡ what it cost,
+  the project and its step from one version to the next, seven rows always in the same order (📥 what was asked, 🔨 what changed, ⚡ what it cost,
   🥊 the bugs fixed of those found and the items that entered, 🧪 the tests, 🔬 the project inside, 🏄 the author's test, still to come), with a light
   (🟢 🟡 🔴, ⚪ when there is nothing to compare). Never retell its numbers in prose below it: under it goes only what it
   cannot say (why the review did not run, the likely cause of a measure that got worse), one short line each. The rest of

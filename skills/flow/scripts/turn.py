@@ -121,5 +121,8 @@ def turn_block(line: dict, before: list[dict], names: dict, why: str | None = No
             ("⚡", T("turn.energy"), *_energy(line, before)), ("🥊", T("turn.review"), *_review(line.get("hostile"))),
             ("🧪", T("turn.tests"), *_tests(line.get("tests"))), ("🔬", T("turn.project"), *_canon(line, before, why)),
             ("🏄", T("turn.satisfaction"), T("turn.your_turn"), _pleased(before))]
-    return [f"| | | 🌊 {f'v{was} → ' if was != now else ''}v{now} | |", "|:-:|---|---|---|",
+    # the project that moved, by its own title: the wave is of Flow alone (F194)
+    title = _plain(line.get("project") or "")
+    versions = f"v{was} → v{now}" if was != now else f"v{now}"
+    return [f"| | | {f'{title} · ' if title else ''}{versions} | |", "|:-:|---|---|---|",
             *(f"| {' | '.join(r)} |" for r in rows)]

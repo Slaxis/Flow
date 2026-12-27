@@ -8,7 +8,7 @@ import lang  # noqa: E402
 from turn import turn_block  # noqa: E402
 
 CLEAN = {"module_cycles": 0, "propagation_cost": 0.05, "complexity_excess_over_10": 100}
-LINE = {"kind": "feature", "version": "0.2.0", "ids": ["F2"], "files": 3, "insertions": 40, "deletions": 5, "tests": "12/0/1",
+LINE = {"kind": "feature", "project": "🧺 Feira", "version": "0.2.0", "ids": ["F2"], "files": 3, "insertions": 40, "deletions": 5, "tests": "12/0/1",
         "mode": "auto", "effort": "medium", "cost": {"energy": 300_000, "active_minutes": 4}, "canon": CLEAN,
         "hostile": {"bugs": 1, "old": 2}}
 
@@ -30,17 +30,24 @@ class TurnTest(unittest.TestCase):
 
     def test_every_batch_opens_with_the_same_seven_rows(self):
         rows = self.rows(LINE, [built(i) for i in range(3)], {"F2": "riscar o que comprei"})
-        self.assertEqual(self.block[0], "| | | 🌊 v0.1.2 → v0.2.0 | |")
+        self.assertEqual(self.block[0], "| | | 🧺 Feira · v0.1.2 → v0.2.0 | |")
         self.assertEqual(rows, {
             "Pedido": ("**F2** riscar o que comprei", ""), "Mudança": ("🟩 +40 🟥 −5 · 📄 3", ""),
             "Energia": ("300k · 4 min", "🟢 na média"), "Revisão": ("🔧 1/3 bugs", "🟡"),
             "Testes": ("12 ✅ · 0 ❌ · 1 ⏭️", "🟢"), "Projeto": ("95% → 95%", "🟢 ="),
             "Satisfação": ("Sₜ sua vez", "S̄ ⚪ sem teste")})
 
+    def test_the_block_opens_with_the_project_that_moved(self):
+        """"o ícone do flow parece que foi o flow que subiu" (F194)."""
+        title = lambda **m: self.rows({**LINE, **m}, [built(1)]) and self.block[0]
+        self.assertEqual(title(project="🌊 Flow"), "| | | 🌊 Flow · v0.1.1 → v0.2.0 | |")
+        self.assertEqual(title(version="0.1.1"), "| | | 🧺 Feira · v0.1.1 | |", "a batch that moved no version says one")
+        self.assertEqual(title(project="Pão | Vinho\n"), "| | | Pão / Vinho · v0.1.1 → v0.2.0 | |", "the table holds")
+
     def test_a_row_with_nothing_to_say_says_why_and_stays(self):
         bare = {"kind": "feature", "version": "0.1.0", "ids": [], "files": 0, "insertions": 0, "deletions": 0, "tests": ""}
         rows = self.rows(bare, why="no python | here\nat all")
-        self.assertEqual(self.block[0], "| | | 🌊 v0.1.0 | |")
+        self.assertEqual(self.block[0], "| | | v0.1.0 | |", "a line with no project says the version alone")
         self.assertEqual(rows["Energia"], ("não medida", "⚪"))
         self.assertEqual(rows["Revisão"], ("não rodou", "⚪"))
         self.assertEqual(rows["Testes"], ("não informados", "⚪"))

@@ -15,6 +15,11 @@ Como ler:
   [`data/`](data/). O paper sai em inglês quando a teoria e os dados estiverem prontos. As fórmulas e os
   diagramas aparecem desenhados no GitHub.
 
+**O que ainda não se sabe.** A pergunta da pesquisa é se um canon melhor barateia a mudança. **Ela ainda não foi
+respondida.** O que existe até 2026-12-27: as definições, os instrumentos rodando, 13 lotes em que o tamanho da mudança
+explica a maior parte da energia, e nenhuma medida em que a massa do canon tenha sido separada do tamanho. As hipóteses
+H1 a H22 estão todas por testar, e quase todo dado vem de um operador só, o autor.
+
 ## O núcleo
 
 [D] 2026-12-15 · "A história do flow é a fusão de duas coisas." Uma mesa de trays, "a analogia da mesa de
@@ -139,14 +144,17 @@ mede nele.
 
 | | Princípio | O que o sustenta | Por que nessa posição | Medido no canon por |
 |---|---|---|---|---|
-| C1 | Hierarquia de dependências: elas apontam numa direção só | Parnas 1972, Stevens et al. 1974; a propagação medida (MacCormack et al. 2006), os ciclos em código real (Melton e Tempero 2007) | o mais sustentado | ciclos, propagação, commits cruzados |
+| C1 | Hierarquia de dependências: elas apontam numa direção só | Parnas 1972 ⏳, Stevens et al. 1974 ⏳; a propagação medida (MacCormack et al. 2006 ⏳), os ciclos em código real (Melton e Tempero 2007 ⏳) | o mais sustentado | ciclos, propagação, commits cruzados |
 | C2 | Rede de testes eficiente: os testes alcançam o que muda | sem rede, toda correção é arriscada: 93,8% das refatorações geradas por modelos tinham risco alto de quebrar quem as chama | é condição para mexer em qualquer outro | cobertura de testes |
-| C3 | Evolução saudável: as mudanças se concentram onde o código aguenta | hotspots e acoplamento de mudança em repositórios reais (Tornhill 2015; Mo et al. 2015; Gall et al. 1998) | diz onde olhar primeiro: um defeito num arquivo que nunca muda custa pouco | hotspots |
-| C4 | Responsabilidade única: cada parte tem uma razão para mudar | McCabe 1976; a coesão de Stevens et al. 1974 | é causa do C5: unidades grandes e emboladas aumentam o que se lê | excesso de complexidade |
-| C5 | Contexto limitado: para mudar uma parte, lê-se pouco além dela | Parnas 1972 e, para agentes, o desempenho cai com a entrada (Chroma 2025; Liu et al. 2023) | é efeito do C1 e do C4 | massa (mediana, p90), arquivos grandes |
+| C3 | Evolução saudável: as mudanças se concentram onde o código aguenta | hotspots e acoplamento de mudança em repositórios reais (Tornhill 2015 ⏳; Mo et al. 2015 ⏳; Gall et al. 1998 ⏳) | diz onde olhar primeiro: um defeito num arquivo que nunca muda custa pouco | hotspots |
+| C4 | Responsabilidade única: cada parte tem uma razão para mudar | McCabe 1976 ⏳; a coesão de Stevens et al. 1974 ⏳ | é causa do C5: unidades grandes e emboladas aumentam o que se lê | excesso de complexidade |
+| C5 | Contexto limitado: para mudar uma parte, lê-se pouco além dela | Parnas 1972 ⏳ e, para agentes, o desempenho cai com a entrada (Chroma 2025; Liu et al. 2023) | é efeito do C1 e do C4 | massa (mediana, p90), arquivos grandes |
 | C6 | Canon versionado: tudo o que define o sistema está no controle de versão | prática universal; a prova é a própria prática | o histórico é condição para medir o C3 e para reverter | — |
 | C7 | Requisito explícito e consistente, inclusive as instruções do agente | prática consagrada; nenhum estudo conferido ainda (T11) | sem saber o que se quer, não se sabe o que sobra (C8) | — |
-| C8 | Minimalidade: o necessário, com o mínimo de tokens | YAGNI e o design simples; o código morto atrapalha a leitura (Romano et al.) | o último | código morto |
+| C8 | Minimalidade: o necessário, com o mínimo de tokens | YAGNI e o design simples; o código morto atrapalha a leitura (Romano et al. 2020 ⏳) | o último | código morto |
+
+⏳ ao lado de uma fonte marca que ela ainda não foi lida: só os dados da publicação foram conferidos, ou nem eles (T11). O que a
+tabela diz dela é o que se espera que ela diga, e pode cair na leitura.
 
 A numeração mudou em 2026-12-16; a tabela de antes e agora está no `principles.md`.
 
@@ -182,6 +190,9 @@ E cada medida tem uma **zona**, pelo valor de agora: 🟢, 🟡 ou 🔴.
 
 A tabela vai da mais sólida à mais soft, e no empate pela ordem do princípio; o bloco do canon segue a
 mesma ordem.
+
+**As solidezes 4 e 5 são provisórias.** Elas pedem que o princípio e o limiar venham da literatura, e as fontes que as
+sustentam (ciclos e propagação) ainda não foram lidas (T11). São também os maiores pesos da nota.
 
 As referências de cada linha e a origem de cada limiar estão no `principles.md`. Um limiar nosso que os
 dados contradigam muda lá, com a data e o porquê, nunca para melhorar a foto.
@@ -388,8 +399,8 @@ falta um teste embaixo (Fowler 2012).
 **A qualidade dos testes.** [D] 2026-12-21 · "Isso impacta numa medida de qualidade dos testes, assim como já temos a
 medida de qualidade do código subótimo, e que já de certa forma tratamos na dica de instrução, a qualidade do
 requisito." [P] A cobertura de hoje conta o módulo que algum teste alcança, por qualquer caminho: um teste de serviço
-que atravessa tudo dá 100% e não aponta nada. O Flow está em 100%. E cobertura alta não quer dizer suíte que acha
-defeito (Inozemtseva e Holmes 2014). Duas medidas a mais:
+que atravessa tudo dá 100% e não aponta nada. O Flow está em 100%. E cobertura alta talvez não queira dizer suíte que
+acha defeito, como diz o título de um estudo ainda não lido (Inozemtseva e Holmes 2014 ⏳). Duas medidas a mais:
 
 1. **A entrada por camada,** da estrutura: dos módulos de cada altura do grafo, em quantos um teste entra direto.
 2. **As fugas,** do resultado: os erros do código que passaram pelos testes, por feature. São as correções de código do
@@ -439,11 +450,14 @@ $$
 $$
 
 Instrução mais clara, leap maior; teste mais caro, leap maior; features que dependem umas das outras ($\varphi$ alto),
-leap menor. Nenhuma das constantes foi medida.
+leap menor. Nenhuma das constantes foi medida, e a chance $1 - q$ é uma aproximação forte: $q$ mede o ruído das notas, e
+um pedido claro também pode estar errado (veja as [ameaças](#ameaças-à-validade)).
 
 **O que os primeiros lotes dizem da equação.** 2026-12-21 · Em 13 lotes, o tamanho da mudança explica a maior parte da
-energia: a correlação dos logs é 0,87, com inclinação 0,94, perto do 1 que a equação prevê para $\Delta$. A massa e a
-qualidade não foram controladas. Um efeito de $q$ só pode ser procurado no que sobra, a energia por linha, que varia 8
+energia: a correlação dos logs é 0,87. A inclinação é 0,94, com erro padrão de 0,16 (de 0,59 a 1,29, a 95%); nos 10
+primeiros lotes é 0,74, e sem os tokens dos agentes, 0,66. O 1 que a equação prevê para $\Delta$ cabe na primeira faixa, e
+isso prova pouco: qualquer modelo em que mais linhas custam mais prevê algo parecido. O que distinguiria a equação é $M$
+ou $q$ explicarem o que o tamanho não explica, e a massa e a qualidade não foram controladas. Um efeito de $q$ só pode ser procurado no que sobra, a energia por linha, que varia 8
 vezes entre os lotes ([`data/2026-12-21-energia-dos-lotes.md`](data/2026-12-21-energia-dos-lotes.md)).
 
 **A massa pesa duas vezes.** [P] 2026-12-16 · O que o agente lê a mais custa tokens, e também aumenta o
@@ -511,6 +525,10 @@ $$
 [D] 2026-12-14 · "O flow é controle dinâmico": ele consolida um canon com o menor número de instruções,
 maximizando a satisfação. "Se basearmos o flow no Kalman no primeiro momento faz muito sentido, é um método
 já provado em muitos domínios."
+
+Tratar o processo de software como uma planta com realimentação não é novo: um grupo de Purdue modelou assim a fase de
+teste, com variáveis de estado. O que a teoria acrescenta é a planta (o canon inteiro, mudado por agentes) e a separação
+entre a correção, que é erro, e a expansão, que é a referência andando.
 
 ```mermaid
 flowchart LR
@@ -816,11 +834,13 @@ $$
 $$
 
 **Cada degrau tem que ganhar da frase mais curta.** [D] 2026-12-14 · "O $s_i$ quem anda somos nós." Uma
-crítica pública mostrou que uma frase curta ("Follow YAGNI principles, and one-liner solutions.") escrevia
-menos código que a skill inteira, na medição de um tiro só da própria skill. Na medição seguinte, em
+crítica pública refez a medição de um tiro só da própria skill e escreveu menos código que ela sem skill nenhuma, com
+três instruções curtas somadas: um exemplo só e sem comentários, "Follow YAGNI principles" e "one-liner solutions".
+Na medição seguinte, em
 sessões reais, a frase curta poupou quase o mesmo custo, mas perdeu em segurança (95% contra 100%). As
 duas coisas valem para o Flow: cada degrau corre no banco de provas (T12) contra a frase mais curta que
-diz o mesmo, e a medição conta também o que não pode ser cortado.
+diz o mesmo, e a medição conta também o que não pode ser cortado. Boa parte da queda, de 108 para 16, veio de pedir um
+exemplo só: a comparação justa dá essa instrução aos dois braços.
 
 O que as fontes dizem, com o que foi lido em cada uma
 ([`data/2026-12-16-fontes-remedios-e-escada.md`](data/2026-12-16-fontes-remedios-e-escada.md)):
@@ -829,7 +849,7 @@ O que as fontes dizem, com o que foi lido em cada uma
 |---|---|
 | Ponytail, medição própria em sessões reais (12 tarefas, 4 repetições) | −54% de linhas, −20% de custo, −27% de tempo, 100% seguro |
 | a frase curta, na mesma medição | −33% de linhas, −21% de custo, 95% seguro |
-| Scott Logic, refazendo a medição de um tiro só | sem nada 108 linhas; a skill 8,25; a frase curta 6,9 |
+| Scott Logic, refazendo a medição de um tiro só | sem nada 108 linhas; pedindo um exemplo só, 16; com YAGNI também, 10,4; com uma linha também, 6,9; a skill, 8,25 |
 | GitClear, 211 milhões de linhas de 2020 a 2024 | de 2021 a 2024, as linhas copiadas subiram de 8,3% para 12,3%, e as movidas caíram de 25% para menos de 10% |
 
 O último número é o pano de fundo: com assistentes, o padrão é acrescentar e copiar, não reusar. O degrau
@@ -925,7 +945,7 @@ flowchart TD
 | **2. A rede vem antes da cirurgia.** Com a cobertura no vermelho, o primeiro remédio é testar o que existe, qualquer que seja o puxão das outras. | De 1.455 refatorações geradas por modelos, 93,8% tinham risco alto de quebrar um contrato, e 7,3% quebraram de fato quem as chamava. |
 | **3. O remédio propõe, não constrói.** Ele devolve itens pequenos para o plano; quem constrói é o `/feature`, um por vez. | Em refatorações grandes de vários arquivos, agentes resolvem 22% das tarefas e uma pessoa 87%; as falhas são perder o fio e inundar o contexto. O plano é a memória. |
 | **4. Conservador.** Passos pequenos, os testes verdes a cada um; nada de "já que estou aqui". | No mesmo estudo de 2026, o agente mais agressivo criou 140 defeitos novos: quanto mais agressivo o conserto, pior o saldo. |
-| **5. Só conta se a medida mexer.** O canon seguinte mostra a medida que chamou o remédio; se ela não mexeu, o remédio não contou. | Nas refatorações que os agentes fazem por conta própria, as mais frequentes são de detalhe (renomear uma variável, trocar um tipo), e o ganho nas medidas de estrutura é pequeno: a estrutura só melhora quando é o alvo. |
+| **5. Só conta se a medida mexer.** O canon seguinte mostra a medida que chamou o remédio; se ela não mexeu, o remédio não contou. | Nas refatorações feitas por agentes, as duas operações mais frequentes são de detalhe (renomear uma variável, trocar um tipo), e mesmo nos commits em que refatorar era a intenção declarada o ganho nas medidas de estrutura foi pequeno. O estudo não mostra que um remédio dirigido por uma medida ganha mais; a regra existe porque não se pode supor o ganho (H13). |
 
 **O remédio é um investimento.** [P] Um pack de remédio gasta a energia $E_r$ e não muda nada que o
 operador veja: $\Delta S \approx 0$. Ele se paga depois, porque tira massa da região tratada, de $M$ para
@@ -1045,7 +1065,8 @@ flowchart LR
   pela camada do teste (F129).
 - **H22** O erro no requisito é o mais caro: uma correção de requisito gasta mais energia até fechar que uma de código,
   porque leva junto o código e os testes escritos sobre ele. *Mede:* a energia (F3) dos lotes de correção, pela origem
-  (F128).
+  (F128). A literatura não é unânime: Menzies et al. (2016) não acharam, em 171 projetos, que resolver mais tarde custe
+  mais.
 
 ## Medidas
 
@@ -1099,6 +1120,9 @@ Os cruzamentos são do F4. A linha de base $C_0$ de cada repo (T8) está em
   uma regra pequena (é o caso de boa parte da suíte do Flow), e funcionalidade e componente não se separam sem ler o
   teste.
 - **A revisão hostil só conta fuga onde atacou.** Um arquivo nunca atacado parece sem fugas.
+- **$q$ mede a clareza, e a teoria a usa como acerto.** $y_t$ conta notas repetidas ou em conflito; o tamanho do leap, a
+  H15, a H16 e a H17 usam $1 - q$ como a chance de o pedido estar errado. Um pedido claro e errado tem $q = 1$. Só a
+  origem de cada correção (F128) diz se as duas coisas andam juntas.
 - **O requisito não tem medida própria.** $q_t$ mede o que chega nele; um requisito velho, contraditório ou sem dono
   conta hoje como bom.
 - **H15 a H17 nasceram dos dados.** Vieram de olhar os 13 primeiros lotes; só lotes novos as testam.
@@ -1234,6 +1258,12 @@ que cada fonte lida diz está em
 - ISTQB. Os níveis de teste (componente, integração, sistema, aceitação). · a conferir (T11)
 - Boehm, B. W. (1981). *Software Engineering Economics*. O erro de requisito custa mais quanto mais tarde é achado
   (H22). · a conferir (T11)
+- Menzies, T. et al. (2016). Are delayed issues harder to resolve? Em 171 projetos, "no evidence for the delayed issue
+  effect": contra a H22. · <https://arxiv.org/abs/1609.04886> · lido o resumo em 2026-12-27
+- Cangussu, J.; DeCarlo, R.; Mathur, A.; Miller, S. *Feedback Control of Software Processes*, Purdue. O processo de
+  software como uma planta com controle por realimentação, com um modelo de variáveis de estado da fase de teste: o
+  parente mais próximo do Flow como controle. Os artigos ainda não foram lidos (T11). ·
+  <https://www.cs.purdue.edu/homes/apm/publications/feedback-control/feedback-control.html> · lida a página em 2026-12-27
 - Ponytail (2026), versão 4.10.2, licença MIT. A escada. ·
   <https://cdn.jsdelivr.net/npm/@dietrichgebert/ponytail@4.10.2/README.md> · lida
 - Eberhardt, C. (2026). Ponytail? YAGNI! Scott Logic. A frase curta contra a skill. ·
@@ -1250,7 +1280,7 @@ que cada fonte lida diz está em
 - Gautam, D. et al. (2025). RefactorBench: evaluating stateful reasoning in language agents through code.
   *ICLR*. Refatorações grandes (a regra 3). · <https://arxiv.org/abs/2503.07832> · lida
 - Horikawa, K. et al. (2025). Agentic refactoring: an empirical study of AI coding agents. *ACM TOSEM*.
-  O que os agentes refatoram sozinhos (a regra 5). · <https://arxiv.org/abs/2511.04824> · lido o resumo
+  O que os agentes refatoram, nos commits com essa intenção declarada (a regra 5). · <https://arxiv.org/abs/2511.04824> · lido o resumo
 - Waseem, M.; Ahmad, A.; Abrahamsson, P. (2026). When LLM-generated refactorings ripple. O risco de
   quebrar quem chama (a regra 2). · <https://arxiv.org/abs/2610.24790> · lido o resumo
 - Cordeiro, J.; Noei, S.; Zou, Y. (2024). An empirical study on the code refactoring capability of large

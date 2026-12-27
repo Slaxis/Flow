@@ -15,6 +15,11 @@ Cada linha diz como a fonte foi conferida:
 
 O que está entre aspas em inglês é citação literal. Os números sem aspas foram lidos na mesma página.
 
+> **Correção, 2026-12-27 (T94).** Relidas pela revisão hostil: os 6,9 da Scott Logic somam três instruções, e a primeira
+> ("Provide just one example for any given task, and no commentary or usage examples.") sozinha leva de 108 a 16; e
+> Horikawa et al. mediram os commits "with explicit refactoring intent", com ganhos "small but statistically significant".
+> A teoria também citava o conteúdo de alguns textos da lista dos não lidos: agora leva a marca ⏳.
+
 ## A escada (escrever menos)
 
 | Fonte | Como foi conferida | O que diz | O que muda no desenho |

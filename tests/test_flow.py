@@ -2760,6 +2760,17 @@ class DocsTest(unittest.TestCase):
             for used in re.findall(rf"(?i)\b{name}\b\*{{0,2}} \$([A-Za-z\\]+_t)\$", text):
                 self.assertEqual(used, by_name[name], f"{name} is written {used}")
 
+    def test_a_source_the_theory_did_not_read_carries_the_mark(self):
+        """T94: a dated citation whose reference was not read is marked, so a reader knows what is only expected of it."""
+        text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
+        body, refs = text.split("\n## Trabalhos relacionados", 1)
+        unread = [(re.match(r"[\w-]+", e)[0], (re.findall(r"\((\d{4})", e) or ["-"])[0]) for e in re.split(r"\n- ", refs)[1:]
+                  if re.search(r"só\s+os\s+dados|a\s+conferir\s+\(T11\)", e)]
+        self.assertIn(("Romano", "2020"), unread)
+        for name, year in unread:
+            for m in re.finditer(rf"\b{name}(?: et al\.| e [A-Z]\w+)? \(?{year}\)?(.{{0,2}})", body):
+                self.assertIn("⏳", m[1], f"{m[0]}: not read, and not marked")
+
     def test_the_example_of_the_scoreboard_comes_from_its_data(self):
         """T94: the table is what the measures and the notes of the time give with the rules of today."""
         sys.path.insert(0, str(SCRIPT.parent))

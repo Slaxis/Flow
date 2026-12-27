@@ -5,6 +5,7 @@ lines between the version you had and the new one.
 
 | Version | Ids | What you see |
 |---|---|---|
+| 0.19.1 | T94 | The theory of the canon, corrected by a hostile review: what parallel agents really cost, where the control should stop, the example recomputed, the sources not yet read marked, and the main question said to be still open |
 | 0.19.0 | F191 | `/hostile` attacks a research too: `/hostile docs/research.md`, or the answer you just got. Two agents that did not write it look for the source that contradicts it and for what is missing; an error comes with the link and the sentence, and the report says if the conclusion stands |
 | 0.18.4 | T93 | A new page, `flow-controller.html`: Flow as a controller, for the technical reader, with its two loops and their equations, in English and Portuguese |
 | 0.18.3 | F168 | Each project chooses when the doctor speaks: `/flow config --remedy early` makes it warn sooner, `late` later, and `standard` is the middle. With no choice it follows the effort (low is `late`, medium is `standard`, high is `early`), so a project at effort high now hears it earlier. `/flow config --remedy off` stops the question and lets a release close at urgent: the alert stays in every report, read as it was. Your own numbers go in `flow.json` by hand. The screen of `/flow doctor` says the limits it reads by when they are not the standard. In `semi`, a yes to a plan no longer applies a remedy that came due after the plan was shown: the doctor asks first |

@@ -1,0 +1,59 @@
+{
+ "collected": "2026-12-27",
+ "source": "2026-12-16-placar-e-remedios.json, the measures as they were; the notes of each test, typed as correction or expansion on 2026-12-19",
+ "rules": "S = (a + x) / (a + x + c) over the last three tests; Q counts module_cycles and modules_in_cycles once; 0.3.22 was measured at 0.3.19",
+ "tests": [
+  {
+   "version": "0.3.19",
+   "approve": 0,
+   "expand": 3,
+   "correct": 2
+  },
+  {
+   "version": "0.3.19",
+   "approve": 1,
+   "expand": 1,
+   "correct": 1
+  },
+  {
+   "version": "0.3.22",
+   "approve": 1,
+   "expand": 0,
+   "correct": 0
+  },
+  {
+   "version": "0.3.27",
+   "approve": 1,
+   "expand": 0,
+   "correct": 0
+  }
+ ],
+ "releases": [
+  {
+   "release": "0.3.3",
+   "tests": [],
+   "Q": 0.65,
+   "S": null
+  },
+  {
+   "release": "0.3.22",
+   "tests": [
+    0,
+    1,
+    2
+   ],
+   "Q": 0.739,
+   "S": 0.667
+  },
+  {
+   "release": "0.4.0",
+   "tests": [
+    1,
+    2,
+    3
+   ],
+   "Q": 0.734,
+   "S": 0.8
+  }
+ ]
+}

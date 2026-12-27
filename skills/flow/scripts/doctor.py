@@ -116,12 +116,18 @@ def episodes(rows: list[dict], last: int) -> list[dict]:
     """Each run of releases with a measure at time for the remedy or above, in the order they began (the highest
     level first among those of one release): where it
     started and stopped, its highest level, and how it ended: `open` (it reaches the last release), `better` (the
-    release where the measure came back lower, and how many releases went by unmeasured before it) or `unmeasured`."""
+    release where the measure came back lower, and how many releases went by unmeasured before it), `doubt` (the
+    release that took it in doubt, F186) or `unmeasured`."""
     out = []
     for r in rows:
         run = None
         for i, pt in enumerate(r["points"]):
-            if pt is None or pt.get("doubt"):
+            if pt is None:
+                continue
+            if pt.get("doubt"):  # nobody knows from here on: the next sure value starts again, and heals nothing
+                if run:
+                    out.append({**run, "end": "doubt", "at": i})
+                run = None
                 continue
             if pt["level"] >= DUE:
                 run = run or {"field": r["field"], "name": r["name"], "unit": r["unit"], "from": i, "peak": pt["level"]}
@@ -265,7 +271,7 @@ def _end(e: dict, versions: list) -> str:
         gap = e["at"] - e["to"] - 1
         return T("doctor.better", v=versions[e["at"]], a=_measure(e["value"], e["unit"]), b=_measure(e["after"], e["unit"])) \
             + (T("doctor.gap", n=gap) if gap else "")
-    return T(f"doctor.{e['end']}")
+    return T("doctor.in_doubt", v=versions[e["at"]]) if e["end"] == "doubt" else T(f"doctor.{e['end']}")
 
 
 def _as_of(versions: list, at) -> str:

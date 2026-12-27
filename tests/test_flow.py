@@ -1419,7 +1419,11 @@ class FlowTest(unittest.TestCase):
         low = {"reached_by_tests_ratio": 0.55}
         found = self.in_doubt(low, low, blind=[None, self.BLIND])
         self.assertEqual((found["level"], found["treatment"]), (0, []))
-        self.assertEqual([e["end"] for e in found["episodes"]], ["unmeasured"], "nobody saw it get better")
+        self.assertEqual([e["end"] for e in found["episodes"]], ["doubt"], "nobody saw it get better")
+        self.assertIn("· em dúvida desde o `0.1.0`", self.run_flow("--doctor"), "it was measured: the value is on the screen")
+        reach = [{"reached_by_tests_ratio": x} for x in (0.80, 0.70, 0.50, 0.65)]
+        worse = self.in_doubt(*reach, blind=[None, None, self.BLIND, None])
+        self.assertEqual([e["end"] for e in worse["episodes"]], ["doubt"], "from 70% to 65%, across a doubt, is not better")
         sure = self.measure(self.in_doubt({"reached_by_tests_ratio": 0.75}, {"reached_by_tests_ratio": 0.70},
                                           blind=[self.BLIND, None]), "reached_by_tests_ratio")["now"]
         self.assertAlmostEqual(sure["urgency"], 1.0, msg="the first sure value has no release before it to rise from")

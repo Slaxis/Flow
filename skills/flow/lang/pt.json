@@ -123,6 +123,7 @@
   "doctor.horizon.one": "Ele olha {n:g} release à frente (o padrão é {standard}).",
   "doctor.in_alert": "em alerta há {n} releases",
   "doctor.in_alert.one": "em alerta há {n} release",
+  "doctor.in_doubt": "em dúvida desde o `{v}`",
   "doctor.legend": "`{a}` → `{b}` · barra alta é longe do verde · `·` é sem medida",
   "doctor.level.0": "tranquilo",
   "doctor.level.1": "aviso",

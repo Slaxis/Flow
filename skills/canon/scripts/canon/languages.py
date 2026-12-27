@@ -153,6 +153,26 @@ def autoloads(lang, root, fileset, res_root):
     return out
 
 
+# What a link the graph does not see may get wrong. More links only bring the tests closer and the dead code down, and
+# only take the others up: who reads the summary knows which way each one errs.
+OF_THE_GRAPH = ("reached_by_tests_ratio", "module_cycles", "modules_in_cycles", "propagation_cost",
+                "closure_tokens_median", "closure_tokens_p90", "dead_candidates")
+
+
+def blind_spot(lang, texts, fileset):
+    """The file a language reads links from (Godot's autoloads) that this repo does not have, and the measures that may
+    be wrong without them (F186). None when it is there, when the language reads no such file, or when it says how else
+    they are registered (`registered_by`: a Godot plugin, by code) and no text of the repo does it: there is no link to
+    miss."""
+    rule = lang.get("autoload")
+    if not rule or any(f.rsplit("/", 1)[-1] == rule["file"] for f in fileset):
+        return None
+    by = rule.get("registered_by")
+    if by and not any(re.search(by, strip_code(t, lang)) for t in texts):
+        return None
+    return {"language": lang["name"], "file": rule["file"], "measures": list(OF_THE_GRAPH)}
+
+
 def functions(text, lang):
     """Functions by indentation: each one goes up to the next line of code at the same level or above."""
     pat = lang.get("function")

@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 
 from lang import T, name as said_as
-from scoreboard import (CANON_MEASURES, SAME_FACT, _measure, canon_score, health, ledger_lines, measure_name,
+from scoreboard import (CANON_MEASURES, SAME_FACT, _measure, blind_lines, blind_spots, canon_score, health, ledger_lines, measure_name,
                         release_canons, remedy_line, zone)
 
 # The urgency of a measure: its solidity (1 to 5) times the distance from green it would have HORIZON releases
@@ -32,6 +32,10 @@ REMEDIES = {"module_cycles": "modularize", "modules_in_cycles": "modularize", "p
             "reached_by_tests_ratio": "test", "file_excess_over_4k_tokens": "modularize",
             "dead_candidates": "prune", "closure_tokens_median": "modularize", "closure_tokens_p90": "modularize"}
 SAFETY_NET = "reached_by_tests_ratio"  # red, testing what exists comes before any other remedy
+# F186: the measures that a link the canon did not see can only make look worse than they are. In doubt they ask for no
+# remedy; the others it can only hide, so an alert of theirs stands.
+FALSE_ALARM = {"reached_by_tests_ratio", "dead_candidates"}
+DOUBT = "⚪"
 STEP = {"n": 1, "%": 0.01, "k": 100}  # what the last digit printed of a measure is worth, by its unit
 ANSWERS = ("yes", "no")  # what the author says to the first remedy; kept for the release it was asked of
 
@@ -73,12 +77,14 @@ def chart(visits: list[dict], limits: tuple = LIMITS, horizon: float = HORIZON) 
     still where it was. The one exception is a measure warned only for rising, quiet where it stands: to stop was
     the target it was given, and when it stops the warning ends. A release that did not take the measure has no
     point, and changes nothing: `now` is the last point there is, taken at the release `at`, and `stale` says that
-    it is not the last release."""
+    it is not the last release. A measure in doubt (F186) shows its value and has no urgency; the next release that
+    takes it for sure starts again, as the first."""
+    in_doubt = [FALSE_ALARM & {m for b in blind_spots(v) for m in b["measures"] if isinstance(m, str)} for v in visits]
     rows = []
     for field, _, good, unit, solid, green, red in CANON_MEASURES:
         if field in SAME_FACT:
             continue
-        weight, points, last, at = solid.count("●"), [], None, None
+        weight, points, now, last, at = solid.count("●"), [], None, None, None
         for i, visit in enumerate(visits):
             x = (visit.get("summary") or {}).get(field)
             z = health(x, good, green, red)
@@ -86,6 +92,10 @@ def chart(visits: list[dict], limits: tuple = LIMITS, horizon: float = HORIZON) 
                 points.append(None)
                 continue
             d = 1 - z
+            if field in in_doubt[i]:
+                now, last, at = {"x": x, "d": d, "urgency": 0.0, "level": QUIET, "zone": DOUBT, "doubt": True}, None, i
+                points.append(now)
+                continue
             rise = max(0.0, d - last["d"]) if last else 0.0
             urgency = round(weight * min(1.0, d + horizon * rise), 2)  # as it is printed: the level is read from it
             better = last is not None and d < last["d"] and _measure(x, unit) != _measure(last["x"], unit)
@@ -94,9 +104,11 @@ def chart(visits: list[dict], limits: tuple = LIMITS, horizon: float = HORIZON) 
                 urgency = max(urgency, last["urgency"])
             last, at = {"x": x, "d": d, "urgency": urgency, "level": level_of(urgency, limits),
                         "zone": zone(x, good, green, red)}, i
+            now = last
             points.append(last)
         rows.append({"field": field, "name": measure_name(field), "solid": solid, "weight": weight, "unit": unit,
-                     "good": good, "green": green, "red": red, "points": points, "now": last, "at": at, "stale": last is not None and at != len(visits) - 1})
+                     "good": good, "green": green, "red": red, "points": points, "now": now, "at": at,
+                     "stale": now is not None and at != len(visits) - 1})
     return rows
 
 
@@ -104,12 +116,18 @@ def episodes(rows: list[dict], last: int) -> list[dict]:
     """Each run of releases with a measure at time for the remedy or above, in the order they began (the highest
     level first among those of one release): where it
     started and stopped, its highest level, and how it ended: `open` (it reaches the last release), `better` (the
-    release where the measure came back lower, and how many releases went by unmeasured before it) or `unmeasured`."""
+    release where the measure came back lower, and how many releases went by unmeasured before it), `doubt` (the
+    release that took it in doubt, F186) or `unmeasured`."""
     out = []
     for r in rows:
         run = None
         for i, pt in enumerate(r["points"]):
             if pt is None:
+                continue
+            if pt.get("doubt"):  # nobody knows from here on: the next sure value starts again, and heals nothing
+                if run:
+                    out.append({**run, "end": "doubt", "at": i})
+                run = None
                 continue
             if pt["level"] >= DUE:
                 run = run or {"field": r["field"], "name": r["name"], "unit": r["unit"], "from": i, "peak": pt["level"]}
@@ -183,7 +201,7 @@ def exam(p, limits: tuple = LIMITS, horizon: float = HORIZON) -> dict | None:
     return {"level": worst[-1], "since": since, "releases": len(visits), "release": visits[-1].get("release"),
             "limits": list(limits), "horizon": horizon,
             "versions": [v.get("version") for v in visits], "scores": [canon_score(v.get("summary")) for v in visits],
-            "rows": rows, "episodes": episodes(rows, len(visits) - 1), "treatment": steps,
+            "blind": blind_lines(visits[-1]), "rows": rows, "episodes": episodes(rows, len(visits) - 1), "treatment": steps,
             "answer": said(p, visits[-1].get("release"), steps, worst[-1])}
 
 
@@ -253,7 +271,7 @@ def _end(e: dict, versions: list) -> str:
         gap = e["at"] - e["to"] - 1
         return T("doctor.better", v=versions[e["at"]], a=_measure(e["value"], e["unit"]), b=_measure(e["after"], e["unit"])) \
             + (T("doctor.gap", n=gap) if gap else "")
-    return T(f"doctor.{e['end']}")
+    return T("doctor.in_doubt", v=versions[e["at"]]) if e["end"] == "doubt" else T(f"doctor.{e['end']}")
 
 
 def _as_of(versions: list, at) -> str:
@@ -264,13 +282,14 @@ def _as_of(versions: list, at) -> str:
 def _dossier(found: dict, start: int) -> list[str]:
     """One line per measure that was in alert in the releases shown, or is now; the others are named under it."""
     versions = found["versions"]
-    seen = [r for r in found["rows"] if any(pt and pt["level"] for pt in r["points"][start:]) or r["now"] and r["now"]["level"]]
+    seen = [r for r in found["rows"] if any(pt and pt["level"] for pt in r["points"][start:]) or r["now"] and (r["now"]["level"] or r["now"].get("doubt"))]
     out = [T("doctor.dossier"), "", T("doctor.columns"), "|---|:-:|---|:-:|:-:|:-:|"]
     for r in sorted(seen, key=lambda r: (-r["now"]["urgency"], r["field"])):
         now = r["now"]
         today = f"{_measure(now['x'], r['unit'])} {now['zone']}" + _as_of(versions, r["at"] if r["stale"] else None)
-        out.append(f"| {r['name']} | {r['solid']} | `{spark([pt and pt['d'] for pt in r['points'][start:]])}` | "
-                   f"{today} | {now['urgency']:.2f} | {MARK[now['level']]} |")
+        bars = spark([None if pt is None or pt.get("doubt") else pt["d"] for pt in r["points"][start:]])
+        felt = f"— | {DOUBT}" if now.get("doubt") else f"{now['urgency']:.2f} | {MARK[now['level']]}"
+        out.append(f"| {r['name']} | {r['solid']} | `{bars}` | {today} | {felt} |")
     scores = found["scores"][start:]
     last = "—" if scores[-1] is None else f"{scores[-1]:.0%}"
     out.append(f"| **{T('doctor.score')}** | | `{spark([None if q is None else 1 - q for q in scores])}` | {last} | | |")
@@ -322,5 +341,8 @@ def screen(title: str, found: dict | None) -> list[str]:
     own = [T("doctor.limits", limits=said_limits(found["limits"]), standard=said_limits(LIMITS))] * (tuple(found["limits"]) != LIMITS) \
         + [T("doctor.horizon", n=found["horizon"], standard=HORIZON)] * (found["horizon"] != HORIZON)
     own = [" ".join(own), ""] if own else []
+    if found["blind"]:
+        doubted = [r["name"] for r in found["rows"] if r["now"] and r["now"].get("doubt")]
+        own += [*found["blind"], *([T("doctor.doubt", names=", ".join(doubted))] if doubted else []), ""]
     return [T("doctor.title", title=title, v=found["versions"][-1]), "", head, "", *own,
             *_dossier(found, start), "", *_episodes(found, start), "", *_treatment(found)]

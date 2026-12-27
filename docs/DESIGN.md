@@ -172,7 +172,8 @@ skills/flow/scripts/doctor.py  the health of the canon across the releases (F166
                              it knows nothing of the plan or of the modes: flow.py asks it what is due and does the rest
                              (F167, decision 0023: the alert of the header, the step before anything new, the close held);
                              the limits and the horizon it reads by are given by flow.py, from `remedy` of flow.json or
-                             from the effort (F168, decision 0025)
+                             from the effort (F168, decision 0025); a measure in doubt, because the canon did not find
+                             a file it reads links from, asks for no remedy (F186, decision 0028)
 skills/flow/scripts/turn.py   the block of a turn (F142): seven rows from the lines of the ledger, for the report of a batch
 skills/flow/scripts/rc.py     the rc of a library (P59): the tags `v<version>-rc<n>` the author cut, the verdict of who uses it
 skills/flow/scripts/energy.py  what a batch really cost, read from the sessions of the agent, for scoreboard.py; energy.json

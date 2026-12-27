@@ -96,6 +96,7 @@
   ]
  },
  "graph": {
+  "blind_spots": [],
   "internal_edges": 8,
   "language_files": {},
   "languages_analyzed": [

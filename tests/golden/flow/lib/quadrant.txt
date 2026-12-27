@@ -1,1 +1,3 @@
-nenhum canon de release no ledger ainda
+| Release | Nota | Variação | S̄ | Proximidade do alvo | Quadrante |
+|---|:-:|:-:|:-:|:-:|---|
+| v0.2.0 As contas | 83% | — | — | — | — |

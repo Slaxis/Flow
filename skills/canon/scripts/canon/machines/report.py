@@ -59,12 +59,13 @@ def size_section(info, by_kind, langs, src_tokens, top):
 
 
 @machine("graph", block=("code",))
-def graph_section(py_files, lang_used, languages, no_graph, parse_errors, src_graph, sedges, propagation, sccs,
+def graph_section(py_files, lang_used, languages, no_graph, blind_spots, parse_errors, src_graph, sedges, propagation, sccs,
                   psccs, modules, packages, sdp, top):
     """The section of the report on the graph of the code."""
     return {"graph": {
         "languages_analyzed": sorted(({"python"} if py_files else set()) | set(lang_used)),
         "languages_without_graph": no_graph,
+        "blind_spots": blind_spots,
         "language_files": {l["name"]: l["source_file"] for l in languages if l["name"] in lang_used},
         "parse_errors": parse_errors,
         "source_modules": len(src_graph),

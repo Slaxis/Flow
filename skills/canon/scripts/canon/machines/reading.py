@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 
 from . import machine
 from ..files import list_files, read_text
-from ..languages import PY_EXT, classify, lang_analyze, load_languages
+from ..languages import PY_EXT, blind_spot, classify, lang_analyze, load_languages
 from ..python import py_analyze, py_module_name, py_resolve
 from ..stats import tokens
 
@@ -71,17 +71,19 @@ def python_graph(root, texts):
             "parse_errors": errors}
 
 
-@machine("lang_used", "lang_cases", "lang_edges", "lang_funcs", "lang_files", "entries", "no_graph",
+@machine("lang_used", "lang_cases", "lang_edges", "lang_funcs", "lang_files", "entries", "no_graph", "blind_spots",
          block=("code", "tests"))
 def language_graphs(root, files, languages, texts):
-    """The same for each language read by data, and the code extensions that no language reads."""
+    """The same for each language read by data, the code extensions that no language reads, and the
+    file of links a language in use did not find."""
     fileset = set(files)
-    used, cases, edges, funcs, in_graph, entries = [], {}, defaultdict(set), [], set(), set()
+    used, cases, edges, funcs, in_graph, entries, blind = [], {}, defaultdict(set), [], set(), set(), []
     for lang in languages:
         rels = [r for r in texts if os.path.splitext(r)[1] in lang["extensions"]]
         if not rels:
             continue
         used.append(lang["name"])
+        blind += filter(None, [blind_spot(lang, (texts[r] for r in rels), fileset)])
         a = lang_analyze(lang, root, rels, texts, fileset)
         in_graph.update(rels)
         for v, ws in a["edges"].items():
@@ -91,7 +93,8 @@ def language_graphs(root, files, languages, texts):
         entries |= a["entries"]
     known = PY_EXT | {e for l in languages for e in l["extensions"]}
     return {"lang_used": used, "lang_cases": cases, "lang_edges": edges, "lang_funcs": funcs, "lang_files": in_graph,
-            "entries": entries, "no_graph": sorted({os.path.splitext(r)[1] for r in texts} - known)}
+            "entries": entries, "no_graph": sorted({os.path.splitext(r)[1] for r in texts} - known),
+            "blind_spots": blind}
 
 
 @machine("edges", "fn_all", "graph_files", block=("code", "tests"))

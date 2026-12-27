@@ -1,1 +1,26 @@
-no canon of a release in the ledger yet
+### 🩺 Flow doctor · 🧮 Contas · v0.2.0
+
+✅ **quiet** · 1 release measured
+
+Limits of this project: 💊 1.5 · ⚠️ 2.5 · 🛑 3.5 (the standard is 💊 1 · ⚠️ 2 · 🛑 3).
+
+- ⚪ `project.godot` not found: the names gdscript takes from it were left out. May be wrong: cycles, propagation, test coverage, dead code, mass (median), mass (p90). Say where they are in `.claude/canon/languages/gdscript.json`
+- ⚪ no remedy is asked by test coverage, dead code while that lasts: without those names they can only look worse than they are
+
+**📋 Dossier**
+
+| Measure | Solidity | History | Now | Urgency | Level |
+|---|:-:|---|:-:|:-:|:-:|
+| dead code | ●●○○○ | `·` | 4 ⚪ | — | ⚪ |
+| test coverage | ●●○○○ | `·` | 58% ⚪ | — | ⚪ |
+| **score of the canon** | | `▂` | 83% | | |
+
+`0.2.0` → `0.2.0` · a tall bar is far from green · `·` was not measured · no alert in these releases: cycles, propagation, cross commits, complexity excess, mass (median), mass (p90)
+
+**📜 Episodes**
+
+- none in these releases: no measure reached the time for the remedy
+
+**💊 Treatment** (the smallest sequence, one remedy per release)
+
+No remedy to take: every measure is quiet.

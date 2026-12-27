@@ -1,1 +1,3 @@
-no canon of a release in the ledger yet
+| Release | Score | Change | S̄ | Closeness to the target | Quadrant |
+|---|:-:|:-:|:-:|:-:|---|
+| v0.2.0 As contas | 83% | — | — | — | — |

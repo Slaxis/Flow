@@ -70,6 +70,13 @@ language, or correct one of Flow's, in `<target>/.claude/canon/languages/<name>.
 copy one of Flow's files and change the patterns. When a language the repo uses a lot is missing, offer
 to write that file.
 
+**What the script could not see** (F186). `graph.blind_spots` lists each file a language reads links from and did not
+find (Godot's autoloads, in a library that registers them in its plugin and has no `project.godot`), with the measures that may be wrong. Not empty → the
+report opens, right after the mission, with one line per entry: the file, the measures by name, and that the project
+says where those names are in `<target>/.claude/canon/languages/<name>.json` (a copy of Flow's file with the
+`autoload` block changed, or without the block when there is none to read). The test coverage and the dead code of
+that run are no finding until then: without those links they can only look worse than they are.
+
 ## Step 1. Identify what the repo is
 
 Before judging, classify the repository from the engineering point of view. Read the README and the project's

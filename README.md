@@ -83,7 +83,7 @@ from holding a close: the alert stays in every report.
 | `/release` | plans and closes a release, after the hand test |
 | `/test-notes` | turns the notes of a hand test into the plan |
 | `/checklist` | a release, pack, feature or batch, read-only |
-| `/hostile` | alone, it sweeps the project and offers 5 attacks to choose from; with files, a fresh agent that did not write the code tries to break up to 3 of them, one angle at a time, skipping what it already found; a bug comes with a test that fails, and enters the plan by itself, prioritized |
+| `/hostile` | alone, it sweeps the project and offers 5 attacks to choose from; with files, a fresh agent that did not write the code tries to break up to 3 of them, one angle at a time, skipping what it already found; a bug comes with a test that fails, and enters the plan by itself, prioritized. With a research (`/hostile docs/research.md`), two agents look for the source that contradicts it and for what is missing |
 | `/canon` | an engineering review of a repo's canon, ending with the `/roadmap` that turns its findings into items; `/canon <remedy>` (modularizar, simplificar, testar, apagar) proposes the items that bring a measure back |
 
 ## Install
@@ -130,6 +130,7 @@ skills/flow/energy.json       how much each kind of token weighs
 skills/flow/scripts/gitwatch.py   what git and gh prove of the plan, for --sync
 skills/flow/scripts/update.py   the daily check for a new release, run by a hook
 skills/hostile/angles.md      the angles of the hostile review
+skills/hostile/research.md    how a research is attacked: the proofs, the two angles, the verdict
 skills/hostile/scripts/targets.py   where an attack pays most, what was already attacked, and what is already known
 skills/canon/remedies/        the recipes of the four remedies the canon's scoreboard calls
 flow-cheat-sheet.html         the cheat sheet, one screen in English and Portuguese: a wish, the installation and the tips

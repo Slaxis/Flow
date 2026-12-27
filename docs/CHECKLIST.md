@@ -60,9 +60,6 @@
 | T36 | C4 pela soma do excesso acima de 10 | | done | `fa60448` em dev (0.8.0): `complexity_excess_over_10`, faixas 50 e 300 de `research/data/2026-12-17-complexidade-excesso.json`; no Flow 232 🟡; 13 falhas sem a mudança; a nota compara só as medidas em comum (`8d7a692`, 0.8.1) |
 | T39 | os exemplos por tipo de programa, começando pelos notebooks | T30 | todo | |
 | F46 | um nome depois de um ponto não liga arquivos no canon | | done | `746e8c2` em dev (0.9.0): `(?<![.\w])` no casamento por nome; `test_a_name_after_a_dot_is_a_member_of_something_else_and_no_dependency` falha sem a mudança; na Arcade, só o engine muda (arestas 290 → 289, módulos em ciclo 19 → 17, propagação 11,9% → 9,8%), os outros 6 iguais; o JS não casa por nome (sem `declare`) |
-| T40 | the theory sheet as the README of GitHub |  | todo | |
-| T41 | the formulas in sequence, not optional | T40 | todo | |
-| T94 | a teoria corrigida pela revisão hostil | | dev | 0.19.1: the 10 errors corrected; `test_the_example_of_the_scoreboard_comes_from_its_data`, `test_a_symbol_of_the_theory_names_one_thing`, `test_a_source_the_theory_did_not_read_carries_the_mark`; a second round, two new agents, found none of the 10 again and 8 others that were there before (T95) |
 | T95 | a teoria e a prática dizem o mesmo | T94 | todo | the control the theory draws is the one that runs, or it says which is design; the 8 errors of the second review corrected or their claims withdrawn; a new round of `/hostile` finds no error that touches the conclusion |
 | T42 | a página simples em EN / PT | | todo | the simple page opens in English, Portuguese by the two letters in the corner; the author read the English |
 | F47 | the language of the project, by `/flow config --language` | T80 | done | 0.16.1: `/flow config --language en` keeps the language in `flow.json` and the same call already prints in it; one with no file is refused by name, nothing written; with no field, the language of the plan's headers, else English (`tests/test_lang.py`, 19 tests); each command over the Vila recorded in both languages, the numbers the same, no Portuguese text in the English ones (`tests/test_example.py`); on this repo 12 of 13 commands print byte for byte what 0.16.0 printed, and `--config` differs by its language row; hostile review, two agents (promise, collision): 2 bugs, fixed with their tests |
@@ -332,7 +329,6 @@
 
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
-| F186 | aviso: o canon não achou os autoloads | - | todo | in a Godot repo with no `project.godot`, the JSON and the report of `/canon` name the file it did not find and the measures that may be wrong, and `flow.py --doctor` prints the same line; with the file there, nothing is said |
 | F188 | arquivo de linguagem só com o que muda | - | todo | a project file with one block (`autoload`) changes that block and keeps the rest of Flow's; a whole file still works as today; a new `name` is a new language |
 | F187 | o alcance dos testes pelo nome certo | - | todo | the screens of `/canon` and of `/flow doctor` say reach by reference, and that it is no test run; the principles and the page of the theory say the same |
 
@@ -340,7 +336,6 @@
 
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
-| F189 | o `/canon` que o automático pode chamar | - | todo | in a fresh session, a yes to the doctor runs `/canon <remedy>` with no block, and a sentence that is not about it does not call it |
 | F190 | o setor que se calibra | F176 | todo | in the Vila, a calibration with the lower plan judged enough proposes one step down and moves only with the author's yes, and one judged not enough proposes none; the next calibration of the same sector tries the other axis; the ledger keeps the two places, the verdict and the tokens; no step passes the ceiling |
 
 ## P89 · The review of the layers
@@ -370,7 +365,7 @@
 
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
-| F191 | a revisão hostil de uma pesquisa | | dev | 0.19.0: on an invented research with 8 claims, 3 of them made false on purpose, two fresh agents (`claims`, `method`) each found the 3, with the link and the sentence, called no true claim an error, and said which parts of the conclusion fall; 6 quoted sentences were looked for in the pages and all were there; about 118k tokens and a minute and a half for the two; decision 0026 |
+| F191 | a revisão hostil de uma pesquisa | | done | 0.19.0: on an invented research with 8 claims, 3 of them made false on purpose, two fresh agents (`claims`, `method`) each found the 3, with the link and the sentence, called no true claim an error, and said which parts of the conclusion fall; 6 quoted sentences were looked for in the pages and all were there; about 118k tokens and a minute and a half for the two; decision 0026 |
 
 ## P93 · The robust Flow
 
@@ -378,10 +373,23 @@
 |---|---|---|---|---|
 | T97 | o mapa das ações e o reforço na teoria | T95 | todo | the theory names each action, its sector and its worker, and a round of `/hostile` on that section leaves no error |
 | F192 | cada volta guarda estado, ação e recompensa | T97 | todo | a batch and its hand test give one complete line; a turn of the past is read back as state, action and reward |
-| T96 | o experimento nos repos do autor | T95, F192 | todo | the protocol is committed before the first measure, and the first repo has its baseline and one release under it |
+| T96 | o experimento nos repos do autor | T95, F192 | todo | the protocol is committed before the first measure; three repos of the author have their baseline and close one release each with no correction of Flow itself |
 
 ## P94 · The site as the documentation
 
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
-| T98 | as três páginas a um passo do site | T42 | todo | from the first screen each page opens in one click, in both languages; the author reads the three in the hand test |
+| T98 | as três páginas a um passo do site | T42 | todo | from the first screen each page opens in one click, in both languages; the author reads the three in the hand test; no page links to `research/canon-theory.md` |
+
+## P95 · The theory, corrected
+
+| Id | Feature | Depende de | Estado | Prova |
+|---|---|---|---|---|
+| T94 | a teoria corrigida pela revisão hostil | | done | 0.19.1: the 10 errors corrected; `test_the_example_of_the_scoreboard_comes_from_its_data`, `test_a_symbol_of_the_theory_names_one_thing`, `test_a_source_the_theory_did_not_read_carries_the_mark`; a second round, two new agents, found none of the 10 again and 8 others that were there before (T95) |
+
+## P96 · Before the experiment
+
+| Id | Feature | Depende de | Estado | Prova |
+|---|---|---|---|---|
+| F186 | aviso: o canon não achou os autoloads | - | todo | in a Godot repo with no `project.godot`, the JSON and the report of `/canon` name the file it did not find and the measures that may be wrong, and `flow.py --doctor` prints the same line; with the file there, nothing is said |
+| F189 | o `/canon` que o automático pode chamar | - | todo | in a fresh session, a yes to the doctor runs `/canon <remedy>` with no block, and a sentence that is not about it does not call it |

@@ -1,7 +1,7 @@
 # 0027: the robust Flow
 
-Status: open · 2026-12-27 · the words and the direction are the author's; the map of actions, the reward and the order
-are [P] and wait for the answers of the triage of 0.19.1. Nothing here is built.
+Status: accepted · 2026-12-27 · the words, the direction and the answers below are the author's; the map of actions and
+the reward are [P], built by T97 and F192. Nothing here is built yet.
 
 ## The author's words
 
@@ -47,3 +47,15 @@ chooses among their actions.
 - **The order:** first keep each turn as state, action and reward (F192); then recommend by rules, as the doctor does;
   then, in the experiment (T96), compare what was recommended with what was chosen; and only then learn, starting with
   the small choices that repeat often. "The best policy seen so far" is what can be claimed; the optimum is the direction.
+
+## The answers of the author, 2026-12-27
+
+1. [D] 0.19.1 closes with what is in `dev`, so that the next release is 0.20.0.
+2. The release, in order [P]: F186, F189, T95, T97, F192, T42, T98, T96. The experiment is the last, so that nothing
+   else of Flow moves while it is measured. The sectors that calibrate themselves (F190) go to the release after, which
+   changes the order of 0024.
+3. [D] "boa": it closes when three repos of the author close a release each, with no correction of Flow itself.
+4. [D] "é nosso documento de trabalho, fica só entre nós nesse sentido, não é o documento 'final' pro público":
+   `research/canon-theory.md` stays in the public repo, and no page of the public links to it (T98).
+5. [D] T40 and T41 leave the plan: the theory as the README and the formulas inside the simple page are the opposite of
+   three separate pages.

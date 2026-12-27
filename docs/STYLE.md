@@ -53,6 +53,11 @@ file that opens with no network.
 
 ## The pages
 
-`flow-cheat-sheet.html` (the first screen) and `index.html` (the site), the same screen; `flow-commands.html`, and
-`research/canon-theory-folha.html`. `docs/flow.png` is the picture of the first screen on the README, 1200 × 900 and in English
+**Three are for the public, each for a reader** ([D] 2026-12-27: "mantém 3 docs pro público. o cheat sheet, a explicação do
+loop simples, e esse loop avançado controlador"): `flow-cheat-sheet.html`, who wants to start; `research/canon-theory-folha.html`,
+who wants to understand, with no math; `flow-controller.html`, who is technical: the two loops and their equations. A change in
+the loop or in a formula of the code changes the last two in the same branch; a test holds the numbers of the last.
+
+`flow-cheat-sheet.html` (the first screen) and `index.html` (the site), the same screen; `flow-commands.html`;
+`research/canon-theory-folha.html` and `flow-controller.html`. `docs/flow.png` is the picture of the first screen on the README, 1200 × 900 and in English
 like the README; `scripts/build.py` takes the one in Portuguese into `dist/`, to be sent. When the screen changes, take both again.

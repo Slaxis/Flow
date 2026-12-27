@@ -10,6 +10,9 @@ breaking a contract.
 
 ## 1. Confirm the diagnosis
 
+With `graph.blind_spots` not empty, the ruler comes first: the one item is the language file of the project that says
+where the links are (`SKILL.md`, step 0), and the coverage is measured again before any test is written.
+
 List the product files no test reaches, from the imports of the graph and the paths the tests run. Open
 the three that change most (`history.hotspots`). A research file, a draft or a generated file is not
 product: say so and do not count it.

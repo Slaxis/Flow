@@ -148,6 +148,45 @@ class CanonTest(unittest.TestCase):
         })
         self.assertEqual(d.get("game/main.gd"), {"globals/log.gd"})
 
+    # F186: what the graph could not see is said.
+    PLUGIN = "extends EditorPlugin\nfunc _enter_tree():\n\tadd_autoload_singleton(\"Log\", \"log.gd\")\n"
+
+    def blind(self, files):
+        self.write(files)
+        return self.run_canon()["graph"]["blind_spots"]
+
+    def test_a_repo_without_the_file_of_the_autoloads_says_what_may_be_wrong(self):
+        """A Godot library registers its autoloads in its plugin and has no project.godot: the canon lost those links
+        and said nothing."""
+        spots = self.blind({"addon/plugin.gd": self.PLUGIN, "addon/log.gd": "class_name Log\n"})
+        self.assertEqual([(b["language"], b["file"]) for b in spots], [("gdscript", "project.godot")])
+        self.assertTrue({"reached_by_tests_ratio", "module_cycles", "propagation_cost", "dead_candidates",
+                         "closure_tokens_median"} <= set(spots[0]["measures"]))
+        self.assertLessEqual(set(spots[0]["measures"]), set(self.run_canon()["summary"]), "named as the summary names them")
+
+    def test_with_the_file_of_the_autoloads_there_nothing_is_said(self):
+        self.assertEqual(self.blind({"game/project.godot": "[application]\n", "game/a.gd": self.PLUGIN}), [])
+
+    def test_a_library_that_registers_no_autoload_is_told_nothing(self):
+        """Four of the author's libraries: no project.godot and no autoload, so no link is missing. A warning there would
+        also silence the doctor about a reach that is really low."""
+        self.assertEqual(self.blind({"a.gd": "extends Node\n# add_autoload_singleton(x, y) is the game's\n"}), [])
+        flows = json.loads((ROOT / "skills" / "canon" / "languages" / "gdscript.json").read_text(encoding="utf-8"))
+        bare = {**flows, "autoload": {k: v for k, v in flows["autoload"].items() if k != "registered_by"}}
+        self.assertEqual(len(self.blind({".claude/canon/languages/gdscript.json": json.dumps(bare)})), 1,
+                         "a language that does not say how else they are registered: the missing file is enough")
+
+    def test_a_repo_that_does_not_use_the_language_is_told_nothing(self):
+        self.assertEqual(self.blind({"a.py": "x = 1\n", "b.js": "let b = 1\n"}), [])
+
+    def test_a_project_that_says_where_its_autoloads_are_is_told_nothing(self):
+        flows = json.loads((ROOT / "skills" / "canon" / "languages" / "gdscript.json").read_text(encoding="utf-8"))
+        own = ".claude/canon/languages/gdscript.json"
+        files = {"addon/plugin.gd": self.PLUGIN, "addon/links.cfg": "[autoload]\n"}
+        self.assertEqual(self.blind({**files, own: json.dumps({**flows, "autoload": {**flows["autoload"], "file": "links.cfg"}})}), [])
+        self.assertEqual(self.blind({**files, own: json.dumps({k: v for k, v in flows.items() if k != "autoload"})}), [],
+                         "or that says there is none")
+
     def test_a_cycle_of_gd_classes_is_a_module_cycle(self):
         self.write({
             "a/egg.gd": "class_name Egg\nvar c: Chicken\n",

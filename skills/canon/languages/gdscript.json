@@ -27,7 +27,8 @@
  "autoload": {
   "file": "project.godot",
   "section": "autoload",
-  "pattern": "^\\s*([A-Za-z_]\\w*)\\s*=\\s*\"\\*?res://([^\"]+)\""
+  "pattern": "^\\s*([A-Za-z_]\\w*)\\s*=\\s*\"\\*?res://([^\"]+)\"",
+  "registered_by": "\\badd_autoload_singleton\\s*\\("
  },
  "entry_refs": {
   "extensions": [

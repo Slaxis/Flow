@@ -20,18 +20,20 @@ respondida.** O que existe até 2026-12-27: as definições, os instrumentos rod
 explica a maior parte da energia, e nenhuma medida em que a massa do canon tenha sido separada do tamanho. As hipóteses
 H1 a H22 estão todas por testar, e quase todo dado vem de um operador só, o autor.
 
-**O que os outros já mediram.** Quatro estudos chegam perto da pergunta, e todos apontam para o mesmo lado
+**O que os outros já mediram.** Cinco estudos chegam perto da pergunta, e na média apontam para o mesmo lado
 ([`data/2026-12-27-fontes-custo-da-mudanca.md`](data/2026-12-27-fontes-custo-da-mudanca.md)):
 
 | Estudo | O que comparou | O que achou | O que falta para responder aqui |
 |---|---|---|---|
-| Trivedi e Schmitt 2026 | agentes em pares de repos iguais na arquitetura e diferentes na limpeza, 660 rodadas | 7 a 8% menos tokens no limpo, a mesma taxa de acerto; por tarefa, de −47% a +44% na entrada | a arquitetura ficou parada: nada diz de C1; os autores são de quem vende a ferramenta |
-| Gullstrand Heander et al. 2026 | agentes revisando 465 PRs | cada ponto de CodeHealth, 3,5% a 6,1% menos tokens | é associação, some quando se desconta o tamanho dos arquivos, e é revisão, não construção |
+| Trivedi e Schmitt 2026 | agentes em pares de repos iguais na arquitetura e diferentes na limpeza, 660 rodadas | 7 a 8% menos tokens no limpo, a mesma taxa de acerto. Na entrada, −10,7% nas tarefas que cruzam módulos e +1,8% nas de uma função grande já partida em ajudantes; por tarefa, de −47% a +44% | a arquitetura ficou parada: nada diz de C1; os autores são de quem vende a ferramenta |
+| Gullstrand Heander et al. 2026 | agentes revisando 465 PRs | de um PR típico ruim a um típico bom do mesmo tamanho, 22% a 35% menos tokens (3,5% a 6,1% por ponto, de 1 a 10) | é associação, some quando se desconta o tamanho dos arquivos, e é revisão, não construção |
 | Tornhill e Borg 2022 | pessoas, 39 bases de código | 124% mais tempo no código de baixa qualidade | não são agentes; os autores deixam a causa em aberto |
-| Cai et al. 2025 | mais de 1.200 projetos de uma empresa | mais propagação, mais linhas gastas em consertar do que em criar | é correlação; só o resumo foi lido |
+| Sturtevant 2013 | pessoas, uma empresa, com as medidas de MacCormack | a diferença de complexidade da arquitetura "could account for 50% drops in productivity" e três vezes mais defeitos | é o mais perto de C1, mas são pessoas, e é associação |
+| Cai et al. 2025 | mais de 1.200 projetos de uma empresa | quanto mais propagação, maior a parte das linhas que vai para conserto | é correlação; só o resumo foi lido |
 
-Dois avisos para as medidas daqui. O efeito com agentes, quando aparece, é de **poucos por cento**, e a energia por linha
-dos nossos 13 lotes varia 8 vezes: eles não teriam como vê-lo. E o que falta, que é a parte própria desta pesquisa, é a
+Dois avisos para as medidas daqui. O efeito com agentes vai de perto de zero a um terço, conforme o que se compara, e
+nenhum deles variou a massa: **não dizem que tamanho esperar da H1**. Quem diz é a nossa equação, e ela prevê muito mais (a
+[H1](#hipóteses)). E o que falta, que é a parte própria desta pesquisa, é a
 **estrutura** (as dependências, a massa do fecho) contra os tokens de **construir**, do pedido ao teste aprovado.
 
 ## O núcleo
@@ -162,7 +164,7 @@ mede nele.
 
 | | Princípio | O que o sustenta | Por que nessa posição | Medido no canon por |
 |---|---|---|---|---|
-| C1 | Hierarquia de dependências: elas apontam numa direção só | Parnas 1972 (a hierarquia "uses" deixa podar e reusar; o argumento é um exemplo, sem dados), Stevens et al. 1974 ⏳; a propagação medida em Mozilla e Linux (MacCormack et al. 2006), os ciclos em código real (Melton e Tempero 2007 ⏳) | o mais sustentado, mas pela estrutura: destas, nenhuma lida mede o custo da mudança (Cai et al. 2025 correlacionam a propagação com linhas de conserto) | ciclos, propagação, commits cruzados |
+| C1 | Hierarquia de dependências: elas apontam numa direção só | Parnas 1972 (a hierarquia "uses" deixa podar e reusar; o argumento é um exemplo, sem dados), Stevens et al. 1974 ⏳; a propagação medida em Mozilla e Linux (MacCormack et al. 2006), os ciclos em código real (Melton e Tempero 2007 ⏳) | o mais sustentado, mas pela estrutura: destas, nenhuma lida mede o custo da mudança (Sturtevant 2013 associa a estrutura a metade da produtividade; Cai et al. 2025, a linhas de conserto) | ciclos, propagação, commits cruzados |
 | C2 | Rede de testes eficiente: os testes alcançam o que muda | sem rede, um conserto pode quebrar sem ninguém ver: em 7,3% das refatorações geradas por modelos, uma checagem estática achou um chamador possivelmente quebrado (nenhuma quebra foi executada) | é condição para mexer em qualquer outro | cobertura de testes |
 | C3 | Evolução saudável: as mudanças se concentram onde o código aguenta | hotspots e acoplamento de mudança em repositórios reais (Tornhill 2015 ⏳; Mo et al. 2015 ⏳; Gall et al. 1998 ⏳) | diz onde olhar primeiro: um defeito num arquivo que nunca muda custa pouco | hotspots |
 | C4 | Responsabilidade única: cada parte tem uma razão para mudar | McCabe 1976 (o limite de 10 é dele, "reasonable, but not magical", e abre exceção para um `case` grande); a coesão de Stevens et al. 1974 ⏳ | é causa do C5: unidades grandes e emboladas aumentam o que se lê | excesso de complexidade |
@@ -481,9 +483,11 @@ um pedido claro também pode estar errado (veja as [ameaças](#ameaças-à-valid
 
 **O que os primeiros lotes dizem da equação.** 2026-12-21 · Em 13 lotes, o tamanho da mudança explica a maior parte da
 energia: a correlação dos logs é 0,87. A inclinação é 0,94, com erro padrão de 0,16 (de 0,59 a 1,29, a 95%); nos 10
-primeiros lotes é 0,74, e sem os tokens dos agentes, 0,66. A equação de uma parte só prevê 1 para $\Delta$. A de
+primeiros lotes é 0,74, e sem os tokens dos agentes, 0,66 (de 0,34 a 0,98). Os agentes são 55% da energia, quase todos da
+revisão hostil, que também cresce com o lote. A equação de uma parte só prevê 1 para $\Delta$. A de
 duas partes, logo abaixo, prevê menos que 1, chegando perto de 1 nos lotes grandes: a entrada se paga mesmo quando se
-escreve pouco. As faixas não separam as duas, e isso prova pouco: qualquer modelo em que mais linhas custam mais prevê algo parecido. O que distinguiria a equação é $M$
+escreve pouco. Com tudo somado, a faixa não separa as duas; sem os agentes, que é o caso
+mais perto do "um agente só" da primeira, o 1 fica de fora por pouco, a favor das duas partes. São 13 lotes, e isso prova pouco: qualquer modelo em que mais linhas custam mais prevê algo parecido. O que distinguiria a equação é $M$
 ou $q$ explicarem o que o tamanho não explica, e a massa e a qualidade não foram controladas. Um efeito de $q$ só pode ser procurado no que sobra, a energia por linha, que varia 8
 vezes entre os lotes ([`data/2026-12-21-energia-dos-lotes.md`](data/2026-12-21-energia-dos-lotes.md)).
 
@@ -547,7 +551,9 @@ outra coisa, as features que esperam umas pelas outras e a junção no fim, e is
 2026-12-27 a teoria aplicava o teto ao lote inteiro (T95).
 
 **O ótimo é uma fronteira,** não um ponto. [D] Mínima energia, mínimo tempo, ou o equilíbrio que o operador
-escolher; os subagentes trocam um pelo outro:
+escolher; os subagentes trocariam um pelo outro. É uma hipótese, e a fonte lida é contra: "multi-agent systems often take
+longer overall than single-agent systems because of the sheer increase in total computation" (Anthropic 2026). Um modo que
+gasta mais e demora mais está fora da fronteira:
 
 $$
 \text{Pareto}\;\{(E_t,\, T_t)\} \quad \text{sobre } n \text{ e os modelos de cada papel}
@@ -634,7 +640,7 @@ flowchart LR
 | antes dos dois | — | — | a escada | cada feature |
 
 **Os três sinais do filtro.** [P] 2026-12-19 · No filtro de Kalman, o que se aprende numa medida é a inovação: o
-que ela traz além do que se esperava. A aprovação é inovação zero. A correção é erro da saída, e o controlador a
+que ela traz além do que se esperava. A aprovação é erro zero (não inovação zero: num projeto que vinha mal, ela surpreende). A correção é erro da saída, e o controlador a
 desfaz. A expansão não é erro: é a referência em outro lugar, que nenhum controlador deve "corrigir". Somar as
 duas fazia o filtro ler um alvo em movimento como uma planta defeituosa. O que o código roda continua mais
 simples que o filtro: a soma dos três últimos testes, com peso igual.
@@ -741,7 +747,7 @@ mão: a feature funciona, ele aprova, e enquanto isso o canon piora. Nenhum dos 
 sozinho.
 
 **O que o quadrante não diz.** 2026-12-27 · Nota mais alta não é volta mais barata: da 0.3.3 à 0.3.22 a nota do Flow subiu
-0,096, e a massa (p90), que é o que a equação cobra, foi de 9,8 mil para 23,8 mil tokens. E satisfação baixa não diz de
+0,096, e a massa (p90), um indício do que a equação cobra (ela cobra a da região tocada, que não foi medida), foi de 9,8 mil para 23,8 mil tokens. E satisfação baixa não diz de
 quem é o erro: uma correção nasce no requisito ou no código, e a origem dela ainda não é medida (F128). O Flow chama as
 duas casas da esquerda de "ruído" e "alinhar", o que aponta para o pedido; é um palpite, não uma medida.
 
@@ -828,8 +834,8 @@ otimizar o número. Por isso a nota nunca entra no pedido que o agente recebe, e
 medidas de onde vem, para que se veja a origem.
 
 **O Flow no próprio placar.** Os três últimos releases até 2026-12-16, refeitos em 2026-12-27 com as contas de hoje: a
-satisfação que separa correção de expansão, os ciclos contados uma vez só e a propagação com peso 3. As medidas são as da
-época ([`data/2026-12-27-placar-peso-3.json`](data/2026-12-27-placar-peso-3.json)):
+satisfação que separa correção de expansão, os ciclos contados uma vez só e a propagação com peso 3. Os três canons
+foram medidos de novo em 2026-12-16, com a régua daquele dia, e o da linha 0.3.22 é o da 0.3.19 ([`data/2026-12-27-placar-peso-3.json`](data/2026-12-27-placar-peso-3.json)):
 
 | Release | $Q$ | $\Delta Q$ | $\bar S$ | Onde cai |
 |---|:-:|:-:|:-:|---|
@@ -937,7 +943,9 @@ O último número é o pano de fundo: com assistentes, o padrão é acrescentar 
 
 ## Os remédios
 
-*Desdobra:* o controle: o atuador do segundo laço, sobre a alavanca da massa.
+*Desdobra:* o controle: o atuador do segundo laço, sobre a alavanca da massa. Hoje, só por tabela: as duas medidas de massa pesam 1, a
+urgência delas nunca passa de 1, e um remédio só é chamado a partir de 2. Quem chama são os vizinhos dela (ciclos, propagação,
+arquivos grandes). Um canon com a massa no vermelho e o resto verde conta como saudável.
 
 [D] 2026-12-16 · "Temos as skills que guiam os processos. Mas vamos dizer que propagação está alto, ou
 seja, tem que modularizar. [...] Além do Flow ter as skills pra girar a roda, o Flow tem que ter skills
@@ -1034,7 +1042,8 @@ $$
 N^* = \frac{E_r}{\bar E} \cdot \frac{M}{\Delta M}
 $$
 
-Um remédio que custa três lotes médios e corta 30% da massa se paga em dez lotes. É a metáfora da dívida
+Um remédio que custa três lotes médios e corta 30% da massa se paga em dez lotes, se a equação estiver certa. Se a massa
+pesar menos do que ela diz e o corte poupar só 7,5%, são quarenta. É a metáfora da dívida
 com a conta feita: o principal é $E_r$, o juro por lote é $\bar E \cdot \Delta M / M$. E diz quando não
 tratar: num protótipo com menos de $N^*$ lotes pela frente, não pagar a dívida é a escolha prudente.
 
@@ -1084,8 +1093,10 @@ flowchart LR
 
 - **H1** A energia por feature aprovada cresce com a massa: $\partial \bar E_{\text{ok}} / \partial M > 0$, com o tamanho da
   mudança e a época do projeto descontados. *Mede:* $\bar E_{\text{ok}}$ (F3), $M_t$ (F11), $\Delta_t$; e, para "a mesma
-  ideia", a mesma tarefa em dois canons (T12), que é o único jeito de segurar o tamanho dela. *Tamanho esperado:* poucos
-  por cento, pelos estudos lidos; sem dezenas de rodadas por lado, um resultado nulo não diz nada. (Até 2026-12-27 a H1
+  ideia", a mesma tarefa em dois canons (T12), que é o único jeito de segurar o tamanho dela. *Tamanho
+  esperado:* a equação prevê elasticidade 1, ou seja, 30% menos massa, 30% menos energia, com $\Delta$ e $q$ parados. É essa a
+  previsão que se testa, e ela é forte: com o dobro da massa e a energia igual, a **equação cai**. A rival é um efeito de
+  poucos por cento, como o da limpeza (Trivedi e Schmitt 2026); separar esse de zero pede dezenas de rodadas por lado. (Até 2026-12-27 a H1
   dividia $E_t$ por $\Delta S_t$, que vai a zero quando a satisfação satura: ela se confirmaria sozinha com o tempo.)
 - **H2** Menos cobertura de testes, mais correção do que acabou de ser feito. *Mede:*
   `reached_by_tests_ratio` (canon) contra $c_t$ (F49).
@@ -1283,6 +1294,8 @@ que cada fonte lida diz está em
   review. · <https://arxiv.org/abs/2610.21914> · lidos o resumo e trechos em 2026-12-27
 - Tornhill, A.; Borg, M. (2022). Code Red: the business impact of code quality. O custo de mudar, com pessoas. ·
   <https://arxiv.org/abs/2203.04374> · lidos o resumo e trechos em 2026-12-27
+- Sturtevant, D. J. (2013). System design and the cost of architectural complexity. Tese, MIT. O custo da estrutura, com
+  pessoas (C1). · <https://dsmsuite.github.io/external/CostOfComplexityReport.pdf> · lidos o resumo e trechos em 2026-12-27
 - Cai, Y. et al. (2025). Understanding architectural complexity, maintenance burden, and developer sentiment: a large-scale
   study. A propagação contra o esforço de manutenção. ·
   <https://research.google/pubs/understanding-architectural-complexity-maintenance-burden-and-developer-sentiment-a-large-scale-study/>

@@ -17,7 +17,8 @@ the tests and the dead code. It is answered in three layers:
 
 **Detected, not asked.** The canon uses the language files whose extensions the repo has; every file
 ships with Flow (they are a few lines each). A project brings its own, or fixes one of Flow's, in
-`.claude/canon/languages/` (same `name` wins), with no new Flow version.
+`.claude/canon/languages/`, with no new Flow version. Under the `name` of one of Flow's it writes only the blocks that
+change, and `null` takes a block out (F188, [D] 2026-12-25 "mudar só o que escreve"): the rest keeps following Flow.
 
 **Left out, on purpose.** Godot scenes (`.tscn`) are data, not code: a scene that ties two scripts makes
 no edge. A scene, resource or `project.godot` that names a script keeps it out of the dead-code list.

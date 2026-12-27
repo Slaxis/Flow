@@ -19,6 +19,8 @@ PY_EXT = {".py"}
 
 LANG_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), os.pardir, "languages")
 
+OWN_DIR = (".claude", "canon", "languages")  # of a project, or of a library it uses
+
 OTHER_CODE_EXT = {
     ".go", ".rs", ".java", ".kt", ".kts", ".scala", ".cs", ".fs", ".rb", ".php", ".swift", ".c",
     ".h", ".cpp", ".hpp", ".cc", ".m", ".r", ".R", ".jl", ".lua", ".sh", ".ps1", ".sql", ".dart",
@@ -33,19 +35,30 @@ SPEC_HINTS = ("spec/", "specs/", "requirements/", "features/", "docs/requirement
               "docs/decisions/")
 
 
-def load_languages(root=None):
-    """Flow's languages, and the project's on top (the same `name` wins)."""
-    found = {}
-    dirs = [LANG_DIR] + ([os.path.join(root, ".claude", "canon", "languages")] if root else [])
-    for d in dirs:
-        if not os.path.isdir(d):
-            continue
-        for n in sorted(os.listdir(d)):
-            if n.endswith(".json"):
-                with open(os.path.join(d, n), encoding="utf-8") as f:
+def language_files(folder):
+    """The language files of a folder, each with where it came from. A broken one is named, never skipped in silence."""
+    for n in sorted(os.listdir(folder)) if os.path.isdir(folder) else ():
+        if n.endswith(".json"):
+            path = os.path.join(folder, n).replace("\\", "/")
+            try:
+                with open(path, encoding="utf-8-sig") as f:
                     lang = json.load(f)
-                lang["source_file"] = os.path.join(d, n).replace("\\", "/")
-                found[lang["name"]] = lang
+            except ValueError as e:
+                raise ValueError(f"{path}: not a JSON this reads ({e})") from None
+            if not isinstance(lang, dict) or not lang.get("name"):
+                raise ValueError(f"{path}: a language file is an object with a `name`")
+            yield {**lang, "source_file": path}
+
+
+def load_languages(root=None):
+    """Flow's languages, and the project's on top: under the same `name` it changes only the blocks it writes, and
+    `null` takes a block out (F188). A new `name` is a new language."""
+    found = {lang["name"]: lang for lang in language_files(LANG_DIR)}
+    for mine in language_files(os.path.join(root, *OWN_DIR)) if root else ():
+        lang = {k: v for k, v in {**found.get(mine["name"], {}), **mine}.items() if v is not None}
+        if not lang.get("extensions"):
+            raise ValueError(f"{mine['source_file']}: no `extensions`, and Flow has no language named {mine['name']}")
+        found[lang["name"]] = lang
     return list(found.values())
 
 

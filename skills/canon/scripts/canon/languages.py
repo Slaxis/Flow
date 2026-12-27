@@ -45,9 +45,9 @@ def language_files(folder):
                 with open(path, encoding="utf-8-sig") as f:
                     lang = json.load(f)
             except ValueError as e:
-                raise ValueError(f"{path}: not a JSON this reads ({e})") from None
+                raise ValueError(f"{n}: no JSON ({path}: {e})") from None
             if not isinstance(lang, dict) or not lang.get("name"):
-                raise ValueError(f"{path}: a language file is an object with a `name`")
+                raise ValueError(f"{n}: no `name` ({path})")
             yield {**lang, "source_file": path}
 
 
@@ -72,7 +72,8 @@ def load_languages(root=None):
     for mine in language_files(os.path.join(root, *OWN_DIR)) if root else ():
         lang = {k: v for k, v in {**found.get(mine["name"], {}), **mine}.items() if v is not None}
         if not lang.get("extensions"):
-            raise ValueError(f"{mine['source_file']}: no `extensions`, and Flow has no language named {mine['name']}")
+            raise ValueError(f"{os.path.basename(mine['source_file'])}: no `extensions`, and Flow has no language "
+                             f"named {mine['name']} ({mine['source_file']})")
         found[lang["name"]] = lang
     return list(found.values())
 

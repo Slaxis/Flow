@@ -368,4 +368,4 @@
 
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
-| F191 | a revisão hostil de uma pesquisa | | todo | on a document with claims made false on purpose, a fresh agent finds them, each with the link and the sentence that contradicts it, and does not call an error what it only doubts |
+| F191 | a revisão hostil de uma pesquisa | | dev | 0.19.0: on an invented research with 8 claims, 3 of them made false on purpose, two fresh agents (`claims`, `method`) each found the 3, with the link and the sentence, called no true claim an error, and said which parts of the conclusion fall; 6 quoted sentences were looked for in the pages and all were there; about 118k tokens and a minute and a half for the two; decision 0026 |

@@ -2572,6 +2572,17 @@ class DocsTest(unittest.TestCase):
         for doc in ("flow-commands.html", "TESTING.md", "README.md"):
             self.assertIn("/f", (root / doc).read_text(encoding="utf-8"), doc)
 
+    def test_every_skill_flow_sends_to_can_be_called(self):
+        """The doctor sent to /canon, and its header kept Claude from calling it (F189). Only /f waits for the author."""
+        skills = SCRIPT.parents[2]
+        said = "\n".join(p.read_text(encoding="utf-8") for p in SCRIPT.parent.glob("*.py"))
+        sent = {p.parent.name for p in skills.glob("*/SKILL.md") if re.search(rf"/{p.parent.name}\b", said)} - {"f"}
+        self.assertLessEqual({"canon", "feature", "roadmap"}, sent)
+        for name in sent:
+            header = (skills / name / "SKILL.md").read_text(encoding="utf-8").split("\n---\n")[0]
+            self.assertNotIn("disable-model-invocation", header, name)
+            self.assertNotRegex(header, r"Bash\((python|git) \*\)", f"{name}: called alone, it may not run just anything")
+
     def test_a_tester_meets_the_cheat_sheet_before_any_jargon(self):
         repo = SCRIPT.parents[3]
         testing = (repo / "TESTING.md").read_text(encoding="utf-8")

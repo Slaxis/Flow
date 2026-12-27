@@ -32,6 +32,9 @@ in the text of two skills: no script said it, so an agent could forget it.
   `flow.py --next` names `/flow doctor`, before a new feature, a request of another project or an empty plan.
 - **By mode:** `auto` applies the first remedy (`/flow doctor yes`: `/canon <remedy>`, whose items enter the plan);
   `semi` shows the screen and stops for the yes; `manual` names the step and the screen ends with the question.
+- [P] 2026-12-27 (F189) **What Flow sends Claude to, Claude may call.** `/canon` was reserved to who types it, so the yes was kept
+  and the remedy never ran. Now only `/f` is reserved: a yes is never guessed. Called alone, `/canon` may run its own
+  script and write in `.flow/` without asking, and nothing else.
 - **The answer is kept,** one `kind: remedy` line of the ledger for the last release measured, and asked once per
   release. A yes is silence until the next release is measured: only its measure says whether the remedy worked. A
   no ends the question and not the alert: the line stays in every header, saying it was refused, and the question

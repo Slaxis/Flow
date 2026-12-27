@@ -363,3 +363,9 @@
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
 | T93 | o Flow como controlador, numa página | | dev | 0.18.4: `flow-controller.html` draws the two loops and the six equations in English and Portuguese; a test reads the window of the satisfaction, the gain of the filter, the horizon, the threshold and the count of the measures from the code; by hand only: whether a technical reader follows it with no help |
+
+## P92 · The hostile review of a research
+
+| Id | Feature | Depende de | Estado | Prova |
+|---|---|---|---|---|
+| F191 | a revisão hostil de uma pesquisa | | todo | on a document with claims made false on purpose, a fresh agent finds them, each with the link and the sentence that contradicts it, and does not call an error what it only doubts |

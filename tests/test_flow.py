@@ -1031,9 +1031,9 @@ class FlowTest(unittest.TestCase):
                  "closure_tokens_median": 5000, "closure_tokens_p90": 10000}
         self.assertEqual(scoreboard.canon_score(clean), 1.0)
         one_cycle = {**clean, "module_cycles": 1, "modules_in_cycles": 2}
-        self.assertAlmostEqual(scoreboard.canon_score(one_cycle), 1 - 5 / 20, msg="a cycle costs its 5 once, of the 20 with a value")
+        self.assertAlmostEqual(scoreboard.canon_score(one_cycle), 1 - 5 / 19, msg="a cycle costs its 5 once, of the 19 with a value")
         half = {**clean, "propagation_cost": 0.20}
-        self.assertAlmostEqual(scoreboard.canon_score(half), 1 - 4 * 0.5 / 20)
+        self.assertAlmostEqual(scoreboard.canon_score(half), 1 - 3 * 0.5 / 19)
         self.assertIsNone(scoreboard.canon_score({}))
         self.assertIn("· =", scoreboard.score_line(0.795, 0.80))
         self.assertIn("▼ pior", scoreboard.score_line(0.78, 0.80))
@@ -1056,8 +1056,8 @@ class FlowTest(unittest.TestCase):
         import scoreboard
         before = {"module_cycles": 0, "propagation_cost": 0.20}
         now = {"module_cycles": 0, "propagation_cost": 0.10, "complexity_excess_over_10": 300}
-        self.assertEqual(scoreboard._score_line(now, before), "nota do canon **100%** · antes 78% · ▲ melhor · "
-                         "sem comparar: excesso de complexidade (com tudo na conta, 75%)")
+        self.assertEqual(scoreboard._score_line(now, before), "nota do canon **100%** · antes 81% · ▲ melhor · "
+                         "sem comparar: excesso de complexidade (com tudo na conta, 73%)")
 
     def test_a_line_before_the_file_excess_is_no_trend(self):
         # F54: a release measured by the count of large files has no sum to compare with
@@ -1191,7 +1191,7 @@ class FlowTest(unittest.TestCase):
         ledger.parent.mkdir(exist_ok=True)
         ledger.write_text("".join(json.dumps(l) + "\n" for l in lines), encoding="utf-8")
         out = self.run_flow("--quadrant")
-        self.assertIn("| v0.2.0 Dois | 75% | -25.0 pt | 😄 1.00 | 82% | ⚠️ dívida |", out)
+        self.assertIn("| v0.2.0 Dois | 73% | -27.3 pt | 😄 1.00 | 81% | ⚠️ dívida |", out)
         self.assertEqual(out.count("⚠️ dívida |"), 2, "two releases in a row in the debt")
         for gone in ("Reserva", "Freio", "🛑"):
             self.assertNotIn(gone, out)
@@ -1231,7 +1231,7 @@ class FlowTest(unittest.TestCase):
         self.assertAlmostEqual(rising["urgency"], 3 * (0.5 + 2 * 0.1), msg="it rose 0.1: two releases ahead it is at 0.7")
         self.assertEqual(rising["level"], 2, "the same value, getting worse, is time for the remedy")
         red = self.measure(self.visits({"propagation_cost": 0.60}), "propagation_cost")["now"]
-        self.assertEqual((red["urgency"], red["level"]), (4.0, 3), "past red the distance is 1: urgent")
+        self.assertEqual((red["urgency"], red["level"]), (3.0, 3), "past red the distance is 1: urgent")
         soft = self.measure(self.visits({"closure_tokens_p90": 90000}), "closure_tokens_p90")["now"]
         self.assertEqual(soft["level"], 1, "the softest measure, alone and red, is only a warning")
 
@@ -1259,7 +1259,7 @@ class FlowTest(unittest.TestCase):
 
     def test_the_level_of_the_doctor_is_the_highest_among_the_measures_and_since_when(self):
         found = self.visits({"complexity_excess_over_10": 125}, {"complexity_excess_over_10": 162.5},
-                            {"complexity_excess_over_10": 162.5, "propagation_cost": 0.12})
+                            {"complexity_excess_over_10": 162.5, "propagation_cost": 0.13})
         self.assertEqual([self.measure(found, f)["now"]["level"] for f in ("complexity_excess_over_10", "propagation_cost")], [2, 1])
         self.assertEqual((found["level"], found["since"]), (2, 2), "time for the remedy, for two releases")
         self.assertEqual((self.visits({}, {})["level"], self.visits({}, {})["since"]), (0, 0))
@@ -1321,7 +1321,7 @@ class FlowTest(unittest.TestCase):
         found = self.visits({}, {"propagation_cost": 0.40, "file_excess_over_4k_tokens": 20000,
                                  "complexity_excess_over_10": 250})
         steps = found["treatment"]
-        self.assertEqual([s["remedy"] for s in steps], ["modularize", "simplify"], "two measures, one remedy: one row")
+        self.assertEqual([s["remedy"] for s in steps], ["modularize", "simplify"], "two measures, one remedy: one row; in a tie of urgency, the principle that comes first")
         self.assertEqual([m["field"] for m in steps[0]["measures"]], ["propagation_cost", "file_excess_over_4k_tokens"])
         self.assertEqual([s["level"] for s in steps], [3, 3])
         self.assertEqual(steps[0]["command"], "/canon modularizar", "the command, as the language of the project says it")
@@ -1343,7 +1343,7 @@ class FlowTest(unittest.TestCase):
         """Found by the hostile review of F166 (promise): the target was the edge of the warning, which is inside it,
         and the measure brought there was asked for `15% → 15%`. "The target is the value at which the measure leaves
         the warning": the first printed value that is quiet."""
-        for field, start, printed in (("propagation_cost", 0.18, "14%"), ("cross_package_commit_ratio", 0.35, "29%"),
+        for field, start, printed in (("propagation_cost", 0.18, "16%"), ("cross_package_commit_ratio", 0.35, "29%"),
                                       ("reached_by_tests_ratio", 0.55, "71%"), ("complexity_excess_over_10", 250, "132"),
                                       ("file_excess_over_4k_tokens", 20000, "17.4k"), ("dead_candidates", 3, "2"),
                                       ("module_cycles", 2, "0"), ("closure_tokens_p90", 90000, "49.8k")):
@@ -2062,8 +2062,8 @@ class FlowTest(unittest.TestCase):
         out = self.run_flow("--canon", "First")
         rows = [l for l in out.splitlines() if " → " in l and "Medida" not in l]
         firsts = [l.split("|")[1].strip() for l in rows]
-        self.assertEqual([f for f in firsts if f], ["●●●●●", "●●●●○", "●●●○○", "●●○○○", "●○○○○"])
-        self.assertEqual(firsts, ["●●●●●", "", "●●●●○", "●●●○○", "", "●●○○○", "", "", "●○○○○", ""])
+        self.assertEqual([f for f in firsts if f], ["●●●●●", "●●●○○", "●●○○○", "●○○○○"])
+        self.assertEqual(firsts, ["●●●●●", "", "●●●○○", "", "", "●●○○○", "", "", "●○○○○", ""])
 
     def test_the_canon_block_has_one_shape_first_changed_or_the_same(self):
         first = self.run_flow("--canon", "First")
@@ -2841,6 +2841,38 @@ class DocsTest(unittest.TestCase):
             for m in re.finditer(rf"\b{name}(?: et al\.| e [A-Z]\w+)? \(?{year}\)?(.{{0,2}})", body):
                 self.assertIn("⏳", m[1], f"{m[0]}: not read, and not marked")
 
+    def test_the_solidity_of_a_measure_is_one_in_the_theory_the_principles_and_the_code(self):
+        """T95: the weight of the propagation was a 4 the paper did not give; now the three places move together."""
+        sys.path.insert(0, str(SCRIPT.parent))
+        import scoreboard
+        code = [m[4] for m in scoreboard.CANON_MEASURES]
+        root = SCRIPT.parents[3]
+        rules = (root / "skills" / "canon" / "references" / "principles.md").read_text(encoding="utf-8")
+        said = {f: (dots, int(w)) for dots, f, w in re.findall(r"^\| \d+ \| ([●○]{5}) \| [^|]+ \| `(\w+)` \| C\d \| (\d) \|", rules, re.M)}
+        self.assertEqual(said, {m[0]: (m[4], m[4].count("●")) for m in scoreboard.CANON_MEASURES})
+        theory = (root / "research" / "canon-theory.md").read_text(encoding="utf-8")
+        rows = theory.split("| $w$ | Medida |", 1)[1].split("\n\n", 1)[0].splitlines()[2:]
+        dots, seen = "", []
+        for row in rows:
+            dots = row.split("|")[1].strip() or dots
+            seen.append(dots)
+        self.assertEqual(seen, code)
+
+    def test_the_theory_and_its_pages_draw_the_control_that_runs(self):
+        """T95: the doctor took the place of the reserve and the brake (decision 0023), and the theory still had them."""
+        sys.path.insert(0, str(SCRIPT.parent))
+        import doctor
+        research = SCRIPT.parents[3] / "research"
+        theory = (research / "canon-theory.md").read_text(encoding="utf-8")
+        law = theory.split("**A lei de controle.**", 1)[1].split("**O estado do projeto.**", 1)[0]
+        one, two, three = (f"{x:g}" for x in doctor.LIMITS)
+        for part in (f"h = {doctor.HORIZON}", f"| < {one} |", f"| de {one} a {two} |", f"| de {two} a {three} |", f"| {three} ou mais |"):
+            self.assertIn(part, law)
+        self.assertIn(f"$u_i < {two}$", theory, "the healthy region is the doctor's")
+        leaf = (research / "canon-theory-folha.html").read_text(encoding="utf-8")
+        self.assertIn("doctor", leaf)
+        self.assertNotRegex(leaf, r"reserva um espaço|fica mais barata que a anterior")
+
     def test_the_example_of_the_scoreboard_comes_from_its_data(self):
         """T94: the table is what the measures and the notes of the time give with the rules of today."""
         sys.path.insert(0, str(SCRIPT.parent))
@@ -2848,11 +2880,12 @@ class DocsTest(unittest.TestCase):
         research = SCRIPT.parents[3] / "research"
         text = (research / "canon-theory.md").read_text(encoding="utf-8")
         old = json.loads((research / "data" / "2026-12-16-placar-e-remedios.json").read_text(encoding="utf-8"))
-        new = json.loads((research / "data" / "2026-12-27-placar-refeito.json").read_text(encoding="utf-8"))
+        new = json.loads((research / "data" / "2026-12-27-placar-peso-3.json").read_text(encoding="utf-8"))
         br = lambda x, n: f"{x:.{n}f}".replace(".", ",")
         for before, now in zip(old["releases"], new["releases"]):
             counted = [m for m in before["measures"] if m["z"] is not None and m["field"] not in scoreboard.SAME_FACT]
-            q = sum(m["weight"] * m["z"] for m in counted) / sum(m["weight"] for m in counted)
+            w = lambda m: new["weights"].get(m["field"], m["weight"])
+            q = sum(w(m) * m["z"] for m in counted) / sum(w(m) for m in counted)
             self.assertAlmostEqual(q, now["Q"], 3)
             row = re.search(rf"^\| {re.escape(now['release'])} [^|]*\| ([\d,]+) \|[^|]*\| ([\d,]+|—) \|", text, re.M)
             self.assertEqual(row[1], br(q, 3))

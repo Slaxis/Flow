@@ -1,0 +1,14 @@
+# Quatro fontes clássicas, lidas inteiras
+
+2026-12-27 · T95. A pergunta, escrita antes de abrir: o que cada uma sustenta da tabela dos princípios, e alguma mede o
+**custo de mudar** um código em função da estrutura dele? A resposta à segunda parte: nenhuma das quatro.
+
+| Fonte | O texto lido | O que ela diz | O que muda na teoria |
+|---|---|---|---|
+| Parnas (1972), CACM 15(12) | o artigo, <https://wstomv.win.tue.nl/edu/2ip30/references/criteria_for_modularization.pdf> | O critério: começar por "a list of difficult design decisions or design decisions which are likely to change. Each module is then designed to hide such a decision from the others". Sobre a hierarquia ("uses", uma ordem parcial): ela e a boa divisão são "two desirable but independent properties of a system structure". O argumento é um exemplo pequeno em duas versões, sem medida | sustenta C1 (a hierarquia) e C5 (esconder a decisão), como princípio; não é prova medida |
+| MacCormack, Rusnak e Baldwin (2006), versão de trabalho HBS 05-016 | o texto, <https://www.hbs.edu/ris/Publication%20Files/05-016.pdf> | "Propagation cost": "the proportion of elements that could be affected, on average, when a change is made to one element". Mozilla 17,35%, Linux 5,16%, Mozilla redesenhado 2,78%. O que pode ser alcançado, não o que custou. Nenhum corte entre bom e ruim. Sobre os efeitos no desempenho: "strong theoretical arguments [...] yet little empirical evidence" | a propagação desce de solidez 4 para 3: a medida é deles, as faixas de 10% e 30% são nossas |
+| Inozemtseva e Holmes (2014), ICSE | o artigo, <https://www.cs.ubc.ca/~rtholmes/papers/icse_2014_inozemtseva.pdf> | 31.000 suítes geradas para programas grandes em Java; a eficácia é a fração de mutantes mortos. "A low to moderate correlation between coverage and effectiveness when the number of test cases in the suite is controlled for"; sem controlar, de moderada a alta. "Coverage measures are useful for identifying under-tested parts of a program"; "using a fixed coverage value as a quality target is unlikely to produce an effective test suite" | sustenta a solidez 2 da cobertura e o uso que o remédio "testar" faz dela |
+| McCabe (1976), IEEE TSE SE-2(4) | o artigo, <http://www.literateprogramming.com/mccabe.pdf> | O limite de 10 "seems like a reasonable, but not magical, upper limit". A única exceção: "a large number of independent cases followed a selection function (a large case statement), which was allowed". A ligação com problemas é um relato: 24 sub-rotinas de um projeto, escolhidas "because they were troublesome" | sustenta o 10; a soma do excesso e as faixas continuam nossas; a exceção do `case` a conta do Flow não faz |
+
+**Ainda por ler (T11):** Stevens et al. (1974), Melton e Tempero (2007), Gall et al. (1998), Tornhill (2015), Mo et al.
+(2015), Romano et al. (2020). A solidez 5 dos ciclos depende dos dois primeiros.

@@ -80,7 +80,7 @@
 <text x="146" y="436" class="lab" style="fill:var(--gold)">itens de refatoração</text>
 <rect class="box2" x="772" y="500" width="190" height="94" rx="10"/><text x="867" y="538" class="t">SENSOR</text><text x="867" y="566" class="s">10 medidas do repo</text>
 <rect class="box2" x="522" y="500" width="190" height="94" rx="10"/><text x="617" y="538" class="t">ESTIMADOR</text><text x="617" y="566" class="s">nota Q · urgência uᵢ</text>
-<rect class="box2" x="282" y="500" width="180" height="94" rx="10"/><text x="372" y="538" class="t">LIMIAR</text><text x="372" y="566" class="s">uᵢ ≥ 2 → age</text>
+<rect class="box2" x="282" y="500" width="180" height="94" rx="10"/><text x="372" y="538" class="t">LIMIAR</text><text x="372" y="566" class="s">uᵢ ≥ 2 → propõe</text>
 <rect class="box2" x="42" y="500" width="180" height="94" rx="10"/><text x="132" y="538" class="t">ATUADOR</text><text x="132" y="566" class="s">remédio</text>
 </svg>
 <section class="grid">
@@ -89,7 +89,7 @@
   <div><b>Qualidade da instrução (filtro)</b><p class="m">q ← q + α (y − q), α = n/(n+5)</p><small>n notas do teste · y fração sem ruído</small></div>
   <div class="health"><b>Saúde do código</b><p class="m">Q = Σ w<sub>i</sub> z<sub>i</sub> / Σ w<sub>i</sub></p><small>z<sub>i</sub> ∈ [0, 1] saúde de cada medida · w<sub>i</sub> peso</small></div>
   <div class="health"><b>Urgência do remédio</b><p class="m">u<sub>i</sub> = w<sub>i</sub> · min(1, d<sub>i</sub> + 2 Δd<sub>i</sub><sup>+</sup>)</p><small>d<sub>i</sub> distância do verde · Δd<sup>+</sup> piora desde o último release</small></div>
-  <div><b>Distância do alvo (candidata a Lyapunov)</b><p class="m">V = √( ((1−S̄)² + (1−Q)²) / 2 )</p><small>tem que cair de release a release</small></div>
+  <div><b>Distância do alvo (candidata a Lyapunov)</b><p class="m">V = √( ((1−S̄)² + (1−Q)²) / 2 )</p><small>tem que cair até a região saudável; dentro dela, parar é bom</small></div>
 </section>
 <p class="note"><span class="m">I<sub>t</sub></span> instrução do operador · <span class="m">d<sub>t</sub> = x<sub>t</sub> + c<sub>t</sub></span> demanda depois de um teste · <span class="m">Δ<sub>t</sub></span> mudança no código<br>
 <b>Em aberto:</b> a convergência é medida, não provada; α ainda não carrega a variância da estimativa; automação e effort são escolha do operador.</p>
@@ -132,7 +132,7 @@
 <text x="146" y="436" class="lab" style="fill:var(--gold)">refactoring items</text>
 <rect class="box2" x="772" y="500" width="190" height="94" rx="10"/><text x="867" y="538" class="t">SENSOR</text><text x="867" y="566" class="s">10 measures of the repo</text>
 <rect class="box2" x="522" y="500" width="190" height="94" rx="10"/><text x="617" y="538" class="t">ESTIMATOR</text><text x="617" y="566" class="s">score Q · urgency uᵢ</text>
-<rect class="box2" x="282" y="500" width="180" height="94" rx="10"/><text x="372" y="538" class="t">THRESHOLD</text><text x="372" y="566" class="s">uᵢ ≥ 2 → act</text>
+<rect class="box2" x="282" y="500" width="180" height="94" rx="10"/><text x="372" y="538" class="t">THRESHOLD</text><text x="372" y="566" class="s">uᵢ ≥ 2 → propose</text>
 <rect class="box2" x="42" y="500" width="180" height="94" rx="10"/><text x="132" y="538" class="t">ACTUATOR</text><text x="132" y="566" class="s">remedy</text>
 </svg>
 <section class="grid">
@@ -141,7 +141,7 @@
   <div><b>Quality of the instruction (filter)</b><p class="m">q ← q + α (y − q), α = n/(n+5)</p><small>n notes of the test · y share with no noise</small></div>
   <div class="health"><b>Health of the code</b><p class="m">Q = Σ w<sub>i</sub> z<sub>i</sub> / Σ w<sub>i</sub></p><small>z<sub>i</sub> ∈ [0, 1] health of each measure · w<sub>i</sub> weight</small></div>
   <div class="health"><b>Urgency of the remedy</b><p class="m">u<sub>i</sub> = w<sub>i</sub> · min(1, d<sub>i</sub> + 2 Δd<sub>i</sub><sup>+</sup>)</p><small>d<sub>i</sub> distance from green · Δd<sup>+</sup> worsening since the last release</small></div>
-  <div><b>Distance to the target (Lyapunov candidate)</b><p class="m">V = √( ((1−S̄)² + (1−Q)²) / 2 )</p><small>it has to fall from release to release</small></div>
+  <div><b>Distance to the target (Lyapunov candidate)</b><p class="m">V = √( ((1−S̄)² + (1−Q)²) / 2 )</p><small>it has to fall until the healthy region; inside it, standing still is fine</small></div>
 </section>
 <p class="note"><span class="m">I<sub>t</sub></span> instruction of the operator · <span class="m">d<sub>t</sub> = x<sub>t</sub> + c<sub>t</sub></span> demand after a test · <span class="m">Δ<sub>t</sub></span> change in the code<br>
 <b>Still open:</b> convergence is measured, not proven; α does not carry the variance of the estimate yet; automation and effort are chosen by the operator.</p>

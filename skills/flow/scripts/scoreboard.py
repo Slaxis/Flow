@@ -79,7 +79,7 @@ def remedy_line(p, release, version, level: int, remedy: str, said: str) -> dict
 CANON_MEASURES = [
     ("module_cycles", "C1", "down", "n", "●●●●●", 0, 0),
     ("modules_in_cycles", "C1", "down", "n", "●●●●●", 0, 0),
-    ("propagation_cost", "C1", "down", "%", "●●●●○", 0.10, 0.30),
+    ("propagation_cost", "C1", "down", "%", "●●●○○", 0.10, 0.30),
     ("cross_package_commit_ratio", "C1", "down", "%", "●●●○○", 0.20, 0.50),
     ("complexity_excess_over_10", "C4", "down", "n", "●●●○○", 50, 300),
     ("reached_by_tests_ratio", "C2", "up", "%", "●●○○○", 0.80, 0.60),

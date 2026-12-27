@@ -9,7 +9,7 @@ Limiares deste projeto: 💊 0.5 · ⚠️ 1.5 · 🛑 2.5 (o padrão é 💊 1 
 | Medida | Solidez | Histórico | Hoje | Urgência | Nível |
 |---|:-:|---|:-:|:-:|:-:|
 | ciclos | ●●●●● | `▁█` | 1 🔴 | 5.00 | 🛑 |
-| propagação | ●●●●○ | `▂▄` | 18% 🟡 | 4.00 | 🛑 |
+| propagação | ●●●○○ | `▂▄` | 18% 🟡 | 3.00 | 🛑 |
 | commits cruzados | ●●●○○ | `▃▄` | 35% 🟡 | 2.50 | 🛑 |
 | código morto | ●●○○○ | `▂▅` | 3 🟡 | 2.00 | ⚠️ |
 | cobertura de testes | ●●○○○ | `▁█` | 55% 🔴 | 2.00 | ⚠️ |
@@ -31,7 +31,7 @@ Limiares deste projeto: 💊 0.5 · ⚠️ 1.5 · 🛑 2.5 (o padrão é 💊 1 
 | # | Remédio | Trata | Hoje → alvo | Quando |
 |:-:|---|---|---|---|
 | 1 | `/canon testar` | cobertura de testes | 55% → 76% | 🛑 agora |
-| 2 | `/canon modularizar` | ciclos, propagação, commits cruzados | 1 → 0; 18% → 12%; 35% → 24% | 🛑 agora |
+| 2 | `/canon modularizar` | ciclos, propagação, commits cruzados | 1 → 0; 18% → 13%; 35% → 24% | 🛑 agora |
 | 3 | `/canon apagar` | código morto | 3 → 1 | ⚠️ agora |
 | 4 | `/canon simplificar` | excesso de complexidade | 70 → parar de piorar | 💊 quando quiser |
 

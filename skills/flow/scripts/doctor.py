@@ -174,7 +174,7 @@ def treatment(rows: list[dict], limits: tuple = LIMITS) -> list[dict]:
     comes before. Alone it asks nothing: there is no surgery. A measure the last release did not take is in alert by
     its last value: nobody saw it get better."""
     sick = sorted((r for r in rows if r["now"] and r["now"]["level"] >= WARNING),
-                  key=lambda r: (-r["now"]["urgency"], r["field"]))
+                  key=lambda r: -r["now"]["urgency"])  # in a tie, the order of the table: the first principle first
     net = [r for r in rows if r["field"] == SAFETY_NET and r["now"] and r["now"]["zone"] == "🔴"] if sick else []
     treated = list({r["field"]: r for r in net + sick}.values())
     out = []

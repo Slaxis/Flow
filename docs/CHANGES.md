@@ -5,6 +5,7 @@ lines between the version you had and the new one.
 
 | Version | Ids | What you see |
 |---|---|---|
+| 0.20.0 | F186 | In a Godot library that registers its autoloads in its plugin, with no `project.godot`, `/canon` and `/flow doctor` now say they did not find the autoloads and which measures may be wrong. While that lasts, the doctor asks no remedy by test coverage or by dead code, which can only look worse than they are |
 | 0.19.1 | T94 | The theory of the canon, corrected by a hostile review: what parallel agents really cost, where the control should stop, the example recomputed, the sources not yet read marked, and the main question said to be still open |
 | 0.19.0 | F191 | `/hostile` attacks a research too: `/hostile docs/research.md`, or the answer you just got. Two agents that did not write it look for the source that contradicts it and for what is missing; an error comes with the link and the sentence, and the report says if the conclusion stands |
 | 0.18.4 | T93 | A new page, `flow-controller.html`: Flow as a controller, for the technical reader, with its two loops and their equations, in English and Portuguese |

@@ -205,6 +205,7 @@
 | F172 | o pedido de um prover no próximo passo | - | todo | the two red tests of `.flow/hostile/2026-12-25/f167/` (test_prover_request_not_adopted_is_not_the_work.py, test_workspace_next_cut_inside_a_request_key.py) go green |
 | F173 | três dúvidas do passo e dos branches | - | todo | each has a red test and its fix, or is dropped with why |
 | F185 | duas escritas no razão e a rede velha | - | todo | each has a red test and its fix, or is dropped with why |
+| F193 | o doctor diz certo o que melhorou | - | todo | the red tests of `.flow/hostile/2026-12-27/` go green; each doubt has its test, red first, or leaves |
 | F143 | the edge of one point of the score | - | todo | a change of exactly one point reads the same whatever the numbers |
 | F147 | a energia de features inteiras | - | todo | the five red tests of 2026-12-22 pass in `tests/` |
 | F151 | três dúvidas da revisão do idioma | - | todo | each has a red test and its fix, or is dropped with why |
@@ -391,5 +392,5 @@
 
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
-| F186 | aviso: o canon não achou os autoloads | - | todo | in a Godot repo with no `project.godot`, the JSON and the report of `/canon` name the file it did not find and the measures that may be wrong, and `flow.py --doctor` prints the same line; with the file there, nothing is said |
+| F186 | aviso: o canon não achou os autoloads | - | dev | 0.20.0: with a plugin that registers autoloads and no `project.godot`, `graph.blind_spots` names the file and the measures, and `--canon` and `--doctor` print it (`tests/golden/flow/lib/doctor.txt`); the reach and the dead code in doubt ask for no remedy, and a cycle still does; on ten repos of the author the numbers did not change, and only the library that registers autoloads is warned, until its own language file says where they are; hostile review: two bugs of the feature, fixed; by hand: whether the line says what to do |
 | F189 | o `/canon` que o automático pode chamar | - | todo | in a fresh session, a yes to the doctor runs `/canon <remedy>` with no block, and a sentence that is not about it does not call it |

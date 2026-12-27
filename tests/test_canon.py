@@ -243,6 +243,40 @@ class CanonTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "gdscript.json: "):
                 self.languages(own)
 
+    IDS = {"pattern": r"[\"']([A-Za-z_]\w*(?:\.\w+)+)[\"'.]", "parts": 2, "data": [".json"], "declared_by": "id"}
+    GAME = {"things/state/hanging.gd": "extends Node\n", "things/scenery/river.gd": "extends Node\n",
+            "things/scenery/wall.gd": "extends Node\n", "things/scenery/orphan.gd": "extends Node\n",
+            "body.gd": 'var s = "State.hanging"  # not "Thing.scenery.orphan"\nvar b = "Thing.backdrop.sewer"\n',
+            "things/backdrops.json": json.dumps([
+                {"id": "Thing.backdrop.sewer", "layers": ["Thing.scenery.river.mud_far"]},
+                {"id": "Thing.backdrop.attic", "layers": ["Thing.scenery.wall"]}])}
+
+    def test_an_id_leads_to_its_file_through_the_code_and_the_data(self):
+        self.write({self.OWN: json.dumps({"name": "gdscript", "ids": self.IDS})})
+        self.assertEqual(self.deps(self.GAME)["body.gd"], {"things/state/hanging.gd", "things/scenery/river.gd"},
+                         "what the attic cites is not of who cites the sewer, and a comment cites nothing")
+        dead = {d["file"] for d in self.run_canon()["dead_code_candidates"]}
+        self.assertEqual(dead & {f for f in self.GAME if "scenery" in f}, {"things/scenery/orphan.gd"},
+                         "a file the data names is in use, even when no code of the repo cites that data")
+
+    def test_with_no_rule_of_ids_a_quoted_id_is_only_a_text(self):
+        self.assertFalse(self.deps(self.GAME).get("body.gd"))
+
+    def test_data_that_is_no_json_still_names_its_files_and_stops_nothing(self):
+        self.write({self.OWN: json.dumps({"name": "gdscript", "ids": self.IDS})})
+        self.write({**self.GAME, "things/backdrops.json": '[{"id": "Thing.backdrop.sewer", "layers": ["Thing.scenery.wall"'})
+        dead = {d["file"] for d in self.run_canon()["dead_code_candidates"]}
+        self.assertNotIn("things/scenery/wall.gd", dead)
+
+    def test_a_library_shares_its_rule_of_ids_and_not_its_autoloads(self):
+        its = {"name": "gdscript", "ids": self.IDS, "autoload": {"file": "plugin.gd"}, "shared": ["ids"]}
+        self.write({".gitmodules": '[submodule "a"]\n\tpath = addons/engine\n[submodule "b"]\n\tpath = ../outside\n',
+                    "addons/engine/" + self.OWN: json.dumps(its)})
+        lang = {l["name"]: l for l in canon.languages.load_languages(str(self.root))}["gdscript"]
+        self.assertEqual((lang["ids"], lang["autoload"]["file"]), (self.IDS, "project.godot"))
+        self.assertEqual(list(canon.languages.libraries(str(self.root))), [os.path.join(str(self.root), "addons", "engine")])
+        self.assertNotIn("ids", self.languages({"name": "gdscript", "ids": None})["gdscript"], "the project has the last word")
+
     def test_js_through_the_table_gives_the_graph_of_before(self):
         files = {
             "src/index.ts": "import { a } from './a'\nexport * from './b.js'\nimport x from 'react'\n",

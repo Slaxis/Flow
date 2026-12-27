@@ -6,6 +6,7 @@ import re
 from collections import defaultdict
 
 from .files import read_text
+from .ids import id_links
 
 # Research and experiment folders: code that is not the product, out of the coverage and of the code measures (F41).
 RESEARCH_DIRS = {"research", "experiments", "notebooks", "scratch"}
@@ -50,10 +51,24 @@ def language_files(folder):
             yield {**lang, "source_file": path}
 
 
+def libraries(root):
+    """The folders of the libraries checked out in the repo (its git submodules), inside it only."""
+    text = read_text(os.path.join(root, ".gitmodules")) or ""
+    for path in re.findall(r"(?m)^\s*path\s*=\s*(.+?)\s*$", text):
+        path = os.path.normpath(path)
+        if not os.path.isabs(path) and path.split(os.sep)[0] != "..":
+            yield os.path.join(root, path)
+
+
 def load_languages(root=None):
-    """Flow's languages, and the project's on top: under the same `name` it changes only the blocks it writes, and
-    `null` takes a block out (F188). A new `name` is a new language."""
+    """Flow's languages; on top, the blocks a library of the repo says are also of who uses it (`shared`, F196); on top,
+    the project's: under the same `name` it changes only the blocks it writes, and `null` takes a block out (F188). A
+    new `name` is a new language."""
     found = {lang["name"]: lang for lang in language_files(LANG_DIR)}
+    for library in libraries(root) if root else ():
+        for its in language_files(os.path.join(library, *OWN_DIR)):
+            if its["name"] in found:
+                found[its["name"]].update({k: its[k] for k in its.get("shared", ()) if its.get(k) is not None})
     for mine in language_files(os.path.join(root, *OWN_DIR)) if root else ():
         lang = {k: v for k, v in {**found.get(mine["name"], {}), **mine}.items() if v is not None}
         if not lang.get("extensions"):
@@ -249,7 +264,9 @@ def lang_analyze(lang, root, rels, texts, fileset):
             funcs.append({**f, "file": rel})
         if lang.get("test_case"):
             cases += len(re.findall(lang["test_case"], text))
-    entries = set()
+    by_id, entries = id_links(lang, root, rels, texts, fileset)
+    for rel, found in by_id.items():
+        edges[rel] |= found
     rule = lang.get("entry_refs")
     if rule:
         for f in fileset:

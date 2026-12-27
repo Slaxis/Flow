@@ -269,7 +269,7 @@ line, in one direction (`.flow/layers.toml` says it, and a test holds it):
 ```
 canon_stats.py            the command line; the list of the machines, in their order; analyze
 canon/machines/           the machines, one file per thing measured: reading, code, tests, history, report
-canon/languages.py git.py what reads a repo through the files below
+canon/languages.py ids.py git.py what reads a repo through the files below
 canon/board.py            Machine, machine, pipeline, run_machines: it imports nothing of the canon
 canon/files.py stats.py graph.py python.py layers.py    one thing of a repo each
 ```

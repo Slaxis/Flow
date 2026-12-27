@@ -72,6 +72,12 @@ language, or correct one of Flow's, in `<target>/.claude/canon/languages/<name>.
 only the blocks that change, each one whole, and `null` takes a block out (F188). When a language the repo uses a lot is missing, offer
 to write that file.
 
+**Files linked by id** (F196). A project, or a library it uses, may name a file by an id in a text ("State.hanging" is
+`state/hanging.gd`). Flow does not guess it: the block `ids` of a language file says how an id looks (the fields are at the
+top of `scripts/canon/ids.py`). A habit of a library is written once, in the library's own file, with `"shared": ["ids"]`:
+every repo that has it as a git submodule reads that block. When many dead-code candidates turn out to be named by id
+and no such block is there, that is a finding about the ruler: offer the block, and treat nothing by those numbers.
+
 **What the script could not see** (F186). `graph.blind_spots` lists each file a language reads links from and did not
 find (Godot's autoloads, in a library that registers them in its plugin and has no `project.godot`), with the measures that may be wrong. Not empty → the
 report opens, right after the mission, with one line per entry: the file, the measures by name, and that the project

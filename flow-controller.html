@@ -88,7 +88,7 @@
   <div><b>Satisfação (3 últimos testes)</b><p class="m">S̄ = Σ(a + x) / Σ(a + x + c)</p><small>a aprovações · x expansões · c correções</small></div>
   <div><b>Qualidade da instrução (filtro)</b><p class="m">q ← q + α (y − q), α = n/(n+5)</p><small>n notas do teste · y fração sem ruído</small></div>
   <div class="health"><b>Saúde do código</b><p class="m">Q = Σ w<sub>i</sub> z<sub>i</sub> / Σ w<sub>i</sub></p><small>z<sub>i</sub> ∈ [0, 1] saúde de cada medida · w<sub>i</sub> peso</small></div>
-  <div class="health"><b>Urgência do remédio</b><p class="m">u<sub>i</sub> = w<sub>i</sub> · min(1, d<sub>i</sub> + 2 Δd<sub>i</sub><sup>+</sup>)</p><small>d<sub>i</sub> distância do verde · Δd<sup>+</sup> piora desde o último release</small></div>
+  <div class="health"><b>Urgência do remédio</b><p class="m">u<sub>i</sub> = w<sub>i</sub> · min(1, d<sub>i</sub> + 2 Δd<sub>i</sub><sup>+</sup>)</p><small>d<sub>i</sub> distância do verde · Δd<sup>+</sup> piora desde o último release · só desce quando a medida melhora</small></div>
   <div><b>Distância do alvo (candidata a Lyapunov)</b><p class="m">V = √( ((1−S̄)² + (1−Q)²) / 2 )</p><small>tem que cair até a região saudável; dentro dela, parar é bom</small></div>
 </section>
 <p class="note"><span class="m">I<sub>t</sub></span> instrução do operador · <span class="m">d<sub>t</sub> = x<sub>t</sub> + c<sub>t</sub></span> demanda depois de um teste · <span class="m">Δ<sub>t</sub></span> mudança no código<br>
@@ -140,7 +140,7 @@
   <div><b>Satisfaction (last 3 tests)</b><p class="m">S̄ = Σ(a + x) / Σ(a + x + c)</p><small>a approvals · x expansions · c corrections</small></div>
   <div><b>Quality of the instruction (filter)</b><p class="m">q ← q + α (y − q), α = n/(n+5)</p><small>n notes of the test · y share with no noise</small></div>
   <div class="health"><b>Health of the code</b><p class="m">Q = Σ w<sub>i</sub> z<sub>i</sub> / Σ w<sub>i</sub></p><small>z<sub>i</sub> ∈ [0, 1] health of each measure · w<sub>i</sub> weight</small></div>
-  <div class="health"><b>Urgency of the remedy</b><p class="m">u<sub>i</sub> = w<sub>i</sub> · min(1, d<sub>i</sub> + 2 Δd<sub>i</sub><sup>+</sup>)</p><small>d<sub>i</sub> distance from green · Δd<sup>+</sup> worsening since the last release</small></div>
+  <div class="health"><b>Urgency of the remedy</b><p class="m">u<sub>i</sub> = w<sub>i</sub> · min(1, d<sub>i</sub> + 2 Δd<sub>i</sub><sup>+</sup>)</p><small>d<sub>i</sub> distance from green · Δd<sup>+</sup> worsening since the last release · it only falls when the measure gets better</small></div>
   <div><b>Distance to the target (Lyapunov candidate)</b><p class="m">V = √( ((1−S̄)² + (1−Q)²) / 2 )</p><small>it has to fall until the healthy region; inside it, standing still is fine</small></div>
 </section>
 <p class="note"><span class="m">I<sub>t</sub></span> instruction of the operator · <span class="m">d<sub>t</sub> = x<sub>t</sub> + c<sub>t</sub></span> demand after a test · <span class="m">Δ<sub>t</sub></span> change in the code<br>

@@ -11,8 +11,8 @@ Limiares deste projeto: 💊 1.5 · ⚠️ 2.5 · 🛑 3.5 (o padrão é 💊 1 
 
 | Medida | Solidez | Histórico | Hoje | Urgência | Nível |
 |---|:-:|---|:-:|:-:|:-:|
-| código morto | ●●○○○ | `·` | 4 ⚪ | — | ⚪ |
 | cobertura de testes | ●●○○○ | `·` | 58% ⚪ | — | ⚪ |
+| código morto | ●●○○○ | `·` | 4 ⚪ | — | ⚪ |
 | **nota do canon** | | `▂` | 82% | | |
 
 `0.2.0` → `0.2.0` · barra alta é longe do verde · `·` é sem medida · sem alerta nestes releases: ciclos, propagação, commits cruzados, excesso de complexidade, massa (mediana), massa (p90)

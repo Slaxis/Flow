@@ -11,8 +11,8 @@ Limits of this project: 💊 1.5 · ⚠️ 2.5 · 🛑 3.5 (the standard is 💊
 
 | Measure | Solidity | History | Now | Urgency | Level |
 |---|:-:|---|:-:|:-:|:-:|
-| dead code | ●●○○○ | `·` | 4 ⚪ | — | ⚪ |
 | test coverage | ●●○○○ | `·` | 58% ⚪ | — | ⚪ |
+| dead code | ●●○○○ | `·` | 4 ⚪ | — | ⚪ |
 | **score of the canon** | | `▂` | 82% | | |
 
 `0.2.0` → `0.2.0` · a tall bar is far from green · `·` was not measured · no alert in these releases: cycles, propagation, cross commits, complexity excess, mass (median), mass (p90)

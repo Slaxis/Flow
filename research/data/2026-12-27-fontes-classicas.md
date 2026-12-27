@@ -1,7 +1,7 @@
 # Quatro fontes clássicas, lidas inteiras
 
 2026-12-27 · T95. A pergunta, escrita antes de abrir: o que cada uma sustenta da tabela dos princípios, e alguma mede o
-**custo de mudar** um código em função da estrutura dele? A resposta à segunda parte: nenhuma das quatro.
+**custo de mudar** um código em função da estrutura dele? A resposta à segunda parte: nenhuma das quatro. (Outras medem: [`2026-12-27-fontes-custo-da-mudanca.md`](2026-12-27-fontes-custo-da-mudanca.md).)
 
 | Fonte | O texto lido | O que ela diz | O que muda na teoria |
 |---|---|---|---|

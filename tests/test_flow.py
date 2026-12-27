@@ -1324,6 +1324,8 @@ class FlowTest(unittest.TestCase):
         self.assertEqual([s["remedy"] for s in steps], ["modularize", "simplify"], "two measures, one remedy: one row; in a tie of urgency, the principle that comes first")
         self.assertEqual([m["field"] for m in steps[0]["measures"]], ["propagation_cost", "file_excess_over_4k_tokens"])
         self.assertEqual([s["level"] for s in steps], [3, 3])
+        self.assertLess((said := self.run_flow("--doctor")).index("| propagação |"), said.index("| excesso de complexidade |"),
+                        "the dossier breaks the tie as the treatment does")
         self.assertEqual(steps[0]["command"], "/canon modularizar", "the command, as the language of the project says it")
         net = self.visits({}, {"propagation_cost": 0.40, "reached_by_tests_ratio": 0.4})["treatment"]
         self.assertEqual([s["remedy"] for s in net], ["test", "modularize"], "the net before the surgery")

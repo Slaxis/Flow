@@ -15,11 +15,24 @@ Como ler:
   [`data/`](data/). O paper sai em inglês quando a teoria e os dados estiverem prontos. As fórmulas e os
   diagramas aparecem desenhados no GitHub.
 
-**O que ainda não se sabe.** A pergunta da pesquisa é se um canon melhor barateia a mudança. **Ela ainda não foi
+**O que ainda não se sabe.** A pergunta da pesquisa é se um canon melhor barateia a mudança. **Aqui ela ainda não foi
 respondida.** O que existe até 2026-12-27: as definições, os instrumentos rodando, 13 lotes em que o tamanho da mudança
-explica a maior parte da energia, e nenhuma medida em que a massa do canon tenha sido separada do tamanho. Nenhuma das
-fontes lidas mediu isso também: elas medem a estrutura, não o custo da mudança. As hipóteses
+explica a maior parte da energia, e nenhuma medida em que a massa do canon tenha sido separada do tamanho. As hipóteses
 H1 a H22 estão todas por testar, e quase todo dado vem de um operador só, o autor.
+
+**O que os outros já mediram.** Quatro estudos chegam perto da pergunta, e todos apontam para o mesmo lado
+([`data/2026-12-27-fontes-custo-da-mudanca.md`](data/2026-12-27-fontes-custo-da-mudanca.md)):
+
+| Estudo | O que comparou | O que achou | O que falta para responder aqui |
+|---|---|---|---|
+| Trivedi e Schmitt 2026 | agentes em pares de repos iguais na arquitetura e diferentes na limpeza, 660 rodadas | 7 a 8% menos tokens no limpo, a mesma taxa de acerto; por tarefa, de −47% a +44% na entrada | a arquitetura ficou parada: nada diz de C1; os autores são de quem vende a ferramenta |
+| Gullstrand Heander et al. 2026 | agentes revisando 465 PRs | cada ponto de CodeHealth, 3,5% a 6,1% menos tokens | é associação, some quando se desconta o tamanho dos arquivos, e é revisão, não construção |
+| Tornhill e Borg 2022 | pessoas, 39 bases de código | 124% mais tempo no código de baixa qualidade | não são agentes; os autores deixam a causa em aberto |
+| Cai et al. 2025 | mais de 1.200 projetos de uma empresa | mais propagação, mais linhas gastas em consertar do que em criar | é correlação; só o resumo foi lido |
+
+Dois avisos para as medidas daqui. O efeito com agentes, quando aparece, é de **poucos por cento**, e a energia por linha
+dos nossos 13 lotes varia 8 vezes: eles não teriam como vê-lo. E o que falta, que é a parte própria desta pesquisa, é a
+**estrutura** (as dependências, a massa do fecho) contra os tokens de **construir**, do pedido ao teste aprovado.
 
 ## O núcleo
 
@@ -116,6 +129,9 @@ $$
 \max \; \eta_t = \frac{S_{t+1} - S_t}{E_t}
 $$
 
+A frase é uma imagem: $S$ não passa de 1, então perto do teto $\eta$ vai a zero para qualquer passo, bom ou ruim. Ela serve
+para escolher entre dois passos dados do mesmo lugar, não para comparar releases.
+
 Um canon melhor é, por definição, o que barateia esse caminho; se as medidas do Flow acham esse canon é a pergunta em
 aberto (H1). O processo converge, "cessam as features e a satisfação está
 máxima", mas não é estático: "a contemplação de $C_t$ faz o operador sempre ver mais".
@@ -146,8 +162,8 @@ mede nele.
 
 | | Princípio | O que o sustenta | Por que nessa posição | Medido no canon por |
 |---|---|---|---|---|
-| C1 | Hierarquia de dependências: elas apontam numa direção só | Parnas 1972 (a hierarquia "uses" deixa podar e reusar; o argumento é um exemplo, sem dados), Stevens et al. 1974 ⏳; a propagação medida em Mozilla e Linux (MacCormack et al. 2006), os ciclos em código real (Melton e Tempero 2007 ⏳) | o mais sustentado, mas pela estrutura: nenhuma das lidas mede o custo da mudança | ciclos, propagação, commits cruzados |
-| C2 | Rede de testes eficiente: os testes alcançam o que muda | sem rede, um conserto pode quebrar sem ninguém ver: 7,3% das refatorações geradas por modelos quebraram de fato quem as chamava | é condição para mexer em qualquer outro | cobertura de testes |
+| C1 | Hierarquia de dependências: elas apontam numa direção só | Parnas 1972 (a hierarquia "uses" deixa podar e reusar; o argumento é um exemplo, sem dados), Stevens et al. 1974 ⏳; a propagação medida em Mozilla e Linux (MacCormack et al. 2006), os ciclos em código real (Melton e Tempero 2007 ⏳) | o mais sustentado, mas pela estrutura: destas, nenhuma lida mede o custo da mudança (Cai et al. 2025 correlacionam a propagação com linhas de conserto) | ciclos, propagação, commits cruzados |
+| C2 | Rede de testes eficiente: os testes alcançam o que muda | sem rede, um conserto pode quebrar sem ninguém ver: em 7,3% das refatorações geradas por modelos, uma checagem estática achou um chamador possivelmente quebrado (nenhuma quebra foi executada) | é condição para mexer em qualquer outro | cobertura de testes |
 | C3 | Evolução saudável: as mudanças se concentram onde o código aguenta | hotspots e acoplamento de mudança em repositórios reais (Tornhill 2015 ⏳; Mo et al. 2015 ⏳; Gall et al. 1998 ⏳) | diz onde olhar primeiro: um defeito num arquivo que nunca muda custa pouco | hotspots |
 | C4 | Responsabilidade única: cada parte tem uma razão para mudar | McCabe 1976 (o limite de 10 é dele, "reasonable, but not magical", e abre exceção para um `case` grande); a coesão de Stevens et al. 1974 ⏳ | é causa do C5: unidades grandes e emboladas aumentam o que se lê | excesso de complexidade |
 | C5 | Contexto limitado: para mudar uma parte, lê-se pouco além dela | Parnas 1972 (cada módulo esconde uma decisão) e, para agentes, o desempenho cai com a entrada (Chroma 2025; Liu et al. 2023) | é efeito do C1 e do C4 | massa (mediana, p90), arquivos grandes |
@@ -206,7 +222,9 @@ dados contradigam muda lá, com a data e o porquê, nunca para melhorar a foto.
 
 *Desdobra:* as duas: os símbolos da volta e do ótimo.
 
-O tempo $t$ conta releases: cada release fechado é um ponto, com um teste na mão.
+O tempo $t$ conta **voltas**: cada uma vai do pedido ao teste na mão. Uma volta tem um ou mais **lotes**, o que o agente
+constrói de uma vez. Um **release** fecha com uma volta ou mais: a correção que o teste pede abre outra, no mesmo release. O
+canon e a nota são medidos por release; a energia, por lote. Até 2026-12-27 a teoria dizia que $t$ conta releases (T95).
 
 | Símbolo | Nome | O que é | |
 |:-:|---|---|---|
@@ -400,7 +418,7 @@ do nome que cada framework dá. Funcionalidade e componente entram no mesmo mód
 e aguenta uma mudança de estrutura: é a rede que um remédio precisa. Mas quando falha não diz onde, e cobre poucos
 caminhos. Embaixo, ele aponta a função e é barato. Mas confere contra uma promessa que o próprio agente tirou do código,
 e quebra quando a estrutura se move. As duas pontas se completam: quando um teste de cima falha e nenhum de baixo falhou,
-falta um teste embaixo (Fowler 2012).
+falta um teste embaixo, ou o que existe está errado (Fowler 2012).
 
 **A qualidade dos testes.** [D] 2026-12-21 · "Isso impacta numa medida de qualidade dos testes, assim como já temos a
 medida de qualidade do código subótimo, e que já de certa forma tratamos na dica de instrução, a qualidade do
@@ -463,15 +481,16 @@ um pedido claro também pode estar errado (veja as [ameaças](#ameaças-à-valid
 
 **O que os primeiros lotes dizem da equação.** 2026-12-21 · Em 13 lotes, o tamanho da mudança explica a maior parte da
 energia: a correlação dos logs é 0,87. A inclinação é 0,94, com erro padrão de 0,16 (de 0,59 a 1,29, a 95%); nos 10
-primeiros lotes é 0,74, e sem os tokens dos agentes, 0,66. O 1 que a equação prevê para $\Delta$ cabe na primeira faixa, e
-isso prova pouco: qualquer modelo em que mais linhas custam mais prevê algo parecido. O que distinguiria a equação é $M$
+primeiros lotes é 0,74, e sem os tokens dos agentes, 0,66. A equação de uma parte só prevê 1 para $\Delta$. A de
+duas partes, logo abaixo, prevê menos que 1, chegando perto de 1 nos lotes grandes: a entrada se paga mesmo quando se
+escreve pouco. As faixas não separam as duas, e isso prova pouco: qualquer modelo em que mais linhas custam mais prevê algo parecido. O que distinguiria a equação é $M$
 ou $q$ explicarem o que o tamanho não explica, e a massa e a qualidade não foram controladas. Um efeito de $q$ só pode ser procurado no que sobra, a energia por linha, que varia 8
 vezes entre os lotes ([`data/2026-12-21-energia-dos-lotes.md`](data/2026-12-21-energia-dos-lotes.md)).
 
 **A massa pesa duas vezes.** [P] 2026-12-16 · O que o agente lê a mais custa tokens, e também aumenta o
 erro: os modelos ficam menos confiáveis à medida que a entrada cresce (Chroma 2025; Liu et al. 2023; o
 SWE-bench mostra a queda com o tamanho do contexto). Um erro vira demanda no teste seguinte. Então $M$
-age sobre $E$ direto, pela equação, e de novo por $d_{t+1}$.
+age sobre $E$ direto, pela equação, e de novo pela correção $c_{t+1}$.
 
 **A massa é paga por agente.** [D] Cada agente lê o próprio contexto do zero. [D] 2026-12-27 · Essa leitura de
 entrada é um custo à parte: paga-se uma vez por agente, antes de escrever a primeira linha, e não depende de quanto se
@@ -497,7 +516,8 @@ $$
 $$
 
 Num canon modular ($M_c \approx 0$) ele compensa; num emaranhado, só se a mudança for grande. Nem $\kappa$ nem $k$ foram
-medidos. Até 2026-12-27 a teoria dizia que o paralelo custa sempre $(n-1)\,M_c$ a mais, e essa conta não saía da
+medidos, e falta à conta o que se gasta combinando os agentes. Quem os constrói diz o contrário do que ela sugere: vários
+agentes "typically use 3-10x more tokens than single-agent approaches for equivalent tasks" (Anthropic 2026). Até 2026-12-27 a teoria dizia que o paralelo custa sempre $(n-1)\,M_c$ a mais, e essa conta não saía da
 equação: ela somava só as massas e esquecia os deslocamentos. A revisão hostil da teoria achou o erro (T94).
 
 ```mermaid
@@ -667,8 +687,9 @@ dela, ficar parado é saudável, e ninguém persegue os últimos pontos da nota.
 escolhe não pagar a dívida (o protótipo da seção dos remédios) fica fora da região de propósito. Até 2026-12-27 a teoria
 pedia que $V$ caísse sempre e que $\rho$ chegasse a 1, o que contradizia essas regras (T94).
 
-É uma afirmação que se mede, não uma que se promete: se, fora da região, $V$ não cai de release a release, o controle
-não está funcionando. Que $V$ seja uma função de Lyapunov não está provado.
+É uma afirmação que se mede, não uma que se promete, e a leitura tem um cuidado: $V$ parado não prova nada sozinho. Uma
+medida muito além do vermelho pode melhorar bastante com $z_i$ ainda em 0, e a janela de três testes pode não ter virado. É
+contra o controle $V$ subir fora da região, ou ficar parado enquanto as medidas cruas também não andam. Que $V$ seja uma função de Lyapunov não está provado.
 
 ## O placar
 
@@ -732,12 +753,16 @@ esconde uma medida que piora enquanto outras melhoram. Com $d_{i,t} = 1 - z_{i,t
 uma medida é
 
 $$
-u_{i,t} = w_i \,\min\!\left(1,\; d_{i,t} + h\,\max(0,\; d_{i,t} - d_{i,t-1})\right), \qquad h = 2
+\tilde u_{i,t} = w_i \,\min\!\left(1,\; d_{i,t} + h\,\max(0,\; d_{i,t} - d_{i,t-1})\right), \qquad h = 2
 $$
 
-O segundo termo olha $h$ releases à frente: uma medida que piora depressa chama antes de chegar ao vermelho. A urgência só
-desce quando a medida melhora; parar de piorar não basta, a não ser para a que está perto do verde e só tinha chamado pela
-subida. Uma medida que a régua não viu direito fica sem urgência (decisão 0028). O nível do projeto é o da medida mais
+$$
+u_{i,t} = \begin{cases} \tilde u_{i,t} & \text{se a medida melhorou, ou se parou de piorar com } w_i\, d_{i,t} < 1 \\ \max(\tilde u_{i,t},\; u_{i,t-1}) & \text{nos outros casos} \end{cases}
+$$
+
+O $h$ olha releases à frente: uma medida que piora depressa chama antes de chegar ao vermelho. A segunda linha é a memória:
+a urgência só desce quando a medida melhora; parar de piorar não basta, a não ser para a que está perto do verde e só tinha
+chamado pela subida. Uma medida que a régua não viu direito fica sem urgência (decisão 0028). O nível do projeto é o da medida mais
 urgente:
 
 | $\max_i u_i$ | Nível | O que o processo faz |
@@ -795,8 +820,8 @@ teoria: o Flow não o imprime.
 | 0.4.0 | (0,80; 0,723) | 76% | (+0,133; −0,005) | 0,133 | +0,100 | +0,088 |
 
 De um release ao outro, a proximidade foi de 70% a 76%. Todo o passo veio da janela da satisfação, e a nota ficou
-parada, dentro da faixa morta. O teste da própria 0.4.0 ainda não tinha vindo: o passo diz que um teste ruim saiu da
-janela dos três últimos, não que a 0.4.0 agradou.
+parada, dentro da faixa morta. O teste da própria 0.4.0 ainda não tinha vindo: o passo diz que um teste com
+correções ($S = 0{,}60$) saiu da janela dos três últimos e um só com aprovação entrou, não que a 0.4.0 agradou.
 
 **O cuidado com a nota.** [D] O `principles.md` já diz "métrica não é meta". Um número só convida a
 otimizar o número. Por isso a nota nunca entra no pedido que o agente recebe, e sempre aparece junto das
@@ -822,9 +847,10 @@ satisfação que separa correção de expansão, os ciclos contados uma vez só 
 ```
 
 A leitura: na 0.3.22 o canon melhorou (os testes passaram a alcançar o código) e o operador, embora com correções,
-sobretudo pediu mais. Na 0.4.0 o canon ficou parado. A 0.4.0 ainda está fora da região saudável: o doctor de hoje daria
-urgência 3 à medida que mais puxa a nota, a complexidade, com 22 funções acima de 10 caminhos, puxão 3 (o próximo,
-arquivos grandes, puxa 2).
+sobretudo pediu mais. Na 0.4.0 o canon ficou parado. Pela contagem da época, a
+medida que mais puxa a nota é a complexidade, com 22 funções acima de 10 caminhos, puxão 3 (o próximo, arquivos grandes,
+puxa 2). O doctor de hoje não lê essas duas contagens, lê o excesso somado, que não foi medido na 0.4.0; na 0.7.2, com 21
+funções, ele era 232, urgência 2,2: hora do remédio, e portanto fora da região saudável.
 
 **O que o exemplo ensina sobre a conta.** Com a satisfação antiga, $a/(a+d)$, a 0.3.22 tinha $\bar S = 0{,}22$ e caía em
 "arrumando a coisa errada". Nenhum fato mudou, só a fórmula: um pedido de mais contava como defeito. O quadrante depende
@@ -992,11 +1018,11 @@ flowchart TD
 
 | A regra | O achado que a sustenta |
 |---|---|
-| **1. Confirmar o diagnóstico antes de tratar.** O remédio abre o código e diz se a medida aponta um problema de verdade. | Num estudo de 2026 com agentes consertando arquitetura, 63,1% dos defeitos apontados pelo detector eram falsos. No próprio Flow, duas das três medidas vermelhas da 0.4.0 eram erro da régua (F40, F41). |
-| **2. A rede vem antes da cirurgia.** Com a cobertura no vermelho, o primeiro remédio é testar o que existe, qualquer que seja a urgência das outras. | De 1.455 refatorações geradas por modelos, 7,3% quebraram de fato quem as chamava. A régua de triagem do estudo marcou 93,8% como de risco alto, o que descreve a régua, não os defeitos; e o estudo não compara com e sem testes. A regra é prudência, não achado. |
+| **1. Confirmar o diagnóstico antes de tratar.** O remédio abre o código e diz se a medida aponta um problema de verdade. | Num estudo de 2026 com agentes consertando arquitetura, 63,1% dos defeitos apontados pelo detector eram falsos (41 de 65, num projeto só). No próprio Flow, duas das três medidas vermelhas da 0.4.0 eram erro da régua (F40, F41). |
+| **2. A rede vem antes da cirurgia.** Com a cobertura no vermelho, o primeiro remédio é testar o que existe, qualquer que seja a urgência das outras. | De 1.455 refatorações geradas por modelos, uma checagem estática achou em 7,3% um chamador possivelmente quebrado; nada foi executado. A régua de triagem do estudo marcou 93,8% como de risco alto, o que descreve a régua, não os defeitos; e o estudo não compara com e sem testes. A regra é prudência, não achado. |
 | **3. O remédio propõe, não constrói.** Ele devolve itens pequenos para o plano; quem constrói é o `/feature`, um por vez. | Em refatorações grandes de vários arquivos, agentes resolvem 22% das tarefas e uma pessoa 87%; as falhas são perder o fio e inundar o contexto. O plano é a memória. |
 | **4. Conservador.** Passos pequenos, os testes verdes a cada um; nada de "já que estou aqui". | No mesmo estudo de 2026, o agente mais agressivo criou 140 defeitos novos: quanto mais agressivo o conserto, pior o saldo. |
-| **5. Só conta se a medida mexer.** O canon seguinte mostra a medida que chamou o remédio; se ela não mexeu, o remédio não contou. | Nas refatorações feitas por agentes, as duas operações mais frequentes são de detalhe (renomear uma variável, trocar um tipo), e mesmo nos commits em que refatorar era a intenção declarada o ganho nas medidas de estrutura foi pequeno. O estudo não mostra que um remédio dirigido por uma medida ganha mais; a regra existe porque não se pode supor o ganho (H13). |
+| **5. Só conta se a medida mexer.** O canon seguinte mostra a medida que chamou o remédio; se ela não mexeu, o remédio não contou. | Nas refatorações feitas por agentes, as duas operações mais frequentes são de detalhe (renomear uma variável, trocar um tipo), embora a maior categoria somada seja a de alto nível; e mesmo nos commits em que refatorar era a intenção declarada o ganho nas medidas de estrutura foi pequeno. O estudo não mostra que um remédio dirigido por uma medida ganha mais; a regra existe porque não se pode supor o ganho (H13). |
 
 **O remédio é um investimento.** [P] Um pack de remédio gasta a energia $E_r$ e não muda nada que o
 operador veja: $\Delta S \approx 0$. Ele se paga depois, porque tira massa da região tratada, de $M$ para
@@ -1033,15 +1059,15 @@ quem afeta quem:
 
 ```mermaid
 flowchart LR
-    M["massa Mₜ"] -->|"H1 ↑"| ES["Eₜ / ΔS"]
-    R["cobertura de testes"] -->|"H2 ↓"| d["demanda dₜ"]
+    M["massa Mₜ"] -->|"H1 ↑"| ES["energia por feature<br/>aprovada, Ē"]
+    R["cobertura de testes"] -->|"H2 ↓"| d["correção cₜ₊₁"]
     Ho["hotspot"] -->|"H3 ↑"| D["deslocamento Δₜ"]
     t["releases"] -->|"H4"| S["Sₜ → 1"]
     t -->|"H5 ↑"| q["qualidade qₜ"]
     s["tamanho de sᵢ"] -->|"H6 ótimo"| eta["eficiência η"]
     Mo["modularidade"] -->|"H7 ↓"| Ov["paralelo − serial"]
-    V["--verify"] -->|"H8 ↓"| d1["dₜ₊₁"]
-    W["peso × zona ruim"] -->|"H9 ↑"| d1
+    V["--verify"] -->|"H8 ↓"| d
+    W["peso × zona ruim"] -->|"H9 ↑"| d
     L["a escada"] -->|"H10 ↓"| D
     L -->|"H11 se paga"| eta
     Re["o remédio"] -->|"H12, H13 ↓"| M
@@ -1049,15 +1075,18 @@ flowchart LR
     q -->|"H15 ↓"| EL["energia por linha"]
     q -->|"H16 ↑"| N["leap ótimo n*"]
     q -.-|"H17: sem efeito"| Hb["bugs por token<br/>da revisão hostil"]
-    Pl["o plano muda<br/>antes do sim"] -->|"H18 ↑"| d1
+    Pl["o plano muda<br/>antes do sim"] -->|"H18 ↑"| d
     Te["teste que entra<br/>direto no módulo"] -->|"H19, H20 ↓"| Fu["fugas"]
     Te -.-|"H19: sem efeito"| cR["correção<br/>de requisito"]
     Sv["teste de serviço"] -->|"H21 ↓"| Tm["testes refeitos<br/>num remédio"]
     cR -->|"H22 ↑"| EF["energia até fechar"]
 ```
 
-- **H1** A energia por satisfação cresce com a massa: $\partial (E_t / \Delta S_t) / \partial M_t > 0$.
-  *Mede:* $E_t$ (F3), $M_t$ (F11), $S_t$ (F20).
+- **H1** A energia por feature aprovada cresce com a massa: $\partial \bar E_{\text{ok}} / \partial M > 0$, com o tamanho da
+  mudança e a época do projeto descontados. *Mede:* $\bar E_{\text{ok}}$ (F3), $M_t$ (F11), $\Delta_t$; e, para "a mesma
+  ideia", a mesma tarefa em dois canons (T12), que é o único jeito de segurar o tamanho dela. *Tamanho esperado:* poucos
+  por cento, pelos estudos lidos; sem dezenas de rodadas por lado, um resultado nulo não diz nada. (Até 2026-12-27 a H1
+  dividia $E_t$ por $\Delta S_t$, que vai a zero quando a satisfação satura: ela se confirmaria sozinha com o tempo.)
 - **H2** Menos cobertura de testes, mais correção do que acabou de ser feito. *Mede:*
   `reached_by_tests_ratio` (canon) contra $c_t$ (F49).
 - **H3** Num hotspot (muda muito e é grande), $\Delta$ é maior para uma ideia do mesmo tamanho. *Mede:*
@@ -1073,14 +1102,15 @@ flowchart LR
   mantém o Flow, medida no banco de provas com o canon e a instrução parados. *Mede:* o tamanho das skills
   (F3) e o banco de provas (T12).
 - **H7** A diferença de energia entre o paralelo e o serial cai com a modularidade: num canon modular ($M_c$ pequeno),
-  `--subagents` gasta o mesmo que o serial ou menos; num emaranhado, com mudanças pequenas, gasta mais. *Mede:* agentes, tokens por agente e
+  `--subagents` gasta o mesmo que o serial ou menos; num emaranhado, com mudanças pequenas, gasta mais. A literatura lida é contra a primeira metade: de 3 a 10 vezes mais
+  tokens com vários agentes (Anthropic 2026). *Mede:* agentes, tokens por agente e
   flags (F3), contra a massa e a propagação (F11).
-- **H8** O segundo observador se paga: a energia do verificador é menor que a que a queda de $d_{t+1}$
-  poupa, ou seja, $\eta$ sobe somando os dois releases. *Mede:* as flags e os tokens do verificador (F3) contra
-  $d_{t+1}$ (F20).
-- **H9** Os pesos da solidez predizem a demanda: uma medida ●●●●● em zona ruim antecipa $d_{t+1}$ melhor
+- **H8** O segundo observador se paga: a energia do verificador é menor que a que a queda da correção
+  $c_{t+1}$ poupa, ou seja, $\bar E_{\text{ok}}$ cai. *Mede:* as flags e os tokens do verificador (F3) contra
+  $c_{t+1}$ (F49); a expansão fica de fora, porque não é falha de ninguém.
+- **H9** Os pesos da solidez predizem a correção: uma medida ●●●●● em zona ruim antecipa $c_{t+1}$ melhor
   que uma ●○○○○. Se for o contrário, o dado corrige a solidez, e a ordem da tabela deixa de ser opinião. *Mede:*
-  o $z_i$ de cada medida por release (F34) contra $d_{t+1}$ (F20), em vários projetos.
+  o $z_i$ de cada medida por release (F34) contra $c_{t+1}$ (F49), em vários projetos.
 - **H10** A escada baixa o deslocamento sem baixar a satisfação: com ela, uma ideia do mesmo tamanho custa
   menos linhas, $M_{t+1}$ cresce menos, e $S$ não cai. *Mede:* as linhas do ledger por id e o canon de cada
   lote (F32), antes e depois do F29; $S_t$ (F20).
@@ -1159,7 +1189,11 @@ Os cruzamentos são do F4. A linha de base $C_0$ de cada repo (T8) está em
 
 - **Um operador só,** que também é o testador e conhece a teoria.
 - **A máquina muda:** modelos e versões do Flow variam no tempo; por isso $s_i$ é variável, não constante.
-- **Poucos pontos:** um por release; dezenas por projeto, não milhares.
+- **Poucos pontos:** um por release; dezenas por projeto, não milhares. Nenhuma hipótese tem ainda o tamanho de amostra nem
+  a regra de parada escritos; o T96 os escreve antes de medir.
+- **$S$ não mede o valor entregue.** É uma razão de notas: um release que quase nada faz e recebe um "ok" vale 1,00. E $s^*$
+  nunca recebeu um número; $\sigma = 0{,}5$, o piso da região saudável, aceita metade das notas como correção. Um teste sem
+  nota nenhuma não tem $S$ nem $y$, e não entra na conta.
 - **A triagem é julgamento,** e o mesmo agente que constrói também classifica.
 - **Tokens estimados:** o canon usa caracteres / 4.
 - **A casa cara fica com o momento ruim.** Se a verificação sobe quando $q$ cai, os efforts altos acumulam os pedidos
@@ -1243,6 +1277,18 @@ que cada fonte lida diz está em
   a conferir (T11)
 - ISO/IEC 25010. Modelos de qualidade de sistemas e software; satisfação como qualidade em uso. ·
   a conferir (T11)
+- Trivedi, P.; Schmitt, O. (2026). Does code cleanliness affect coding agents? A controlled minimal-pair study. O estudo mais
+  próximo da H1. · <https://arxiv.org/abs/2605.20049> · lidos o resumo e trechos em 2026-12-27
+- Gullstrand Heander, L.; Borg, M.; Söderberg, E.; Rydenfält, C. (2026). CodeHealth predicts the token cost of agentic code
+  review. · <https://arxiv.org/abs/2610.21914> · lidos o resumo e trechos em 2026-12-27
+- Tornhill, A.; Borg, M. (2022). Code Red: the business impact of code quality. O custo de mudar, com pessoas. ·
+  <https://arxiv.org/abs/2203.04374> · lidos o resumo e trechos em 2026-12-27
+- Cai, Y. et al. (2025). Understanding architectural complexity, maintenance burden, and developer sentiment: a large-scale
+  study. A propagação contra o esforço de manutenção. ·
+  <https://research.google/pubs/understanding-architectural-complexity-maintenance-burden-and-developer-sentiment-a-large-scale-study/>
+  · lido o resumo em 2026-12-27
+- Anthropic (2026). Building multi-agent systems: when and how to use them. O custo de vários agentes (H7). ·
+  <https://claude.com/blog/building-multi-agent-systems-when-and-how-to-use-them> · lida em 2026-12-25
 - MacCormack, A.; Rusnak, J.; Baldwin, C. (2006). Exploring the structure of complex software designs: an
   empirical study of open source and proprietary code. *Management Science* 52(7). A propagação (C1). ·
   <https://doi.org/10.1287/mnsc.1060.0552> · lida em 2026-12-27, na versão de trabalho (HBS 05-016)
@@ -1338,7 +1384,7 @@ que cada fonte lida diz está em
 - Horikawa, K. et al. (2025). Agentic refactoring: an empirical study of AI coding agents. *ACM TOSEM*.
   O que os agentes refatoram, nos commits com essa intenção declarada (a regra 5). · <https://arxiv.org/abs/2511.04824> · lido o resumo
 - Waseem, M.; Ahmad, A.; Abrahamsson, P. (2026). When LLM-generated refactorings ripple. O risco de
-  quebrar quem chama (a regra 2). · <https://arxiv.org/abs/2610.24790> · lido o resumo
+  quebrar quem chama (a regra 2). · <https://arxiv.org/abs/2610.24790> · lidos o resumo e trechos
 - Cordeiro, J.; Noei, S.; Zou, Y. (2024). An empirical study on the code refactoring capability of large
   language models. Onde o modelo ganha da pessoa, e onde perde. · <https://arxiv.org/abs/2411.02320> ·
   lido o resumo

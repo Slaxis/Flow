@@ -137,7 +137,7 @@ def episodes(rows: list[dict], last: int) -> list[dict]:
                 run = None
         if run:
             out.append({**run, "end": "open" if run["to"] == last else "unmeasured"})
-    return sorted(out, key=lambda e: (e["from"], -e["peak"], e["field"]))
+    return sorted(out, key=lambda e: (e["from"], -e["peak"]))
 
 
 def at_rest(row: dict, x, limits: tuple = LIMITS) -> int:
@@ -284,7 +284,7 @@ def _dossier(found: dict, start: int) -> list[str]:
     versions = found["versions"]
     seen = [r for r in found["rows"] if any(pt and pt["level"] for pt in r["points"][start:]) or r["now"] and (r["now"]["level"] or r["now"].get("doubt"))]
     out = [T("doctor.dossier"), "", T("doctor.columns"), "|---|:-:|---|:-:|:-:|:-:|"]
-    for r in sorted(seen, key=lambda r: (-r["now"]["urgency"], r["field"])):
+    for r in sorted(seen, key=lambda r: -r["now"]["urgency"]):
         now = r["now"]
         today = f"{_measure(now['x'], r['unit'])} {now['zone']}" + _as_of(versions, r["at"] if r["stale"] else None)
         bars = spark([None if pt is None or pt.get("doubt") else pt["d"] for pt in r["points"][start:]])

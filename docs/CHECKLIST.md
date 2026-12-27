@@ -206,6 +206,7 @@
 | F173 | três dúvidas do passo e dos branches | - | todo | each has a red test and its fix, or is dropped with why |
 | F185 | duas escritas no razão e a rede velha | - | todo | each has a red test and its fix, or is dropped with why |
 | F193 | o doctor diz certo o que melhorou | - | todo | the red tests of `.flow/hostile/2026-12-27/` go green; each doubt has its test, red first, or leaves |
+| F195 | os títulos no bloco, com código e barra | - | todo | the two red tests of `.flow/hostile/2026-12-27/` go green; each doubt has its test, red first, or leaves |
 | F143 | the edge of one point of the score | - | todo | a change of exactly one point reads the same whatever the numbers |
 | F147 | a energia de features inteiras | - | todo | the five red tests of 2026-12-22 pass in `tests/` |
 | F151 | três dúvidas da revisão do idioma | - | todo | each has a red test and its fix, or is dropped with why |
@@ -393,5 +394,5 @@
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
 | F186 | aviso: o canon não achou os autoloads | - | dev | 0.20.0: with a plugin that registers autoloads and no `project.godot`, `graph.blind_spots` names the file and the measures, and `--canon` and `--doctor` print it (`tests/golden/flow/lib/doctor.txt`); the reach and the dead code in doubt ask for no remedy, and a cycle still does; on ten repos of the author the numbers did not change, and only the library that registers autoloads is warned, until its own language file says where they are; hostile review: two bugs of the feature, fixed; by hand: whether the line says what to do |
-| F194 | o bloco diz qual projeto subiu de versão | F142 | todo | in the Vila the block opens with the title of the app, not with the wave; in Flow itself it reads `🌊 Flow · v...` |
+| F194 | o bloco diz qual projeto subiu de versão | F142 | dev | 0.20.1: `test_the_block_opens_with_the_project_that_moved`; the 108 batches of the ledger of Flow printed again, and only the first line of each changed; by hand: a batch in another project opens with its own icon and name |
 | F189 | o `/canon` que o automático pode chamar | - | todo | in a fresh session, a yes to the doctor runs `/canon <remedy>` with no block, and a sentence that is not about it does not call it |

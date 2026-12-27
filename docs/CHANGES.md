@@ -5,6 +5,7 @@ lines between the version you had and the new one.
 
 | Version | Ids | What you see |
 |---|---|---|
+| 0.20.2 | F189 | A yes to the doctor now runs the remedy: until here Claude Code refused to call `/canon` by itself, and the yes was kept with nothing done. `/canon` also answers to "review the structure of this repo", and it may run only its own measuring script without asking, no longer any `python` or `git` |
 | 0.20.1 | F194 | The block that opens the report of a batch says which project moved, by its own name and icon; the wave is only of Flow itself |
 | 0.20.0 | F186 | In a Godot library that registers its autoloads in its plugin, with no `project.godot`, `/canon` and `/flow doctor` now say they did not find the autoloads and which measures may be wrong. While that lasts, the doctor asks no remedy by test coverage or by dead code, which can only look worse than they are |
 | 0.19.1 | T94 | The theory of the canon, corrected by a hostile review: what parallel agents really cost, where the control should stop, the example recomputed, the sources not yet read marked, and the main question said to be still open |

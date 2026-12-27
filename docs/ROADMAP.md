@@ -64,7 +64,7 @@
 | P37 | The propagation in small repos, studied | T48, T64 | |
 | P38 | The canon's numbers, steady | T49, F59 | 0.11.3 The hostile review |
 | P39 | The hostile review, offered | F60 | 0.11.3 The hostile review |
-| P40 | The old bugs of the plan, fixed | F62, F63, F65, F72, F76, F102, F104, F107, F108, F109, F110, F116, F117, F118, F119, F120, F121, F122, F123, F124, F125, F126, F135, F141, F143, F147, F151, F160, F161, F162, F169, F170, F171, F172, F173, F185, F193, F195 | |
+| P40 | The old bugs of the plan, fixed | F62, F63, F65, F72, F76, F102, F104, F107, F108, F109, F110, F116, F117, F118, F119, F120, F121, F122, F123, F124, F125, F126, F141, F143, F147, F151, F160, F161, F162, F169, F170, F171, F172, F173, F185, F193, F195 | |
 | P41 | The old bugs of the canon, fixed | F66, F67, F68, F69, F85, F86, F87 | |
 | P42 | A hand test counts | F61 | 0.11.3 The hostile review |
 | P43 | The canon's remedy: simplificar (the reserve of the quadrant, F36: asked by the canons of 0.10.2, 0.12.4 and 0.13.2, run on 0.16.1 on 2026-12-24 with the excess of complexity at 261; T51, the reminder to run it, left that day, merged into its items, by the author's yes) | T82, T83, T84 | |
@@ -118,7 +118,7 @@
 | P93 | The robust Flow: the theory, run as an experiment ([D] 2026-12-27 "uma ferramenta que tá rodando 'certo' pra mim") | T97, F192, T96 | The robust Flow |
 | P94 | The site as the documentation ([D] 2026-12-27 "o cheat sheet, a explicação 'for dummies' e a explicação 'for scientists'") | T98 | The robust Flow |
 | P95 | The theory, corrected by its hostile review (split from P75) | T94 | 0.19.1 The hostile research |
-| P96 | Before the experiment: the ruler and the remedy work (split from P87 and P88) | F186, F194, F189 | The robust Flow |
+| P96 | Before the experiment: the ruler and the remedy work (split from P87 and P88) | F186, F194, F189, F135 | The robust Flow |
 
 ## Trilha
 
@@ -126,7 +126,7 @@ The order the features are built in, and the pointer of the release on it (F105)
 
 | Ponteiro | Trilha |
 |---|---|
-| F74 | F3, F105, F106, F111, F114, F112, F113, F115, F71, F70, F64, F77, F74, T69, F132, T70, T71, T67, T68, T72, T73, T74, T75, T78, F142, F144, F146, F136, T80, F47, T35, T87, F166, F164, F167, F168, T93, F186, F194, F189, T94, T95, T97, F192, T42, T98, T96, T88, F191, F174, F175, F176, F177, F190, F179, T89, F188, F187, T90, T91, T92, F165, F182, F183, F178, F180, F181, F184, T82, T83, T84, F159, F158, F148, F150, F149, F152, T76, F137, T77, F134, F145, F139, F138, F140, F133, F163, T65, T66, F127, F128, F129, F157, T86, T85, F104, F102, F107, F108, F135, F141, F151, F161, F160, F162, F169, F170, F171, F172, F173, F185, F193, F195, F147, F143, F116, F117, F118, F119, F121, F122, F123, F124, F125, F56, F57, F58, F62, F63, F65, F72, F66, F67, F86, F87, F85, F68, F69, F89, F109, F110, F120, F126, T59, T60, T61, F76, F10, T12, F4, F13, F14, F16, F5, T58, F78, F79, F80, F81, F82, F83, T48, T64, T39, F48, F2, T11, T23, F6, F7, F8, T63, F130, F131 |
+| F74 | F3, F105, F106, F111, F114, F112, F113, F115, F71, F70, F64, F77, F74, T69, F132, T70, T71, T67, T68, T72, T73, T74, T75, T78, F142, F144, F146, F136, T80, F47, T35, T87, F166, F164, F167, F168, T93, F186, F194, F189, T94, T95, T97, F135, F192, T42, T98, T96, T88, F191, F174, F175, F176, F177, F190, F179, T89, F188, F187, T90, T91, T92, F165, F182, F183, F178, F180, F181, F184, T82, T83, T84, F159, F158, F148, F150, F149, F152, T76, F137, T77, F134, F145, F139, F138, F140, F133, F163, T65, T66, F127, F128, F129, F157, T86, T85, F104, F102, F107, F108, F141, F151, F161, F160, F162, F169, F170, F171, F172, F173, F185, F193, F195, F147, F143, F116, F117, F118, F119, F121, F122, F123, F124, F125, F56, F57, F58, F62, F63, F65, F72, F66, F67, F86, F87, F85, F68, F69, F89, F109, F110, F120, F126, T59, T60, T61, F76, F10, T12, F4, F13, F14, F16, F5, T58, F78, F79, F80, F81, F82, F83, T48, T64, T39, F48, F2, T11, T23, F6, F7, F8, T63, F130, F131 |
 
 ## Backlog
 

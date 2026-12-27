@@ -1,9 +1,8 @@
 ---
 name: canon
-description: Engineering review of the canon of a repository (requirement, tests and code under version control). It identifies what the repo is, decides which principles of the canon apply, measures (tokens, dependencies, layers, context mass, tests, duplication, git history) and reports the findings to the owner with prioritized recommendations. With the name of a remedy (modularize, simplify, test, prune, or in Portuguese "modularizar", "simplificar", "testar", "apagar"), it applies that remedy's recipe and proposes the items that bring the measure back. Use when the user types /canon.
-disable-model-invocation: true
+description: Engineering review of the structure of a repository (its canon - requirement, tests and code) - what the repo is, which principles apply, the measures (dependencies, layers, context mass, tests, duplication, history) and prioritized recommendations. With the name of a remedy (modularize, simplify, test, prune), it proposes the items that bring that measure back. Use when the user runs /canon, asks for a review of the structure or architecture of the repo, or when the doctor of Flow asks for a remedy. Not for bugs (/hostile) nor for questions about what the canon is.
 argument-hint: "[repo path] | modularize | simplify | test | prune"
-allowed-tools: Bash(python *), Bash(git *), Read, Grep, Glob, Write
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/scripts/canon_stats.py" *), Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/canon_stats.py" *), Bash(py "${CLAUDE_SKILL_DIR}/scripts/canon_stats.py" *), Read, Grep, Glob, Edit(.flow/**)
 ---
 
 # /canon: canon review
@@ -32,7 +31,7 @@ When `$ARGUMENTS` is the name of a remedy (`modularize`, `simplify`, `test`, `pr
 review: apply the remedy in the current directory. The Portuguese names (`modularizar`, `simplificar`, `testar`,
 `apagar`) keep working and mean the same. The doctor (`flow.py --doctor`, `/flow doctor`) says which remedies
 fit after the canon of a release and in which order, and the author may call another. The recipe is in `remedies/<name>.md`, in the base directory of this
-skill. Measure as in step 0 and follow the recipe, with these five rules (the canon theory, "Os remédios"):
+skill. Measure as in step 0 (its command as written, alone in its call) and follow the recipe, with these five rules (the canon theory, "Os remédios"):
 
 1. **Confirm the diagnosis before treating.** Open the code the measure points to. When it does not confirm
    the problem, stop and say so: it is a finding about the ruler.
@@ -56,8 +55,11 @@ Target = `$ARGUMENTS` if any, otherwise the current directory. The script is in 
 base directory of this skill (given when it loads). Run (`python3` or `py` if `python` does not exist):
 
 ```
-python "<base>/scripts/canon_stats.py" "<target>" --out "<target>/.flow/canon/<YYYY-MM-DD>.json" --history "<target>/.flow/canon-history.jsonl"
+python "${CLAUDE_SKILL_DIR}/scripts/canon_stats.py" "<target>" --out "<target>/.flow/canon/<YYYY-MM-DD>.json" --history "<target>/.flow/canon-history.jsonl"
 ```
+
+Run it as written, with the full path in quotes and alone in its call: only this form runs without asking the author. A
+shorter path, a variable or another command beside it stops for a permission.
 
 Read the JSON and `references/principles.md`. If `canon-history.jsonl` has earlier lines, compare the
 current `summary` with that of the last one.

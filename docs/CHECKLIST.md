@@ -373,7 +373,7 @@
 
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
-| T97 | o mapa das ações e o reforço na teoria | T95 | todo | the theory names each action, its sector and its worker, and a round of `/hostile` on that section leaves no error |
+| T97 | a teoria reescrita, com o mapa das ações | T95 | todo | about 6k words, each symbol with one meaning and each equation once; three diagrams of the loops; each action with its sector and its worker; what left the text is in the notes, checked by an agent; a round of `/hostile` on the new text leaves no error that touches the conclusion; by hand: the author reads it whole and recognizes the Flow they use |
 | F192 | cada volta guarda estado, ação e recompensa | T97 | todo | a batch and its hand test give one complete line; a turn of the past is read back as state, action and reward |
 | T96 | o experimento nos repos do autor | T95, F192 | todo | the protocol is committed before the first measure; three repos of the author have their baseline and close one release each with no correction of Flow itself |
 

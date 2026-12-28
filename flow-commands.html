@@ -49,6 +49,11 @@
   td.n { color: var(--tray); font-weight: 700; width: 1.4em; }
   td.n.you { color: var(--you); }
   .alt { display: block; margin-top: 3px; color: var(--muted); font-size: .88rem; }
+  .paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 10px 26px; }
+  h3 { margin: 0 0 4px; font-size: 1.05rem; }
+  .map td:first-child { width: 50%; }
+  .map code span { white-space: nowrap; }
+  .map code { white-space: normal; color: var(--tray); font-weight: 700; }
   .note { color: var(--muted); font-size: .88rem; margin: 8px 0 0; }
   .cycle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-weight: 600; }
   .cycle span { background: var(--bg); border: 2px solid var(--tray); border-radius: 8px; padding: 4px 10px; }
@@ -99,10 +104,55 @@
 
 <header>
   <h1>🌊 Flow · todos os comandos</h1>
-  <p>Tudo numa página: como começar, o fluxo dos comandos, dois exemplos, as palavras e a saúde do projeto.</p>
+  <p>Perdido? Comece pelo primeiro quadro: ache o que você quer, digite o que está ao lado.</p>
 </header>
 
 <div class="grid">
+
+<section class="wide map">
+  <h2>🧭 Quero... <small>(ache a linha, digite o comando)</small></h2>
+  <div class="paths">
+    <div><h3>🏄 Todo dia</h3><table>
+      <tr><td>saber o próximo passo</td><td><code>/flow</code></td></tr>
+      <tr><td>dizer "sim, segue"</td><td><code>/f</code></td></tr>
+      <tr><td>dar uma ideia ou pedir algo</td><td><code>/roadmap &lt;ideia&gt;</code></td></tr>
+      <tr><td>ver o plano e o que vem depois</td><td><code>/checklist</code></td></tr>
+      <tr><td>anotar algo enquanto ele trabalha</td><td><code>/note &lt;o que notei&gt;</code></td></tr>
+      <tr><td>contar o que achei do teste</td><td><code>/test-notes &lt;o que achei&gt;</code></td></tr>
+    </table></div>
+    <div><h3>🔨 Construir</h3><table>
+      <tr><td>uma feature: vejo o plano, digo sim</td><td><code>/feature F1</code></td></tr>
+      <tr><td>várias, com um sim só</td><td><code>/feature [F1, F2]</code></td></tr>
+      <tr><td>um agente faz tudo e só volta o relatório</td><td><code>/feature [F1, F2] <span>--delegate</span></code></td></tr>
+      <tr><td>vários agentes ao mesmo tempo</td><td><code>/feature [F1, F2] <span>--subagents</span></code></td></tr>
+      <tr><td>tudo o que falta até a F12</td><td><code>/leap F12</code></td></tr>
+    </table></div>
+    <div><h3>📦 Fechar</h3><table>
+      <tr><td>juntar o que está pronto numa versão, para eu testar</td><td><code>/feature --release</code></td></tr>
+      <tr><td>fechar a versão que aprovei</td><td><code>/release --close</code></td></tr>
+      <tr><td>ver o que falta para fechar</td><td><code>/release</code></td></tr>
+      <tr><td>abrir e acompanhar os PRs</td><td><code>/pr</code></td></tr>
+    </table></div>
+    <div><h3>🩺 Cuidar</h3><table>
+      <tr><td>ver a saúde do projeto</td><td><code>/flow doctor</code></td></tr>
+      <tr><td>aplicar o remédio que ele indicou</td><td><code>/flow doctor yes</code></td></tr>
+      <tr><td>revisar como o código está organizado</td><td><code>/canon</code></td></tr>
+      <tr><td>tentar quebrar um código ou uma pesquisa</td><td><code>/hostile &lt;arquivo&gt;</code></td></tr>
+      <tr><td>deixar o Flow conduzir</td><td><code>/flow auto</code></td></tr>
+      <tr><td>conduzir eu, passo a passo</td><td><code>/flow manual</code></td></tr>
+      <tr><td>escolher capricho ou gasto</td><td><code>/flow config</code></td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section class="wide">
+  <h2>🤔 Qual dos parecidos?</h2>
+  <table>
+    <tr><td class="k"><code>/note</code> · <code>/test-notes</code> · <code>/roadmap</code></td><td><b>note</b> só guarda a frase, sem parar nada. <b>test-notes</b> fecha uma rodada de teste: tria tudo, inclusive as notas guardadas. <b>roadmap</b> é ideia que não veio de um teste.</td></tr>
+    <tr><td class="k"><code>--delegate</code> · <code>--subagents</code> · <code>/leap</code></td><td><b>delegate</b>: um agente, uma feature depois da outra, sem parar para perguntar. <b>subagents</b>: vários ao mesmo tempo, mais rápido e mais caro. <b>leap</b>: você diz até onde ir, e não quais.</td></tr>
+    <tr><td class="k"><code>/flow doctor</code> · <code>/canon</code> · <code>/hostile</code></td><td><b>doctor</b> diz se o projeto está piorando e qual remédio tomar. <b>canon</b> examina a organização do código. <b>hostile</b> procura defeito: tenta quebrar.</td></tr>
+  </table>
+</section>
 
 <section class="wide">
   <h2>O ciclo</h2>
@@ -131,7 +181,6 @@
     <tr><td class="n you">4</td><td><code>/flow &lt;o que achou&gt;</code><span class="alt">ou <code>/f &lt;o que achou&gt;</code></span></td><td>depois de testar: o que funcionou e o que não; volta ao 2</td></tr>
     <tr><td class="n you">5</td><td><code>/flow tá bom</code><span class="alt">ou <code>/f tá bom</code></span></td><td>o teste aprovou: a versão fecha</td></tr>
   </table>
-  <p class="note">A qualquer hora: <code>/flow</code> faz o próximo passo ou diz que é a sua vez · <code>/note &lt;o que notou&gt;</code> guarda uma nota enquanto ele trabalha, para triar depois · <code>/checklist</code> mostra onde está o plano · <code>/leap F12</code> constrói tudo até a F12 e pede um teste só · <code>/canon</code> revisa como o projeto está organizado · <code>/hostile</code> sugere 5 pontos para um agente de fora tentar quebrar; você escolhe, e o que ele acha entra no plano.</p>
 </section>
 
 <section>
@@ -219,7 +268,7 @@
     <tr><td class="k">●●●●● … ●○○○○</td><td>a solidez de cada medida, de 5 a 1: quanto mais comprovada pela pesquisa, mais pesa</td></tr>
     <tr><td class="k">🟢 🟡 🔴</td><td>como a medida está agora: boa, atenção, ruim</td></tr>
     <tr><td class="k">▲ pior · ▼ melhor · =</td><td>para onde ela foi desde a última versão</td></tr>
-    <tr><td class="k">Nota Q</td><td>o projeto por dentro, de 0 a 1, juntando as dez medidas</td></tr>
+    <tr><td class="k">nota do canon</td><td>o projeto por dentro, de 0 a 100%, juntando as dez medidas</td></tr>
     <tr><td class="k">✅ saudável</td><td>você está satisfeito e o projeto melhora por dentro</td></tr>
     <tr><td class="k">🟢 estável</td><td>você está satisfeito e o projeto não mudou por dentro: vale vigiar</td></tr>
     <tr><td class="k">⚠️ dívida</td><td>você está satisfeito, mas o projeto piora por baixo: o <code>/flow doctor</code> diz se chegou a hora de um remédio</td></tr>
@@ -263,10 +312,55 @@
 
 <header>
   <h1>🌊 Flow · all the commands</h1>
-  <p>Everything on one page: how to start, the order of the commands, two examples, the words and the health of the project.</p>
+  <p>Lost? Start with the first box: find what you want, type what is beside it.</p>
 </header>
 
 <div class="grid">
+
+<section class="wide map">
+  <h2>🧭 I want to... <small>(find the line, type the command)</small></h2>
+  <div class="paths">
+    <div><h3>🏄 Every day</h3><table>
+      <tr><td>know the next step</td><td><code>/flow</code></td></tr>
+      <tr><td>say "yes, go on"</td><td><code>/f</code></td></tr>
+      <tr><td>give an idea or ask for something</td><td><code>/roadmap &lt;idea&gt;</code></td></tr>
+      <tr><td>see the plan and what comes next</td><td><code>/checklist</code></td></tr>
+      <tr><td>jot something down while it works</td><td><code>/note &lt;what I noticed&gt;</code></td></tr>
+      <tr><td>tell what I thought of the test</td><td><code>/test-notes &lt;what I thought&gt;</code></td></tr>
+    </table></div>
+    <div><h3>🔨 Build</h3><table>
+      <tr><td>one feature: I see the plan, I say yes</td><td><code>/feature F1</code></td></tr>
+      <tr><td>several, with a single yes</td><td><code>/feature [F1, F2]</code></td></tr>
+      <tr><td>one agent does it all and only the report comes back</td><td><code>/feature [F1, F2] <span>--delegate</span></code></td></tr>
+      <tr><td>several agents at the same time</td><td><code>/feature [F1, F2] <span>--subagents</span></code></td></tr>
+      <tr><td>everything left up to F12</td><td><code>/leap F12</code></td></tr>
+    </table></div>
+    <div><h3>📦 Close</h3><table>
+      <tr><td>gather what is ready into a version, for me to test</td><td><code>/feature --release</code></td></tr>
+      <tr><td>close the version I approved</td><td><code>/release --close</code></td></tr>
+      <tr><td>see what is missing to close</td><td><code>/release</code></td></tr>
+      <tr><td>open and follow the PRs</td><td><code>/pr</code></td></tr>
+    </table></div>
+    <div><h3>🩺 Look after</h3><table>
+      <tr><td>see the health of the project</td><td><code>/flow doctor</code></td></tr>
+      <tr><td>apply the remedy it named</td><td><code>/flow doctor yes</code></td></tr>
+      <tr><td>review how the code is organized</td><td><code>/canon</code></td></tr>
+      <tr><td>try to break some code or a research</td><td><code>/hostile &lt;file&gt;</code></td></tr>
+      <tr><td>let Flow drive</td><td><code>/flow auto</code></td></tr>
+      <tr><td>drive it myself, step by step</td><td><code>/flow manual</code></td></tr>
+      <tr><td>choose more care or less spending</td><td><code>/flow config</code></td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section class="wide">
+  <h2>🤔 Which of the lookalikes?</h2>
+  <table>
+    <tr><td class="k"><code>/note</code> · <code>/test-notes</code> · <code>/roadmap</code></td><td><b>note</b> only keeps the sentence and stops nothing. <b>test-notes</b> ends a round of testing: it sorts everything out, the kept notes included. <b>roadmap</b> is for an idea that did not come from a test.</td></tr>
+    <tr><td class="k"><code>--delegate</code> · <code>--subagents</code> · <code>/leap</code></td><td><b>delegate</b>: one agent, one feature after the other, with no stop to ask. <b>subagents</b>: several at once, faster and dearer. <b>leap</b>: you say how far to go, not which ones.</td></tr>
+    <tr><td class="k"><code>/flow doctor</code> · <code>/canon</code> · <code>/hostile</code></td><td><b>doctor</b> says whether the project is getting worse and which remedy to take. <b>canon</b> examines how the code is organized. <b>hostile</b> looks for defects: it tries to break it.</td></tr>
+  </table>
+</section>
 
 <section class="wide">
   <h2>The cycle</h2>
@@ -295,7 +389,6 @@
     <tr><td class="n you">4</td><td><code>/flow &lt;what you found&gt;</code><span class="alt">or <code>/f &lt;what you found&gt;</code></span></td><td>after testing: what worked and what did not; back to 2</td></tr>
     <tr><td class="n you">5</td><td><code>/flow looks good</code><span class="alt">or <code>/f looks good</code></span></td><td>the test approved it: the version closes</td></tr>
   </table>
-  <p class="note">At any time: <code>/flow</code> takes the next step or says it is your turn · <code>/note &lt;what you noticed&gt;</code> keeps a note while it works, to sort out later · <code>/checklist</code> shows where the plan stands · <code>/leap F12</code> builds everything up to F12 and asks for a single test · <code>/canon</code> reviews how the project is organized · <code>/hostile</code> suggests 5 spots for an outside agent to try to break; you choose, and what it finds goes into the plan.</p>
 </section>
 
 <section>
@@ -378,12 +471,12 @@
 </div>
 
 <section>
-  <h2>📊 The scoreboard <small>(at the end of each version: how to read the canon table, which Flow prints in Portuguese for now)</small></h2>
+  <h2>📊 The scoreboard <small>(at the end of each version: how to read the canon table)</small></h2>
   <table>
     <tr><td class="k">●●●●● … ●○○○○</td><td>how solid each measure is, from 5 to 1: the more research backs it, the more it weighs</td></tr>
     <tr><td class="k">🟢 🟡 🔴</td><td>how the measure is now: good, watch it, bad</td></tr>
     <tr><td class="k">▲ worse · ▼ better · =</td><td>where it went since the last version</td></tr>
-    <tr><td class="k">Score Q</td><td>the project on the inside, from 0 to 1, putting the ten measures together</td></tr>
+    <tr><td class="k">canon score</td><td>the project on the inside, from 0 to 100%, putting the ten measures together</td></tr>
     <tr><td class="k">✅ healthy</td><td>you are pleased and the project gets better on the inside</td></tr>
     <tr><td class="k">🟢 stable</td><td>you are pleased and the project did not change on the inside: worth watching</td></tr>
     <tr><td class="k">⚠️ debt</td><td>you are pleased, but the project gets worse underneath: <code>/flow doctor</code> says whether a remedy is due</td></tr>

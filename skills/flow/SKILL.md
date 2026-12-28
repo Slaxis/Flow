@@ -1,7 +1,7 @@
 ---
 name: flow
 description: The head of the Flow skills. Three levels of automation, set by mode in flow.json. auto - bare /flow runs the process itself (builds, composes the release, triages the notes the author sends with it) until a step that is the author's (the hand test, publishing, the ideas). semi - the same, but it stops for the author's yes on the plan of each release or round of fixes before building. manual, or --manual - it shows where the project's plan stands (the piles, the open releases), the cycle, and the one skill to run next; in a workspace, every project at once and the requests between them; explains any Flow skill on request; and starts Flow in a project or a workspace that has none (`/flow init`). Use when the user types /flow, or asks, in any language, "what now?", "what do I do", "where am I", "how does the cycle work", "which skills do I have", "help", "is Flow safe?", or wants to set up Flow in a repo, even if they don't name the skill.
-argument-hint: "[notes or ideas | yes | --manual | --subagents | --verify | auto | semi | manual | config [flags] | skill | init [indie|client|team|corporate|workspace] | --all]"
+argument-hint: "[notes or ideas | yes | --manual | --subagents | --verify | auto | semi | manual | doctor [yes | no] | help [off] | config [flags] | skill | init [indie|client|team|corporate|workspace] | --all]"
 ---
 
 # /flow

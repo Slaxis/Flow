@@ -7,7 +7,7 @@ plan to release, for a developer working with a coding agent: alone, or with a t
 want and test what it built; Flow plans, builds, keeps the plan and asks for your test.
 
 **New here?** Open `flow-cheat-sheet.html` (one screen, in English and Portuguese): a wish, how to install, and the three commands to get by.
-Every command, with two examples, is in `flow-commands.html` (English and Portuguese). How it works inside, as two control loops with their equations, is in `flow-controller.html` (English and Portuguese). Testing it? `TESTING.md` says what to do and what to send back.
+Lost among the commands? `flow-commands.html` (English and Portuguese) starts with a map: what you want, and what to type. How it works inside, as two control loops with their equations, is in `flow-controller.html` (English and Portuguese). Testing it? `TESTING.md` says what to do and what to send back.
 
 ## Day to day
 
@@ -73,20 +73,20 @@ from holding a close: the alert stays in every report.
 
 ## Skills
 
-| Skill | Does |
-|---|---|
-| `/flow` | runs the next step (auto, semi) or shows where the plan stands (manual); help; `/flow init` |
-| `/f` | short for `/flow`; alone, `/flow yes`: go on |
-| `/roadmap` | collects ideas into the backlog, or unfolds a release; ends with the next 10 |
-| `/feature` | plans, then builds, a feature or a batch; a feature that changes code goes through the hostile review before `dev` |
-| `/leap` | moves the pointer of the release to a feature and builds everything up to it, one by one or all at once by the mode, then asks for the hand test; alone, it shows the track, the order the features are built in |
-| `/pr` | opens, follows and merges the PRs into the integration branch |
-| `/release` | plans and closes a release, after the hand test |
-| `/test-notes` | turns the notes of a hand test into the plan, with the loose ones `/note` kept |
-| `/note` | keeps one loose note while Flow works, word for word, with no analysis; alone, it lists the ones waiting |
-| `/checklist` | a release, pack, feature or batch, read-only |
-| `/hostile` | alone, it sweeps the project and offers 5 attacks to choose from; with files, a fresh agent that did not write the code tries to break up to 3 of them, one angle at a time, skipping what it already found; a bug comes with a test that fails, and enters the plan by itself, prioritized. With a research (`/hostile docs/research.md`), two agents look for the source that contradicts it and for what is missing |
-| `/canon` | an engineering review of a repo's canon, ending with the `/roadmap` that turns its findings into items; `/canon <remedy>` (modularizar, simplificar, testar, apagar) proposes the items that bring a measure back |
+| You want to | Skill | What it does |
+|---|---|---|
+| know the next step | `/flow` | runs the next step (auto, semi) or shows where the plan stands (manual); help; `/flow init`; `/flow doctor` says how healthy the project is |
+| say "yes, go on" | `/f` | short for `/flow`; alone, `/flow yes`: go on |
+| give an idea | `/roadmap` | collects ideas into the backlog, or unfolds a release; ends with the next 10 |
+| see the plan | `/checklist` | a release, pack, feature or batch, read-only |
+| jot something down while it works | `/note` | keeps one loose note while Flow works, word for word, with no analysis; alone, it lists the ones waiting |
+| tell what you thought of the test | `/test-notes` | turns the notes of a hand test into the plan, with the loose ones `/note` kept |
+| build one feature, or a batch | `/feature` | plans, then builds, a feature or a batch; a feature that changes code goes through the hostile review before `dev`; `--delegate` gives the whole batch to one agent |
+| build everything up to a point | `/leap` | moves the pointer of the release to a feature and builds everything up to it, one by one or all at once by the mode, then asks for the hand test; alone, it shows the track, the order the features are built in |
+| open and follow PRs | `/pr` | opens, follows and merges the PRs into the integration branch |
+| close a version you approved | `/release` | plans and closes a release, after the hand test |
+| review how the code is organized | `/canon` | an engineering review of a repo's canon, ending with the `/roadmap` that turns its findings into items; `/canon <remedy>` (modularize, simplify, test, prune) proposes the items that bring a measure back |
+| try to break code or a research | `/hostile` | alone, it sweeps the project and offers 5 attacks to choose from; with files, a fresh agent that did not write the code tries to break up to 3 of them, one angle at a time, skipping what it already found; a bug comes with a test that fails, and enters the plan by itself, prioritized. With a research (`/hostile docs/research.md`), two agents look for the source that contradicts it and for what is missing |
 
 ## Install
 
@@ -138,7 +138,7 @@ skills/hostile/research.md    how a research is attacked: the proofs, the two an
 skills/hostile/scripts/targets.py   where an attack pays most, what was already attacked, and what is already known
 skills/canon/remedies/        the recipes of the four remedies the canon's scoreboard calls
 flow-cheat-sheet.html         the cheat sheet, one screen in English and Portuguese: a wish, the installation and the tips
-flow-commands.html            every command, one landscape page in English and Portuguese: the flow, two examples, the words
+flow-commands.html            every command, one landscape page in English and Portuguese: the map of what you want and what to type, two examples, the words
 flow-controller.html          Flow as a controller, for the technical reader: the two loops and their equations, in English and Portuguese
 TESTING.md                    for the people trying it: what to do, what to send back
 SECURITY.md                   what Flow does on a machine, who can change it, how to stop the update

@@ -3142,6 +3142,19 @@ class DocsTest(unittest.TestCase):
         typed = lambda block: re.findall(r"<code>(/flow (?:init|auto|semi|manual|yes|help off|help|config)\b|(?:/|--)[a-z-]+)", block)
         self.assertEqual(typed(pt), typed(en), "the same commands, in the same order")
 
+    def test_no_skill_is_missing_from_the_map_of_commands_nor_from_the_readme(self):
+        """[D] 2026-12-28: "até eu já tô perdido nas minhas próprias ferramentas". /test-notes and /pr were on no page."""
+        root = SCRIPT.parents[3]
+        skills = {p.parent.name for p in root.glob("skills/*/SKILL.md")}
+        page = (root / "flow-commands.html").read_text(encoding="utf-8")
+        for tongue in ("pt", "en"):
+            half = re.search(rf'(?s)<main class="{tongue}".*?</main>', page)[0]
+            mapped = re.search(r'(?s)<section class="wide map">.*?</section>', half)[0]
+            self.assertEqual(set(re.findall(r"<code>/([a-z-]+)", mapped)), skills, tongue)
+            self.assertEqual(half.index("<section"), half.index(mapped), "it comes first")
+        table = (root / "README.md").read_text(encoding="utf-8").split("## Skills", 1)[1].split("\n## ", 1)[0]
+        self.assertEqual(set(re.findall(r"(?m)^\| [^|]+ \| `/([a-z-]+)` \|", table)), skills)
+
     def test_the_site_is_the_first_screen_with_what_it_is_and_how_to_install(self):
         root = SCRIPT.parents[3]
         site, sheet = ((root / f).read_text(encoding="utf-8") for f in ("index.html", "flow-cheat-sheet.html"))

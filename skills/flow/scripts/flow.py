@@ -1318,6 +1318,8 @@ def cmd_ledger(args, now: Plan) -> None:
         sys.exit(f"flow: --hostile {e}; nothing written")
     before = ledger_lines(p)
     typed = flag_words(args.flags)
+    if typed.get(DELEGATE):  # one agent in series: a `subagents` kept, or turned on by the effort, gives way
+        typed["subagents"] = False
     line = ledger(p, now, args.ledger, [i for i in args.ids.split(",") if i], args.model, args.tests, args.kind, found,
                   {"mode": p.mode, "effort": effort_of(p, args.effort),
                    "flags": [f for f in PASS_FLAGS if flags_on(p, typed, args.effort)[f]] + [DELEGATE] * typed.get(DELEGATE, False)})

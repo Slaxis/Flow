@@ -498,6 +498,10 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(line("--flags", "--delegate", "--no-hostile")["flags"], ["delegate"])
         self.assertEqual(line("--flags", "no-delegate")["flags"], ["hostile"])
         self.assertEqual(line()["flags"], ["hostile"])
+        self.assertEqual(line("--flags", "delegate", "--effort", "high")["flags"], ["verify", "hostile", "delegate"])
+        cfg.write_text(json.dumps({**json.loads(before), "flags": {"subagents": True}}))
+        self.assertEqual(line("--flags", "delegate")["flags"], ["hostile", "delegate"], "the kept one gives way")
+        self.assertEqual(line()["flags"], ["subagents", "hostile"])
         self.assertIn("--delegate", json.loads(self.run_flow("--auto", "--flags", "delegate"))["ignored"])
 
     def test_two_flags_with_their_dashes_are_kept_as_typed(self):

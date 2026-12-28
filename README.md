@@ -81,7 +81,8 @@ from holding a close: the alert stays in every report.
 | `/leap` | moves the pointer of the release to a feature and builds everything up to it, one by one or all at once by the mode, then asks for the hand test; alone, it shows the track, the order the features are built in |
 | `/pr` | opens, follows and merges the PRs into the integration branch |
 | `/release` | plans and closes a release, after the hand test |
-| `/test-notes` | turns the notes of a hand test into the plan |
+| `/test-notes` | turns the notes of a hand test into the plan, with the loose ones `/note` kept |
+| `/note` | keeps one loose note while Flow works, word for word, with no analysis; alone, it lists the ones waiting |
 | `/checklist` | a release, pack, feature or batch, read-only |
 | `/hostile` | alone, it sweeps the project and offers 5 attacks to choose from; with files, a fresh agent that did not write the code tries to break up to 3 of them, one angle at a time, skipping what it already found; a bug comes with a test that fails, and enters the plan by itself, prioritized. With a research (`/hostile docs/research.md`), two agents look for the source that contradicts it and for what is missing |
 | `/canon` | an engineering review of a repo's canon, ending with the `/roadmap` that turns its findings into items; `/canon <remedy>` (modularizar, simplificar, testar, apagar) proposes the items that bring a measure back |

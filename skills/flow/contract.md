@@ -95,6 +95,7 @@ instead of counting by hand.
 | `flow.py --canon RELEASE` | the canon of a release: one `kind: canon` line of the ledger, and what changed since the one before |
 | `flow.py --quadrant` | the last releases in the quadrant: the score of each canon and where it went, against the author's satisfaction (the chips of `/flow`, section 4) |
 | `flow.py --notes VERSION --fates ... --kinds ... --conflicts N [--asked R7,R8] [--flags no-tips]` | the hand test of a version (`1.2.0` or `v1.2.0`; text that names no version, or more than one, is refused): one `kind: notes` line with the fates of its triage, the kind of each note that became work (`correction`, `expansion`, `hostile`) and the satisfaction `S = (a+x)/(a+x+c)`, which only a correction lowers (decision 0013), and how it moved since the test before Under it, the quality of the instructions of this repo (F21, decision 0016): `q ← q + α (y − q)`, from 0.3, `y` the share of the triage's notes with no noise (`already planned`, `merged`, a conflict), `α = n/(n+5)`; it belongs to the repo and names no one. `--asked` names the requests this triage opened: with them, the line gets the verdict of each library of `uses` that stands on an rc (`rcs`, section 10), printed as `🧪 lib `v1.2.0-rc2`: ok` or `pediu R7`; an id that is no open request of the plan is refused |
+| `flow.py --note [-] [--json]` | the loose notes waiting for a triage (`/note`); with `-`, keeps one more, read word for word from the standard input. `--notes ... --loose <ids>` takes them off the list |
 | `flow.py --config [subagents,no-hostile]` | the flags that hold in this project and where each comes from; with flags, keeps them in `flow.json` (`/flow config`) |
 | `flow.py --config --remedy early\|standard\|late\|off` | keeps when the doctor speaks in this project; a word it does not know is refused by name, with nothing written |
 | `flow.py --preset NAME` | a `flow.json` to start from |
@@ -288,6 +289,10 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   committed either: written after the commit it counts, it could never be in it, so `flow.py` keeps it
   in the `.gitignore` of the repo that holds it. A line nobody can read (the file edited by hand, F135) is left out,
   never erased, and the header says which.
+
+- **The loose notes** (F212): `/note` keeps what the author jots while Flow works, in `.claude/flow-notes/`, on this
+  machine only (the folder ignores itself). A note there is nothing yet: no order, no item, no test. The header counts the ones waiting, and only
+  `/test-notes` turns them into work.
 
 - **The block of the turn** (F142): the report of a batch opens with the block `flow.py --ledger` prints, as it prints:
   the project and its step from one version to the next, seven rows always in the same order (📥 what was asked, 🔨 what changed, ⚡ what it cost,

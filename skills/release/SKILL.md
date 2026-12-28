@@ -44,7 +44,8 @@ Composes the next release, as a proposal the author accepts or cuts.
    backlog, out of the release). A harvested release is what is in `dev`.
 2. **The hand test.** The author tested the build of the current dev version and the notes went through
    `/test-notes`: the hand-test item (`hand_proof`) has a line for this version, with what the author
-   felt. No line → stop: the release waits for the author. **A library that names `provers`** (contract, section
+   felt. No line → stop: the release waits for the author. Loose notes still waiting (`FLOW --note`) → paste them and ask whether
+   `/test-notes` triages them first or they stay for the next version: one of them may be a correction of this one. **A library that names `provers`** (contract, section
    10) is tested through them: when `FLOW --next` says the rc was proven by them (`was proven by`), the hand test is theirs. Paste the `🧪`
    table of `FLOW --inbox` in the report. The line of the hand-test item is written only in step 6, with the rest
    of the close, never here: the date, the version, the rc, the names of the provers, "ok". It names no other

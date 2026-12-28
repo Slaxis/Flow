@@ -132,6 +132,7 @@ A review of a peer's PR and a cleanup of merged branches (when there is a peer),
 |---|---|
 | `--dont-ask` | no stop for a yes; still stops on a conflict, red tests, an oversized PR where a size is set, or a decision with no safe default |
 | `--release` | `/feature` only: composes the release from what is in `dev` and asks for its hand test; bare, the batch waits in `dev` (decision 0008) |
+| `--delegate` | `/feature` only, typed each time: one fresh agent plans and builds the whole batch in series; the review is of others |
 | `--subagents` | parallel agents, one writer per checkout |
 | `--verify` | an independent agent that gets the plan and the diff, not the builder's report, and tries to refute |
 | `--no-hostile` | no hostile review for this call (it is on by default in a feature that changes code) |

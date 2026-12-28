@@ -177,6 +177,7 @@
   "flag.auto_always": "in `auto` it is always so already",
   "flag.manual_only": "`--{flag}` is only kept on in `manual`: {why}",
   "flag.semi_yes": "in `semi` it would take your yes away",
+  "flag.one_call": "`--{flag}` holds for one call only: type it with `/feature` each time",
   "flag.typed_only": "`--{flag}` is not kept on: publishing in your name is typed each time",
   "flag.unknown": "`--{flag}` is not a flag that is kept (there are {flags})",
   "flags.columns": "| Flag | Now | From |",

@@ -642,6 +642,7 @@ PASS_FLAGS = ("subagents", "verify", "hostile")
 EFFORTS = {"low": {"hostile": False, "verify": False, "subagents": False}, "medium": {},
            "high": {"hostile": True, "verify": True, "subagents": True}}
 TYPED_ONLY = ("act", "tracker")
+DELEGATE = "delegate"  # of /feature, for one call (F201): the whole batch to one agent
 
 
 def flag_words(text: str) -> dict[str, bool]:
@@ -654,6 +655,8 @@ def refused(p: Project, flag: str) -> str | None:
     """Why this project cannot keep the flag, or None."""
     if flag in TYPED_ONLY:
         return T("flag.typed_only", flag=flag)
+    if flag == DELEGATE:
+        return T("flag.one_call", flag=flag)
     if flag not in KEPT_FLAGS:
         return T("flag.unknown", flag=flag, flags=", ".join(f"--{f}" for f in KEPT_FLAGS))
     if p.mode not in KEPT_FLAGS[flag][0]:
@@ -1314,9 +1317,10 @@ def cmd_ledger(args, now: Plan) -> None:
     except ValueError as e:
         sys.exit(f"flow: --hostile {e}; nothing written")
     before = ledger_lines(p)
+    typed = flag_words(args.flags)
     line = ledger(p, now, args.ledger, [i for i in args.ids.split(",") if i], args.model, args.tests, args.kind, found,
                   {"mode": p.mode, "effort": effort_of(p, args.effort),
-                   "flags": [f for f in PASS_FLAGS if flags_on(p, flag_words(args.flags), args.effort)[f]]})
+                   "flags": [f for f in PASS_FLAGS if flags_on(p, typed, args.effort)[f]] + [DELEGATE] * typed.get(DELEGATE, False)})
     why = line.pop("why", None)
     print(json.dumps(line, ensure_ascii=False, default=int))
     print("\n" + ("\n".join(turn_block(line, before, now["names"], why)) if args.kind == "feature" else energy_line(line)))
@@ -1498,7 +1502,7 @@ def dashed(argv: list[str]) -> list[str]:
         elif out and out[-1] in ("--config", "--flags") and not a.startswith("-"):
             out[-1] += f"={a}"  # `--config a,b` is `--config=a,b`, so a dashed flag after it joins too
         elif out and out[-1].split("=", 1)[0] in ("--config", "--flags") \
-                and a.lstrip("-").removeprefix("no-") in (*KEPT_FLAGS, *TYPED_ONLY):
+                and a.lstrip("-").removeprefix("no-") in (*KEPT_FLAGS, *TYPED_ONLY, DELEGATE):
             out[-1] += f"{',' if '=' in out[-1] else '='}{a}"
         else:
             out.append(a)

@@ -123,6 +123,7 @@ becomes a draft or a row the user applies.
 |---|---|---|
 | `--dont-ask` | no stop for a yes; still stops on a conflict, red tests, a change over `size.max` (when the project sets one), or a decision with no safe default | stop and ask |
 | `--release` | `/feature` only: composes the release from what is in `dev` and asks for its hand test (`/test-notes <version>`); with no id it builds nothing; G4 still holds | the batch waits in `dev`; the report ends with `/feature` |
+| `--delegate` | `/feature` only, for that call: the whole batch to one fresh agent, which plans and builds it in series with every recommended answer; the hostile review, the merge and the plan stay with who called it; it still stops where `--dont-ask` stops | the main session builds |
 | `--subagents` | parallel agents: one writer per checkout, readers in worktrees | serial, in the main session |
 | `--verify` | an independent verifier (gate G2) | the builder's own checks only |
 | `--no-hostile` | a feature that changes code goes on without its hostile review (it is on by default) | gate G2h |

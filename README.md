@@ -56,7 +56,8 @@ from holding a close: the alert stays in every report.
   applies the first remedy). A no is kept and the alert goes on; at urgent a release closes only with your yes.
 - **🔒 Never without you.** Nothing is pushed, opened or written in your name without `--act`, and a
   release closes only after your hand test. A skill run alone stops for your yes; `--dont-ask`,
-  `--release`, `--subagents`, `--verify` and `--tracker` each open one thing.
+  `--release`, `--delegate`, `--subagents`, `--verify` and `--tracker` each open one thing. With `/feature [F1, F2]
+  --delegate` one agent plans and builds the whole batch, and only its report comes back.
 - **The project wins.** The skills are generic; a project's `.claude/flow.md` says what it does
   differently.
 - **The numbers come from a script.** `skills/flow/scripts/flow.py` reads the plan and git, and spends no

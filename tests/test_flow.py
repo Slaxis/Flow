@@ -485,6 +485,21 @@ class FlowTest(unittest.TestCase):
         for old in ("Then stop.", "The author says which are bugs", "H1 sim"):
             self.assertNotIn(old, end)
 
+    def test_delegate_holds_for_one_call_and_the_ledger_says_the_batch_was_delegated(self):
+        """F201: one batch to one agent. It is asked for each time, and its cost can be told from the others'."""
+        cfg = self.dir / ".claude" / "flow.json"
+        before = cfg.read_bytes()
+        out = subprocess.run([sys.executable, str(SCRIPT), "--config", "--delegate"], cwd=self.dir, capture_output=True, text=True, encoding="utf-8")
+        self.assertNotEqual(out.returncode, 0)
+        self.assertIn("`--delegate` vale só na chamada", out.stderr)
+        self.assertEqual(cfg.read_bytes(), before)
+        line = lambda *a: json.loads(self.run_flow("--ledger", "HEAD", "--ids", "F1", *a).splitlines()[0])
+        self.assertEqual(line("--flags", "delegate")["flags"], ["hostile", "delegate"])
+        self.assertEqual(line("--flags", "--delegate", "--no-hostile")["flags"], ["delegate"])
+        self.assertEqual(line("--flags", "no-delegate")["flags"], ["hostile"])
+        self.assertEqual(line()["flags"], ["hostile"])
+        self.assertIn("--delegate", json.loads(self.run_flow("--auto", "--flags", "delegate"))["ignored"])
+
     def test_two_flags_with_their_dashes_are_kept_as_typed(self):
         """Found by the hostile review of F95: the contract's own example, `/flow config --subagents --no-hostile`."""
         on = json.loads(self.run_flow("--config", "--subagents", "--no-hostile", "--json"))
@@ -2641,6 +2656,19 @@ class DocsTest(unittest.TestCase):
             header = (skills / name / "SKILL.md").read_text(encoding="utf-8").split("\n---\n")[0]
             self.assertNotIn("disable-model-invocation", header, name)
             self.assertNotRegex(header, r"Bash\((python|git) \*\)", f"{name}: called alone, it may not run just anything")
+
+    def test_a_delegated_batch_goes_to_one_agent_and_the_review_stays_with_another(self):
+        """F201: who plans and builds is one fresh agent; who attacks, merges and writes the plan is not it."""
+        skills = SCRIPT.parents[2]
+        feature = (skills / "feature" / "SKILL.md").read_text(encoding="utf-8")
+        part = " ".join(feature[feature.index("### `--delegate`"):feature.index("## Part 3")].split())
+        for said in ("one fresh agent", "never a fork", "sections 3, 6 and 7 of the contract", "every recommended answer",
+                     "goes on with the features that do not depend on it", "The hostile review is of other agents",
+                     "Decided without asking", "with `--subagents`"):
+            self.assertIn(said, part)
+        self.assertIn("[--delegate]", feature.split("\n---\n")[0])
+        contract = (skills / "flow" / "contract.md").read_text(encoding="utf-8")
+        self.assertIn("| `--delegate` |", contract)
 
     def test_a_tester_meets_the_cheat_sheet_before_any_jargon(self):
         repo = SCRIPT.parents[3]

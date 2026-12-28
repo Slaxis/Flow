@@ -129,6 +129,8 @@ skills/flow/scripts/turn.py     the block a report opens with: what a batch aske
 skills/flow/scripts/rc.py       the rc of a library, read from its tags: who uses it, where each stands, what its test said
 skills/flow/scripts/energy.py   what a batch really cost, in tokens, read from the sessions on this machine
 skills/flow/energy.json       how much each kind of token weighs
+skills/flow/scripts/lines.py   a file of one JSON per line, read so that a damaged line loses no other
+skills/flow/scripts/notes.py   the loose notes of /note
 skills/flow/scripts/gitwatch.py   what git and gh prove of the plan, for --sync
 skills/flow/scripts/update.py   the daily check for a new release, run by a hook
 skills/hostile/angles.md      the angles of the hostile review

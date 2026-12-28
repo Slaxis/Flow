@@ -180,6 +180,8 @@ skills/flow/scripts/turn.py   the block of a turn (F142): seven rows from the li
 skills/flow/scripts/rc.py     the rc of a library (P59): the tags `v<version>-rc<n>` the author cut, the verdict of who uses it
 skills/flow/scripts/energy.py  what a batch really cost, read from the sessions of the agent, for scoreboard.py; energy.json
                              holds the weights
+skills/flow/scripts/lines.py  a file of one JSON per line (the ledger, the loose notes), read so that a damaged line loses no other
+skills/flow/scripts/notes.py  the loose notes of /note, in a folder of the project that ignores itself
 skills/flow/scripts/gitwatch.py  what git and gh prove, for flow.py: it knows nothing of the plan
 skills/flow/scripts/update.py  the hook that follows the releases of this repo (decision 0014); it knows no other
                              file of Flow

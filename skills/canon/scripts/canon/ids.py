@@ -1,5 +1,6 @@
 """The links a project makes by id (F196): a text that says "Thing.scenery.river" leads to `scenery/river.gd`, and to
-what the data declares under that id. How an id looks is of the project or of the library it uses, never of the
+what the data declares under that id. Capitals and underscores do not count: "Mechanic.GrowUp" leads to
+`mechanic/grow_up.gd` (F198). How an id looks is of the project or of the library it uses, never of the
 language: no file of Flow brings the block `ids`, and without it nothing here runs.
 
 "ids": {"pattern": the id, in group 1, as it is quoted in the code and in the data,
@@ -13,6 +14,14 @@ import unicodedata
 from collections import defaultdict
 
 from .files import read_text
+
+
+def plain(name):  # an accent is one letter or two (a Mac writes two), and a case says nothing
+    return unicodedata.normalize("NFC", name).lower()
+
+
+def loose(parts):  # nor does an underscore: GrowUp is grow_up
+    return tuple(p.replace("_", "") for p in parts)
 
 
 def without_comments(text, lang):
@@ -66,14 +75,15 @@ def data_ids(text, key, find):
     return named, out
 
 
-def reached(cited, cites):
-    """The ids cited, and those cited by what the data declares under them, to the end."""
+def reached(cited, cites, alike):
+    """The ids cited, and those cited by what the data declares under them, to the end: under the id as it is written or,
+    with none, under one that only capitals and underscores tell apart."""
     seen, todo = set(), list(cited)
     while todo:
         i = todo.pop()
         if i not in seen:
             seen.add(i)
-            todo += cites.get(i, ())
+            todo += cites.get(i) or alike.get(loose([plain(i)]), ())
     return seen
 
 
@@ -87,27 +97,27 @@ def id_links(lang, root, rels, texts, fileset):
     def find(text):
         return [m[1] for m in pattern.finditer(text)]
 
-    def plain(name):  # an accent is one letter or two (a Mac writes two), and a case says nothing
-        return unicodedata.normalize("NFC", name).lower()
-
+    written = {rel: plain(os.path.splitext(rel)[0]).split("/")[-n:] for rel in rels}
     homes = defaultdict(list)
     for rel in rels:
-        homes[tuple(plain(os.path.splitext(rel)[0]).split("/")[-n:])].append(rel)
+        homes[loose(written[rel])].append(rel)
 
     def files(ids, near):
         for i in ids:
             parts = plain(i).split(".")
             for k in range(len(parts) - n + 1):
-                if found := homes.get(tuple(parts[k:k + n])):
-                    yield max(found, key=lambda d: len(os.path.commonprefix([d, near])))
+                here = parts[k:k + n]
+                if found := homes.get(loose(here)):  # of two files, the one written as the id, then the closest
+                    yield max(found, key=lambda d: (written[d] == here, len(os.path.commonprefix([d, near]))))
 
-    cites = defaultdict(set)
+    cites, alike = defaultdict(set), defaultdict(set)
     for f in sorted(fileset):
         if os.path.splitext(f)[1] in rule.get("data", ()):
             named, says = data_ids(read_text(os.path.join(root, f)) or "", rule.get("declared_by"), find)
             entries.update(files(named, f))
             for i, ids in says.items():
                 cites[i] |= ids
+                alike[loose([plain(i)])] |= ids
     for rel in rels:
-        edges[rel] = {d for d in files(reached(find(without_comments(texts[rel], lang)), cites), rel) if d != rel}
+        edges[rel] = {d for d in files(reached(find(without_comments(texts[rel], lang)), cites, alike), rel) if d != rel}
     return edges, entries

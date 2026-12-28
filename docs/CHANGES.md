@@ -5,6 +5,7 @@ lines between the version you had and the new one.
 
 | Version | Ids | What you see |
 |---|---|---|
+| 0.20.9 | F212 | `/note` keeps what you noticed, in your words, while Flow works: no analysis, no change to the plan. The header says how many wait, and `/test-notes` sorts them all out |
 | 0.20.8 | F135 | The history Flow keeps in each project survives an edit by hand: a line it cannot read is left out, the header says which one, and nothing is erased. Before, one such line stopped every command, or was lost without a word |
 | 0.20.7 | F203 | A test of yours with only questions no longer takes one of the three places of the satisfaction: S̄ is always the last three tests that approved, corrected or asked for more. The page of the controller says the goal in full: deliver what the release promised, end in the healthy region, and spend the least |
 | 0.20.6 | T97 | The page of the controller (`flow-controller.html`) says the goal Flow has today, a satisfied operator and no remedy due with the least energy, and the energy in its two parts: reading and writing. The theory behind it was written again, shorter, with each equation marked as running, design or hypothesis |

@@ -27,7 +27,7 @@ its file, and through the JSON that declares it to what that declaration cites. 
 lists in `shared`: where its autoloads are is its own business. Without the block no number moves. Measured on a game of the
 author whose suite runs every file: reach by the tests 51% → 91%, dead-code candidates 68 → 8, modules in cycles
 5 → 27: the missing links hid problems too.
-Capitals, accents and underscores do not count between an id and its file (F198): `Mechanic.GrowUp` is `mechanic/grow_up.gd`.
+Capitals and underscores do not count between an id and its file, nor between an id and its declaration in the data (F198): `Mechanic.GrowUp` is `mechanic/grow_up.gd`.
 Two files that only the underscore tells apart → the one written as the id. [P] Ignored on both sides instead of turning
 CamelCase into underscores, as asked: the same links in every copy measured, and a name with a number (`w4_form`,
 `battle_fight_2_4`) does not come back from CamelCase. Measured on three games of the author moved to such ids: files found by

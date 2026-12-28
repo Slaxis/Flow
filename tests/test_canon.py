@@ -275,6 +275,15 @@ class CanonTest(unittest.TestCase):
                            "body.gd": 'var a = ["GameState.GrowUp", "Thing.album.war", "Form.W4Form"]\n'})
         self.assertEqual(found["body.gd"], set(home), "the folder and the name, in the code and in the data")
 
+    def test_an_id_in_camel_case_leads_to_what_the_data_declares_with_underscores(self):
+        self.write({self.OWN: json.dumps({"name": "gdscript", "ids": self.IDS})})
+        found = self.deps({"things/scenery/river.gd": "", "things/scenery/wall.gd": "", "backdrops.json": json.dumps([
+                               {"id": "Thing.backdrop.old_sewer", "layers": ["Thing.scenery.river"]},
+                               {"id": "Thing.backdrop.oldsewer", "layers": ["Thing.scenery.wall"]}]),
+                           "one.gd": 'var b = "Thing.backdrop.old_sewer"\n', "two.gd": 'var b = "Thing.Backdrop.OldSewer"\n'})
+        self.assertEqual(found["one.gd"], {"things/scenery/river.gd"}, "the declaration written as the id, when there is one")
+        self.assertEqual(found["two.gd"], {"things/scenery/river.gd", "things/scenery/wall.gd"}, "else every one alike")
+
     def test_of_two_files_apart_by_the_underscore_the_one_written_as_the_id_wins(self):
         self.write({self.OWN: json.dumps({"name": "gdscript", "ids": self.IDS})})
         found = self.deps({"a/state/grow_up.gd": "", "b/state/growup.gd": "",

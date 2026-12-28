@@ -16,6 +16,14 @@ from collections import defaultdict
 from .files import read_text
 
 
+def plain(name):  # an accent is one letter or two (a Mac writes two), and a case says nothing
+    return unicodedata.normalize("NFC", name).lower()
+
+
+def loose(parts):  # nor does an underscore: GrowUp is grow_up
+    return tuple(p.replace("_", "") for p in parts)
+
+
 def without_comments(text, lang):
     """The text with its strings and no comment: a comment character inside a string opens none."""
     if not lang.get("comment"):
@@ -67,14 +75,15 @@ def data_ids(text, key, find):
     return named, out
 
 
-def reached(cited, cites):
-    """The ids cited, and those cited by what the data declares under them, to the end."""
+def reached(cited, cites, alike):
+    """The ids cited, and those cited by what the data declares under them, to the end: under the id as it is written or,
+    with none, under one that only capitals and underscores tell apart."""
     seen, todo = set(), list(cited)
     while todo:
         i = todo.pop()
         if i not in seen:
             seen.add(i)
-            todo += cites.get(i, ())
+            todo += cites.get(i) or alike.get(loose([plain(i)]), ())
     return seen
 
 
@@ -87,12 +96,6 @@ def id_links(lang, root, rels, texts, fileset):
 
     def find(text):
         return [m[1] for m in pattern.finditer(text)]
-
-    def plain(name):  # an accent is one letter or two (a Mac writes two), and a case says nothing
-        return unicodedata.normalize("NFC", name).lower()
-
-    def loose(parts):  # nor does an underscore: GrowUp is grow_up
-        return tuple(p.replace("_", "") for p in parts)
 
     written = {rel: plain(os.path.splitext(rel)[0]).split("/")[-n:] for rel in rels}
     homes = defaultdict(list)
@@ -107,13 +110,14 @@ def id_links(lang, root, rels, texts, fileset):
                 if found := homes.get(loose(here)):  # of two files, the one written as the id, then the closest
                     yield max(found, key=lambda d: (written[d] == here, len(os.path.commonprefix([d, near]))))
 
-    cites = defaultdict(set)
+    cites, alike = defaultdict(set), defaultdict(set)
     for f in sorted(fileset):
         if os.path.splitext(f)[1] in rule.get("data", ()):
             named, says = data_ids(read_text(os.path.join(root, f)) or "", rule.get("declared_by"), find)
             entries.update(files(named, f))
             for i, ids in says.items():
                 cites[i] |= ids
+                alike[loose([plain(i)])] |= ids
     for rel in rels:
-        edges[rel] = {d for d in files(reached(find(without_comments(texts[rel], lang)), cites), rel) if d != rel}
+        edges[rel] = {d for d in files(reached(find(without_comments(texts[rel], lang)), cites, alike), rel) if d != rel}
     return edges, entries

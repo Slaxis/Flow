@@ -261,9 +261,9 @@
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
 | F139 | the grill: the request is questioned before the plan | - | todo | a vague request gets its questions first, and the plan carries the answers |
-| F138 | quem escreve o teste não vê o código | F175 | todo | at medium, the ledger shows two agents and the test writer never read the source; a builder that changes a test is caught; the same three features built at low and at medium, with the bugs found after, the time and the energy side by side |
+| F138 | quem escreve o teste não vê o código | F175, F206 | todo | at medium, the ledger shows two agents and the test writer never read the source; a builder that changes a test is caught; the same three features built at low and at medium, with the bugs found after, the time and the energy side by side |
 | F140 | each role in a model of its own | F138, F176 | todo | the ledger shows two models in the agents of one feature |
-| F205 | três tradutores no effort alto | F138, F176 | todo | the joined tests of three catch a planted bug that those of one miss; the ledger keeps the plan chosen and what each agent spent |
+| F205 | três tradutores no effort alto | F138, F176, F206 | todo | the joined tests of three catch a planted bug that those of one miss; the ledger keeps the plan chosen and what each agent spent |
 | T99 | os especialistas nos desenhos do fluxo | F138 | todo | each drawing names the role of each step, and a test holds the names to the roles of the contract; what does not run is dashed |
 
 ## P70 · The report of a turn
@@ -407,3 +407,11 @@
 | F196 | o canon segue um id até o arquivo dele | F186 | dev | 0.20.3: on a game whose suite runs every file, reach 51% → 91%, dead-code candidates 68 → 8, modules in cycles 5 → 27; on five repos with no rule every number is the same; hostile review: eight bugs of the feature, fixed; by hand: with the rule written in the library and the library updated in the game, `/canon` there says about 91% |
 | F198 | o id em CamelCase acha o arquivo_assim | F196 | dev | 0.20.5: in copies of three games of the author moved to the new ids, the files found by id go 146 → 217, 62 → 77 and 8 → 10, with no link lost; the repos of today do not change. Hostile review: 1 bug of this change fixed, 3 old ones in F202. By hand: in a game moved to such ids, the files with underscores leave the dead-code candidates of `/canon` |
 | F135 | the ledger edited by hand | | todo | red first: a line in another encoding is left out and the rest is read; a line added to a ledger with no line break at the end is a line of its own |
+
+## P98 · The blueprint, the engines and the oracle
+
+| Id | Feature | Depende de | Estado | Prova |
+|---|---|---|---|---|
+| F206 | o blueprint e os três motores | - | todo | each effort turns on what it does today, read from the file; `--high attack` in low opens two attacks in that call and the next call opens none; a station nobody knows is refused by name |
+| F207 | cada agente projetado e conferido | F175, F179 | todo | a delegated agent leaves one line with the expected range written before it started and what it spent; one planted to miss carries its reason |
+| F208 | o oráculo do repo | F207 | todo | in a fresh session, the forecast of a batch comes with its range and the number of cases; replayed over the past, the typical miss is below the ×1.9 of today |

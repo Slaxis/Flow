@@ -73,7 +73,7 @@ only the blocks that change, each one whole, and `null` takes a block out (F188)
 to write that file.
 
 **Files linked by id** (F196). A project, or a library it uses, may name a file by an id in a text ("State.hanging" is
-`state/hanging.gd`). Flow does not guess it: the block `ids` of a language file says how an id looks (the fields are at the
+`state/hanging.gd`, "Mechanic.GrowUp" is `mechanic/grow_up.gd`: capitals and underscores do not count). Flow does not guess it: the block `ids` of a language file says how an id looks (the fields are at the
 top of `scripts/canon/ids.py`). A habit of a library is written once, in the library's own file, with `"shared": ["ids"]`:
 every repo that has it as a git submodule reads that block. When many dead-code candidates turn out to be named by id
 and no such block is there, that is a finding about the ruler: offer the block, and treat nothing by those numbers.

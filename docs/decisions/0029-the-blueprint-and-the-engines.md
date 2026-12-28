@@ -45,8 +45,11 @@ Five stations, always in this order: plan, tests, code, attack, check. Each is t
 Before delegating, Flow writes what it expects; after, what happened. A new session reads the facts, never a summary someone
 wrote, and works out the numbers again.
 
-## Still open, for the author
+## The answers of the author, 2026-12-28
 
-- Whether `auto` may raise a station by itself, under a ceiling of energy. Today Flow never changes the team (0024, item 3).
-- Whether a disagreement between plans becomes a question to the operator.
-- Whether the history of a repo travels in git. Today the ledger is local to the machine.
+1. [D] "acho que tem que ficar local, por enquanto. o operador gasta hd mas não git": the history of a repo stays on the
+   machine, out of git. A clone starts from the default of Flow.
+2. [D] "sim": in `auto`, Flow may raise one station to high by itself, for one call, up to a ceiling of energy the operator
+   set. In `semi` and `manual` it suggests. With no ceiling set, it only suggests [P].
+3. [D] "gera um cadeado e aí precisa de revisão": plans that disagree raise a 🔒. The work stops there in every mode, `auto` too,
+   until the operator has seen the plans and chosen. How much disagreement raises it is a number to set when F205 is built.

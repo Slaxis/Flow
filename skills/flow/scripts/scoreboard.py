@@ -411,8 +411,9 @@ def satisfaction(p, upto: str | None = None) -> dict | None:
 
 
 def pooled(lines: list[dict], upto: str | None = None) -> dict | None:
-    """S̄ of the last tests; with `upto`, of the last tests of that version and the ones before it."""
-    last = [l for l in lines if l.get("kind") == "notes"
+    """S̄ of the last tests; with `upto`, of the last tests of that version and the ones before it. A test with no
+    approval, expansion or correction (only questions) has no score, and takes no place among them (F203)."""
+    last = [l for l in lines if l.get("kind") == "notes" and score(tally(l)) is not None
             and (upto is None or _vkey(l.get("version")) <= _vkey(upto))][-SAT_WINDOW:]
     t = tally(*last)
     s = score(t)

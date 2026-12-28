@@ -5,6 +5,7 @@ lines between the version you had and the new one.
 
 | Version | Ids | What you see |
 |---|---|---|
+| 0.20.7 | F203 | A test of yours with only questions no longer takes one of the three places of the satisfaction: S̄ is always the last three tests that approved, corrected or asked for more. The page of the controller says the goal in full: deliver what the release promised, end in the healthy region, and spend the least |
 | 0.20.6 | T97 | The page of the controller (`flow-controller.html`) says the goal Flow has today, a satisfied operator and no remedy due with the least energy, and the energy in its two parts: reading and writing. The theory behind it was written again, shorter, with each equation marked as running, design or hypothesis |
 | 0.20.5 | F198 | `/canon` follows an id written in CamelCase to a file written with underscores: "Mechanic.GrowUp" is `mechanic/grow_up.gd`, and the same between an id in the code and its declaration in the JSON. It holds where the project, or a library it uses, says how its ids look |
 | 0.20.4 | T95 | The theory and the two pages about it now describe the control that runs: the doctor, not the reserve of the next release. The propagation weighs 3 instead of 4 in the score, because the paper behind it names no good or bad value: the score of a project may move a few points with no change in its code |

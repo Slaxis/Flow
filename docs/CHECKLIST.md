@@ -205,12 +205,13 @@
 | F173 | três dúvidas do passo e dos branches | - | todo | each has a red test and its fix, or is dropped with why |
 | F185 | duas escritas no razão e a rede velha | - | todo | each has a red test and its fix, or is dropped with why |
 | F193 | o doctor diz certo o que melhorou | - | todo | the red tests of `.flow/hostile/2026-12-27/` go green; each doubt has its test, red first, or leaves |
-| F195 | os títulos no bloco, com código e barra | - | todo | the two red tests of `.flow/hostile/2026-12-27/` go green; each doubt has its test, red first, or leaves |
+| F195 | os títulos no bloco, com código e barra | - | todo | the two red tests of `.flow/hostile/2026-12-27/` and the one on the title of `.flow/hostile/2026-12-28/f203/` go green; each doubt has its test, red first, or leaves |
 | F197 | o que o canon lê errado do GDScript e JS | F196 | todo | the four red tests of `.flow/hostile/2026-12-27/` go green; each doubt has its test, red first, or leaves |
 | F202 | ligação por id que vai ao lugar errado | F198 | todo | the red tests of `.flow/hostile/2026-12-28/` (by folder, with a mark, in a comment) go green |
-| F203 | teste sem nota não ocupa vaga na satisfação | T97 | todo | red first: a test with only questions between scored ones leaves S̄ as if it were not there; the sentence of the theory about it leaves with the fix |
+| F203 | teste sem nota não ocupa vaga na satisfação | T97 | dev | 0.20.7: `test_a_hand_test_with_no_scored_note_takes_no_place_among_the_last_three`, red before; over the 36 tests of this repo, 6 past readings of S̄ change and the one of today stays 0.50 |
 | F204 | a energia compara modelos diferentes | | todo | red first: the same tokens on a dear and on a cheap model do not give the same energy; the limit written in the theory leaves with the fix |
 | F199 | a medida que anda um ponto conta como melhor | — | todo | the two red tests of `.flow/hostile/2026-12-27/` go green |
+| F209 | o quadrante lê o teste da correção | — | todo | the two red tests on `scoreboard.py` of `.flow/hostile/2026-12-28/f203/` go green; each doubt has its test, red first, or leaves |
 | F200 | `--subagents` divide do jeito mais barato | | todo | a batch of three features, two on the same files, is planned with two agents and the plan says why; the most parallel form plans three, or says what forbids it; both are in the page of commands |
 | F201 | o lote inteiro num agente dedicado | | todo | one call builds a batch in one agent with no question, and the conversation gets only the report; a decision with no default comes back as a question; the hostile review is still of another agent |
 | F143 | the edge of one point of the score | - | todo | a change of exactly one point reads the same whatever the numbers |

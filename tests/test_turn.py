@@ -93,7 +93,8 @@ class TurnTest(unittest.TestCase):
 
     def test_the_satisfaction_of_the_block_is_the_one_of_the_last_three_tests(self):
         test = lambda good, bad: {"kind": "notes", "approve": good, "demand": bad, "kinds": {"correção": bad} if bad else {}}
-        self.assertEqual(self.rows(LINE, [test(0, 9), test(1, 0), test(0, 0), test(1, 2)])["Satisfação"][1], "S̄ 😐 0.50")
+        self.assertEqual(self.rows(LINE, [test(0, 9), test(1, 0), test(1, 0), test(0, 0), test(0, 2)])["Satisfação"][1], "S̄ 😐 0.50",
+                         "the one with only questions takes no place (F203)")
         self.assertEqual(self.rows(LINE, [test(0, 0)])["Satisfação"][1], "S̄ ⚪ sem nota")
 
     def test_a_request_is_a_title_cut_at_a_word(self):

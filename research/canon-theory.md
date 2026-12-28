@@ -188,7 +188,8 @@ $v$. Um release tem vários lotes e pode ter mais de um teste.
 | $\rho$ | proximidade do alvo | calculada |
 | $E$ | energia de um lote | medida |
 | $\tau_s$, $p_s$ | tokens gastos de um tipo, peso dele: o preço sobre o do token novo de entrada do mesmo modelo | medidos; tabela de preços |
-| $F$, $\bar E$ | features aprovadas do release, energia por feature aprovada | à mão, por enquanto |
+| $F$, $L$ | features aprovadas do release, features que ele prometeu | à mão, por enquanto; o plano |
+| $\bar E$ | energia por feature aprovada | à mão, por enquanto |
 | $\kappa$, $k$ | custo de ler um token, custo de escrever uma linha carregando um token | a estimar |
 | $\mu$, $N^\ast$ | parte da massa que um remédio tira, features na região tratada até ele se pagar | a estimar |
 | $I^\ast$, $I$ | intenção, instrução | escondida; o pedido |
@@ -306,7 +307,7 @@ $$
 $$
 
 A soma é sobre os três últimos testes até o release $r$. Somar antes de dividir impede que um teste de uma nota pese como um
-de sete. Hoje um teste sem nenhuma nota que conte ainda ocupa uma das três vagas; o F203 corrige.
+de sete. Um teste sem nenhuma nota que conte, só com perguntas, não ocupa vaga.
 
 **(11) De onde vem a correção** · desenho, F128
 
@@ -430,12 +431,12 @@ seguinte.
 **(21) O objetivo** · desenho
 
 $$
-\min \sum_b E_b \quad \text{até} \quad \hat\xi_r \in \mathcal H
+\min \sum_{b \in r} E_b \quad \text{até} \quad F_r = L_r \ \text{ e } \ \hat\xi_r \in \mathcal H
 $$
 
-**Falta nele o pedido.** Num projeto que já está na região, com vinte features esperando, este objetivo já está cumprido, e a
-recompensa (22) é maior sem construir nada. O Flow que roda não faz isso: constrói o que está no plano. O objetivo precisa de
-um termo para o que foi pedido e não foi entregue; a forma dele está em aberto.
+[D] 2026-12-28 · Entregar o que está no release, terminar na região saudável e gastar o mínimo. As duas condições são
+necessárias: só com a região, num projeto que já está nela, o melhor seria não construir nada; só com a entrega, valeria
+entregar deixando o canon pior. Uma feature que o operador corta do release sai de $L_r$.
 
 Fechar um release é outra regra, mais simples, e essa roda (`flow.py:approved`): o último teste da versão tem ao menos
 uma aprovação e nenhuma correção ficou por construir. Numa biblioteca que nomeia quem a prova, vale também o ok de todos os
@@ -444,14 +445,14 @@ projetos que a usam, e um pedido deles segura o fechamento.
 **(22) A recompensa** · desenho
 
 $$
-G_r = \Phi_r - \Phi_{r-1} - \lambda \sum_{b \in r} E_b, \qquad \Phi_r = \begin{cases} 1 & \text{dentro de } \mathcal H \\ \rho_r & \text{fora} \end{cases}
+G_r = \frac{F_r}{L_r} + \Phi_r - \Phi_{r-1} - \lambda \sum_{b \in r} E_b, \qquad \Phi_r = \begin{cases} 1 & \text{dentro de } \mathcal H \\ \rho_r & \text{fora} \end{cases}
 $$
 
-É o quanto o estado se aproximou, menos o que custou. Dentro da região ela para de crescer, para o Flow não gastar energia
-atrás de nota. Somados os releases, os $\Phi$ do meio se cancelam: entre dois caminhos que saem do mesmo lugar e terminam na
-região, ganha o de menor energia, que é o objetivo (21). A forma de $\Phi$ é [P], e $\lambda$ fica sem valor até o
-experimento (T96); até lá as duas parcelas se guardam separadas. Faltam nela o pedido, como em (21), e a atenção do operador, que não é medida: do
-jeito que está, a recompensa favorece o modo que gasta o tempo dele.
+É a parte do prometido que foi aprovada, mais o quanto o estado se aproximou, menos o que custou. Dentro da região ela para de crescer, para o Flow não gastar energia
+atrás de nota. Somados os releases, os $\Phi$ do meio se cancelam: entre dois caminhos que saem do mesmo lugar, entregam os
+mesmos releases e terminam na região, ganha o de menor energia, que é o objetivo (21). Construir só vale a pena se a energia do
+release, vezes $\lambda$, custar menos que a entrega: é um limite para $\lambda$, quando ele for escolhido. A forma de $\Phi$ é [P], e $\lambda$ fica sem valor até o
+experimento (T96); até lá as parcelas se guardam separadas. Falta nela a atenção do operador, que não é medida: do jeito que está, a recompensa favorece o modo que gasta o tempo dele.
 
 ## As ações
 

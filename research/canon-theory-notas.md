@@ -9,7 +9,8 @@ exemplos, as contas que nada usa ainda e as fontes que o texto novo não cita. O
 **Uma mudança de fundo.** O objetivo era "a menor energia até $S \ge s^\ast$", e $s^\ast$ nunca recebeu um número nem
 existiu no código. Agora é "a menor energia até entrar na região saudável". [D] 2026-12-28. Na
 conta, a região tem duas das três condições de antes: a terceira, nenhuma correção voltando de um teste para o seguinte, não
-tem sensor e ficou em palavras.
+tem sensor e ficou em palavras. No mesmo dia, a revisão hostil mostrou que faltava nele o pedido, e ele ganhou a entrega: tudo
+o que o release prometeu, aprovado.
 
 **Os símbolos que diziam duas coisas**
 
@@ -40,7 +41,7 @@ tem sensor e ficou em palavras.
 | o bloco de sete linhas é da volta | é do lote |
 | a massa da região tocada é medida | só a mediana e o p90 de todos os módulos |
 | $\Delta Q$ é a diferença das duas notas | só com as medidas que os dois releases têm |
-| um teste sem nota não entra na conta | ocupa uma vaga da janela de três (o F203 corrige o código) |
+| um teste sem nota não entra na conta | ocupava uma vaga da janela de três; o F203 corrigiu o código em 2026-12-28 |
 | a urgência desce quando a medida melhora | quando melhora no número impresso |
 | "perto do verde" é urgência abaixo de 1 | abaixo do primeiro limiar do projeto, de 0,5 a 1,5 |
 | a piora se conta do release anterior | do último release que tirou a medida |

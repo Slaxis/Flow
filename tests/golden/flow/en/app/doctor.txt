@@ -9,10 +9,10 @@ Limits of this project: 💊 0.5 · ⚠️ 1.5 · 🛑 2.5 (the standard is 💊
 | Measure | Solidity | History | Now | Urgency | Level |
 |---|:-:|---|:-:|:-:|:-:|
 | cycles | ●●●●● | `▁█` | 1 🔴 | 5.00 | 🛑 |
-| propagation | ●●●●○ | `▂▄` | 18% 🟡 | 4.00 | 🛑 |
+| propagation | ●●●○○ | `▂▄` | 18% 🟡 | 3.00 | 🛑 |
 | cross commits | ●●●○○ | `▃▄` | 35% 🟡 | 2.50 | 🛑 |
-| dead code | ●●○○○ | `▂▅` | 3 🟡 | 2.00 | ⚠️ |
 | test coverage | ●●○○○ | `▁█` | 55% 🔴 | 2.00 | ⚠️ |
+| dead code | ●●○○○ | `▂▅` | 3 🟡 | 2.00 | ⚠️ |
 | complexity excess | ●●●○○ | `▁▂` | 70 🟡 | 0.72 | 💊 |
 | **score of the canon** | | `▂▅` | 48% | | |
 
@@ -20,18 +20,18 @@ Limits of this project: 💊 0.5 · ⚠️ 1.5 · 🛑 2.5 (the standard is 💊
 
 **📜 Episodes**
 
-- 🛑 cross commits · `0.2.0` (1 release) · **open**
 - 🛑 cycles · `0.2.0` (1 release) · **open**
 - 🛑 propagation · `0.2.0` (1 release) · **open**
-- ⚠️ dead code · `0.2.0` (1 release) · **open**
+- 🛑 cross commits · `0.2.0` (1 release) · **open**
 - ⚠️ test coverage · `0.2.0` (1 release) · **open**
+- ⚠️ dead code · `0.2.0` (1 release) · **open**
 
 **💊 Treatment** (the smallest sequence, one remedy per release)
 
 | # | Remedy | Treats | Now → target | When |
 |:-:|---|---|---|---|
 | 1 | `/canon test` | test coverage | 55% → 76% | 🛑 now |
-| 2 | `/canon modularize` | cycles, propagation, cross commits | 1 → 0; 18% → 12%; 35% → 24% | 🛑 now |
+| 2 | `/canon modularize` | cycles, propagation, cross commits | 1 → 0; 18% → 13%; 35% → 24% | 🛑 now |
 | 3 | `/canon prune` | dead code | 3 → 1 | ⚠️ now |
 | 4 | `/canon simplify` | complexity excess | 70 → stop getting worse | 💊 when you want |
 

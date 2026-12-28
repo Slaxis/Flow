@@ -137,7 +137,7 @@ def episodes(rows: list[dict], last: int) -> list[dict]:
                 run = None
         if run:
             out.append({**run, "end": "open" if run["to"] == last else "unmeasured"})
-    return sorted(out, key=lambda e: (e["from"], -e["peak"], e["field"]))
+    return sorted(out, key=lambda e: (e["from"], -e["peak"]))
 
 
 def at_rest(row: dict, x, limits: tuple = LIMITS) -> int:
@@ -174,7 +174,7 @@ def treatment(rows: list[dict], limits: tuple = LIMITS) -> list[dict]:
     comes before. Alone it asks nothing: there is no surgery. A measure the last release did not take is in alert by
     its last value: nobody saw it get better."""
     sick = sorted((r for r in rows if r["now"] and r["now"]["level"] >= WARNING),
-                  key=lambda r: (-r["now"]["urgency"], r["field"]))
+                  key=lambda r: -r["now"]["urgency"])  # in a tie, the order of the table: the first principle first
     net = [r for r in rows if r["field"] == SAFETY_NET and r["now"] and r["now"]["zone"] == "🔴"] if sick else []
     treated = list({r["field"]: r for r in net + sick}.values())
     out = []
@@ -284,7 +284,7 @@ def _dossier(found: dict, start: int) -> list[str]:
     versions = found["versions"]
     seen = [r for r in found["rows"] if any(pt and pt["level"] for pt in r["points"][start:]) or r["now"] and (r["now"]["level"] or r["now"].get("doubt"))]
     out = [T("doctor.dossier"), "", T("doctor.columns"), "|---|:-:|---|:-:|:-:|:-:|"]
-    for r in sorted(seen, key=lambda r: (-r["now"]["urgency"], r["field"])):
+    for r in sorted(seen, key=lambda r: -r["now"]["urgency"]):
         now = r["now"]
         today = f"{_measure(now['x'], r['unit'])} {now['zone']}" + _as_of(versions, r["at"] if r["stale"] else None)
         bars = spark([None if pt is None or pt.get("doubt") else pt["d"] for pt in r["points"][start:]])

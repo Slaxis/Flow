@@ -256,13 +256,15 @@
 | F137 | what was built goes on the internet, guided | T76 | todo | someone outside the author's network opens the pelada and confirms |
 | T77 | the challenges turn on the home, and a click opens the one Flow built | T76 | todo | every challenge shown opens its result, with the version that built it |
 
-## P69 · `--cry`
+## P69 · Separate hands for the two translations
 
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
 | F139 | the grill: the request is questioned before the plan | - | todo | a vague request gets its questions first, and the plan carries the answers |
-| F138 | `--cry`: one agent writes the tests, another the code, a third reviews by the author's requirements | - | todo | the same feature built with and without it: defects found after, time and energy side by side |
+| F138 | quem escreve o teste não vê o código | F175 | todo | at medium, the ledger shows two agents and the test writer never read the source; a builder that changes a test is caught; the same three features built at low and at medium, with the bugs found after, the time and the energy side by side |
 | F140 | each role in a model of its own | F138, F176 | todo | the ledger shows two models in the agents of one feature |
+| F205 | três tradutores no effort alto | F138, F176 | todo | the joined tests of three catch a planted bug that those of one miss; the ledger keeps the plan chosen and what each agent spent |
+| T99 | os especialistas nos desenhos do fluxo | F138 | todo | each drawing names the role of each step, and a test holds the names to the roles of the contract; what does not run is dashed |
 
 ## P70 · The report of a turn
 

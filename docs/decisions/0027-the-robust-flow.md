@@ -76,3 +76,13 @@ The author approved the 22 equations, the three diagrams and these four answers 
 **Still open,** found by the hostile review of the new text: neither the goal nor the reward asks for what the operator
 asked. In a project already in the region, with features waiting, building nothing would be the best choice. Flow does not
 do that, because its rules build what is in the plan; the equation needs a term for it before F192 keeps a reward.
+
+## The next public release, 2026-12-28
+
+- [D] "eu diria que o próximo release público é o \"flow subagêntico robusto\". ou seja, as fórmulas de controle e reforço com um
+  mvp implementado completo usando subagentes onde fizer mais sentido, como metaheurística."
+- [P] What that asks of the plan, in order: the agents with a name and the team (T88, F174, F175, F176); the tests written by
+  who never sees the code (F138); each turn kept as state, action and reward, with the cost of each role (F192, F179); three
+  translators at the high effort (F205); the drawings with the specialists (T99). It amends 0024, where the builder stays one
+  writer: the code still has one, and the tests leave its hands.
+- Open, for the author: whether what waits in `dev` is composed and tested before it, and the name.

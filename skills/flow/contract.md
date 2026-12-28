@@ -286,7 +286,8 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   `/test-notes` writes its satisfaction (`flow.py --notes`, `kind: notes`), the `S_t` of the research. The author's
   answer to a remedy the doctor asked for is one more (`flow.py --doctor yes|no`, `kind: remedy`). It is never
   committed either: written after the commit it counts, it could never be in it, so `flow.py` keeps it
-  in the `.gitignore` of the repo that holds it.
+  in the `.gitignore` of the repo that holds it. A line nobody can read (the file edited by hand, F135) is left out,
+  never erased, and the header says which.
 
 - **The block of the turn** (F142): the report of a batch opens with the block `flow.py --ledger` prints, as it prints:
   the project and its step from one version to the next, seven rows always in the same order (📥 what was asked, 🔨 what changed, ⚡ what it cost,

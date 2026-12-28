@@ -3,6 +3,7 @@ hand tests and the quadrant. It reads and writes the ledger and runs canon_stats
 the plan and never imports flow.py."""
 from __future__ import annotations
 
+import codecs
 import datetime as dt
 import json
 import re
@@ -57,8 +58,10 @@ def keep_line(p, line: dict) -> dict:
     """One more line of the ledger, which never enters git."""
     path = p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl")
     path.parent.mkdir(parents=True, exist_ok=True)
+    glued = path.is_file() and path.stat().st_size and not path.read_bytes().endswith((b"\n", b"\r"))
     with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(line, ensure_ascii=False, default=int) + "\n")
+        # an editor may have saved it with no line break at the end: the new line would be lost with the last one (F135)
+        f.write(("\n" if glued else "") + json.dumps(line, ensure_ascii=False, default=int) + "\n")
     keep_out_of_git(path)
     return line
 
@@ -95,21 +98,47 @@ def measure_name(field: str) -> str:
 
 
 def ledger_lines(p) -> list[dict]:
+    return read_ledger(p)[0]
+
+
+# The counts of a hand test, which are summed over the lines: one that is no number would stop every header.
+COUNTED = ("approve", "expand", "correct", "demand", "fixed", "conflicts")
+
+
+def read_ledger(p) -> tuple[list[dict], list[int]]:
+    """The lines of the ledger, and the numbers of those nobody can read (F135): the file may have been edited by hand,
+    so each line stands alone, in bytes. One in another encoding, cut in half, that is no object or with a count that is no
+    number is left out, and the header says which; the file is never changed by reading it."""
     path = p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl")
     if not path.is_file():
-        return []
-    out = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        try:
-            found = json.loads(line)
-        except json.JSONDecodeError:
+        return [], []
+    raw = path.read_bytes().removeprefix(codecs.BOM_UTF8).replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+    out, unread = [], []
+    for n, line in enumerate(raw.split(b"\n"), 1):
+        if not line.strip(b" \t\0"):
             continue
-        if isinstance(found, dict) and isinstance(found.get("cost"), dict):
+        try:
+            found = json.loads(line.decode("utf-8"))
+        except ValueError:  # not UTF-8, or not JSON
+            found = None
+        if not isinstance(found, dict) or not all(isinstance(found.get(k, 0), (int, float)) for k in COUNTED):
+            unread.append(n)
+            continue
+        if isinstance(found.get("cost"), dict):
             found["cost"] = weighed(found["cost"])
-        if isinstance(found, dict) and isinstance(found.get("fates"), dict):
+        if isinstance(found.get("fates"), dict):
             found["fates"] = by_key("fates", found["fates"])  # a line written before T80 names them in Portuguese
         out.append(found)
-    return out
+    return out, unread
+
+
+def unread_line(p) -> str | None:
+    """What the header says of the lines of the ledger that were left out."""
+    unread = read_ledger(p)[1]
+    if not unread:
+        return None
+    return "- ⚠️ " + T("header.unread", n=len(unread), which=", ".join(map(str, unread[:5])) + ("…" if unread[5:] else ""),
+                      path=p.cfg.get("ledger", ".claude/flow-ledger.jsonl"))
 
 
 def measure_canon(p) -> dict:

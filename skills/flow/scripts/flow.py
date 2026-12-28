@@ -113,7 +113,7 @@ from lang import T, languages, name as said_as, names, read as words_of, use
 from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order, version, versions_in,
                   versions_proved, write_states)
 from scoreboard import (CANON_MEASURES, REVIEWED, _vkey, canon, canon_delta, counts, hand_test, ledger, ledger_lines, notes_line, parse_notes,
-                        instruction_quality, quality_line, quadrant_table, quadrants, satisfaction, satisfaction_line, to_correct)
+                        instruction_quality, quality_line, quadrant_table, quadrants, satisfaction, satisfaction_line, to_correct, unread_line)
 from doctor import ANSWERS, DUE, HORIZON, MARK, SCHEDULES, URGENT, answer, by_hand, due, exam, level, said_limits, screen
 from rc import (ASKED_FIX, MOVED_ON, NO_RC, PROVEN, holds, move_lines, move_problems, proof, proof_lines, prover_test, tally, users, verdict_lines,
                 verdicts)
@@ -334,6 +334,9 @@ def header(now: Plan, before: dict | None = None) -> list[str]:
     sat = satisfaction_line(satisfaction(p))
     if sat:
         out.append(sat)
+    unread = unread_line(p)
+    if unread:
+        out += ["", unread]
     return out
 
 

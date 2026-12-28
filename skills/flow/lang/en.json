@@ -202,6 +202,8 @@
   "header.doctor_refused": " · refused on {on}",
   "header.in_dev": ", {n} in dev",
   "header.release": "🚀 **{name}** · {done}/{all} done",
+  "header.unread": "{n} lines of the ledger could not be read ({which}); nothing was erased: `{path}`",
+  "header.unread.one": "{n} line of the ledger could not be read ({which}); nothing was erased: `{path}`",
   "leap.build": "builds the track up to the pointer {id} and composes the release",
   "leap.close": "the test approved: closes the release of the pointer",
   "leap.left": "{n} left up to the pointer {id}",

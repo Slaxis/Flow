@@ -87,6 +87,61 @@ class FlowTest(unittest.TestCase):
     def data(self):
         return json.loads(self.run_flow("--json"))
 
+    def test_a_line_of_the_ledger_nobody_can_read_is_left_out_and_the_rest_is_read(self):
+        """F135: one line in another encoding stopped every command, and some went without a word."""
+        ledger = self.dir / ".claude" / "flow-ledger.jsonl"
+        note = lambda v, **k: json.dumps({"kind": "notes", "version": v, "approve": 1, "expand": 0, "correct": 1, **k}, ensure_ascii=False)
+        one, two = note("0.1.0", project="ação"), note("0.2.0")
+        both = f"{one}\n{two}\n"
+        cases = {"healthy": (both.encode(), ["0.1.0", "0.2.0"], []),
+                 "a line in cp1252": (one.encode("cp1252") + b"\n" + two.encode() + b"\n", ["0.2.0"], [1]),
+                 "a BOM": (b"\xef\xbb\xbf" + both.encode(), ["0.1.0", "0.2.0"], []),
+                 "Windows line breaks and a blank line": (both.replace("\n", "\r\n\r\n").encode(), ["0.1.0", "0.2.0"], []),
+                 "a line break of Unicode in a title": ((note("0.1.0", project="a\u2028b\u2029c\u0085d") + "\n" + two + "\n").encode(),
+                                                      ["0.1.0", "0.2.0"], []),
+                 "JSON and no object": (f"{one}\nnull\n5\n{two}\n".encode(), ["0.1.0", "0.2.0"], [2, 3]),
+                 "a count in quotes": (f"{note('0.1.0', approve='2')}\n{note('0.1.1', correct=None)}\n{two}\n".encode(), ["0.2.0"], [1, 2]),
+                 "half a line": (f"{one}\n{two[:20]}\n".encode(), ["0.1.0"], [2]),
+                 "the whole file in UTF-16": (both.encode("utf-16"), [], [1, 2])}
+        sys.path.insert(0, str(SCRIPT.parent))
+        try:
+            import scoreboard
+            from plan import Project
+        finally:
+            sys.path.pop(0)
+        for name, (raw, versions, unread) in cases.items():
+            with self.subTest(name):
+                ledger.write_bytes(raw)
+                found, missed = scoreboard.read_ledger(Project(self.dir, self.dir / ".claude" / "flow.json"))
+                self.assertEqual(([l["version"] for l in found], missed), (versions, unread))
+                said = self.run_flow()
+                self.assertEqual("do histórico" in said, bool(unread), said)
+                self.assertEqual(ledger.read_bytes(), raw, "reading changes nothing in the file")
+
+    def test_the_header_names_the_lines_of_the_ledger_it_could_not_read(self):
+        ledger = self.dir / ".claude" / "flow-ledger.jsonl"
+        ledger.write_text('{"kind": "notes", "approve": 1}\nhalf\n', encoding="utf-8")
+        self.assertIn("- ⚠️ 1 linha do histórico não foi lida (2); nada foi apagado: `.claude/flow-ledger.jsonl`", self.run_flow())
+        ledger.write_text("half\n" * 7, encoding="utf-8")
+        self.assertIn("- ⚠️ 7 linhas do histórico não foram lidas (1, 2, 3, 4, 5…); nada foi apagado", self.run_flow())
+        cfg = self.dir / ".claude" / "flow.json"
+        cfg.write_text(json.dumps({**json.loads(cfg.read_text()), "language": "en"}))
+        self.assertIn("- ⚠️ 7 lines of the ledger could not be read (1, 2, 3, 4, 5…); nothing was erased", self.run_flow())
+
+    def test_a_new_line_of_the_ledger_never_sticks_to_the_last_one(self):
+        """F135: with no line break at the end, the line written next was glued to it, and both were lost."""
+        ledger = self.dir / ".claude" / "flow-ledger.jsonl"
+        self.run_flow("--notes", "0.2.0", "--fates", "entrou=1", "--kinds", "correção=1")
+        whole = ledger.read_bytes()
+        ledger.write_bytes(whole.rstrip(b"\r\n"))
+        self.assertIn("S̄ = 0.50", self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1"))
+        self.assertEqual(len([l for l in ledger.read_bytes().split(b"\n") if l.strip()]), 2)
+        ledger.write_bytes(whole)
+        self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1")
+        self.assertEqual(ledger.read_bytes().count(b"\n"), 2, "a healthy ledger gets no blank line")
+        ledger.write_bytes(whole.decode("utf-8").encode("utf-16"))
+        self.assertIn("S̄ = 1.00", self.run_flow("--notes", "0.2.0", "--fates", "aprovou=1"), "what is written after is read")
+
     def test_a_closed_release_makes_its_features_done(self):
         d = self.data()
         self.assertEqual(d["state"]["F1"], "done")

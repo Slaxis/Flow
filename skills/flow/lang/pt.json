@@ -202,6 +202,8 @@
   "header.doctor_refused": " · recusado em {on}",
   "header.in_dev": ", {n} em dev",
   "header.release": "🚀 **{name}** · {done}/{all} feitas",
+  "header.unread": "{n} linhas do histórico não foram lidas ({which}); nada foi apagado: `{path}`",
+  "header.unread.one": "{n} linha do histórico não foi lida ({which}); nada foi apagado: `{path}`",
   "leap.build": "constrói a trilha até o ponteiro {id} e monta o release",
   "leap.close": "o teste aprovou: fecha o release do ponteiro",
   "leap.left": "faltam {n} até o ponteiro {id}",

@@ -208,6 +208,7 @@
 | F195 | os títulos no bloco, com código e barra | - | todo | the two red tests of `.flow/hostile/2026-12-27/` go green; each doubt has its test, red first, or leaves |
 | F197 | o que o canon lê errado do GDScript e JS | F196 | todo | the four red tests of `.flow/hostile/2026-12-27/` go green; each doubt has its test, red first, or leaves |
 | F202 | ligação por id que vai ao lugar errado | F198 | todo | the red tests of `.flow/hostile/2026-12-28/` (by folder, with a mark, in a comment) go green |
+| F203 | teste sem nota não ocupa vaga na satisfação | T97 | todo | red first: a test with only questions between scored ones leaves S̄ as if it were not there; the sentence of the theory about it leaves with the fix |
 | F199 | a medida que anda um ponto conta como melhor | — | todo | the two red tests of `.flow/hostile/2026-12-27/` go green |
 | F200 | `--subagents` divide do jeito mais barato | | todo | a batch of three features, two on the same files, is planned with two agents and the plan says why; the most parallel form plans three, or says what forbids it; both are in the page of commands |
 | F201 | o lote inteiro num agente dedicado | | todo | one call builds a batch in one agent with no question, and the conversation gets only the report; a decision with no default comes back as a question; the hostile review is still of another agent |
@@ -376,7 +377,7 @@
 
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
-| T97 | a teoria reescrita, com o mapa das ações | T95 | todo | about 6k words, each symbol with one meaning and each equation once; three diagrams of the loops; each action with its sector and its worker; what left the text is in the notes, checked by an agent; a round of `/hostile` on the new text leaves no error that touches the conclusion; by hand: the author reads it whole and recognizes the Flow they use |
+| T97 | a teoria reescrita, com o mapa das ações | T95 | doing | about 6k words, each symbol with one meaning and each equation once; three diagrams of the loops; each action with its sector and its worker; what left the text is in the notes, checked by an agent; a round of `/hostile` on the new text leaves no error that touches the conclusion; by hand: the author reads it whole and recognizes the Flow they use |
 | F192 | cada volta guarda estado, ação e recompensa | T97 | todo | a batch and its hand test give one complete line; a turn of the past is read back as state, action and reward |
 | T96 | o experimento nos repos do autor | T95, F192 | todo | the protocol is committed before the first measure; three repos of the author have their baseline and close one release each with no correction of Flow itself |
 

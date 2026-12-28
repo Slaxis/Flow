@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -16 1232 362" role="img" aria-label="Dentro de uma volta, do pedido ao teste na mão">
+<title>Dentro de uma volta, do pedido ao teste na mão</title>
+<style>
+:root { --bg:#072a3a; --card:#0b3a50; --line:#17627f; --fg:#e6f4f8; --muted:#a9cfdb; --tray:#8fd0e3; --wave:#5cc3df; --green:#6fe0a8; --red:#ff9c8c; --gold:#e9c55b }
+text { fill:var(--fg); font-family:-apple-system,"Segoe UI",Roboto,system-ui,sans-serif }
+.box,.box2,.you { fill:var(--card); stroke:var(--wave); stroke-width:2 } .box2 { stroke:var(--gold) } .you { stroke:var(--green); stroke-width:2.5 }
+.ghost { fill:none; stroke:var(--muted); stroke-dasharray:4 5 }
+.t { font-size:17px; font-weight:650; text-anchor:middle } .s { font-size:14px; text-anchor:middle; fill:var(--muted) } .lab { font-size:16px }
+.l { fill:none; stroke-width:2.6 } .red { stroke:var(--red) } .grn { stroke:var(--green) } .gld { stroke:var(--gold) } .wht { stroke:var(--fg) } .blu { stroke:var(--tray); stroke-dasharray:7 5 }
+</style>
+<rect x="-16" y="-16" width="1232" height="362" rx="18" style="fill:var(--bg)"/>
+<defs>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0 0L10 5L0 10z" style="fill:var(--red)"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0 0L10 5L0 10z" style="fill:var(--green)"/></marker>
+<marker id="y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0 0L10 5L0 10z" style="fill:var(--gold)"/></marker>
+<marker id="w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0 0L10 5L0 10z" style="fill:var(--fg)"/></marker>
+<marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0 0L10 5L0 10z" style="fill:var(--tray)"/></marker>
+</defs>
+<path class="l wht" d="M146 140H180" marker-end="url(#w)"/>
+<path class="l wht" d="M320 140H354" marker-end="url(#w)"/>
+<path class="l wht" d="M494 140H528" marker-end="url(#w)"/>
+<path class="l wht" d="M668 140H702" marker-end="url(#w)"/>
+<path class="l wht" d="M842 140H876" marker-end="url(#w)"/>
+<path class="l wht" d="M1016 140H1050" marker-end="url(#w)"/>
+<rect class="you" x="10" y="100" width="136" height="80" rx="10"/>
+<text class="t" x="78.0" y="137.0">🏄 PEDIDO</text>
+<text class="s" x="78.0" y="160.0">I, com ruído</text>
+<rect class="box" x="184" y="100" width="136" height="80" rx="10"/>
+<text class="t" x="252.0" y="137.0">TRIAGEM</text>
+<text class="s" x="252.0" y="160.0">notas em itens</text>
+<rect class="box" x="358" y="100" width="136" height="80" rx="10"/>
+<text class="t" x="426.0" y="137.0">PLANO</text>
+<text class="s" x="426.0" y="160.0">o requisito</text>
+<rect class="box" x="532" y="100" width="136" height="80" rx="10"/>
+<text class="t" x="600.0" y="137.0">CONSTRUIR</text>
+<text class="s" x="600.0" y="160.0">código e testes</text>
+<rect class="box" x="706" y="100" width="136" height="80" rx="10"/>
+<text class="t" x="774.0" y="137.0">TESTES</text>
+<text class="s" x="774.0" y="160.0">sensor de dentro</text>
+<rect class="box" x="880" y="100" width="136" height="80" rx="10"/>
+<text class="t" x="948.0" y="137.0">REVISÃO</text>
+<text class="s" x="948.0" y="160.0">hostil</text>
+<rect class="you" x="1054" y="100" width="136" height="80" rx="10"/>
+<text class="t" x="1122.0" y="137.0">🏄 TESTE</text>
+<text class="s" x="1122.0" y="160.0">na mão</text>
+<text class="lab" x="513" y="92" text-anchor="middle" style="fill:var(--green)">🏄 o seu sim</text>
+<text class="lab" x="861" y="92" text-anchor="middle" style="fill:var(--green)">verde</text>
+<path class="l red" d="M774 100V48H600V96" marker-end="url(#r)"/>
+<text class="lab" x="687" y="38" text-anchor="middle" style="fill:var(--red)">vermelho: volta a construir</text>
+<path class="l blu" d="M948 180V222H426V184" marker-end="url(#b)"/>
+<text class="lab" x="687" y="215" text-anchor="middle" style="fill:var(--tray)">mais um lote no mesmo release</text>
+<path class="l red" d="M1104 180V276H78V184" marker-end="url(#r)"/>
+<text class="lab" x="572" y="298" text-anchor="middle" style="fill:var(--red)">o que faltou e o que você quer a mais viram pedidos</text>
+<path class="l grn" d="M1164 180V262" marker-end="url(#g)"/>
+<text class="lab" x="1190" y="290" text-anchor="end" style="fill:var(--green)">aprovou, sem correção: fecha</text>
+</svg>

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -16 1232 772" role="img" aria-label="Os dois laços: o do lote dentro do laço do release">
+<title>Os dois laços: o do lote dentro do laço do release</title>
+<style>
+:root { --bg:#072a3a; --card:#0b3a50; --line:#17627f; --fg:#e6f4f8; --muted:#a9cfdb; --tray:#8fd0e3; --wave:#5cc3df; --green:#6fe0a8; --red:#ff9c8c; --gold:#e9c55b }
+text { fill:var(--fg); font-family:-apple-system,"Segoe UI",Roboto,system-ui,sans-serif }
+.box,.box2,.you { fill:var(--card); stroke:var(--wave); stroke-width:2 } .box2 { stroke:var(--gold) } .you { stroke:var(--green); stroke-width:2.5 }
+.ghost { fill:none; stroke:var(--muted); stroke-dasharray:4 5 }
+.t { font-size:17px; font-weight:650; text-anchor:middle } .s { font-size:14px; text-anchor:middle; fill:var(--muted) } .lab { font-size:16px }
+.l { fill:none; stroke-width:2.6 } .red { stroke:var(--red) } .grn { stroke:var(--green) } .gld { stroke:var(--gold) } .wht { stroke:var(--fg) } .blu { stroke:var(--tray); stroke-dasharray:7 5 }
+</style>
+<rect x="-16" y="-16" width="1232" height="772" rx="18" style="fill:var(--bg)"/>
+<defs>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0 0L10 5L0 10z" style="fill:var(--red)"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0 0L10 5L0 10z" style="fill:var(--green)"/></marker>
+<marker id="y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0 0L10 5L0 10z" style="fill:var(--gold)"/></marker>
+<marker id="w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0 0L10 5L0 10z" style="fill:var(--fg)"/></marker>
+<marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0 0L10 5L0 10z" style="fill:var(--tray)"/></marker>
+</defs>
+<rect x="4" y="6" width="1192" height="728" rx="16" fill="none" style="stroke:var(--gold)" stroke-dasharray="5 6" opacity=".6"/>
+<text class="lab" x="22" y="32" text-anchor="start" style="fill:var(--gold)"><tspan font-weight="650">LAÇO DO RELEASE · r</tspan></text>
+<rect x="40" y="46" width="1112" height="232" rx="16" fill="none" style="stroke:var(--tray)" stroke-dasharray="5 6" opacity=".6"/>
+<text class="lab" x="58" y="72" text-anchor="start" style="fill:var(--tray)"><tspan font-weight="650">LAÇO DO LOTE · b</tspan></text>
+<path class="l wht" d="M260 160H336" marker-end="url(#w)"/>
+<path class="l wht" d="M540 160H636" marker-end="url(#w)"/>
+<path class="l wht" d="M840 160H936" marker-end="url(#w)"/>
+<path class="l wht" d="M990 202V248H222V206" marker-end="url(#w)"/>
+<text class="lab" x="284" y="148" text-anchor="start" style="fill:var(--fg)">𝓑</text>
+<text class="lab" x="574" y="148" text-anchor="start" style="fill:var(--fg)">A<tspan dy="4" font-size="12">b</tspan></text>
+<text class="lab" x="866" y="148" text-anchor="start" style="fill:var(--fg)">Δ<tspan dy="4" font-size="12">b</tspan><tspan dy="-4">, E</tspan><tspan dy="4" font-size="12">b</tspan></text>
+<text class="lab" x="740" y="241" text-anchor="middle" style="fill:var(--fg)">próximo lote</text>
+<path class="l wht" d="M1070 202V376" marker-end="url(#w)"/>
+<text class="lab" x="1060" y="325" text-anchor="end" style="fill:var(--fg)">release composto</text>
+<path class="l wht" d="M880 422H764" marker-end="url(#w)"/>
+<text class="lab" x="822" y="410" text-anchor="middle" style="fill:var(--fg)">a, x, c</text>
+<path class="l grn" d="M560 422H464" marker-end="url(#g)"/>
+<text class="lab" x="512" y="410" text-anchor="middle" style="fill:var(--green)">x</text>
+<path class="l wht" d="M250 422H110V206" marker-end="url(#w)"/>
+<text class="lab" x="120" y="372" text-anchor="start" style="fill:var(--fg)">I<tspan dy="4" font-size="12">b</tspan></text>
+<path class="l red" d="M610 380V338H166V206" marker-end="url(#r)"/>
+<text class="lab" x="300" y="360" text-anchor="start" style="fill:var(--red)">c · correção: o erro</text>
+<path class="l blu" d="M700 380V304H440V206" marker-end="url(#b)"/>
+<text class="lab" x="610" y="297" text-anchor="start" style="fill:var(--tray)">q · o quanto o pedido chega claro</text>
+<path class="l gld" d="M1130 160H1172V582H1134" marker-end="url(#y)"/>
+<path class="l gld" d="M880 582H834" marker-end="url(#y)"/>
+<text class="lab" x="857" y="570" text-anchor="middle" style="fill:var(--gold)">m</text>
+<path class="l gld" d="M640 582H464" marker-end="url(#y)"/>
+<text class="lab" x="552" y="570" text-anchor="middle" style="fill:var(--gold)">u ≥ 2, com o seu sim</text>
+<path class="l gld" d="M270 582H24V160H66" marker-end="url(#y)"/>
+<text class="lab" x="40" y="570" text-anchor="start" style="fill:var(--gold)">itens no plano</text>
+<path class="l blu" d="M1005 624V684H804" marker-end="url(#b)"/>
+<rect class="box" x="70" y="120" width="190" height="82" rx="10"/>
+<text class="t" x="165.0" y="158.0">PLANO</text>
+<text class="s" x="165.0" y="181.0">as pilhas 𝓑</text>
+<rect class="box" x="340" y="120" width="200" height="82" rx="10"/>
+<text class="t" x="440.0" y="158.0">POLÍTICA</text>
+<text class="s" x="440.0" y="181.0">escolhe a ação</text>
+<rect class="box" x="640" y="120" width="200" height="82" rx="10"/>
+<text class="t" x="740.0" y="158.0">AGENTES</text>
+<text class="s" x="740.0" y="181.0">constroem e atacam</text>
+<rect class="box" x="940" y="120" width="190" height="82" rx="10"/>
+<text class="t" x="1035.0" y="158.0">CANON</text>
+<text class="s" x="1035.0" y="181.0">requisito · código · testes</text>
+<rect class="you" x="880" y="380" width="250" height="84" rx="10"/>
+<text class="t" x="1005.0" y="419.0">🏄 TESTE NA MÃO</text>
+<text class="s" x="1005.0" y="442.0">você</text>
+<rect class="box" x="560" y="380" width="200" height="84" rx="10"/>
+<text class="t" x="660.0" y="419.0">TRIAGEM</text>
+<text class="s" x="660.0" y="442.0">separa as notas</text>
+<rect class="you" x="250" y="380" width="210" height="84" rx="10"/>
+<text class="t" x="355.0" y="419.0">🏄 INTENÇÃO</text>
+<text class="s" x="355.0" y="442.0">I*: anda quando você vê</text>
+<rect class="box2" x="880" y="540" width="250" height="84" rx="10"/>
+<text class="t" x="1005.0" y="579.0">MEDIDAS</text>
+<text class="s" x="1005.0" y="602.0">o sensor do canon</text>
+<rect class="box2" x="640" y="540" width="190" height="84" rx="10"/>
+<text class="t" x="735.0" y="579.0">DOCTOR</text>
+<text class="s" x="735.0" y="602.0">urgência u</text>
+<rect class="box2" x="270" y="540" width="190" height="84" rx="10"/>
+<text class="t" x="365.0" y="579.0">REMÉDIO</text>
+<text class="s" x="365.0" y="602.0">propõe, não constrói</text>
+<rect class="ghost" x="540" y="654" width="260" height="60" rx="10"/>
+<text class="t" x="670.0" y="681.0">RETRATO · ρ</text>
+<text class="s" x="670.0" y="704.0">S̄ e Q juntos; não decide nada</text>
+</svg>

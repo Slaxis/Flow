@@ -23,8 +23,8 @@ especifica e para o agente que implementa.
 
 ## Hipóteses
 
-Moram em [`canon-theory.md`](canon-theory.md#hipóteses), junto com a tese, as definições e as medidas que
-as testam (H1 a H22). Aqui não se repetem, para não divergirem.
+Moram em [`canon-theory.md`](canon-theory.md#hipóteses), junto com o modelo e as medidas que as testam
+(H1 a H22); o que saiu do texto está em [`canon-theory-notas.md`](canon-theory-notas.md). Aqui não se repetem, para não divergirem.
 
 ## Método
 

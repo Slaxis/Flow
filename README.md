@@ -156,7 +156,7 @@ docs/DESIGN.md                the design
 docs/decisions/               one file per decision
 docs/ROADMAP.md               Flow's own plan, kept by Flow
 research/                     the author's research on agentic software engineering, with the canon as its object
-research/canon-theory.md      the canon theory; canon-theory-folha.html is the same on one page
+research/canon-theory.md      the canon theory; canon-theory-folha.html is the simple version, on one page
 ```
 
 ## Status

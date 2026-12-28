@@ -2757,50 +2757,48 @@ class DocsTest(unittest.TestCase):
         self.assertEqual(heads, ["Pergunta", "Hipóteses", "Método", "Achados"])
         self.assertIn("(canon-theory.md#hipóteses)", text)
 
+    def theory(self, section=None):
+        text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
+        return text if section is None else text.split(f"\n## {section}\n", 1)[1].split("\n## ", 1)[0]
+
     def test_the_theory_defines_before_it_hypothesizes(self):
-        text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
-        heads = [line[3:].strip() for line in text.splitlines() if line.startswith("## ")]
-        self.assertEqual(heads, ["O núcleo", "Tese", "Postulados", "Definições", "O placar", "A escada",
-                                 "Os remédios", "Hipóteses", "Medidas", "Ameaças à validade", "Analogias",
-                                 "Trabalhos relacionados"])
+        heads = re.findall(r"^## (.+)$", self.theory(), re.M)
+        self.assertEqual(heads, ["A ideia", "O estado", "Os laços", "A matemática", "As ações", "Hipóteses", "As fontes"])
 
-    def test_the_theory_of_0_5_holds_its_three_instruments_to_the_measures_of_the_block(self):
+    def test_the_theory_holds_the_measures_the_ladder_and_the_remedies_of_flow(self):
         sys.path.insert(0, str(SCRIPT.parent))
-        import scoreboard
-        text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
-        section = lambda name: text.split(f"\n## {name}\n", 1)[1].split("\n## ", 1)[0]
-        core = section("O núcleo")
-        for anchor in ("(#o-placar)", "(#a-escada)", "(#os-remédios)"):
-            self.assertIn(anchor, core, "the core points to each instrument of 0.5")
         import lang
+        import scoreboard
         names = [lang.read("pt")["texts"][f"measure.{m[0]}"] for m in scoreboard.CANON_MEASURES]  # the theory is in Portuguese
-        solid = re.findall(r"^\| (?:●+○*)? ?\| ([^|]+?) \| C\d \|", section("Postulados"), re.M)
-        self.assertEqual(solid, names, "the measures of the theory are the block's, from the most solid to the softest")
-        ladder = re.findall(r"^\| (\d) \| ", section("A escada"), re.M)
-        self.assertEqual(ladder, list("1234567"), "the ladder has its seven rungs, in order")
-        remedies = section("Os remédios")
-        table = remedies.split("| | Medida | O que a zona ruim diz | O remédio |", 1)[1].split("\n\n", 1)[0]
+        rows = re.findall(r"^\| (?:●+○*)? ?\| ([^|]+?) \| C\d \| ([^|]+?) \| ([^|]+?) \|", self.theory("O estado"), re.M)
+        self.assertEqual([r[0] for r in rows], names, "the measures are the block's, from the most solid to the softest")
+        for (name, *said), m in zip(rows, scoreboard.CANON_MEASURES):
+            number = lambda t: float(re.search(r"\d+", t)[0]) * (0.01 if "%" in t else 1000 if "k" in t else 1)
+            self.assertEqual([number(t) for t in said], [m[5], 1 if m[5] == m[6] else m[6]], name)
+        actions = self.theory("As ações")
+        self.assertEqual(re.findall(r"^\| (\d) \| ", actions, re.M), list("1234567"), "the ladder has its seven rungs, in order")
+        table = actions.split("| | Medida | O que a zona ruim diz | O remédio |", 1)[1].split("\n\n", 1)[0]
         for name in names:
-            self.assertIn(name.replace("massa (mediana)", "massa").replace("massa (p90)", "massa"), table,
-                          f"{name} has no remedy")
-        cures = set(re.findall(r"\*\*(testar o que existe|apagar|simplificar|modularizar)", table))
-        self.assertEqual(cures, {"testar o que existe", "apagar", "simplificar", "modularizar"})
+            self.assertIn(re.sub(r"massa \(.*", "massa", name), table, f"{name} has no remedy")
+        self.assertEqual(set(re.findall(r"\*\*(.+?)\*\*", table)), {"testar o que existe", "apagar", "simplificar", "modularizar"})
         for rule in range(1, 6):
-            self.assertIn(f"| **{rule}. ", remedies, "the five rules of a remedy, each beside its finding")
-        for data in re.findall(r"\]\((data/[^)#]+)\)", text):
-            self.assertTrue((SCRIPT.parents[3] / "research" / data).exists(), f"{data} is named and missing")
+            self.assertIn(f"| **{rule}. ", actions, "the five rules of a remedy, each beside what holds it")
 
-    def test_the_theory_opens_with_its_core_and_every_section_says_what_it_unfolds(self):
-        text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
-        sections = re.split(r"\n(?=## )", text)[1:]
-        core = sections[0]
-        self.assertTrue(core.startswith("## O núcleo"))
-        self.assertIn("```mermaid", core)
-        self.assertEqual(core.count("\n$$\n"), 4, "the core keeps to two formulas")
-        for sec in sections[1:]:
-            line = re.search(r"^\*Desdobra:\* (.+)$", sec, re.M)
-            self.assertTrue(line, sec[:30])
-            self.assertRegex(line[1], r"controle|duas|trays", sec[:30])
+    def test_what_the_theory_and_its_notes_point_to_exists(self):
+        research = SCRIPT.parents[3] / "research"
+        slug = lambda h: re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-")
+        for page in ("canon-theory.md", "canon-theory-notas.md"):
+            text = (research / page).read_text(encoding="utf-8")
+            for path, anchor in re.findall(r"\]\(([^)#\s]*)#?([^)\s]*)\)", text):
+                if path.startswith("http"):
+                    continue
+                to = research / path if path else research / page
+                self.assertTrue(to.exists(), f"{page} points to {path}")
+                if anchor:
+                    self.assertIn(anchor, [slug(h) for h in re.findall(r"^#+ (.+)$", to.read_text(encoding="utf-8"), re.M)], page)
+        for img in (research / "img").glob("*.svg"):
+            self.assertIn(f"img/{img.name}", self.theory())
+            self.assertNotRegex(img.read_text(encoding="utf-8"), r"<script|https?://(?!www\.w3\.org)", "a drawing runs and loads nothing")
 
     def test_the_sheet_speaks_plainly_before_any_formula_and_says_how_to_start(self):
         text = (SCRIPT.parents[3] / "research" / "canon-theory-folha.html").read_text(encoding="utf-8")
@@ -2811,67 +2809,92 @@ class DocsTest(unittest.TestCase):
         self.assertIn('class="math"', formulas)
         self.assertIn("/flow init", before)
 
-    def test_the_theory_writes_its_equations_as_math_and_its_loops_as_diagrams(self):
-        text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
-        self.assertGreaterEqual(text.count("\n$$\n"), 2 * 8)
-        self.assertGreaterEqual(text.count("```mermaid"), 4)
-        self.assertNotIn("\n```\nE_t", text)
+    def equations(self):
+        """T97: each equation of the theory: its number, its mark and where it runs, and what it says in LaTeX."""
+        return re.findall(r"^\*\*\((\d+)\) [^*]+\*\* · (roda|desenho|hipótese)([^\n]*)\n\n\$\$\n(.+?)\n\$\$$", self.theory("A matemática"), re.M | re.S)
 
-    def test_a_symbol_of_the_theory_names_one_thing(self):
-        """T94: c, x and a named two things each."""
-        text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
-        names = {}
-        for cells, called in re.findall(r"^\| (\$[^|]+\$) \| ([^|]+) \|[^|]+\| ?[^|]*\|$", text.split("## Definições", 1)[1]
-                                        .split("\n\n**", 1)[0], re.M):
-            for symbol, name in zip(re.findall(r"\$([^$]+)\$", cells), re.split(r", | e ", called.strip())):
-                self.assertNotIn(symbol, names, f"{symbol} names {names.get(symbol)} and {name}")
-                names[symbol] = name
-        self.assertGreater(len(names), 30)
-        by_name = {name: symbol for symbol, name in names.items()}
-        for name in ("redundância", "contradição", "correção", "expansão", "aprovação", "estado do projeto", "avanço", "troca"):
-            for used in re.findall(rf"(?i)\b{name}\b\*{{0,2}} \$([A-Za-z\\]+_t)\$", text):
-                self.assertEqual(used, by_name[name], f"{name} is written {used}")
+    def test_an_equation_of_the_theory_has_one_number_one_mark_and_runs_where_it_says(self):
+        found = self.equations()
+        self.assertEqual([int(n) for n, *_ in found], list(range(1, len(found) + 1)))
+        self.assertEqual(self.theory().count("\n$$\n"), 2 * len(found), "no equation is written outside its place")
+        root = SCRIPT.parents[3] / "skills"
+        for n, mark, where, _ in found:
+            at = re.findall(r"`(\w+\.py):(\w+)`", where)
+            self.assertEqual(bool(at), mark == "roda", f"({n}): what runs says where, and nothing else does")
+            for file, name in at:
+                homes = [f for d in ("flow/scripts", "canon/scripts/canon") for f in (root / d).rglob(file)]
+                self.assertTrue(any(f"def {name}(" in f.read_text(encoding="utf-8") for f in homes), f"({n}): {file}:{name}")
+        for ref in re.findall(r"(?:equação|a|objetivo) \((\d{1,2})\)", self.theory()):
+            self.assertLessEqual(int(ref), len(found))
+
+    def test_a_symbol_of_the_theory_names_one_thing_and_every_equation_uses_named_ones(self):
+        """T94, T97: c, x and a named two things each; a symbol no equation uses is a row to read for nothing."""
+        bare = lambda t: re.sub(r"\\(?:text|begin|end)\{[^}]*\}|\\(?:frac|sum|min|max|sqrt|left|right|Pr|quad|qquad|in|sim|approx"
+                                r"|cdot|mid|ge|le|lt|lvert|rvert|lbrace|rbrace|ast)(?![A-Za-z])", " ", t)
+        symbols = lambda t: set(re.findall(r"\\(?:mathcal|bar|tilde) ?[A-Za-z]|\\[A-Za-z]+|[A-Za-z]", bare(t)))
+        table = self.theory("A matemática").split("### Os símbolos", 1)[1].split("\n### ", 1)[0]
+        named = []
+        for cell in re.findall(r"^\| (\$.+?) \|", table, re.M):
+            named += [t for t in re.findall(r"\$([^$]+)\$", cell)]
+        self.assertEqual(len(named), len(set(named)), "a symbol with two rows")
+        self.assertGreater(len(named), 30)
+        known = set().union(*map(symbols, named)) | {"X"}  # X, any region, is said beside the mass
+        used = set().union(*(symbols(tex) for *_, tex in self.equations()))
+        self.assertEqual(used - known, set(), "used by an equation and not in the table")
+        prose = self.theory("A matemática")
+        self.assertEqual({k for k in known - used if f"{k}" not in prose.split("### O canon", 1)[1]}, set(), "in the table and used by nothing")
 
     def test_a_source_the_theory_did_not_read_carries_the_mark(self):
         """T94: a dated citation whose reference was not read is marked, so a reader knows what is only expected of it."""
-        text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
-        body, refs = text.split("\n## Trabalhos relacionados", 1)
-        unread = [(re.match(r"[\w-]+", e)[0], (re.findall(r"\((\d{4})", e) or ["-"])[0]) for e in re.split(r"\n- ", refs)[1:]
+        body, refs = self.theory().split("\n## As fontes", 1)
+        entries = re.split(r"\n- ", refs)[1:]
+        unread = [(re.match(r"[\w-]+", e)[0], (re.findall(r"\((\d{4})", e) or ["-"])[0]) for e in entries
                   if re.search(r"só\s+os\s+dados|a\s+conferir\s+\(T11\)", e)]
         self.assertIn(("Romano", "2020"), unread)
         for name, year in unread:
             for m in re.finditer(rf"\b{name}(?: et al\.| e [A-Z]\w+)? \(?{year}\)?(.{{0,2}})", body):
                 self.assertIn("⏳", m[1], f"{m[0]}: not read, and not marked")
+        listed = {re.match(r"[\w-]+", e)[0] for e in entries}
+        for name in re.findall(r"\b([A-Z]\w+)(?: et al\.| e [A-Z]\w+)? \(?(?:19|20)\d\d\b", body):
+            self.assertIn(name, listed, "cited, and not among the sources")
 
     def test_the_solidity_of_a_measure_is_one_in_the_theory_the_principles_and_the_code(self):
         """T95: the weight of the propagation was a 4 the paper did not give; now the three places move together."""
         sys.path.insert(0, str(SCRIPT.parent))
         import scoreboard
-        code = [m[4] for m in scoreboard.CANON_MEASURES]
-        root = SCRIPT.parents[3]
-        rules = (root / "skills" / "canon" / "references" / "principles.md").read_text(encoding="utf-8")
+        rules = (SCRIPT.parents[3] / "skills" / "canon" / "references" / "principles.md").read_text(encoding="utf-8")
         said = {f: (dots, int(w)) for dots, f, w in re.findall(r"^\| \d+ \| ([●○]{5}) \| [^|]+ \| `(\w+)` \| C\d \| (\d) \|", rules, re.M)}
         self.assertEqual(said, {m[0]: (m[4], m[4].count("●")) for m in scoreboard.CANON_MEASURES})
-        theory = (root / "research" / "canon-theory.md").read_text(encoding="utf-8")
-        rows = theory.split("| $w$ | Medida |", 1)[1].split("\n\n", 1)[0].splitlines()[2:]
         dots, seen = "", []
-        for row in rows:
+        for row in self.theory().split("| $w$ | Medida |", 1)[1].split("\n\n", 1)[0].splitlines()[2:]:
             dots = row.split("|")[1].strip() or dots
             seen.append(dots)
-        self.assertEqual(seen, code)
+        self.assertEqual(seen, [m[4] for m in scoreboard.CANON_MEASURES])
 
-    def test_the_theory_and_its_pages_draw_the_control_that_runs(self):
+    def test_the_numbers_of_the_theory_are_those_the_code_runs(self):
         """T95: the doctor took the place of the reserve and the brake (decision 0023), and the theory still had them."""
         sys.path.insert(0, str(SCRIPT.parent))
         import doctor
-        research = SCRIPT.parents[3] / "research"
-        theory = (research / "canon-theory.md").read_text(encoding="utf-8")
-        law = theory.split("**A lei de controle.**", 1)[1].split("**O estado do projeto.**", 1)[0]
-        one, two, three = (f"{x:g}" for x in doctor.LIMITS)
-        for part in (f"h = {doctor.HORIZON}", f"| < {one} |", f"| de {one} a {two} |", f"| de {two} a {three} |", f"| {three} ou mais |"):
-            self.assertIn(part, law)
-        self.assertIn(f"$u_i < {two}$", theory, "the healthy region is the doctor's")
-        leaf = (research / "canon-theory-folha.html").read_text(encoding="utf-8")
+        import energy
+        import scoreboard
+        br = lambda x: f"{x:g}".replace(".", ",")
+        text, tex = self.theory("A matemática"), {int(n): t.replace("{,}", ",") for n, _, _, t in self.equations()}
+        one, two, three = map(br, doctor.LIMITS)
+        for row in (f"| < {one} |", f"| de {one} a {two} |", f"| de {two} a {three} |", f"| {three} ou mais |"):
+            self.assertIn(row, text)
+        for dose in doctor.SCHEDULES.values():
+            self.assertIn(f"({'; '.join(map(br, dose))})", text)
+        self.assertIn(f"+ {doctor.HORIZON}\\,\\max", tex[7])
+        self.assertIn(f"n_v + {scoreboard.Q_GAIN}", tex[12])
+        self.assertIn(f"q_0 = {br(scoreboard.Q_START)}", tex[12])
+        self.assertIn(rf"\bar S_r \ge {br(scoreboard.SAT_HIGH)}", tex[20])
+        self.assertIn(rf"u_{{i,r}} \lt {two}", tex[20])
+        self.assertIn(f"menor que {br(scoreboard.CANON_EPS)} conta como parada", " ".join(text.split()))
+        self.assertEqual(scoreboard.SAT_WINDOW, 3, "the theory says the last three tests")
+        prices = energy.DATA["weights"]
+        self.assertIn(f"a saída vale {br(prices['out'])}, o cache escrito vale {br(prices['w5'])} ou {br(prices['w1h'])} e o cache lido "
+                      f"vale {br(prices['read'])} ou menos", " ".join(text.split()))
+        leaf = (SCRIPT.parents[3] / "research" / "canon-theory-folha.html").read_text(encoding="utf-8")
         self.assertIn("doctor", leaf)
         self.assertNotRegex(leaf, r"reserva um espaço|fica mais barata que a anterior")
 
@@ -2880,7 +2903,7 @@ class DocsTest(unittest.TestCase):
         sys.path.insert(0, str(SCRIPT.parent))
         import scoreboard
         research = SCRIPT.parents[3] / "research"
-        text = (research / "canon-theory.md").read_text(encoding="utf-8")
+        text = (research / "canon-theory-notas.md").read_text(encoding="utf-8")
         old = json.loads((research / "data" / "2026-12-16-placar-e-remedios.json").read_text(encoding="utf-8"))
         new = json.loads((research / "data" / "2026-12-27-placar-peso-3.json").read_text(encoding="utf-8"))
         br = lambda x, n: f"{x:.{n}f}".replace(".", ",")
@@ -2915,21 +2938,18 @@ class DocsTest(unittest.TestCase):
             self.assertTrue(row["head"], row["project"])
 
     def test_every_hypothesis_names_its_measure(self):
-        text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
-        block = text.split("## Hipóteses", 1)[1].split("\n## ", 1)[0]
-        hyps = re.split(r"\n(?=- \*\*H\d)", block)[1:]
-        self.assertEqual([re.match(r"- \*\*H(\d+)", h)[1] for h in hyps], [str(i) for i in range(1, len(hyps) + 1)])
-        self.assertGreaterEqual(len(hyps), 14, "H1 to H8 of the control, H9 to H14 of the scoreboard, the ladder and the remedies")
+        hyps = re.split(r"\n(?=- \*\*H\d)", self.theory("Hipóteses").split("### Ameaças", 1)[0])[1:]
+        self.assertEqual(sorted(int(re.match(r"- \*\*H(\d+)", h)[1]) for h in hyps), list(range(1, 23)), "none leaves, none changes its number")
         for h in hyps:
             self.assertIn("*Mede:*", h, h[:20])
 
     def test_every_reference_has_a_link_or_waits_for_t11(self):
-        text = (SCRIPT.parents[3] / "research" / "canon-theory.md").read_text(encoding="utf-8")
-        refs = text.split("## Trabalhos relacionados", 1)[1]
-        entries = re.split(r"\n(?=- )", refs.split("\n- ", 1)[1])
-        self.assertGreater(len(entries), 5)
-        for entry in entries:
-            self.assertTrue("http" in entry or "a conferir (T11)" in entry or "a buscar (T11)" in entry, entry[:60])
+        notes = (SCRIPT.parents[3] / "research" / "canon-theory-notas.md").read_text(encoding="utf-8")
+        for refs in (self.theory("As fontes"), notes.split("\n## As outras fontes\n", 1)[1]):
+            entries = re.split(r"\n(?=- )", refs.rstrip())[1:]
+            self.assertGreater(len(entries), 5)
+            for entry in entries:
+                self.assertTrue("http" in entry or re.search(r"a\s+(conferir|buscar)\s+\(T11\)", entry), entry[:60])
 
     def lean_sheet(self):
         """T67: the first screen, as its reader sees it."""

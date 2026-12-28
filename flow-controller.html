@@ -45,7 +45,7 @@
 <nav><label for="in-en">EN</label> / <label for="in-pt">PT</label></nav>
 <main class="pt" lang="pt-BR">
 <h1>🌊 Flow como controlador</h1>
-<p class="goal">Objetivo: <span class="m">min Σ E<sub>t</sub></span> sujeito a <span class="m">S<sub>t</sub> ≥ s*</span> · gastar o mínimo de tokens até o operador estar satisfeito</p>
+<p class="goal">Objetivo: <span class="m">min Σ E</span> até <span class="m">S̄ ≥ 0,5</span> e <span class="m">max u<sub>i</sub> &lt; 2</span> · gastar o mínimo de tokens até entrar na região saudável: operador satisfeito e nenhum remédio na hora</p>
 <svg viewBox="0 0 1200 640" role="img" aria-label="Dois laços de controle: o da satisfação, a cada teste, e o da saúde do código, a cada release.">
 <defs>
 <marker id="pt-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--green)"/></marker>
@@ -84,12 +84,12 @@
 <rect class="box2" x="42" y="500" width="180" height="94" rx="10"/><text x="132" y="538" class="t">ATUADOR</text><text x="132" y="566" class="s">remédio</text>
 </svg>
 <section class="grid">
-  <div><b>Custo de um passo (tokens)</b><p class="m">E<sub>t</sub> ≈ k · M<sub>t</sub> Δ<sub>t</sub> / q<sub>t</sub></p><small>M contexto a ler · Δ tamanho da mudança</small></div>
+  <div><b>Custo de um lote (tokens) · hipótese</b><p class="m">E ≈ κ Σ M<sub>j</sub> + (k/q) Σ M<sub>j</sub> Δ<sub>j</sub></p><small>cada agente j lê o contexto M e escreve a mudança Δ carregando-o</small></div>
   <div><b>Satisfação (3 últimos testes)</b><p class="m">S̄ = Σ(a + x) / Σ(a + x + c)</p><small>a aprovações · x expansões · c correções</small></div>
   <div><b>Qualidade da instrução (filtro)</b><p class="m">q ← q + α (y − q), α = n/(n+5)</p><small>n notas do teste · y fração sem ruído</small></div>
   <div class="health"><b>Saúde do código</b><p class="m">Q = Σ w<sub>i</sub> z<sub>i</sub> / Σ w<sub>i</sub></p><small>z<sub>i</sub> ∈ [0, 1] saúde de cada medida · w<sub>i</sub> peso</small></div>
-  <div class="health"><b>Urgência do remédio</b><p class="m">u<sub>i</sub> = w<sub>i</sub> · min(1, d<sub>i</sub> + 2 Δd<sub>i</sub><sup>+</sup>)</p><small>d<sub>i</sub> distância do verde · Δd<sup>+</sup> piora desde o último release · só desce quando a medida melhora</small></div>
-  <div><b>Distância do alvo (candidata a Lyapunov)</b><p class="m">V = √( ((1−S̄)² + (1−Q)²) / 2 )</p><small>tem que cair até a região saudável; dentro dela, parar é bom</small></div>
+  <div class="health"><b>Urgência do remédio</b><p class="m">u<sub>i</sub> = w<sub>i</sub> · min(1, d<sub>i</sub> + 2 Δd<sub>i</sub><sup>+</sup>)</p><small>d<sub>i</sub> distância do verde · Δd<sup>+</sup> piora desde o último release · parar de piorar não basta para ela descer, a não ser perto do verde</small></div>
+  <div><b>Proximidade do alvo</b><p class="m">ρ = 1 − √( ((1−S̄)² + (1−Q)²) / 2 )</p><small>tem que subir até a região saudável; dentro dela, parar é bom</small></div>
 </section>
 <p class="note"><span class="m">I<sub>t</sub></span> instrução do operador · <span class="m">d<sub>t</sub> = x<sub>t</sub> + c<sub>t</sub></span> demanda depois de um teste · <span class="m">Δ<sub>t</sub></span> mudança no código<br>
 <b>Em aberto:</b> a convergência é medida, não provada; α ainda não carrega a variância da estimativa; automação e effort são escolha do operador.</p>
@@ -97,7 +97,7 @@
 </main>
 <main class="en" lang="en">
 <h1>🌊 Flow as a controller</h1>
-<p class="goal">Goal: <span class="m">min Σ E<sub>t</sub></span> subject to <span class="m">S<sub>t</sub> ≥ s*</span> · spend the fewest tokens until the operator is satisfied</p>
+<p class="goal">Goal: <span class="m">min Σ E</span> until <span class="m">S̄ ≥ 0.5</span> and <span class="m">max u<sub>i</sub> &lt; 2</span> · spend the fewest tokens to enter the healthy region: a satisfied operator and no remedy due</p>
 <svg viewBox="0 0 1200 640" role="img" aria-label="Two control loops: satisfaction, at each test, and the health of the code, at each release.">
 <defs>
 <marker id="en-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--green)"/></marker>
@@ -136,12 +136,12 @@
 <rect class="box2" x="42" y="500" width="180" height="94" rx="10"/><text x="132" y="538" class="t">ACTUATOR</text><text x="132" y="566" class="s">remedy</text>
 </svg>
 <section class="grid">
-  <div><b>Cost of a step (tokens)</b><p class="m">E<sub>t</sub> ≈ k · M<sub>t</sub> Δ<sub>t</sub> / q<sub>t</sub></p><small>M context to read · Δ size of the change</small></div>
+  <div><b>Cost of a batch (tokens) · hypothesis</b><p class="m">E ≈ κ Σ M<sub>j</sub> + (k/q) Σ M<sub>j</sub> Δ<sub>j</sub></p><small>each agent j reads the context M and writes the change Δ carrying it</small></div>
   <div><b>Satisfaction (last 3 tests)</b><p class="m">S̄ = Σ(a + x) / Σ(a + x + c)</p><small>a approvals · x expansions · c corrections</small></div>
   <div><b>Quality of the instruction (filter)</b><p class="m">q ← q + α (y − q), α = n/(n+5)</p><small>n notes of the test · y share with no noise</small></div>
   <div class="health"><b>Health of the code</b><p class="m">Q = Σ w<sub>i</sub> z<sub>i</sub> / Σ w<sub>i</sub></p><small>z<sub>i</sub> ∈ [0, 1] health of each measure · w<sub>i</sub> weight</small></div>
-  <div class="health"><b>Urgency of the remedy</b><p class="m">u<sub>i</sub> = w<sub>i</sub> · min(1, d<sub>i</sub> + 2 Δd<sub>i</sub><sup>+</sup>)</p><small>d<sub>i</sub> distance from green · Δd<sup>+</sup> worsening since the last release · it only falls when the measure gets better</small></div>
-  <div><b>Distance to the target (Lyapunov candidate)</b><p class="m">V = √( ((1−S̄)² + (1−Q)²) / 2 )</p><small>it has to fall until the healthy region; inside it, standing still is fine</small></div>
+  <div class="health"><b>Urgency of the remedy</b><p class="m">u<sub>i</sub> = w<sub>i</sub> · min(1, d<sub>i</sub> + 2 Δd<sub>i</sub><sup>+</sup>)</p><small>d<sub>i</sub> distance from green · Δd<sup>+</sup> worsening since the last release · it does not fall just because the worsening stopped, except near green</small></div>
+  <div><b>Closeness to the target</b><p class="m">ρ = 1 − √( ((1−S̄)² + (1−Q)²) / 2 )</p><small>it has to rise until the healthy region; inside it, standing still is fine</small></div>
 </section>
 <p class="note"><span class="m">I<sub>t</sub></span> instruction of the operator · <span class="m">d<sub>t</sub> = x<sub>t</sub> + c<sub>t</sub></span> demand after a test · <span class="m">Δ<sub>t</sub></span> change in the code<br>
 <b>Still open:</b> convergence is measured, not proven; α does not carry the variance of the estimate yet; automation and effort are chosen by the operator.</p>

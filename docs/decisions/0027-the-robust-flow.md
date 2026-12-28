@@ -1,7 +1,7 @@
 # 0027: the robust Flow
 
 Status: accepted · 2026-12-27 · the words, the direction and the answers below are the author's; the map of actions and
-the reward are [P], built by T97 and F192. Nothing here is built yet.
+the reward are [P]. T97 wrote both in the theory (0.20.6); F192 keeps the data.
 
 ## The author's words
 
@@ -59,3 +59,20 @@ chooses among their actions.
    `research/canon-theory.md` stays in the public repo, and no page of the public links to it (T98).
 5. [D] T40 and T41 leave the plan: the theory as the README and the formulas inside the simple page are the opposite of
    three separate pages.
+
+## The theory written again, 2026-12-28
+
+The author approved the 22 equations, the three diagrams and these four answers before any text was written:
+
+1. [D] The goal is to enter the healthy region with the least energy: S̄ ≥ 0.5 and no remedy due. It was "until
+   S ≥ s*", and s* never had a number.
+2. [D] Inside that region the reward stops growing, so that Flow does not spend energy after the last points of the score.
+   The form of the reward is still [P].
+3. [D] The price of the energy in the reward (λ) is not chosen before the experiment (T96): until then satisfaction and
+   energy are kept apart.
+4. [D] A hand test with no approval, expansion or correction takes no place among the last three of S̄. The code still
+   gives it one: F203.
+
+**Still open,** found by the hostile review of the new text: neither the goal nor the reward asks for what the operator
+asked. In a project already in the region, with features waiting, building nothing would be the best choice. Flow does not
+do that, because its rules build what is in the plan; the equation needs a term for it before F192 keeps a reward.

@@ -53,6 +53,8 @@ and T89 build it, and until then Flow works as "What it replaces" says.
    said by the doctor, with its reason, what it should cost and the command. In `auto` the work goes on with the team
    the operator approved: it is the one remedy `auto` does not apply. Decision 0023 holds as it is for the remedies of
    the canon.
+   [D] 2026-12-28 · one exception, "sim": in `auto`, Flow may raise **one station, for one call**, to its setting of high,
+   under a ceiling of energy the operator set (decision 0029). The team kept in the project still changes only by them.
 4. **A project that never calibrated is asked once,** at the first `/flow` after the update. A "not now" leaves one
    line in `/flow config`. Until a yes, everything runs as before.
 5. **The ceiling.** The model and the effort of the session of Flow are the upper limit of every auxiliary, and the

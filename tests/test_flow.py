@@ -3009,6 +3009,25 @@ class DocsTest(unittest.TestCase):
                 for link in links:
                     self.assertTrue(link.endswith(f".html#{tongue}"), f"{name}: {link} leaves the {tongue} reader in another language")
 
+    def test_a_hand_test_with_no_scored_note_takes_no_place_among_the_last_three(self):
+        """F203: a test with only questions pushed a real one out of the window, and S̄ went from 0.43 to 1.00."""
+        sys.path.insert(0, str(SCRIPT.parent))
+        try:
+            import scoreboard
+        finally:
+            sys.path.pop(0)
+        test = lambda v, a, c: {"kind": "notes", "version": v, "approve": a, "expand": 0, "correct": c}
+        scored = [test("0.1.0", 0, 4), test("0.2.0", 2, 0), test("0.3.0", 1, 0)]
+        asked = test("0.4.0", 0, 0)
+        want = scoreboard.pooled(scored)
+        self.assertAlmostEqual(want["S"], 3 / 7)
+        self.assertEqual(scoreboard.pooled(scored + [asked]), want)
+        self.assertEqual(scoreboard.pooled([scored[0], asked, *scored[1:], asked, asked, asked]), want, "however many, wherever")
+        self.assertEqual(scoreboard.pooled(scored + [asked], "0.4.0"), want, "and as of the version it was made on")
+        old = {"kind": "notes", "version": "0.0.9", "approve": 0, "demand": 2}  # before the kinds: its demands count against
+        self.assertEqual(scoreboard.pooled([old, asked])["untyped"], 2)
+        self.assertIsNone(scoreboard.pooled([asked]))
+
     def test_the_page_of_the_controller_says_the_numbers_the_code_runs(self):
         page = (SCRIPT.parents[3] / "flow-controller.html").read_text(encoding="utf-8")
         sys.path.insert(0, str(SCRIPT.parent))

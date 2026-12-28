@@ -70,12 +70,14 @@ The author approved the 22 equations, the three diagrams and these four answers 
    The form of the reward is still [P].
 3. [D] The price of the energy in the reward (λ) is not chosen before the experiment (T96): until then satisfaction and
    energy are kept apart.
-4. [D] A hand test with no approval, expansion or correction takes no place among the last three of S̄. The code still
-   gives it one: F203.
+4. [D] A hand test with no approval, expansion or correction takes no place among the last three of S̄. Built by F203
+   (0.20.7).
 
-**Still open,** found by the hostile review of the new text: neither the goal nor the reward asks for what the operator
+**Settled,** found by the hostile review of the new text: neither the goal nor the reward asked for what the operator
 asked. In a project already in the region, with features waiting, building nothing would be the best choice. Flow does not
-do that, because its rules build what is in the plan; the equation needs a term for it before F192 keeps a reward.
+do that, because its rules build what is in the plan; the equation needed a term for it.
+[D] 2026-12-28 · "perfeito", to the goal: deliver what is in the release, end in the healthy region, and spend the least. The
+form in the reward, the share of the release that was approved, is [P].
 
 ## The next public release, 2026-12-28
 
@@ -85,4 +87,5 @@ do that, because its rules build what is in the plan; the equation needs a term 
   who never sees the code (F138); each turn kept as state, action and reward, with the cost of each role (F192, F179); three
   translators at the high effort (F205); the drawings with the specialists (T99). It amends 0024, where the builder stays one
   writer: the code still has one, and the tests leave its hands.
-- Open, for the author: whether what waits in `dev` is composed and tested before it, and the name.
+- [D] 2026-12-28 · "ok": what waits in `dev`, with F203 and F135, is composed and tested first, as a release of its own; the
+  subagentic one comes next and is the one that goes public.

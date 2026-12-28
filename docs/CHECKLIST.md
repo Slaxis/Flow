@@ -61,7 +61,7 @@
 | T39 | os exemplos por tipo de programa, começando pelos notebooks | T30 | todo | |
 | F46 | um nome depois de um ponto não liga arquivos no canon | | done | `746e8c2` em dev (0.9.0): `(?<![.\w])` no casamento por nome; `test_a_name_after_a_dot_is_a_member_of_something_else_and_no_dependency` falha sem a mudança; na Arcade, só o engine muda (arestas 290 → 289, módulos em ciclo 19 → 17, propagação 11,9% → 9,8%), os outros 6 iguais; o JS não casa por nome (sem `declare`) |
 | T95 | a teoria e a prática dizem o mesmo | T94 | dev | 0.20.4: the theory draws the control that runs and says which part is design; the 8 errors of the earlier review corrected; two new rounds of `/hostile`: the second still found one error that touched the conclusion (the size of the effect to expect), corrected and not attacked again; closed by the author's word, [D] 2026-12-27, and T97 brings the next round; by hand: "O Flow como controle" and "O placar" describe the Flow the author uses |
-| T42 | a página simples em EN / PT | | todo | the simple page opens in English, Portuguese by the two letters in the corner; the author read the English |
+| T42 | a página do iniciante, em EN / PT | | todo | someone who never programmed says what to type first and after a test; a test holds the page with no formula and the same commands in both languages; the author read the English |
 | F47 | the language of the project, by `/flow config --language` | T80 | done | 0.16.1: `/flow config --language en` keeps the language in `flow.json` and the same call already prints in it; one with no file is refused by name, nothing written; with no field, the language of the plan's headers, else English (`tests/test_lang.py`, 19 tests); each command over the Vila recorded in both languages, the numbers the same, no Portuguese text in the English ones (`tests/test_example.py`); on this repo 12 of 13 commands print byte for byte what 0.16.0 printed, and `--config` differs by its language row; hostile review, two agents (promise, collision): 2 bugs, fixed with their tests |
 | F48 | `/canon` in English | T80 | done | 0.16.1: built inside T80: the skill, `principles.md`, the remedies `modularize`, `simplify`, `test`, `prune` (the Portuguese names still read) and the texts of `canon_stats.py`; `tests.test_canon`, 33 tests |
 | T80 | o Flow em inglês | | done | 0.16.1: no script holds a text for the author (a test reads every string of the scripts); the texts are in `skills/flow/lang/en.json` and `pt.json`, the same 278 keys and the same blanks; the skills, their report templates, `TESTING.md` and `docs/CHANGES.md` in English; 524 tests |
@@ -389,7 +389,8 @@
 
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
-| T98 | as três páginas a um passo do site | T42 | todo | from the first screen each page opens in one click, in both languages; the author reads the three in the hand test; no page links to `research/canon-theory.md` |
+| T98 | a entrada com três portas e o avançado | T42 | todo | from the first screen each page opens in one click, in both languages; every command and flag that exists is on the page of the beginner or of the advanced; no page links to `research/canon-theory.md`; the author reads them in the hand test |
+| T100 | a página do pesquisador | T98 | todo | the numbers of the page are the ones of the code; no equation is left on the other pages; each statement is marked running, design or hypothesis |
 
 ## P95 · The theory, corrected
 

@@ -59,6 +59,9 @@ chooses among their actions.
    `research/canon-theory.md` stays in the public repo, and no page of the public links to it (T98).
 5. [D] T40 and T41 leave the plan: the theory as the README and the formulas inside the simple page are the opposite of
    three separate pages.
+6. [D] 2026-12-28 · "INICIANTE, AVANÇADO, PESQUISADOR": the public pages are split by reader, no longer by format. The first
+   two are about using Flow, by its commands; the mathematics, the control and the agentic engineering are only in the third
+   (T42, T98, T100). Until they are built, `docs/STYLE.md` says the pages of today.
 
 ## The theory written again, 2026-12-28
 

@@ -291,8 +291,8 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   in the `.gitignore` of the repo that holds it. A line nobody can read (the file edited by hand, F135) is left out,
   never erased, and the header says which.
 
-- **The loose notes** (F212): `/note` keeps what the author jots while Flow works, in `.claude/flow-notes.jsonl`, on this
-  machine only. A note there is nothing yet: no order, no item, no test. The header counts the ones waiting, and only
+- **The loose notes** (F212): `/note` keeps what the author jots while Flow works, in `.claude/flow-notes/`, on this
+  machine only (the folder ignores itself). A note there is nothing yet: no order, no item, no test. The header counts the ones waiting, and only
   `/test-notes` turns them into work.
 
 - **The block of the turn** (F142): the report of a batch opens with the block `flow.py --ledger` prints, as it prints:

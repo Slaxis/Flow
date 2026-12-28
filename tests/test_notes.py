@@ -4,6 +4,8 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_flow  # noqa: E402
@@ -25,11 +27,11 @@ class NoteTest(unittest.TestCase):
 
     @property
     def file(self):
-        return self.dir / ".claude" / "flow-notes.jsonl"
+        return self.dir / ".claude" / "flow-notes" / "notes.jsonl"
 
     def test_a_note_is_kept_word_for_word_with_the_version_and_the_time(self):
         for text in ("o pulo tá pesado", 'aspas "duplas" e \'simples\', `crase`, $HOME, $1, %PATH%, \\n', "--no-hostile é uma palavra",
-                     "duas linhas\n\n  e a terceira", "🌊 emoji e a\u2028quebra"):
+                     "\nduas linhas\n\n  e a terceira", "🌊 emoji e a\u2028quebra"):
             with self.subTest(text):
                 self.assertIn("anotado", self.note(text + "\n"))
                 last = self.waiting()[-1]
@@ -54,6 +56,31 @@ class NoteTest(unittest.TestCase):
         self.assertFalse((self.dir / ".claude" / "flow-ledger.jsonl").exists())
         seen = subprocess.run(["git", "status", "--porcelain"], cwd=self.dir, capture_output=True, text=True).stdout
         self.assertEqual(seen, "", "a build underway sees no change")
+
+    def git(self, *args):
+        return subprocess.run(["git", *args], cwd=self.dir, capture_output=True, text=True, encoding="utf-8", check=True).stdout
+
+    def test_git_never_sees_a_note_whatever_the_repo_ignores(self):
+        """Found by the hostile review: .git/info/exclude came after the first note, and lost to the repo's own .gitignore."""
+        self.git("switch", "-qc", "feature/F1")
+        for name, rule in (("ignored on this branch only", "*.jsonl\n"), ("an allow-list", "/*\n!/.gitignore\n!/docs/\n!/.claude/\n!/.claude/**\n")):
+            with self.subTest(name):
+                (self.dir / ".gitignore").write_text(rule)
+                self.git("add", "-A")
+                self.git("commit", "-qm", name)
+                self.note("uma")
+                self.assertEqual(self.git("status", "--porcelain", "-uall"), "")
+        self.git("switch", "-q", "dev")
+        self.assertEqual(self.git("status", "--porcelain", "-uall"), "")
+
+    def test_the_folder_ignores_itself_before_the_first_note_is_in_it(self):
+        sys.path.insert(0, str(test_flow.SCRIPT.parent))
+        import notes
+        seen = []
+        real = notes.append_line
+        with mock.patch.object(notes, "append_line", lambda path, line: (real(path, line), seen.append(self.git("status", "--porcelain", "-uall")))):
+            notes.keep_note(SimpleNamespace(home=self.dir), "0.2.0", b"uma")
+        self.assertEqual(seen, [""])
 
     def test_the_triage_takes_the_notes_it_read_and_one_that_came_meanwhile_waits(self):
         self.note("primeira")

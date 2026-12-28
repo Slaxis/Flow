@@ -125,22 +125,3 @@ def keep_out_of_git(path: Path) -> str | None:
         print(T("git.ledger_tracked", path=path.resolve().relative_to(top.resolve()).as_posix()),
               file=sys.stderr)
     return str(ignore)
-
-
-def exclude_here(path: Path) -> None:
-    """A file of this machine only stays out of git by the clone's own .git/info/exclude: no tracked file changes, so a
-    build underway sees nothing. Outside a repo, or where it cannot be written, nothing is done."""
-    where, prefix = git(path.parent, "rev-parse", "--git-path", "info/exclude"), git(path.parent, "rev-parse", "--show-prefix")
-    if where is None or prefix is None:
-        return
-    if subprocess.run(["git", "-C", str(path.parent), "check-ignore", "-q", str(path)]).returncode == 0:
-        return
-    exclude = path.parent / where.strip()
-    rel = re.sub(r"([\\\[\]*?!#])", r"\\\1", prefix.strip() + path.name)
-    try:
-        exclude.parent.mkdir(parents=True, exist_ok=True)
-        old = exclude.read_bytes() if exclude.is_file() else b""
-        with exclude.open("ab") as f:
-            f.write((b"" if not old or old.endswith(b"\n") else b"\n") + f"# Flow: of this machine only\n/{rel}\n".encode())
-    except OSError:
-        return

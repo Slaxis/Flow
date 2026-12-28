@@ -101,10 +101,14 @@ def ledger_lines(p) -> list[dict]:
     return read_ledger(p)[0]
 
 
+# The counts of a hand test, which are summed over the lines: one that is no number would stop every header.
+COUNTED = ("approve", "expand", "correct", "demand", "fixed", "conflicts")
+
+
 def read_ledger(p) -> tuple[list[dict], list[int]]:
     """The lines of the ledger, and the numbers of those nobody can read (F135): the file may have been edited by hand,
-    so each line stands alone, in bytes. One in another encoding, cut in half or that is no object is left out, and the
-    header says which; the file is never changed by reading it."""
+    so each line stands alone, in bytes. One in another encoding, cut in half, that is no object or with a count that is no
+    number is left out, and the header says which; the file is never changed by reading it."""
     path = p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl")
     if not path.is_file():
         return [], []
@@ -117,7 +121,7 @@ def read_ledger(p) -> tuple[list[dict], list[int]]:
             found = json.loads(line.decode("utf-8"))
         except ValueError:  # not UTF-8, or not JSON
             found = None
-        if not isinstance(found, dict):
+        if not isinstance(found, dict) or not all(isinstance(found.get(k, 0), (int, float)) for k in COUNTED):
             unread.append(n)
             continue
         if isinstance(found.get("cost"), dict):

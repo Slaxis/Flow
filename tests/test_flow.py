@@ -100,6 +100,7 @@ class FlowTest(unittest.TestCase):
                  "a line break of Unicode in a title": ((note("0.1.0", project="a\u2028b\u2029c\u0085d") + "\n" + two + "\n").encode(),
                                                       ["0.1.0", "0.2.0"], []),
                  "JSON and no object": (f"{one}\nnull\n5\n{two}\n".encode(), ["0.1.0", "0.2.0"], [2, 3]),
+                 "a count in quotes": (f"{note('0.1.0', approve='2')}\n{note('0.1.1', correct=None)}\n{two}\n".encode(), ["0.2.0"], [1, 2]),
                  "half a line": (f"{one}\n{two[:20]}\n".encode(), ["0.1.0"], [2]),
                  "the whole file in UTF-16": (both.encode("utf-16"), [], [1, 2])}
         sys.path.insert(0, str(SCRIPT.parent))

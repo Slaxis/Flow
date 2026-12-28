@@ -208,6 +208,8 @@
 | F195 | os títulos no bloco, com código e barra | - | todo | the two red tests of `.flow/hostile/2026-12-27/` go green; each doubt has its test, red first, or leaves |
 | F197 | o que o canon lê errado do GDScript e JS | F196 | todo | the four red tests of `.flow/hostile/2026-12-27/` go green; each doubt has its test, red first, or leaves |
 | F199 | a medida que anda um ponto conta como melhor | — | todo | the two red tests of `.flow/hostile/2026-12-27/` go green |
+| F200 | `--subagents` divide do jeito mais barato | | todo | a batch of three features, two on the same files, is planned with two agents and the plan says why; the most parallel form plans three, or says what forbids it; both are in the page of commands |
+| F201 | o lote inteiro num agente dedicado | | todo | one call builds a batch in one agent with no question, and the conversation gets only the report; a decision with no default comes back as a question; the hostile review is still of another agent |
 | F143 | the edge of one point of the score | - | todo | a change of exactly one point reads the same whatever the numbers |
 | F147 | a energia de features inteiras | - | todo | the five red tests of 2026-12-22 pass in `tests/` |
 | F151 | três dúvidas da revisão do idioma | - | todo | each has a red test and its fix, or is dropped with why |

@@ -1,7 +1,7 @@
 # The direction of Flow's scripts, from the bottom up: a file may depend on its own layer and on those before
 # it, never on one after. /canon counts each import that breaks it (layer_violations), and a test holds it at 0.
 order = ["canon_base", "canon_read", "canon_machines", "canon_cli",
-         "lang", "update", "energy", "git", "plan", "track", "scoreboard", "doctor", "turn", "rc", "commands", "hostile"]
+         "lang", "lines", "update", "energy", "git", "notes", "plan", "track", "scoreboard", "doctor", "turn", "rc", "commands", "hostile"]
 
 [layers]
 # The canon (T87): the board and what reads one thing; what reads through them; the machines; the command
@@ -13,6 +13,8 @@ canon_read = ["skills/canon/scripts/canon/languages.py", "skills/canon/scripts/c
 canon_machines = ["skills/canon/scripts/canon/machines/**"]
 canon_cli = ["skills/canon/scripts/canon_stats.py"]
 lang = ["skills/flow/scripts/lang.py"]
+lines = ["skills/flow/scripts/lines.py"]
+notes = ["skills/flow/scripts/notes.py"]
 update = ["skills/flow/scripts/update.py"]
 energy = ["skills/flow/scripts/energy.py"]
 git = ["skills/flow/scripts/gitwatch.py"]

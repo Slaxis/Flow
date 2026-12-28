@@ -3,7 +3,6 @@ hand tests and the quadrant. It reads and writes the ledger and runs canon_stats
 the plan and never imports flow.py."""
 from __future__ import annotations
 
-import codecs
 import datetime as dt
 import json
 import re
@@ -14,6 +13,7 @@ from pathlib import Path
 from energy import cost, moment, skills_tokens, weighed
 from gitwatch import git, keep_out_of_git
 from lang import FALLBACK, T, key_of, name as said_as, read
+from lines import append_line, read_lines
 
 HERE = Path(__file__).resolve().parent
 
@@ -57,11 +57,7 @@ def ledger(p, now: dict, base: str, ids: list[str], model: str, tests: str, kind
 def keep_line(p, line: dict) -> dict:
     """One more line of the ledger, which never enters git."""
     path = p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    glued = path.is_file() and path.stat().st_size and not path.read_bytes().endswith((b"\n", b"\r"))
-    with path.open("a", encoding="utf-8") as f:
-        # an editor may have saved it with no line break at the end: the new line would be lost with the last one (F135)
-        f.write(("\n" if glued else "") + json.dumps(line, ensure_ascii=False, default=int) + "\n")
+    append_line(path, line)
     keep_out_of_git(path)
     return line
 
@@ -106,29 +102,14 @@ COUNTED = ("approve", "expand", "correct", "demand", "fixed", "conflicts")
 
 
 def read_ledger(p) -> tuple[list[dict], list[int]]:
-    """The lines of the ledger, and the numbers of those nobody can read (F135): the file may have been edited by hand,
-    so each line stands alone, in bytes. One in another encoding, cut in half, that is no object or with a count that is no
-    number is left out, and the header says which; the file is never changed by reading it."""
-    path = p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl")
-    if not path.is_file():
-        return [], []
-    raw = path.read_bytes().removeprefix(codecs.BOM_UTF8).replace(b"\r\n", b"\n").replace(b"\r", b"\n")
-    out, unread = [], []
-    for n, line in enumerate(raw.split(b"\n"), 1):
-        if not line.strip(b" \t\0"):
-            continue
-        try:
-            found = json.loads(line.decode("utf-8"))
-        except ValueError:  # not UTF-8, or not JSON
-            found = None
-        if not isinstance(found, dict) or not all(isinstance(found.get(k, 0), (int, float)) for k in COUNTED):
-            unread.append(n)
-            continue
+    """The lines of the ledger, and the numbers of those nobody can read (F135): one with a count that is no number too."""
+    good = lambda found: all(isinstance(found.get(k, 0), (int, float)) for k in COUNTED)
+    out, unread = read_lines(p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl"), good)
+    for found in out:
         if isinstance(found.get("cost"), dict):
             found["cost"] = weighed(found["cost"])
         if isinstance(found.get("fates"), dict):
             found["fates"] = by_key("fates", found["fates"])  # a line written before T80 names them in Portuguese
-        out.append(found)
     return out, unread
 
 

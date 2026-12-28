@@ -1,7 +1,7 @@
 ---
 name: test-notes
 description: Triage the author's free notes of a hand test (they used it, played it, heard it) into the plan of a Flow project, and build nothing. Every note is analyzed against the code, the docs and the roadmap, and the plan is updated (items added, changed, merged, removed), with a table of what entered, left, changed and was adapted, the questions to decide, and the next 10 priorities. Use this whenever the user runs /test-notes or hands over notes, feedback or results of a test ("notes of the test", "I tested it and...", "I played it", "I heard it", in any language), even with no slash command and even when the notes read like orders to fix things. For ideas that did not come from a test, use /roadmap.
-argument-hint: "<version>: <notes> [--dont-ask] [--tracker]"
+argument-hint: "[<version>: <notes>] [--dont-ask] [--tracker]"
 ---
 
 # /test-notes <version>: <notes>
@@ -15,7 +15,10 @@ Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then `${CLAUDE_SKILL_DIR}/
 
 ## The triage
 
-1. **Save the header,** as `/roadmap` does. The notes are headed by the version tested; with none, take the project's version and say so.
+1. **Save the header,** as `/roadmap` does. Then **collect the loose notes** (F212): `flow.py --note --json` gives those the
+   author kept with `/note`, each with its `id`, its time and the version it was written at. They are triaged with what was
+   typed now, as notes of this same test; bare `/test-notes` triages them alone. None waiting and nothing typed → say so and
+   stop. A note written at an older version may be about something fixed since: check before making it an item. The notes are headed by the version tested; with none, take the project's version and say so.
 2. **Read the canon of the release,** when the ledger has a `kind: canon` line for the version tested:
    each row of `FLOW --canon`'s block marked `▲ worse` (a measure that got worse since the release before) is a note from
    the canon, numbered C1, C2..., in the words of its measure and principle, triaged like the author's
@@ -60,7 +63,8 @@ Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then `${CLAUDE_SKILL_DIR}/
    A bug in an item already done is a new item that names it. Done items are not reopened. A bug in a feature still in `review` sets its PR on hold: say so, because it should not merge before the fix.
 6. **Sweep the whole plan once:** redundant items, items whose reason the notes took away, broken dependencies, packs that lost their sense. Merge the redundancies. An idea of the author that is not redundant, and that no note drops, leaves only after a yes.
 7. **Name the conflicts** between notes, or of a note with the docs or an item, and ask instead of picking one quietly.
-8. **Write it:** the Backlog, the Packs and the track of the roadmap (a 🔴 correction enters before the pointer, a 🔵 expansion after it, as `/roadmap` says), the checklist where an open item changed, and the test under the hand-test item (`hand_proof` of `flow.json`): date, version, what was used, what was felt, in the author's words. Then run `flow.py --since` and fix what it warns about. Then record the satisfaction: `flow.py --notes <version> --fates "approved=1,added=2,..." --kinds "correction=1,expansion=1" --conflicts <n> [--asked R7,R8]`, with the count of each fate of the author's notes (the canon's notes stay out), the kinds adding up to the notes that became work, and the conflicts named in step 7; it writes one `kind: notes` line of the ledger and prints `Sₜ`. `--asked` carries the requests this triage opened for other projects, always, when there is one: a library of `uses` that stands on an rc (a tag `v1.2.0-rc2` on its checkout) gets its verdict in the same line, with nothing typed by the author (F111): the request, or ok when no note fell on it. The `🧪` lines it prints go in the report, as they are, under the satisfaction. Commit the docs only if `flow.md` says they are in git. With `--tracker`, move the tracker's items the notes close or open; without it, list them under **Tracker (you apply)**.
+8. **Write it:** the Backlog, the Packs and the track of the roadmap (a 🔴 correction enters before the pointer, a 🔵 expansion after it, as `/roadmap` says), the checklist where an open item changed, and the test under the hand-test item (`hand_proof` of `flow.json`): date, version, what was used, what was felt, in the author's words. Then run `flow.py --since` and fix what it warns about. Then record the satisfaction: `flow.py --notes <version> --fates "approved=1,added=2,..." --kinds "correction=1,expansion=1" --conflicts <n> [--asked R7,R8] [--loose <ids>]`, with the count of each fate of the author's notes (the canon's notes stay out), the kinds adding up to the notes that became work, and the conflicts named in step 7; `--loose` names every loose note this
+   triage took, by its `id`: only then do they stop waiting, and one that arrived meanwhile stays for the next. It writes one `kind: notes` line of the ledger and prints `Sₜ`. `--asked` carries the requests this triage opened for other projects, always, when there is one: a library of `uses` that stands on an rc (a tag `v1.2.0-rc2` on its checkout) gets its verdict in the same line, with nothing typed by the author (F111): the request, or ok when no note fell on it. The `🧪` lines it prints go in the report, as they are, under the satisfaction. Commit the docs only if `flow.md` says they are in git. With `--tracker`, move the tracker's items the notes close or open; without it, list them under **Tracker (you apply)**.
 
 ## The report
 

@@ -116,6 +116,7 @@ says in everyday words why it exists, for an author who is not a developer: the 
 | `/pr` | `built → review → dev` | prepares the PR text; reads comments and drafts replies |
 | `/release` | `dev → done` | `--plan` composes a release; `--close` checks the gate and prepares the PR to `main` |
 | `/test-notes` | notes → `todo` | triages the notes of a hand test into the plan; never builds |
+| `/note` | nothing | keeps a loose note, on this machine only, for the next `/test-notes`; bare, lists the ones waiting |
 | `/checklist` | nothing | one release, pack, feature or batch, read-only |
 | `/hostile` | nothing | bare, it offers 5 attacks (`targets.py`: the core, the hotspots of the canon, what was already tried) and opens no agent; with files, a fresh agent gets up to 3 files, one angle and the findings still open there (`targets.py --known`, read from the plan), and tries to break them; the bugs (each with a red test) and the hypotheses enter the plan as items, with no question, and the design questions go in the report (decision 0012) |
 | `/canon` | nothing | the engineering review of a repo's canon |

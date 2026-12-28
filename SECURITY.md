@@ -33,8 +33,8 @@ No telemetry: Flow has no server, and sends nothing about you or your project an
 ## What it reads and writes
 
 In your project: the plan (`docs/ROADMAP.md`, `docs/CHECKLIST.md`, the doc of decisions), `.claude/flow.json` and
-`.claude/flow.md`, a ledger of counters that stays out of git, `.flow/` (the canon's reports, the tests of a hostile
-review), one line in `.git/info/exclude`, and the code a feature changes, on its branch.
+`.claude/flow.md`, a ledger of counters and the loose notes of `/note`, which both stay out of git, `.flow/` (the canon's reports, the tests of a hostile
+review), a line for each of them in `.git/info/exclude` or `.gitignore`, and the code a feature changes, on its branch.
 
 Outside your project:
 

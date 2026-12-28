@@ -22,6 +22,7 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
                                         the episodes of alert and the smallest sequence of remedies
     python flow.py --config --remedy WORD   keep when the doctor speaks here: early, standard, late, or off (the
                                         process neither asks nor holds the close; the alert stays in the header)
+    python flow.py --note [-]           the loose notes waiting; with -, keep one more, read from the standard input
     python flow.py --quadrant           the last 3 releases in the quadrant: the score, S̄, ρ
     python flow.py --energy             the energy of a feature, by mode and effort
     python flow.py --leap [ID] [--flags dont-ask,verify] [--effort high] [--go]
@@ -110,6 +111,7 @@ from pathlib import Path
 from energy import energy_line, energy_table, moment, per_feature, short
 from gitwatch import git, observe
 from lang import T, languages, name as said_as, names, read as words_of, use
+from notes import keep_note, named as named_notes, note_lines, note_table, take, waiting
 from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order, version, versions_in,
                   versions_proved, write_states)
 from scoreboard import (CANON_MEASURES, REVIEWED, _vkey, canon, canon_delta, counts, hand_test, ledger, ledger_lines, notes_line, parse_notes,
@@ -334,6 +336,7 @@ def header(now: Plan, before: dict | None = None) -> list[str]:
     sat = satisfaction_line(satisfaction(p))
     if sat:
         out.append(sat)
+    out += note_lines(p)
     unread = unread_line(p)
     if unread:
         out += ["", unread]
@@ -1222,18 +1225,35 @@ def cmd_notes(args, now: Plan) -> None:
         fates, kinds = parse_notes(args.fates, args.kinds)
         if args.conflicts < 0:
             raise ValueError(f"--conflicts {args.conflicts}: a count is 0 or more")
-        asked = asked_of(now, args.asked)
+        asked, loose = asked_of(now, args.asked), named_notes(p, args.loose)
     except ValueError as e:
         sys.exit(f"flow: --notes {e}; nothing written")
     tested_version = ".".join(map(str, named.pop())) if named else now["version"]
     rcs = verdicts(p, asked)
     print(notes_line(*hand_test(p, now, tested_version, fates, kinds, args.conflicts, rcs)))
+    take(p, loose)
     print("\n".join(verdict_lines(rcs)), end="\n" if rcs else "")
     sat = satisfaction_line(satisfaction(p))
     if sat:
         print(sat)
     if flags_on(p, flag_words(args.flags))["tips"]:  # off: no word on the prompt (F95); q is still worked out from the ledger
         print(quality_line(instruction_quality(p)))
+
+
+def cmd_note(args, now: Plan) -> None:
+    p = now.project
+    if args.note:
+        try:
+            if args.note != "-":
+                raise ValueError(T("note.stdin"))
+            keep_note(p, now["version"], sys.stdin.buffer.read())
+        except ValueError as e:  # nothing typed, or not UTF-8
+            sys.exit(f"flow: --note: {e}; {T('nothing_written')}")
+        print(f"📝 {T('note.kept')} · {T('note.waiting', n=len(waiting(p)))}")
+    elif args.json:
+        _json({"notes": waiting(p)}, 1)
+    else:
+        print("\n".join(note_table(p)))
 
 
 def cmd_canon(args, now: Plan) -> None:
@@ -1451,7 +1471,7 @@ def cmd_header(args, now: Plan) -> None:
 # The option that calls each command. With more than one typed, the first of the table runs, so the order is
 # part of the behavior: --json comes after the commands that take it as their format.
 ANYWHERE = {"preset": cmd_preset, "workspace": cmd_workspace, "words": cmd_words}  # need no project
-COMMANDS = {"inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
+COMMANDS = {"note": cmd_note, "inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
             "doctor": cmd_doctor, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "energy": cmd_energy,
             "leap": cmd_leap, "sync": cmd_sync, "config": cmd_config,
             "json": cmd_json, "auto": cmd_auto, "brief": cmd_brief, "prepare_auto": cmd_prepare_auto, "next": cmd_next}
@@ -1510,7 +1530,9 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--energy", action="store_true")
     ap.add_argument("--leap", nargs="?", const="", metavar="ID")
     ap.add_argument("--doctor", nargs="?", const="", choices=("", *ANSWERS), metavar="yes|no")
+    ap.add_argument("--note", nargs="?", const="", metavar="-")
     ap.add_argument("--notes", metavar="VERSION")
+    ap.add_argument("--loose", default="", metavar="IDS")
     ap.add_argument("--fates", default="")
     ap.add_argument("--kinds", default="")
     ap.add_argument("--conflicts", type=int, default=0)

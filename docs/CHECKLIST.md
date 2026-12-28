@@ -212,6 +212,8 @@
 | F204 | a energia compara modelos diferentes | | todo | red first: the same tokens on a dear and on a cheap model do not give the same energy; the limit written in the theory leaves with the fix |
 | F199 | a medida que anda um ponto conta como melhor | — | todo | the two red tests of `.flow/hostile/2026-12-27/` go green |
 | F209 | o quadrante lê o teste da correção | — | todo | the red test on the quadrant of `.flow/hostile/2026-12-28/f203/` goes green; each doubt has its test, red first, or leaves |
+| F210 | release com packs a desdobrar não some | — | todo | the red tests of `.flow/hostile/2026-12-28/f135/` on it go green |
+| F211 | o nome do release, em qualquer caixa | — | todo | the red tests of `.flow/hostile/2026-12-28/f135/` on it go green; each doubt has its test, red first, or leaves |
 | F200 | `--subagents` divide do jeito mais barato | | todo | a batch of three features, two on the same files, is planned with two agents and the plan says why; the most parallel form plans three, or says what forbids it; both are in the page of commands |
 | F201 | o lote inteiro num agente dedicado | | todo | one call builds a batch in one agent with no question, and the conversation gets only the report; a decision with no default comes back as a question; the hostile review is still of another agent |
 | F143 | the edge of one point of the score | - | todo | a change of exactly one point reads the same whatever the numbers |
@@ -408,7 +410,7 @@
 | F188 | arquivo de linguagem só com o que muda | - | dev | 0.20.3: `test_a_project_language_file_changes_only_the_blocks_it_writes`; the whole file a library of the author already had reads the same as before |
 | F196 | o canon segue um id até o arquivo dele | F186 | dev | 0.20.3: on a game whose suite runs every file, reach 51% → 91%, dead-code candidates 68 → 8, modules in cycles 5 → 27; on five repos with no rule every number is the same; hostile review: eight bugs of the feature, fixed; by hand: with the rule written in the library and the library updated in the game, `/canon` there says about 91% |
 | F198 | o id em CamelCase acha o arquivo_assim | F196 | dev | 0.20.5: in copies of three games of the author moved to the new ids, the files found by id go 146 → 217, 62 → 77 and 8 → 10, with no link lost; the repos of today do not change. Hostile review: 1 bug of this change fixed, 3 old ones in F202. By hand: in a game moved to such ids, the files with underscores leave the dead-code candidates of `/canon` |
-| F135 | the ledger edited by hand | | todo | red first: a line in another encoding is left out and the rest is read; a line added to a ledger with no line break at the end is a line of its own |
+| F135 | o histórico editado à mão | | dev | 0.20.8: `test_a_line_of_the_ledger_nobody_can_read_is_left_out_and_the_rest_is_read` (nine ways of damaging the file), `test_a_new_line_of_the_ledger_never_sticks_to_the_last_one`; the ledgers of twelve projects read the same as before |
 
 ## P98 · The blueprint, the engines and the oracle
 

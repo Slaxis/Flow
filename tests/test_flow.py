@@ -854,7 +854,7 @@ class FlowTest(unittest.TestCase):
     def test_the_scoreboard_never_asks_flow_for_anything(self):
         # T45: flow.py → scoreboard.py → gitwatch.py and energy.py (F3), one way only
         self.assertEqual(self.own_modules("scoreboard.py"), {"energy", "gitwatch", "lang", "lines"})  # lines: how a line is read (F212)
-        self.assertEqual(self.own_modules("notes.py"), {"gitwatch", "lang", "lines"})
+        self.assertEqual(self.own_modules("notes.py"), {"lang", "lines"})
         self.assertEqual(self.own_modules("lines.py"), set())
         self.assertEqual(self.own_modules("energy.py"), {"lang"})
         self.assertLessEqual(self.own_modules("rc.py"), {"gitwatch", "plan", "scoreboard", "lang"})  # P59: under the commands

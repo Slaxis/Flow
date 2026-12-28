@@ -1247,7 +1247,7 @@ def cmd_note(args, now: Plan) -> None:
             if args.note != "-":
                 raise ValueError(T("note.stdin"))
             keep_note(p, now["version"], sys.stdin.buffer.read())
-        except ValueError as e:  # nothing typed, or not UTF-8
+        except (ValueError, OSError) as e:  # nothing typed, not UTF-8, or a file that cannot be written
             sys.exit(f"flow: --note: {e}; {T('nothing_written')}")
         print(f"📝 {T('note.kept')} · {T('note.waiting', n=len(waiting(p)))}")
     elif args.json:

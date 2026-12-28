@@ -7,7 +7,9 @@ exemplos, as contas que nada usa ainda e as fontes que o texto novo não cita. O
 ## O que mudou na reescrita
 
 **Uma mudança de fundo.** O objetivo era "a menor energia até $S \ge s^\ast$", e $s^\ast$ nunca recebeu um número nem
-existiu no código. Agora é "a menor energia até entrar na região saudável". [D] 2026-12-28.
+existiu no código. Agora é "a menor energia até entrar na região saudável". [D] 2026-12-28. Na
+conta, a região tem duas das três condições de antes: a terceira, nenhuma correção voltando de um teste para o seguinte, não
+tem sensor e ficou em palavras.
 
 **Os símbolos que diziam duas coisas**
 
@@ -23,6 +25,12 @@ existiu no código. Agora é "a menor energia até entrar na região saudável".
 | $\lambda$ câmbio da atenção | $\lambda$ é o preço da energia |
 | $\xi$ o par $(\bar S, Q)$ | $\xi$ é o estado inteiro; o par só aparece na proximidade |
 | $D$, $V$ e $1 - \rho$, o mesmo número | só $\rho$ |
+| $E_r$ energia do remédio | $E_{\text{rem}}$; $\bar E_r$ é a energia por feature aprovada |
+| $\mu$ parte do que se escreve que entra no fecho | $\mu$ é a parte da massa que um remédio tira |
+| $G$ o que a escada poupa, e o ganho de Amdahl | $G$ é a recompensa |
+| $\tau$ um passo ao lado, ou um índice | $\tau_s$ são tokens gastos |
+| $p_i$ as linhas de base das medidas | $p_s$ é um preço |
+| $\mathcal S$ a região saudável | $\mathcal H$ |
 
 **Onde o texto antigo e o código discordavam.** O texto novo diz o que o código faz:
 
@@ -46,6 +54,7 @@ existiu no código. Agora é "a menor energia até entrar na região saudável".
 | $n$ são as notas da triagem | sem as que tratam do que já existia |
 | a correção vem das notas | e dos bugs da revisão hostil que o operador aceitou |
 | o release para em $S \ge s^\ast$ | fecha com uma aprovação e nenhuma correção por construir |
+| toda medida em dúvida fica sem urgência | só a cobertura e o código morto |
 | código morto é o que ninguém chama | é o arquivo que nenhum outro usa |
 
 **Um erro de conta.** O texto dizia que o ganho de hoje, $n/(n+5)$, é o caso de variância constante do filtro completo. Não é:
@@ -262,6 +271,21 @@ um valor fixo dela como meta não garante nada. Duas medidas a mais:
 | requisito | explícito e consistente (C7); e o que chega nele, $q_t$ | $q_t$; o estoque, sem medida |
 | código | a estrutura: a nota do canon $Q_t$ | as dez medidas (uma delas, a cobertura, é dos testes) |
 | testes | a entrada por camada; as fugas | a cobertura; os bugs da revisão hostil por lote. As camadas e a origem de cada correção, ainda não |
+
+## A equação de uma parte só, e o Kalman
+
+A primeira forma da energia, que hoje é a segunda parcela da (16):
+
+[D] 2026-12-14 · A energia de um passo é trabalho: a força é a instrução, a massa é o fecho que ela obriga a
+mover, e uma instrução ruidosa desperdiça força.
+
+$$
+E_t \approx k \, \frac{M_t \, \Delta_t}{q_t}
+$$
+
+[D] 2026-12-14 · "O flow é controle dinâmico": ele consolida um canon com o menor número de instruções,
+maximizando a satisfação. "Se basearmos o flow no Kalman no primeiro momento faz muito sentido, é um método
+já provado em muitos domínios."
 
 ## O tamanho do leap
 

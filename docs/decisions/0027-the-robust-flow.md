@@ -72,3 +72,7 @@ The author approved the 22 equations, the three diagrams and these four answers 
    energy are kept apart.
 4. [D] A hand test with no approval, expansion or correction takes no place among the last three of S̄. The code still
    gives it one: F203.
+
+**Still open,** found by the hostile review of the new text: neither the goal nor the reward asks for what the operator
+asked. In a project already in the region, with features waiting, building nothing would be the best choice. Flow does not
+do that, because its rules build what is in the plan; the equation needs a term for it before F192 keeps a reward.

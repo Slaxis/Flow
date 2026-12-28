@@ -49,7 +49,7 @@ text { fill:var(--fg); font-family:-apple-system,"Segoe UI",Roboto,system-ui,san
 <path class="l gld" d="M880 582H834" marker-end="url(#y)"/>
 <text class="lab" x="857" y="570" text-anchor="middle" style="fill:var(--gold)">m</text>
 <path class="l gld" d="M640 582H464" marker-end="url(#y)"/>
-<text class="lab" x="552" y="570" text-anchor="middle" style="fill:var(--gold)">u ≥ 2, com o seu sim</text>
+<text class="lab" x="552" y="570" text-anchor="middle" style="fill:var(--gold)">u ≥ 2, com o sim</text>
 <path class="l gld" d="M270 582H24V160H66" marker-end="url(#y)"/>
 <text class="lab" x="40" y="570" text-anchor="start" style="fill:var(--gold)">itens no plano</text>
 <path class="l blu" d="M1005 624V684H804" marker-end="url(#b)"/>

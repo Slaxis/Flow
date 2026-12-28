@@ -17,7 +17,7 @@ Como ler:
 > [D] 2026-12-14 · **Desenvolver software com um agente é um processo de controle: a partir de instruções ruidosas do
 > operador, levar o canon a um estado que satisfaz, gastando o mínimo de energia.**
 
-Cinco palavras bastam para começar:
+As cinco palavras principais:
 
 | Palavra | O que é |
 |---|---|
@@ -27,18 +27,25 @@ Cinco palavras bastam para começar:
 | **satisfação** | o que o operador diz quando testa na mão |
 | **remédio** | a ação que conserta a estrutura do canon, sem mudar o que o operador vê |
 
+E quatro do dia a dia: um **pack** é um grupo de features; um **lote** é o que se constrói de uma vez, uma ou mais features; a
+**trilha** é a ordem em que elas serão feitas, e um **leap** é construir várias em seguida; o **effort** (baixo, médio, alto) é
+quanta conferência cada lote recebe.
+
 Existem dois jeitos de errar. O primeiro o operador vê: a feature não faz o que ele queria. O segundo ele não vê: a feature
 funciona e o código fica mais difícil de mudar. Quem só olha para a satisfação aprova o segundo erro sem saber, e ele pode
 encarecer tudo o que vem depois. Por isso o Flow tem dois laços, um para cada erro.
 
 **A pergunta.** [D] 2026-12-13 · Um canon melhor barateia a mudança? **Aqui ela ainda não foi respondida.** Os instrumentos
-rodam, e em 13 lotes o tamanho da mudança explica a maior parte da energia. Em nenhum deles a massa do canon foi separada
+rodam, e em 13 lotes o tamanho da mudança explica a maior parte da energia (a correlação dos logs é 0,87; foi uma leitura
+exploratória, feita antes de haver hipótese). Em nenhum deles a massa do canon foi separada
 do tamanho, e quase todo dado vem de um operador só.
 
 **O que os outros mediram.** Cinco estudos chegam perto e, na média, apontam para o mesmo lado: código mais limpo custa
 menos. Com agentes, o efeito vai de perto de zero a um terço, conforme a comparação. Num estudo de pares iguais na
-arquitetura e diferentes na limpeza, foram 7 a 8% menos tokens (Trivedi e Schmitt 2026). Nenhum deles variou a massa. A
-parte própria desta pesquisa é essa: a **estrutura** contra os tokens de **construir**, do pedido ao teste aprovado
+arquitetura e diferentes na limpeza, foram 7 a 8% menos tokens (Trivedi e Schmitt 2026, que são de quem vende a ferramenta de limpeza). O um terço é de revisar,
+não de construir, e some quando se desconta o tamanho dos arquivos, que é parte da massa; três dos cinco são com pessoas, não com agentes. Nenhum
+variou a massa, tudo o que se lê para mexer, como fator controlado. A
+parte própria desta pesquisa é essa: a **massa** contra os tokens de **construir**, do pedido ao teste aprovado pelo operador
 ([os cinco estudos](canon-theory-notas.md#os-cinco-estudos)).
 
 ## O estado
@@ -65,7 +72,7 @@ Cada seta cheia é uma tradução, e cada tradução erra do seu jeito:
 
 Disso saem três consequências:
 
-1. **Testes verdes com o operador insatisfeito: o erro está no requisito.** Os testes conferem o código contra o requisito,
+1. **Testes verdes com o operador insatisfeito: o erro está no requisito, ou num teste que faltava.** Os testes conferem o código contra o requisito,
    nunca contra a intenção. Por isso um release não fecha só com testes.
 2. **Mais effort não conserta um pedido errado.** Constrói muito bem a coisa errada, e mais caro.
 3. **Um erro de código que chega ao operador é uma fuga,** e toda fuga é um teste que faltava.
@@ -131,7 +138,7 @@ nossas. Um limiar que os dados contradigam muda com a data e o porquê, nunca pa
 | Ritmo | cada teste | cada release |
 
 **O laço de dentro é o do lote:** o plano diz o que falta, a política escolhe a ação, os agentes constroem, o canon muda.
-Vários lotes compõem um release, e só então os dois sensores leem o resultado.
+Vários lotes compõem um release, e só então o operador testa e o doctor decide. O canon também é medido a cada lote, para a tela.
 
 **A expansão não é erro.** [D] 2026-12-19 · "Aprovação, correção, expansão. São 3 cores, 3 emoções." Quando o operador vê o
 que pediu e quer mais, foi a **referência** que andou. A correção volta como erro; a expansão entra no plano como um pedido
@@ -147,7 +154,7 @@ Uma **volta** vai do pedido ao teste na mão. Tem um ou mais lotes, e um release
 ![Dentro de uma volta: pedido, triagem, plano, o sim do operador, construir, testes, revisão hostil e o teste na mão.](img/uma-volta.svg)
 
 O operador aparece três vezes: no pedido, no sim ao plano e no teste. O modo decide quantas dessas paradas acontecem. No
-`auto`, o sim é dado pelo Flow; o teste na mão continua sendo sempre do operador.
+`auto`, o sim é dado pelo Flow; o teste na mão continua sendo de uma pessoa: o operador, ou quem prova uma biblioteca.
 
 **O parentesco.** Tratar o processo de software como um sistema com realimentação não é novo: um grupo de Purdue modelou
 assim a fase de teste (Cangussu et al. ⏳). O que parece próprio daqui, a confirmar com a leitura: a planta é o código,
@@ -180,13 +187,14 @@ $v$. Um release tem vários lotes e pode ter mais de um teste.
 | $q$ | qualidade da instrução neste repo | estimada |
 | $\rho$ | proximidade do alvo | calculada |
 | $E$ | energia de um lote | medida |
-| $\tau_s$, $p_s$ | tokens gastos de um tipo, preço dele | medidos; tabela de preços |
+| $\tau_s$, $p_s$ | tokens gastos de um tipo, peso dele: o preço sobre o do token novo de entrada do mesmo modelo | medidos; tabela de preços |
 | $F$, $\bar E$ | features aprovadas do release, energia por feature aprovada | à mão, por enquanto |
 | $\kappa$, $k$ | custo de ler um token, custo de escrever uma linha carregando um token | a estimar |
-| $\mu$, $N^\ast$ | parte da massa que um remédio tira, features até ele se pagar | a estimar |
+| $\mu$, $N^\ast$ | parte da massa que um remédio tira, features na região tratada até ele se pagar | a estimar |
 | $I^\ast$, $I$ | intenção, instrução | escondida; o pedido |
 | $\mathcal B$ | as pilhas do plano | o plano |
 | $\xi$, $A$ | estado, ação | em parte escondido; escolhida |
+| $\hat\xi$ | a estimativa do estado | o ledger e o plano |
 | $\mathcal H$ | região saudável | escolhida |
 | $\Phi$, $\lambda$, $G$ | valor do estado, preço da energia, recompensa | desenho |
 
@@ -198,7 +206,8 @@ $$
 C = (\mathcal R,\ \mathcal K,\ \mathcal T)
 $$
 
-Na conta de hoje, todo documento entra em $\mathcal R$, mesmo o que não é requisito.
+O que roda é a conta do tamanho por tipo de arquivo. Ela separa os documentos de requisito dos outros documentos; $\mathcal R$ é
+aqui a soma dos dois.
 
 **(2) A massa** · roda, por módulo · `code.py:module_measures`
 
@@ -260,8 +269,11 @@ $$
 u_{i,r} = \begin{cases} \tilde u_{i,r} & \text{se melhorou, ou se parou de piorar já perto do verde} \\ \max(\tilde u_{i,r},\ u_{i,r-1}) & \text{senão} \end{cases}
 $$
 
-É a memória: parar de piorar não basta, a medida precisa melhorar no número impresso. "Perto do verde" quer dizer
-$w_i(1 - z_{i,r})$ abaixo do primeiro limiar da tabela. Uma medida que a régua não viu direito fica sem urgência.
+É a memória: parar de piorar não basta, a medida precisa melhorar no número como a tela o mostra, já
+arredondado. No primeiro release medido não há anterior, e a piora conta como zero. "Perto do verde" quer dizer
+$w_i(1 - z_{i,r})$ abaixo do primeiro limiar da tabela. Quando a régua avisa que não
+viu uma ligação, a cobertura e o código morto ficam sem urgência, porque só podem parecer piores do que são; as outras
+mantêm o alerta.
 
 O projeto está no nível da medida mais urgente:
 
@@ -284,7 +296,7 @@ $$
 S_v = \frac{a_v + x_v}{a_v + x_v + c_v}
 $$
 
-Só a correção derruba. Os bugs que a revisão hostil achou e o operador aceitou como nota também contam em $c_v$. O que não
+Só a correção derruba: o que veio errado, quebrado ou incomoda. Na dúvida entre as duas, a nota é correção. Os bugs que a revisão hostil achou e o operador aceitou como nota também contam em $c_v$. O que não
 aprova, não expande e não corrige (uma pergunta, um item que já estava no plano) fica fora.
 
 **(10) A satisfação agregada** · roda · `scoreboard.py:pooled`
@@ -342,6 +354,8 @@ $$
 
 A unidade é um token novo de entrada do mesmo modelo. Nos pesos comuns, a saída vale 5, o cache escrito vale 1,25 ou 2 e o
 cache lido vale 0,1 ou menos. Os agentes do lote entram na soma. A conversa antes do lote é guardada à parte.
+**Um limite:** cada modelo entra na sua própria unidade, sem câmbio. Um milhão de tokens novos conta igual num modelo caro e
+num barato, então $E$ só compara lotes feitos com o mesmo modelo. O F204 corrige.
 
 **(15) A energia por feature aprovada** · desenho
 
@@ -349,7 +363,7 @@ $$
 \bar E_r = \frac{1}{F_r} \sum_{b \in r} E_b
 $$
 
-É o número que compara modos: um lote barato pode deixar a correção para o lote seguinte. Feita à mão em dois releases, deu
+O fechamento do release conta como um dos lotes. É o número que compara modos: um lote barato pode deixar a correção para o lote seguinte. Feita à mão em dois releases, deu
 770 mil e 807 mil.
 
 **(16) De onde vem a energia** · hipótese, H1 e H15
@@ -378,8 +392,9 @@ $$
 N^\ast = \frac{E_{\text{rem}}}{\mu\, \bar E_r}
 $$
 
-$E_{\text{rem}}$ é a energia do pack do remédio. Se a energia for proporcional à massa, um remédio que custa três features e
-corta 30% da massa se paga em dez. Num protótipo com menos que isso pela frente, não tratar é a escolha prudente.
+$E_{\text{rem}}$ é a energia do pack do remédio, e só contam as features que passam pela região tratada. Se a energia for
+proporcional à massa, um remédio que custa três features e corta 30% da massa se paga em dez. Se a massa pesar menos e o corte
+poupar 7,5%, são quarenta. Num protótipo com menos que isso pela frente, não tratar é a escolha prudente.
 
 ### O controle
 
@@ -389,8 +404,9 @@ $$
 \xi_b = (I^\ast,\ C_b,\ \mathcal B_b)
 $$
 
-O Flow não conhece $\xi_b$ inteiro. Age pelo que sabe dele: as medidas $m_i$, a urgência $u_i$, a satisfação $\bar S$, a
-estimativa $q$ e as pilhas.
+O Flow não conhece $\xi_b$ inteiro. Age pela **estimativa** $\hat\xi_r$, o que sabe dele a cada release: as medidas $m_i$, a
+urgência $u_i$, a satisfação $\bar S$, a estimativa $q$ e as pilhas. Ela tem memória que o canon não tem: dois repos iguais podem
+ter urgências diferentes, conforme o caminho.
 
 **(19) A transição** · desenho
 
@@ -403,21 +419,27 @@ A ação leva o canon ao seguinte, com acaso: o mesmo pedido, duas vezes, não d
 **(20) A região saudável** · desenho
 
 $$
-\mathcal H = \left\lbrace\, \bar S_r \ge 0{,}5 \ \text{ e } \ \max_i u_{i,r} \lt 2 \,\right\rbrace
+\mathcal H = \left\lbrace\, \hat\xi_r :\ \bar S_r \ge 0{,}5 \ \text{ e } \ \max_i u_{i,r} \lt 2 \,\right\rbrace
 $$
 
 O operador está satisfeito e nenhum remédio está na hora. É uma região, e não um ponto: dentro dela, ficar parado é bom, e
 ninguém persegue os últimos pontos da nota. O 2 acompanha o limiar que o projeto escolheu. O 0,5 é um piso baixo: aceita
-metade das notas como correção.
+metade das notas como correção. E falta uma condição que o Flow ainda não mede: nenhuma correção voltando de um teste para o
+seguinte.
 
 **(21) O objetivo** · desenho
 
 $$
-\min \sum_b E_b \quad \text{até} \quad \xi \in \mathcal H
+\min \sum_b E_b \quad \text{até} \quad \hat\xi_r \in \mathcal H
 $$
 
-Fechar um release é outra regra, mais simples, e essa roda (`flow.py:own_approval`): o último teste da versão tem ao menos
-uma aprovação e nenhuma correção ficou por construir.
+**Falta nele o pedido.** Num projeto que já está na região, com vinte features esperando, este objetivo já está cumprido, e a
+recompensa (22) é maior sem construir nada. O Flow que roda não faz isso: constrói o que está no plano. O objetivo precisa de
+um termo para o que foi pedido e não foi entregue; a forma dele está em aberto.
+
+Fechar um release é outra regra, mais simples, e essa roda (`flow.py:approved`): o último teste da versão tem ao menos
+uma aprovação e nenhuma correção ficou por construir. Numa biblioteca que nomeia quem a prova, vale também o ok de todos os
+projetos que a usam, e um pedido deles segura o fechamento.
 
 **(22) A recompensa** · desenho
 
@@ -428,7 +450,7 @@ $$
 É o quanto o estado se aproximou, menos o que custou. Dentro da região ela para de crescer, para o Flow não gastar energia
 atrás de nota. Somados os releases, os $\Phi$ do meio se cancelam: entre dois caminhos que saem do mesmo lugar e terminam na
 região, ganha o de menor energia, que é o objetivo (21). A forma de $\Phi$ é [P], e $\lambda$ fica sem valor até o
-experimento (T96); até lá as duas parcelas se guardam separadas. Falta nela a atenção do operador, que não é medida: do
+experimento (T96); até lá as duas parcelas se guardam separadas. Faltam nela o pedido, como em (21), e a atenção do operador, que não é medida: do
 jeito que está, a recompensa favorece o modo que gasta o tempo dele.
 
 ## As ações
@@ -439,7 +461,8 @@ Flow." E: "estado, ação, recompensa. Um framework de reforço, integrado ao fl
 **Do operador:** dizer o que quer, responder a um plano, testar na mão, calibrar (o modo, o effort, os limiares) e publicar.
 Só a resposta ao plano pode ser delegada, no `auto`.
 
-**Do Flow,** por setor:
+**Do Flow,** por setor. O **construtor**, o **revisor hostil** (tenta quebrar o que foi feito), o **verificador** (confere contra o
+plano), o **batedor** (só lê e diz onde olhar) e o **laboratório** (examina o canon) são papéis que um agente pode assumir:
 
 | Setor | As ações | Onde roda | Quem trabalha |
 |---|---|---|---|
@@ -461,9 +484,11 @@ São regras fixas, na ordem; a primeira que vale decide (`flow.py:_auto_step`):
 1. Um PR está pronto → publicar, que é do operador.
 2. Um release está pronto → pedir o teste, corrigir o que ele achou, ou fechar.
 3. Uma feature está em andamento → terminar.
-4. Um remédio está na hora e o operador ainda não respondeu → chamar o doctor.
-5. Há um pedido de outro projeto → recebê-lo.
-6. Há features no plano → construir o próximo pack. Não há → compor o release com o que está pronto.
+4. Um release tem um pack ainda sem features → parar, para o operador desdobrar.
+5. Um remédio está na hora e o operador ainda não respondeu → chamar o doctor. Se só resta compor o que está pronto, compor
+   vem antes.
+6. Há um pedido de outro projeto → recebê-lo.
+7. Há features no plano → construir o próximo pack. Não há → compor o release com o que está pronto.
 
 Com uma trilha apontada (`/leap`), ela passa à frente do release pronto, mas não do remédio. No `auto` o Flow executa a regra;
 no `semi`, espera o sim; no `manual`, só diz qual é.
@@ -512,17 +537,18 @@ São quatro remédios:
 
 O tratamento é a menor sequência que tira as medidas do alerta, a mais urgente primeiro, um remédio por release. As duas
 medidas de massa pesam 1 e, no padrão, nunca chegam sozinhas à hora do remédio: um canon com a massa no vermelho e o resto
-verde conta como saudável. É uma falha conhecida desta régua, porque a massa é o que a equação (16) cobra.
+verde conta como saudável. É uma falha conhecida desta régua, porque a massa é o que a equação (16) cobra. Já aconteceu no
+próprio Flow: da 0.3.3 à 0.3.22 a nota subiu 0,096, e a massa (p90) foi de 9,8 mil para 23,8 mil tokens.
 
 **Modularizar é o domínio e depois a costura.** [D] "Um misto das duas coisas." Primeiro, quais são as partes do problema, que
 é decisão do autor. Depois, como cada fronteira vira código. Por fim, mover aos poucos, com os testes verdes. Padrões sem
-domínio só arrumam o lugar errado.
+domínio só arrumam o lugar errado. [D] O remédio não depende da linguagem: parte do grafo e do histórico, não do código.
 
 Cinco regras valem para todos:
 
 | A regra | O que a sustenta |
 |---|---|
-| **1. Confirmar o diagnóstico no código antes de tratar.** | num estudo, 63,1% dos defeitos apontados por um detector de arquitetura eram falsos (Dinu et al. 2026); no Flow, duas de três medidas vermelhas eram erro da régua |
+| **1. Confirmar o diagnóstico no código antes de tratar.** | num estudo, 41 de 65 defeitos apontados por um detector de arquitetura, num projeto só, eram falsos (Dinu et al. 2026); no Flow, duas de três medidas vermelhas eram erro da régua |
 | **2. A rede vem antes da cirurgia.** Com algum alerta e a cobertura no vermelho, testar o que existe é o primeiro remédio. | prudência, não achado |
 | **3. O remédio propõe, não constrói.** Os itens entram no plano, e `/feature` constrói um por vez. | em refatorações de vários arquivos, agentes resolvem 22% das tarefas e uma pessoa, 87% (Gautam et al. 2025) |
 | **4. Conservador.** Passos pequenos; nada de "já que estou aqui". | no estudo da regra 1, o agente mais agressivo criou 140 defeitos novos |
@@ -534,7 +560,7 @@ O reforço pede guardar cada volta como estado, ação e recompensa, comparar e 
 
 - **A recompensa chega tarde.** A energia se sabe no lote; a satisfação, só no teste do release. Não há regra para reparti-la
   entre os lotes.
-- **Os dados são poucos:** 35 lotes com energia medida, um operador, um repo.
+- **Os dados são poucos:** 41 lotes com energia medida até 2026-12-28, um operador, um repo.
 - **Experimentar custa um ciclo do operador.** Tentar de propósito uma ação pior não é de graça.
 - **A recompensa usa as medidas que as ações movem,** e isso convida a ganhar o número em vez do projeto.
 
@@ -544,19 +570,20 @@ a de maior recompensa esperada. **O Flow não afirma tê-la:** o que se pode diz
 
 ## Hipóteses
 
-Todas por testar. H15 a H17 nasceram dos 13 primeiros lotes, então só lotes novos as testam. Os números não mudam: uma
+Todas são [P], por testar e à espera do sim do autor: H1 a H8 de 2026-12-14, H9 a H14 de 12-16 a 12-19, H15 a H22 de 12-21. H15 a H17 nasceram dos 13 primeiros lotes, então só lotes novos as testam. Os números não mudam: uma
 hipótese que cai fica, marcada.
 
 **Sobre a energia**
 
 - **H1** Mais massa, mais energia por feature aprovada, descontados o tamanho da mudança e a época do projeto. A equação (16)
   prevê que 30% menos massa dá 30% menos energia, com o resto parado. É uma previsão forte: com o dobro da massa e a energia
-  igual, ela cai. A rival é um efeito de poucos por cento. *Mede:* $\bar E_r$ contra $M$ e $\Delta$; e a mesma tarefa em dois
+  igual, ela cai. A rival é um efeito de poucos por cento, e separar esse de zero pede dezenas de rodadas por
+  lado. *Mede:* $\bar E_r$ contra $M$ e $\Delta$; e a mesma tarefa em dois
   canons (T12), o único jeito de segurar o tamanho dela.
 - **H3** Num arquivo que muda muito e é grande, a mesma ideia pede mais linhas. *Mede:* os hotspots do canon contra as linhas
   do ledger por item.
-- **H7** Agentes em paralelo custam menos quanto mais modular o canon. *Mede:* os tokens por agente e as flags contra a massa
-  e a propagação.
+- **H7** A diferença de energia entre construir em paralelo e em série cai quanto mais modular o canon. *Mede:* a energia da
+  mesma tarefa dos dois jeitos (T12), contra a massa e a propagação. O ledger guarda a soma dos agentes, não a de cada um.
 - **H15** Descontado o tamanho, a instrução clara barateia. *Mede:* o que sobra da reta de $\log E_b$ contra $\log \Delta_b$,
   contra $q_v$, separado por modo e effort. É contra ela um resto que não anda com $q$.
 - **H16** O melhor tamanho do leap cresce com $q$: com pedido claro, um leap longo gasta menos até fechar; com pedido
@@ -567,7 +594,8 @@ hipótese que cai fica, marcada.
 
 **Sobre a satisfação**
 
-- **H2** Menos cobertura de testes, mais correção. *Mede:* a cobertura do canon contra $c_v$.
+- **H2** Menos cobertura de testes, mais correção. *Mede:* a cobertura do canon contra $c_v$. A massa pode fazer o mesmo, porque
+  um modelo erra mais com mais contexto: a (16) não conta esse segundo caminho, e nenhuma hipótese o testa ainda.
 - **H4** A satisfação converge: a correção cai e $S_v$ sobe e satura; a expansão pode continuar. Rodar em círculos é a mesma
   área voltando em testes seguidos. *Mede:* $S_v$, $c_v$ e as áreas das notas.
 - **H5** As instruções de um repo melhoram com o uso. *Mede:* a fração crua $y_v$ por período, nunca $q_v$, que começa baixa e
@@ -582,7 +610,7 @@ hipótese que cai fica, marcada.
 - **H6** As skills podem encolher sem perder eficiência, até um tamanho mínimo. *Mede:* o tamanho delas e a mesma tarefa com
   cada versão (T12).
 - **H8** O verificador se paga: gasta menos do que a queda da correção poupa. *Mede:* a energia dele contra $c_v$ e $\bar E_r$.
-- **H10** A escada baixa as linhas sem baixar a satisfação. *Mede:* as linhas por item antes e depois dela; $S_v$.
+- **H10** A escada baixa as linhas sem baixar a satisfação, e a massa cresce menos. *Mede:* as linhas por item antes e depois dela; $S_v$.
 - **H11** Cada degrau se paga e ganha da frase mais curta que diz o mesmo. *Mede:* a mesma tarefa com a escada, com a frase
   curta e sem nada (T12).
 - **H12** O remédio se paga em $N^\ast$ features. *Mede:* a energia do pack e a das features seguintes na região tratada; a
@@ -592,17 +620,18 @@ hipótese que cai fica, marcada.
 - **H14** O doctor funciona como controle: o remédio aceito tira a medida do alerta em menos releases que o recusado, e fora
   da região $\rho_r$ sobe até entrar. É contra ela o alerta que passa sozinho no mesmo tempo. Quem aceita não é sorteado, então
   isso mostra associação, não causa. *Mede:* os episódios de alerta e a resposta a cada um.
-- **H17** O retorno da revisão hostil não depende de $q$: ela acha erro da máquina, não do pedido. *Mede:* os bugs por token
+- **H17** Descontados o tamanho e o arquivo já atacado, o retorno da revisão hostil não depende de $q$: ela acha erro da máquina, não do pedido. *Mede:* os bugs por token
   de revisão contra $q_v$.
 
 **Sobre os testes**
 
 - **H19** Mais módulos em que um teste entra direto, menos fugas; a correção de requisito não muda. *Mede:* a origem de cada
   correção (F128) e os bugs por lote contra a entrada por camada (F129).
-- **H20** Um módulo em que um teste entra direto tem menos fugas que um só atravessado por testes de cima. *Mede:* os bugs da
+- **H20** Um módulo em que um teste entra direto tem menos fugas que um só atravessado por testes de cima. É contra ela a
+  mesma taxa nos dois grupos. *Mede:* os bugs da
   revisão hostil por arquivo contra ter um teste direto.
-- **H21** Os testes de serviço aguentam um remédio melhor que os de funcionalidade. *Mede:* as linhas de teste refeitas em cada
-  remédio, por camada.
+- **H21** Os testes de serviço aguentam um remédio melhor que os de funcionalidade. *Mede:* as linhas de teste
+  refeitas por linha de código movida, por camada.
 
 ### Ameaças à validade
 
@@ -623,6 +652,7 @@ hipótese que cai fica, marcada.
 | **O remédio se prova com a régua que o chamou** | a energia das features seguintes (H12) |
 | **A complexidade conta o que McCabe perdoa,** um `case` grande de casos independentes | ler a função antes de tratar |
 | **A revisão hostil só acha onde ataca** | um arquivo nunca atacado parece sem fugas; o registro diz quais foram |
+| **A camada pelo grafo é aproximada:** um teste que roda o programa por fora entra pelo serviço mesmo quando confere uma regra pequena, e é o caso de boa parte da suíte do Flow | H19 a H21 só valem depois de conferir a camada lendo os testes |
 | **A máquina muda:** modelo e versão do Flow variam | os dois ficam em cada linha do ledger |
 | **Tokens do canon são estimados,** letras ÷ 4 | serve para comparar o repo com ele mesmo |
 

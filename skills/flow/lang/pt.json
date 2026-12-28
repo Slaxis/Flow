@@ -177,6 +177,7 @@
   "flag.auto_always": "em `auto` já é sempre assim",
   "flag.manual_only": "`--{flag}` só fica ligada em `manual`: {why}",
   "flag.semi_yes": "em `semi` tiraria o seu sim",
+  "flag.one_call": "`--{flag}` vale só na chamada: digite com o `/feature` a cada vez",
   "flag.typed_only": "`--{flag}` não fica ligada: publicar em seu nome se digita a cada vez",
   "flag.unknown": "`--{flag}` não é uma flag que se guarda (há {flags})",
   "flags.columns": "| Flag | Agora | De onde |",

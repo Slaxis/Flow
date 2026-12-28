@@ -1,7 +1,7 @@
 ---
 name: feature
-description: Plan, then build, one feature or a batch of features of a Flow project by their ids, moving them from todo to built - the code, the tests, the docs and the plan together, on a feature branch, cut by the idea (and PR-sized where the project sets a size). It first presents the plan and waits for the author's answer (unless --dont-ask). With ship "direct" it also closes the batch as a version (bump, build); the batch waits in dev until --release composes the release and asks for its hand test. Use when the user runs /feature <id> or /feature [A1, ..., An], asks to implement, build or change an item of the plan, says "do this" or "go" about one, in any language, or picks items of /checklist. Flags - --dont-ask, --release, --subagents, --verify, --act.
-argument-hint: "<id> | [A1, ..., An] [--dont-ask] [--release] [--subagents] [--verify] [--no-hostile] [--act]"
+description: Plan, then build, one feature or a batch of features of a Flow project by their ids, moving them from todo to built - the code, the tests, the docs and the plan together, on a feature branch, cut by the idea (and PR-sized where the project sets a size). It first presents the plan and waits for the author's answer (unless --dont-ask). With ship "direct" it also closes the batch as a version (bump, build); the batch waits in dev until --release composes the release and asks for its hand test. Use when the user runs /feature <id> or /feature [A1, ..., An], asks to implement, build or change an item of the plan, says "do this" or "go" about one, in any language, or picks items of /checklist. Flags - --dont-ask, --release, --delegate, --subagents, --verify, --act.
+argument-hint: "<id> | [A1, ..., An] [--dont-ask] [--release] [--delegate] [--subagents] [--verify] [--no-hostile] [--act]"
 ---
 
 # /feature <id> | [A1, ..., An]
@@ -156,6 +156,33 @@ only the flags the user typed. An agent owns its code, data and tests, runs its 
 returns the report of the contract. The parent owns the docs, the plan, the version, the build and the
 merges: it integrates each report as it comes, runs the full validation once at the end, and writes the
 docs. Launch only what the dependencies allow.
+
+### `--delegate`
+
+The whole batch goes to **one fresh agent** (F201), never a fork: it plans and builds the features in order, taking
+**every recommended answer** as with `--dont-ask`, and only its report comes back. The author's conversation stays
+short, and free while it works. Typed with `--subagents` in the same call → ask which of the two: one is a single agent in
+series, the other several at once. A `--subagents` kept, or turned on by the effort, gives way to a typed `--delegate`. No tool for agents in this
+session → say so, and build here with `--dont-ask`.
+
+1. **Before:** "Before the plan" and step 5 of this file, here. Then the brief, a file in the scratchpad put together by a
+   command (the long parts copied, never typed again) whose path the agent gets. It stands alone: the folder, the branch
+   to start from, the ids with their rows of the roadmap and of the checklist, word for word, the answers the author
+   already gave on them, the flags typed, sections 3, 6 and 7 of the contract verbatim, and the paths to read first:
+   the project's `.claude/flow.md`, and this file, of which it follows Part 1 without the stop, and steps 6 to 12 and 14. It opens
+   no agent, writes neither the plan nor the version, merges nothing and publishes nothing. Same model as this session.
+2. **While it works,** it is the one writer of the checkout: this session changes no file there (`/note` may, its file is
+   out of git) and does not ask it how it goes.
+3. **A decision with no safe default** stops that feature: it goes back to its last clean commit, the agent **goes on with
+   the features that do not depend on it**, and the question comes in the report (this
+   session writes its state, `todo`, in the plan). Red tests outside the batch or a conflict stop it all.
+4. **When it returns,** check before believing: its branches and commits, `git status` clean, and the suite run here
+   once. **The hostile review is of other agents,** as above, called by this session: the builder never
+   attacks its own code. A bug it confirms goes back to the builder, which still has the code in mind: one commit per bug
+   with its test. No longer there → fix it here.
+5. **Part 3 is of this session:** the plan's states, the docs `flow.md` names, the version, the merge, the ledger with `--flags delegate` when an agent built it (so
+   that what it cost can be told from the others) and the report, short, with **Decided without asking** from what the
+   agent answered by itself, and the questions that came back.
 
 ## Part 3: close
 

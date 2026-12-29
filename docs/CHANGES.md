@@ -5,6 +5,7 @@ lines between the version you had and the new one.
 
 | Version | Ids | What you see |
 |---|---|---|
+| 0.20.18 | F200, F206, F174, F192 | `/feature [ids] --subagents` shows in the plan how many agents open, what each builds and why, and `--subagents max` opens one for each feature; `--high attack` or `--high check` raises that step alone, in that call alone; the contract says what each agent reads, returns and may write; and each batch keeps how the project stood, what Flow recommended and what your test said of it (`flow.py --turns`) |
 | 0.20.14 | F218, F219 | `/pack` can be read: each block has a name and says what it is, its order, what it waits for and what you have at its end; a drawing shows who waits for whom; and the ways to run them are compared, one recommended, each with its commands |
 | 0.20.12 | F213 | `/pack` cuts the next features into blocks ready to run, each with its command to copy: what waits for each other or touches the same files goes together. `--delegate` for one agent, `--subagents` for what may run at the same time. It builds nothing |
 | 0.20.11 | T102 | Lost among the commands? `flow-commands.html` opens with a map: what you want, and what to type, for every skill, and how to choose between the ones that look alike |

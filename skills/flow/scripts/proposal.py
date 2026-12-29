@@ -57,8 +57,7 @@ def run(p, now, typed: str, requests: dict, flags: dict[str, bool], effort: str 
     if not kept["packs"]:
         raise ValueError(f"{T('pack.nothing').strip()} {T('pack.again')}")
     if whole := _pipeline(kept, typed):
-        begin = _left(now, kept, whole, set())
-        raise ValueError(T("pack.whole", call=call(begin)) if begin else f"{T('pack.over')} {T('pack.again')}")
+        raise ValueError(f"{T('pack.whole')}: {_begin(p, now, kept, whole, requests)}")
     packs = _chosen(kept["packs"], typed)
     _holds(p, now, packs, kept["packs"], requests)
     form = _form(packs, flags, bool(kept.get("one_writer")))
@@ -83,6 +82,18 @@ def _pipelines(kept: dict) -> dict[str, list[list[int]]]:
 
 def _pipeline(kept: dict, typed: str) -> list[list[int]] | None:
     return next((steps for letter, steps in _pipelines(kept).items() if letter in _words(typed)), None)
+
+
+def _begin(p, now, kept: dict, steps: list[list[int]], requests: dict) -> str:
+    """The step a whole pipeline begins by, or why that step would be refused too."""
+    step = _left(now, kept, steps, set())
+    if not step:
+        return f"{T('pack.over')} {T('pack.again')}"
+    try:
+        _holds(p, now, step, kept["packs"], requests)
+    except ValueError as e:
+        return str(e)
+    return T("pack.begin", call=call(step))
 
 
 def _next(now, kept: dict, packs: list[dict]) -> dict | None:

@@ -342,6 +342,20 @@ class PackTest(unittest.TestCase):
         self.assertIn("comece por `/pack P1`", self.ask("B"))
         self.assertIn("P1, P2", self.ask("Z"))
 
+    def test_a_whole_pipeline_never_begins_by_a_step_that_would_be_refused(self):
+        """Found by the hostile review: with P1 underway, or changed, `/pack A` said to begin by it."""
+        self.screen(self.ALL)
+        road = self.dir / "docs" / "ROADMAP.md"
+        words = road.read_text()
+        self.state("F3", to="doing")
+        self.assertIn("F3: já está sendo construída", self.ask("A"))
+        self.state("F3", to="todo")
+        road.write_text(words.replace("the third", "the third, in blue"))
+        for letter in "AB":
+            said = self.ask(letter)
+            self.assertIn("mudou desde a proposta: F3", said)
+            self.assertNotIn("comece", said)
+
     def test_a_proposal_kept_with_no_pipelines_still_runs(self):
         self.screen(self.ALL)
         file = self.dir / ".claude/flow-packs/last.json"

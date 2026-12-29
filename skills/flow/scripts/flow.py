@@ -28,6 +28,9 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
                                         process neither asks nor holds the close; the alert stays in the header)
     python flow.py --note [-]           the loose notes waiting; with -, keep one more, read from the standard input
     python flow.py --quadrant           the last 3 releases in the quadrant: the score, S̄, ρ
+    python flow.py --engine [--effort X] [--high attack] [--flags ...]   what each of the five stations runs in this call: how
+                                        many, what they see, the angle, how they join (engines.json); --high raises one
+                                        station for one call, here and in --auto, --leap and --ledger
     python flow.py --energy             the energy of a feature, by mode and effort
     python flow.py --leap [ID] [--flags dont-ask,verify] [--effort high] [--go]
                                         the track: what is left up to the pointer of the release, and after it;
@@ -112,9 +115,11 @@ import re
 import sys
 from pathlib import Path
 
+import engines
 import split
 from blocks import answers, candidates, form_of, propose
 from energy import energy_line, energy_table, moment, per_feature, short
+from engines import BY_DEFAULT, EFFORTS
 from gitwatch import git, observe
 from lang import T, languages, name as said_as, names, read as words_of, use
 from notes import keep_note, named as named_notes, note_lines, note_table, take, waiting
@@ -642,12 +647,9 @@ def where(kind: str, run: "str | None") -> str:
 # The flags a project can keep on (F53, decision 0012): the modes each one can be kept in, and whether it is on
 # when nobody says. What a build takes, `/flow --<flag>` also passes to it (F26); publishing is typed each time.
 EVERY_MODE = ("manual", "semi", "auto")
-KEPT_FLAGS = {"subagents": (EVERY_MODE, False), "verify": (EVERY_MODE, False), "hostile": (EVERY_MODE, True),
+KEPT_FLAGS = {**{f: (EVERY_MODE, BY_DEFAULT[f]) for f in ("subagents", "verify", "hostile")},
               "dont-ask": (("manual",), False), "tips": (EVERY_MODE, True)}  # tips: the 💡 and the 💬 of a triage (F95)
 PASS_FLAGS = ("subagents", "verify", "hostile")
-# F103: one word for how much Flow spends; medium is today's Flow. tips, dont-ask and every 🔒 stay out of it.
-EFFORTS = {"low": {"hostile": False, "verify": False, "subagents": False}, "medium": {},
-           "high": {"hostile": True, "verify": True, "subagents": True}}
 TYPED_ONLY = ("act", "tracker")
 DELEGATE = "delegate"  # of /feature, for one call (F201): the whole batch to one agent
 
@@ -895,7 +897,7 @@ def _underway_first(now: Plan, step: dict) -> dict | None:
 
 
 def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None, effort: str | None = None,
-              leap: bool = False) -> dict:
+              leap: bool = False, high: list[str] | None = None) -> dict:
     """The next step of the automatic /flow (decision 0009): the command it runs, and whether it stops
     there because what comes next is the author's (the hand test, publishing, the ideas). `brief` names
     what a build is about to start (a release, or the pack of the first priority): `auto` shows its plan
@@ -906,10 +908,7 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None,
     one = p.mode == "manual" and not flags_on(p, typed, effort)["dont-ask"]
     st = (_leap_step(now, one) if leap else None) or _auto_step(now, one)
     if st["run"] and st["run"].startswith("/feature"):
-        on = flags_on(p, typed, effort)
-        if effort:  # typed for this call: the feature reads the kept one by itself
-            st["run"] += f" --effort {effort}"
-        st["run"] += _passed(on, typed)
+        st["run"] += _passed(p, typed, effort, high or [])
     st["ignored"] = [f"--{'' if v else 'no-'}{f}" for f, v in typed.items()
                      if f not in PASS_FLAGS and not (f == split.MAX and typed.get("subagents"))]
     ask = st.pop("ask", None)
@@ -922,11 +921,13 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None,
     return st
 
 
-def _passed(on: dict[str, bool], typed: dict[str, bool]) -> str:
-    """The flags a build gets in its command: the typed ones, and those on or off against the default. /feature reads
-    the kept ones by itself."""
+def _passed(p: Project, typed: dict[str, bool], effort: str | None, high: list[str]) -> str:
+    """What a build gets in its command: the effort and the stations typed for this call, the flags typed, and those on or
+    off against the default. /feature reads what the project keeps by itself."""
+    on = flags_on(p, engines.raised(typed, high), effort)
     most = {"subagents": f" {split.MAX}"} if typed.get(split.MAX) and typed.get("subagents") else {}
-    return "".join(f" --{'' if on[f] else 'no-'}{f}{most.get(f, '')}" for f in PASS_FLAGS if f in typed or on[f] != KEPT_FLAGS[f][1])
+    flags = [f"{'' if on[f] else 'no-'}{f}{most.get(f, '')}" for f in PASS_FLAGS if f in typed or on[f] != KEPT_FLAGS[f][1]]
+    return "".join(f" --{w}" for w in [f"effort {effort}"] * bool(effort) + flags + [f"high {name}" for name in high])
 
 
 def _wait_for_yes(st: dict, ask: "str | None", go) -> None:
@@ -1380,14 +1381,35 @@ def cmd_ledger(args, now: Plan) -> None:
     except ValueError as e:
         sys.exit(f"flow: --hostile {e}; nothing written")
     before = ledger_lines(p)
-    typed = flag_words(args.flags)
+    typed = engines.raised(flag_words(args.flags), args.high)
     if typed.get(DELEGATE):  # one agent in series: a `subagents` kept, or turned on by the effort, gives way
         typed["subagents"] = False
     line = ledger(p, now, args.ledger, [i for i in args.ids.split(",") if i], args.model, args.tests, args.kind, found,
-                  {"mode": p.mode, "effort": effort_of(p, args.effort), "flags": built_with(flags_on(p, typed, args.effort), typed)})
+                  {"mode": p.mode, "effort": effort_of(p, args.effort), "flags": built_with(flags_on(p, typed, args.effort), typed),
+                   **({"high": args.high} if args.high else {})})
     why = line.pop("why", None)
     print(json.dumps(line, ensure_ascii=False, default=int))
     print("\n" + ("\n".join(turn_block(line, before, now["names"], why)) if args.kind == "feature" else energy_line(line)))
+
+
+def cmd_engine(args, now: Plan) -> None:
+    """What each station runs in this call (F206): the blueprint, by the effort, the flags and the stations raised."""
+    p, effort = now.project, effort_of(now.project, args.effort)
+    rows = engines.running(effort, flags_on(p, engines.raised(flag_words(args.flags), args.high), args.effort), args.high)
+    if args.json:
+        return _json({"effort": effort, "high": args.high, "stations": rows}, 1)
+    print("\n".join(engines.table(p.title, effort, rows)))
+
+
+def stations_raised(args) -> list[str]:
+    """The stations of `--high`, for this call only: one that cannot be raised is refused before anything runs."""
+    try:
+        high = engines.stations(args.high, flag_words(args.flags))
+        if high and args.config is not None:
+            raise ValueError(T("flag.one_call", flag=f"high {high[0]}"))
+    except ValueError as e:
+        sys.exit(f"flow: {T('nothing_written')}\n- {e}")
+    return high
 
 
 def cmd_energy(args, now: Plan) -> None:
@@ -1407,7 +1429,7 @@ def cmd_leap(args, now: Plan) -> None:
         move_pointer(p.root / p.cfg.get("roadmap", DEFAULTS["roadmap"]), to)
         now = Plan.load(p)
     typed = flag_words(args.flags)
-    st = auto_step(now, args.go or typed.get("dont-ask", False), typed, args.effort, leap=True)
+    st = auto_step(now, args.go or typed.get("dont-ask", False), typed, args.effort, leap=True, high=args.high)
     ids = stretch(now)
     cost = estimate(now, len(ids), args.effort)
     if args.json:
@@ -1479,7 +1501,7 @@ def news() -> list[str]:
 
 def cmd_auto(args, now: Plan) -> None:
     said = news()
-    _json({**auto_step(now, args.go, flag_words(args.flags), args.effort), **({"news": said} if said else {})})
+    _json({**auto_step(now, args.go, flag_words(args.flags), args.effort, high=args.high), **({"news": said} if said else {})})
 
 
 def cmd_config(args, now: Plan) -> None:
@@ -1540,7 +1562,7 @@ def cmd_header(args, now: Plan) -> None:
 # part of the behavior: --json comes after the commands that take it as their format.
 ANYWHERE = {"preset": cmd_preset, "workspace": cmd_workspace, "words": cmd_words}  # need no project
 COMMANDS = {"note": cmd_note, "pack": cmd_pack, "split": cmd_split, "inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
-            "doctor": cmd_doctor, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "energy": cmd_energy,
+            "doctor": cmd_doctor, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "energy": cmd_energy, "engine": cmd_engine,
             "leap": cmd_leap, "sync": cmd_sync, "config": cmd_config,
             "json": cmd_json, "auto": cmd_auto, "brief": cmd_brief, "prepare_auto": cmd_prepare_auto, "next": cmd_next}
 
@@ -1585,6 +1607,8 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--brief")
     ap.add_argument("--config", nargs="?", const="", metavar="FLAGS")
     ap.add_argument("--effort", choices=tuple(EFFORTS))
+    ap.add_argument("--high", action="append", metavar="STATION")
+    ap.add_argument("--engine", action="store_true")
     ap.add_argument("--language", metavar="CODE")
     ap.add_argument("--remedy", metavar="WORD")
     ap.add_argument("--words", action="store_true")
@@ -1635,6 +1659,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     p = Project.find(Path.cwd(), args.project)
     use(p.language)
+    args.high = stations_raised(args)
     (command(COMMANDS, args) or cmd_header)(args, Plan.load(p))
     return 0
 

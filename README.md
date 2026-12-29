@@ -30,6 +30,7 @@ history of each measure and the smallest sequence of remedies. `/flow help` make
 stopped and where you are in the cycle; `/flow help off` takes it out. `/flow config
 --subagents` keeps a flag on in the project, in any level; `/flow config` shows what is on. `/flow config
 --effort low` turns every extra off in one word (`high` turns them all on; `medium`, the default, is today's Flow).
+`--high attack`, typed in one call, raises only that station of the build (`attack`, `check`) to what `high` does.
 `/flow config --language pt` changes the language Flow prints in for that project: English (`en`) or Portuguese
 (`pt`). A new project starts in the language you write in. `/flow config --remedy late` makes the doctor speak later
 in that project (`early`, `standard`, `late`; with none it follows the effort), and `off` stops it from asking and
@@ -132,6 +133,8 @@ skills/flow/scripts/turn.py     the block a report opens with: what a batch aske
 skills/flow/scripts/rc.py       the rc of a library, read from its tags: who uses it, where each stands, what its test said
 skills/flow/scripts/energy.py   what a batch really cost, in tokens, read from the sessions on this machine
 skills/flow/energy.json       how much each kind of token weighs
+skills/flow/engines.json      the stations of a build and what each effort puts in them
+skills/flow/scripts/engines.py   reads it: what each station runs in a call
 skills/flow/scripts/lines.py   a file of one JSON per line, read so that a damaged line loses no other
 skills/flow/scripts/blocks.py   the blocks of /pack: what goes together, and what may run at the same time
 skills/flow/scripts/packview.py the screen of /pack: the graph, the name and the story of each block, the strategies

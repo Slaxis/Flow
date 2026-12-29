@@ -1,0 +1,11 @@
+### 🏎️ The engine of 🧺 Feira · effort `high`
+
+| Station | How many | What they see | Angle | Joined by | Not built yet |
+|---|:-:|---|---|---|---|
+| plan | 1 | the request, the code and the decisions | — | — | 3, with the request, the code and the decisions: not built yet (F205) |
+| tests | 1 | the plan and the code, in the same conversation | — | — | 3, with the plan, never the code: not built yet (F205) |
+| code | 1 | the plan and the code | — | — | 1, with the plan chosen and the code: not built yet (F205) |
+| attack | 2 | the files, one angle and what is already known there, never the plan | one for each, not spent on those files yet | adding up |  |
+| check | 1 | the plan and the diff, never the builder's report | show that the plan was not kept | — |  |
+
+The agents of attack, check open with `effort: high`.

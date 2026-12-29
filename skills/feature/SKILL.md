@@ -1,7 +1,7 @@
 ---
 name: feature
 description: Plan, then build, one feature or a batch of features of a Flow project by their ids, moving them from todo to built - the code, the tests, the docs and the plan together, on a feature branch, cut by the idea (and PR-sized where the project sets a size). It first presents the plan and waits for the author's answer (unless --dont-ask). With ship "direct" it also closes the batch as a version (bump, build); the batch waits in dev until --release composes the release and asks for its hand test. Use when the user runs /feature <id> or /feature [A1, ..., An], asks to implement, build or change an item of the plan, says "do this" or "go" about one, in any language, or picks items of /checklist. Flags - --dont-ask, --release, --delegate, --subagents, --verify, --act.
-argument-hint: "<id> | [A1, ..., An] [--dont-ask] [--release] [--delegate] [--subagents [max]] [--verify] [--no-hostile] [--act]"
+argument-hint: "<id> | [A1, ..., An] [--dont-ask] [--release] [--delegate] [--subagents [max]] [--verify] [--no-hostile] [--high <station>] [--act]"
 ---
 
 # /feature <id> | [A1, ..., An]
@@ -16,7 +16,14 @@ code, in the doc of decisions and in the plan at once. A list is a **batch**: on
 report, built in the order given (a feature that waits for another of the list runs after it).
 
 `FLOW` below is `python "${CLAUDE_SKILL_DIR}/../flow/scripts/flow.py"`. `FLOW --config` says which flags hold here
-when the author types none (contract, section 3); one it shows on counts as typed.
+when the author types none (contract, section 3); one it shows on counts as typed. `FLOW --engine`, with the `--effort`,
+the `--flags` and the `--high` typed, says what each of the five stations of a build runs in this call (F206): how many,
+what they see, the angle, how they join. Obey its table; do not work it out from the word of the effort. A setting it says is
+not built yet is not run, nor imitated: say so in one line of the report.
+
+**`--high <station>`** (`attack` or `check` today; several times for several) raises one station to its whole setting of high, in this
+call only: it is never kept. A refusal is relayed as it prints. Flow raises no station by itself: where the change asks for it (a file of
+`core`, a data format, what others depend on), the plan suggests it in one line, with the command.
 
 ## Before the plan
 
@@ -122,10 +129,10 @@ On by default, per feature, after its commits and its green suite, before `built
 for a feature that changes only text or the plan, or with `hostile` off (`FLOW --config`).
 
 - Follow `${CLAUDE_SKILL_DIR}/../hostile/SKILL.md`, sections 1 to 3, with the feature's id: 3 files at most, one
-  angle, one fresh agent. When the diff touches a file of `core` (`flow.json`), two angles, each with its own agent,
-  at the same time: one of them is `promise` until it was spent on that file. With `effort` high (typed, or shown by
-  `FLOW --config --json`), two angles on every feature that changes code, and every agent of this skill (the
-  hostile ones, the verifier) opened with `effort: high`.
+  angle, one fresh agent. How many of these is the row `attack` of `FLOW --engine`: that many on every feature that changes
+  code, each with its own angle, at the same time; its other number is for a diff that touches a file of `core`
+  (`flow.json`), where one of the angles is `promise` until it was spent on that file. When it says so under the table, the agents of
+  this skill (the hostile ones, the verifier) open with that effort.
 - **Old or new.** Run each red test on the commit the feature started from too. Red there → the bug was there
   before: it becomes an item of the plan, never fixed inside this feature. Green or without meaning there → it is of
   this feature.
@@ -139,7 +146,7 @@ for a feature that changes only text or the plan, or with `hostile` off (`FLOW -
 
 ### `--verify` (gate G2)
 
-Per feature, one fresh agent, read-only in a `git worktree`, given the **plan and the diff**, not the
+On when the row `check` of `FLOW --engine` has somebody. Per feature, one fresh agent, read-only in a `git worktree`, given the **plan and the diff**, not the
 builder's report. It tries to refute: deviations from the plan or from a decision of the author, tests
 that would pass with the feature broken, rules of the contract broken, facts of the plan the code
 contradicts. It returns findings `severity · file:line · claim · evidence`. Critical ones go back to the
@@ -213,7 +220,7 @@ session → say so, and build here with `--dont-ask`.
         file of `flow.md`; build with the project's build command and test the build.
 16. **The ledger:** `FLOW --ledger <base> --ids <ids> --model <model of this session> --tests <p/f/s>`,
     with `--hostile bugs=<n>,old=<n>,known=<n>,hypotheses=<n>,questions=<n>,items=<n>,tokens=<n>` when the batch was
-    reviewed (the sum of its features), and the `--effort` and `--flags` the author typed for this batch (`--flags subagents,max` for the most parallel split).
+    reviewed (the sum of its features), and the `--effort`, the `--high` and the `--flags` the author typed for this batch (`--flags subagents,max` for the most parallel split).
     Under its JSON line it prints **the block of the turn** (F142): the report opens with it, as it prints.
 17. **The report,** for someone about to try it, in the author's language, 40 lines at most, in the
     template of `flow.md`. With no template:

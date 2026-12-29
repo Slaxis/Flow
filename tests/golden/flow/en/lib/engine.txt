@@ -1,0 +1,9 @@
+### 🏎️ The engine of 🧮 Contas · effort `medium`
+
+| Station | How many | What they see | Angle | Joined by | Not built yet |
+|---|:-:|---|---|---|---|
+| plan | 1 | the request, the code and the decisions | — | — |  |
+| tests | 1 | the plan and the code, in the same conversation | — | — | 1, with the plan, never the code: not built yet (F138) |
+| code | 1 | the plan and the code | — | — |  |
+| attack | — | | | | |
+| check | 1 | the plan and the diff, never the builder's report | show that the plan was not kept | — |  |

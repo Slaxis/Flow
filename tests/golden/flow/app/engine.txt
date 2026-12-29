@@ -1,0 +1,11 @@
+### 🏎️ O motor de 🧺 Feira · effort `high`
+
+| Estação | Quantos | O que veem | Ângulo | Como se juntam | Ainda não construído |
+|---|:-:|---|---|---|---|
+| plan | 1 | o pedido, o código e as decisões | — | — | 3, com o pedido, o código e as decisões: ainda não construído (F205) |
+| tests | 1 | o plano e o código, na mesma conversa | — | — | 3, com o plano, nunca o código: ainda não construído (F205) |
+| code | 1 | o plano e o código | — | — | 1, com o plano escolhido e o código: ainda não construído (F205) |
+| attack | 2 | os arquivos, um ângulo e o que já se sabe deles, nunca o plano | um para cada, ainda não gasto nesses arquivos | somando |  |
+| check | 1 | o plano e o diff, nunca o relatório de quem construiu | mostrar que o plano não foi cumprido | — |  |
+
+Os agentes de attack, check abrem com `effort: high`.

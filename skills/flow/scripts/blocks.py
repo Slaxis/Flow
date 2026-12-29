@@ -44,24 +44,33 @@ def candidates(now, requests: dict[str, str]) -> list[dict]:
     return out
 
 
-def answers(raw: bytes, found: list[dict], root: Path) -> tuple[dict, list | None]:
-    """What the skill read of each candidate, `{"F1": {"files": [...]}, "F2": {"hold": "the question"}}`, and the stories of
-    the blocks under `blocks`, once it has them."""
+def answers(raw: bytes, found: list[dict], root: Path) -> tuple[dict, dict]:
+    """What the skill read of each candidate, `{"F1": {"files": [...]}, "F2": {"hold": "the question"}}`, and what is of
+    them all: `blocks`, their stories, once it has them, and `one_writer`. `opens_agents` marks a feature an agent cannot build."""
     try:
         said = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=_once)
     except (json.JSONDecodeError, UnicodeDecodeError):
         raise ValueError(T("pack.no_json")) from None
     if not isinstance(said, dict):
         raise ValueError(T("pack.no_json"))
-    stories = said.pop("blocks", None)
+    rest = _of_all(said)
     strangers = sorted(set(said) - {c["id"] for c in found})
     if strangers:
         raise ValueError(T("pack.stranger", ids=", ".join(strangers)))
     missing = [c["id"] for c in found if not c["held"] and not _answered(said.get(c["id"]))]  # a question holds, files or not
     if missing:
         raise ValueError(T("pack.missing", ids=", ".join(missing)))
-    return {i: {"files": [_inside(f, root) for f in a.get("files") or []], "hold": (a.get("hold") or "").strip()}
-            for i, a in said.items() if _answered(a)}, stories
+    return {i: {"files": [_inside(f, root) for f in a.get("files") or []], "hold": (a.get("hold") or "").strip(),
+                "alone": a.get("opens_agents", False)}
+            for i, a in said.items() if _answered(a)}, rest
+
+
+def _of_all(said: dict) -> dict:
+    """What the answer says of the whole, taken out of it: what is left has the ids of features for keys."""
+    rest = {k: said.pop(k, None) for k in ("blocks", "one_writer")}
+    if not isinstance(rest["one_writer"], (bool, type(None))):
+        raise ValueError(T("pack.no_json"))
+    return rest
 
 
 def _once(pairs: list) -> dict:
@@ -74,7 +83,7 @@ def _once(pairs: list) -> dict:
 def _answered(a) -> bool:
     """The files, or a question that holds it; of the two, what is there has to be well written."""
     text = lambda v: isinstance(v, str) and bool(v.strip())
-    if not isinstance(a, dict) or not isinstance(a.get("hold", ""), str):
+    if not isinstance(a, dict) or not isinstance(a.get("hold", ""), str) or not isinstance(a.get("opens_agents", False), bool):
         return False
     files = a.get("files", [])
     return isinstance(files, list) and all(map(text, files)) and bool(files or text(a.get("hold")))
@@ -113,11 +122,11 @@ def _ready(ids: list[str], deps: dict[str, set], held: dict) -> tuple[list[str],
     return left, out
 
 
-def _grow(left: list[str], deps: dict[str, set], tied) -> list[str]:
+def _grow(left: list[str], deps: dict[str, set], tied, alone: set) -> list[str]:
     """The next block, taken out of `left`: the first one, and those tied to it that wait for nobody outside."""
     block = [left.pop(0)]
-    while len(block) < MOST:
-        nxt = next((i for i in left if not deps[i] & set(left) and any(tied(i, j) for j in block)), None)
+    while len(block) < MOST and block[0] not in alone:
+        nxt = next((i for i in left if i not in alone and not deps[i] & set(left) and any(tied(i, j) for j in block)), None)
         if nxt is None:
             break
         left.remove(nxt)
@@ -126,15 +135,50 @@ def _grow(left: list[str], deps: dict[str, set], tied) -> list[str]:
 
 
 def cut(ids: list[str], deps: dict[str, set], touches: dict, held: dict) -> tuple[list[dict], dict]:
-    """The blocks, each with the numbers of the ones it comes after; and what stays out, with why."""
+    """The blocks, each with the numbers of the ones it comes after, and of those the ones it `needs`: the others only
+    touch the same files. And what stays out, with why. A feature marked `alone` is a block by itself."""
+    alone = {i for i in ids if touches.get(i, {}).get("alone")}
     tied = lambda i, j: i in deps[j] or j in deps[i] or bool(share(touches[i]["files"], touches[j]["files"]))
     left, out = _ready(ids, deps, held)
     blocks: list[dict] = []
     while left:
-        block = _grow(left, deps, tied)
+        block = _grow(left, deps, tied, alone)
         after = [n for n, b in enumerate(blocks, 1) if any(tied(i, j) for i in block for j in b["ids"])]
-        blocks.append({"ids": block, "after": after})
+        needs = [n for n in after if any(deps[i] & set(blocks[n - 1]["ids"]) for i in block)]
+        blocks.append({"n": len(blocks) + 1, "ids": block, "after": after, "needs": needs, "alone": block[0] in alone})
     return blocks, out
+
+
+def arrows(blocks: list[dict]) -> dict[tuple[int, int], bool]:
+    """Who comes before whom, True when the second needs the first ready. An arrow the others already say is left out."""
+    before: dict[int, set] = {}
+    for b in blocks:
+        before[b["n"]] = set(b["after"]).union(*(before[m] for m in b["after"]))
+    return {(m, b["n"]): m in b["needs"] for b in blocks for m in b["after"]
+            if not any(m in before[other] for other in b["after"])}
+
+
+def waves(blocks: list[dict]) -> list[list[dict]]:
+    """The blocks in steps: the ones ready at the same time go together, `AT_ONCE` at most, the others one by one."""
+    done, left, out = set(), list(blocks), []
+    while left:
+        ready = [b for b in left if set(b["after"]) <= done]
+        free = [b for b in ready if not b["alone"]][:AT_ONCE]
+        step = free if len(free) > 1 else ready[:1]
+        out.append(step)
+        done |= {b["n"] for b in step}
+        left = [b for b in left if b["n"] not in done]
+    return out
+
+
+def strategies(blocks: list[dict], one_writer: bool) -> dict[str, list[list[dict]]]:
+    """The ways to run them that fit here, the one to recommend first: each a list of steps, a step being one command."""
+    steps, found = waves(blocks), {"delegate": [[b] for b in blocks]}
+    if one_writer or len(steps) == len(blocks):
+        return found
+    if len(steps[0]) > 1:
+        found = {"subagents": steps[:1], **found}
+    return {"mixed": steps, **found} if len(steps) > 1 else found
 
 
 def form_of(flags: dict[str, bool]) -> str | None:

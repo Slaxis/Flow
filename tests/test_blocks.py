@@ -282,13 +282,17 @@ class PackTest(unittest.TestCase):
     def test_a_refusal_never_names_a_pack_that_would_be_refused_too(self):
         """Found by the hostile review: with P1 underway, the pack that waits for it said to run P1."""
         self.plan([("F6", "F3", "todo")])
+        with (self.dir / "docs" / "CHECKLIST.md").open("a") as f:
+            f.write("| F4 | the fourth | | todo | |\n")
         self.screen({**touch(F3=["a.py"], F4=["a.py"], F5=["c.py"]), "F6": {"files": ["b.py"], "opens_agents": True}})
         path = self.dir / "docs" / "CHECKLIST.md"
         kept, last = path.read_text(), next(w for w in ("P1", "P2", "P3") if "F6" in str(self.ask(w)))
         self.assertIn("`/pack P1`", self.ask(last))
         for i, state in (("F3", "doing"), ("F4", "dev")):
             with self.subTest(state):
-                path.write_text(re.sub(rf"(\| {i} \|[^|]*\|[^|]*\|) todo ", rf"\1 {state} ", kept))
+                now, n = re.subn(rf"(\| {i} \|[^|]*\|[^|]*\|) todo ", rf"\1 {state} ", kept)
+                self.assertEqual(n, 1)
+                path.write_text(now)
                 said = self.ask(last)
                 self.assertIn("F6: espera F3", said)
                 self.assertNotIn("`/pack", said)

@@ -5,6 +5,7 @@ lines between the version you had and the new one.
 
 | Version | Ids | What you see |
 |---|---|---|
+| 0.20.14 | F218, F219 | `/pack` can be read: each block has a name and says what it is, its order, what it waits for and what you have at its end; a drawing shows who waits for whom; and the ways to run them are compared, one recommended, each with its commands |
 | 0.20.12 | F213 | `/pack` cuts the next features into blocks ready to run, each with its command to copy: what waits for each other or touches the same files goes together. `--delegate` for one agent, `--subagents` for what may run at the same time. It builds nothing |
 | 0.20.11 | T102 | Lost among the commands? `flow-commands.html` opens with a map: what you want, and what to type, for every skill, and how to choose between the ones that look alike |
 | 0.20.10 | F201 | `/feature [F1, F2] --delegate`: one agent plans and builds the whole batch, taking the recommended answers, and only its report comes back; what has no safe answer comes back as a question |

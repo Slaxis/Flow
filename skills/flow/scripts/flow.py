@@ -110,7 +110,7 @@ import re
 import sys
 from pathlib import Path
 
-from blocks import answers, candidates, pack_table
+from blocks import answers, candidates, form_of, pack_table
 from energy import energy_line, energy_table, moment, per_feature, short
 from gitwatch import git, observe
 from lang import T, languages, name as said_as, names, read as words_of, use
@@ -1272,15 +1272,13 @@ def cmd_pack(args, now: Plan) -> None:
     try:
         if args.pack != "-":
             raise ValueError(T("pack.stdin"))
-        form = [f for f, on in flag_words(args.flags).items() if on and f in (DELEGATE, "subagents")]
-        if len(form) > 1:
-            raise ValueError(T("pack.one_form"))
+        form = form_of(flag_words(args.flags))
         said = answers(sys.stdin.buffer.read(), found, p.root)
     except ValueError as e:
         sys.exit(f"flow: --pack: {e}")
     lines = ledger_lines(p)
     mean = per_feature(lines, p.mode, effort_of(p, args.effort)) or per_feature(lines)
-    print("\n".join(pack_table(f"{p.title} · v{now['version']}", found, said, mean and mean[0], form[0] if form else None)))
+    print("\n".join(pack_table(f"{p.title} · v{now['version']}", found, said, mean and mean[0], form)))
 
 
 def cmd_canon(args, now: Plan) -> None:

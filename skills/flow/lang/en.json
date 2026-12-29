@@ -462,6 +462,7 @@
   "turns.no_start": "the state this batch started from was not kept, nor what was recommended: `--since <the file of --save>`, taken when the batch starts",
   "turns.no_test": "the hand test has not come",
   "turns.nothing": "no turn kept yet: the next batch that closes writes the first",
+  "turns.other_project": "{path} is the start of a batch of {project}: the line goes without the state this one started from, nor what was recommended",
   "turns.part.after": "the state after",
   "turns.part.before": "the state before",
   "turns.part.energy": "the energy",

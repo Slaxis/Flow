@@ -854,7 +854,7 @@ class FlowTest(unittest.TestCase):
         now = Plan.load(Project.at(self.dir))
         self.run_flow("--save", "kept.json")
         kept = json.loads((self.dir / "kept.json").read_text(encoding="utf-8"))
-        self.assertEqual(set(kept.pop("start")), {"at", "state", "recommended"})  # F192: the start of a turn goes beside it
+        self.assertEqual(set(kept.pop("start")), {"at", "project", "state", "recommended"})  # F192: the start of a turn goes beside it
         self.assertEqual(json.loads(json.dumps(now)), kept)
         self.assertLessEqual(set(kept), set(self.data()), "--json has all of it")
         self.assertNotIn("andaram", self.run_flow("--since", "kept.json"))

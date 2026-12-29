@@ -169,6 +169,20 @@ class LedgerTest(unittest.TestCase):
         for used in ("one.json", "two.json"):
             self.assertNotIn("before", self.close("--since", used))
 
+    def test_the_start_of_another_project_stays_out_of_the_line_and_is_said_by_name(self):
+        self.run_flow("--save", "start.json")
+        kept = json.loads((self.dir / "start.json").read_text(encoding="utf-8"))
+        self.assertEqual(kept["start"]["project"], "Test")
+        kept["start"]["project"] = "The bakery"
+        (self.dir / "start.json").write_text(json.dumps(kept), encoding="utf-8")
+        line = self.close("--since", "start.json")
+        self.assertEqual({"before", "started", "recommended"} & set(line), set())
+        self.assertIn("The bakery", self.said)
+        self.assertNotIn("Traceback", self.said)
+        del kept["start"]["project"]
+        (self.dir / "start.json").write_text(json.dumps(kept), encoding="utf-8")
+        self.assertNotIn("before", self.close("--since", "start.json"), "one that names no project is of nobody")
+
     def test_a_start_that_cannot_be_read_writes_nothing(self):
         (self.dir / "half.json").write_text("{", encoding="utf-8")
         for wrong in ("none.json", "half.json", "git:HEAD"):

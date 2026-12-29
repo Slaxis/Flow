@@ -33,24 +33,27 @@ def state(p, now, found: dict | None) -> dict:
 def start(p, now, found: dict | None, step: dict) -> dict:
     """What the first call of a batch keeps beside the numbers of the plan. `step` is the next one of the automatic /flow:
     of its command only the skill and the ids stay, never a word of the plan."""
-    return {"at": dt.datetime.now().astimezone().isoformat(timespec="milliseconds"), "state": state(p, now, found),
+    return {"at": dt.datetime.now().astimezone().isoformat(timespec="milliseconds"), "project": p.title, "state": state(p, now, found),
             "recommended": {"skill": step["run"].split()[0] if step["run"] else None, "kind": step["kind"], "ids": step["ids"]}}
 
 
-def read_start(p, path: str | None) -> dict | None:
-    """The start of this batch, from the file `--save` wrote; None when it has none, or when a line already has it (`started`).
-    A file that cannot be read is an error: the line could not be put right later."""
+def read_start(p, path: str | None) -> tuple[dict, str | None]:
+    """The start of this batch, from the file `--save` wrote, or why the line goes without it: there is none, a line already has
+    it (`started`), or it is of another project. A file that cannot be read is an error: the line could not be put right later."""
+    none = {}, T("turns.no_start")
     if not path:
-        return None
+        return none
     try:
         kept = json.loads(Path(path).read_text(encoding="utf-8")).get("start")
-        kept = {"started": kept["at"], "before": dict(kept["state"]), "recommended": dict(kept["recommended"])}
+        project, kept = kept["project"], {"started": kept["at"], "before": dict(kept["state"]), "recommended": dict(kept["recommended"])}
     except (OSError, ValueError, AttributeError) as e:  # no file, no JSON, no object
         raise ValueError(T("turns.bad_start", path=path)) from e
     except (KeyError, TypeError):  # a file of an older Flow
-        return None
+        return none
+    if project != p.title:
+        return {}, T("turns.other_project", path=path, project=project)
     used = any(l.get("started") == kept["started"] for l in ledger_lines(p))
-    return None if used or moment(kept["started"]) is None else kept
+    return none if used or moment(kept["started"]) is None else (kept, None)
 
 
 def close(p, now, found: dict | None, ids: list[str]) -> dict:

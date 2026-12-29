@@ -1403,12 +1403,12 @@ def began(p: Project, now: Plan, start: str | None, ids: list[str]) -> dict:
     """The turn of a batch, for its line (F192): the state it started from and what was recommended, when its start was kept,
     and the state after. With none, the line goes without them, and it is said."""
     try:
-        kept = history.read_start(p, start)
+        kept, why = history.read_start(p, start)
     except ValueError as e:
         sys.exit(f"flow: --since: {e}; {T('nothing_written')}")
-    if kept is None:
-        print(f"flow: {T('turns.no_start')}", file=sys.stderr)
-    return {**(kept or {}), "after": history.close(p, now, examined(p), ids)}
+    if why:
+        print(f"flow: {why}", file=sys.stderr)
+    return {**kept, "after": history.close(p, now, examined(p), ids)}
 
 
 def cmd_turns(args, now: Plan) -> None:

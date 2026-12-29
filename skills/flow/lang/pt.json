@@ -462,6 +462,7 @@
   "turns.no_start": "o estado em que este lote começou não foi guardado, nem o que era recomendado: `--since <o arquivo do --save>`, tirado quando o lote começa",
   "turns.no_test": "o teste na mão ainda não veio",
   "turns.nothing": "nenhuma volta guardada ainda: o próximo lote que fechar grava a primeira",
+  "turns.other_project": "{path} é o começo de um lote de {project}: a linha vai sem o estado em que este começou, nem o que era recomendado",
   "turns.part.after": "o estado depois",
   "turns.part.before": "o estado de antes",
   "turns.part.energy": "a energia",

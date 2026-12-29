@@ -5,6 +5,7 @@ lines between the version you had and the new one.
 
 | Version | Ids | What you see |
 |---|---|---|
+| 0.20.22 | F226 | the start of a new project asks "What is it?" with three solutions made for your wish, the best one first and with its reason, in place of the same list for everybody; an answer in your own words is kept as you said it |
 | 0.20.21 | F222, F223, F224 | `/pack` gives each pack an id (P1, P2) and ends with one suggestion, the one marked in the table; `/pack P1` builds that pack, and `/pack [P1, P3]` two at the same time, with the flags of `/feature` and no line to copy. A pack that was built or changed since then, or that waits for another, is refused with the reason |
 | 0.20.18 | F200, F206, F174, F192 | `/feature [ids] --subagents` shows in the plan how many agents open, what each builds and why, and `--subagents max` opens one for each feature; `--high attack` or `--high check` raises that step alone, in that call alone; the contract says what each agent reads, returns and may write; and each batch keeps how the project stood, what Flow recommended and what your test said of it (`flow.py --turns`) |
 | 0.20.14 | F218, F219 | `/pack` can be read: each block has a name and says what it is, its order, what it waits for and what you have at its end; a drawing shows who waits for whom; and the ways to run them are compared, one recommended, each with its commands |

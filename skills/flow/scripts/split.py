@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from blocks import AT_ONCE, MOST, asked_first, propose, share, waves
+from blocks import AT_ONCE, MOST, asked_first, each_once, needs_of, propose, share, waves
 from energy import short
 from lang import T
 from packview import inside, waiting_rows
@@ -29,7 +29,7 @@ def batch(now, typed: str, requests: dict) -> list[dict]:
 
 
 def _candidate(now, i: str, requests: dict, mine: set, outside: set) -> dict:
-    needs = re.findall(r"\b[A-Z]+\d+[a-z]?\b", now["deps"].get(i, ""))
+    needs = needs_of(now, i)
     return {"id": i, "name": now["names"].get(i) or now["titles"].get(i, "")[:80], "words": now["titles"].get(i, ""),
             "waits": [d for d in needs if d in mine], "held": asked_first(i, needs, requests, outside)}
 
@@ -97,7 +97,7 @@ def _turn(gone: list[list[dict]]) -> list[str]:
 
 def _between(b: dict, before: dict, named: dict, said: dict) -> str:
     waits = [T("pack.depends", id=i, on=", ".join(on)) for i in b["ids"] if (on := [d for d in named[i]["waits"] if d in before["ids"]])]
-    files = list(dict.fromkeys(f for i in b["ids"] for j in before["ids"] for f in share(said[i]["files"], said[j]["files"])))
+    files = each_once([f for i in b["ids"] for j in before["ids"] for f in share(said[i]["files"], said[j]["files"])])
     return " · ".join(waits + ([T("pack.same", files=", ".join(files[:3]) + "…" * (len(files) > 3))] if files else []))
 
 

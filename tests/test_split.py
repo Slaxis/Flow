@@ -156,6 +156,16 @@ class SplitTest(unittest.TestCase):
         self.assertNotEqual(run("--engine", "--flags", "--subagents", "--close"), 0)
         self.assertNotEqual(run("--config", "--release"), 0, "a release is asked for in each call: nothing keeps it")
 
+    def test_a_file_written_two_ways_and_a_need_named_twice_are_said_once(self):
+        self.plan([("F6", "F3, F3", "todo"), ("F7", "F9, F9", "todo"), ("F9", "", "todo")])
+        files = {"F3": {"files": ["Src/a.py"]}, "F4": {"files": ["x.py"]}, "F6": {"files": ["./src/a.py", "src/a.py"]}}
+        out = self.split("F3,F4,F6,F7", files, *self.MAX)
+        why = next(r[3] for r in self.rows(out) if r[2] == "F6")
+        self.assertRegex(why, r"^depois de F3: F6 espera F3 · os mesmos arquivos: \S*src/a\.py$")
+        self.assertIn("(F7): espera F9\n", out)
+        waits = {c["id"]: c["waits"] for c in json.loads(self.run_flow("--pack"))["candidates"]}
+        self.assertEqual(waits["F6"], ["F3"], "and the same in /pack")
+
     def test_max_is_of_one_call_and_goes_on_to_the_feature(self):
         out = subprocess.run([sys.executable, str(test_flow.SCRIPT), "--config", "--subagents", "max"], cwd=self.dir, capture_output=True)
         self.assertIn("`--subagents max` vale só na chamada", out.stderr.decode("utf-8"))

@@ -24,13 +24,18 @@ def asked_first(i: str, needs: list[str], requests: dict, stuck: set) -> str | N
     return T("pack.waits", what=", ".join(what)) if what else None
 
 
+def needs_of(now, i: str) -> list[str]:
+    """The ids its cell of dependencies names, each once."""
+    return list(dict.fromkeys(re.findall(r"\b[A-Z]+\d+[a-z]?\b", now["deps"].get(i, ""))))
+
+
 def candidates(now, requests: dict[str, str]) -> list[dict]:
     """The next features in the order of the plan, with what each waits for. `requests`: the open ones, R<n> → project."""
     out, stuck = [], set()
     for i in in_order(now, [*(now.get("track") or {"ids": []})["ids"], *now["features"]]):
         if len(out) - len(stuck) == LOOK:
             break
-        typed = re.findall(r"\b[A-Z]+\d+[a-z]?\b", now["deps"].get(i, ""))
+        typed = needs_of(now, i)
         held = T("pack.underway") if now["state"][i] == "doing" else asked_first(i, typed, requests, stuck)
         if held:
             stuck.add(i)
@@ -106,6 +111,11 @@ def share(a: list[str], b: list[str]) -> list[str]:
     """The files both name; a folder holds everything under it."""
     under = lambda x, y: y == "." or x == y or x.startswith(y + "/")
     return [f for f in a if any(under(spelled(f), spelled(g)) or under(spelled(g), spelled(f)) for g in b)]
+
+
+def each_once(files: list[str]) -> list[str]:
+    """One spelling of each file, for saying them."""
+    return list({spelled(f): f for f in files}.values())
 
 
 def _ready(ids: list[str], deps: dict[str, set], held: dict) -> tuple[list[str], dict]:

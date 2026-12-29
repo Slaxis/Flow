@@ -150,12 +150,19 @@ def cut(ids: list[str], deps: dict[str, set], touches: dict, held: dict) -> tupl
 
 
 def arrows(blocks: list[dict]) -> dict[tuple[int, int], bool]:
-    """Who comes before whom, True when the second needs the first ready. An arrow the others already say is left out."""
-    before: dict[int, set] = {}
+    """Who comes before whom, True when the second needs the first ready. An arrow the others already say is left out: a need, only
+    when other needs say it."""
+    before, needed = _before(blocks, "after"), _before(blocks, "needs")
+    said = lambda m, b: any(m in needed[other] for other in b["needs"]) if m in b["needs"] else any(m in before[other] for other in b["after"])
+    return {(m, b["n"]): m in b["needs"] for b in blocks for m in b["after"] if not said(m, b)}
+
+
+def _before(blocks: list[dict], tie: str) -> dict[int, set]:
+    """Everything that comes before each block, near or far, by this tie."""
+    out: dict[int, set] = {}
     for b in blocks:
-        before[b["n"]] = set(b["after"]).union(*(before[m] for m in b["after"]))
-    return {(m, b["n"]): m in b["needs"] for b in blocks for m in b["after"]
-            if not any(m in before[other] for other in b["after"])}
+        out[b["n"]] = set(b[tie]).union(*(out[m] for m in b[tie]))
+    return out
 
 
 def waves(blocks: list[dict]) -> list[list[dict]]:

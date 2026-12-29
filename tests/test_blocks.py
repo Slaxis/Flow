@@ -77,13 +77,17 @@ class CutTest(unittest.TestCase):
             deps = {i: set(rnd.sample(ids[:k], min(k, rnd.choice((0, 0, 1, 2))))) for k, i in enumerate(ids)}
             touches = {i: {"files": rnd.sample("abcdefghij", rnd.randint(1, 2)), "alone": rnd.random() < .1} for i in ids}
             found = [{**b, "icon": "🎵", "name": f"bloco {b['n']} " + "x" * rnd.randint(0, 28)} for b in blocks.cut(ids, deps, touches, {})[0]]
-            drawn, seen = set(), set()
+            drawn, seen, full = set(), set(), set()
             for line in packview.graph(found):
                 self.assertLessEqual(len(line), packview.WIDE)
                 at = [int(n) for n in re.findall(r"bloco (\d+)", line)]
                 seen |= set(at)
                 self.assertFalse(drawn & set(zip(at, at[1:])), "each arrow once")
                 drawn |= set(zip(at, at[1:]))
+                full |= {pair for pair, arrow in zip(zip(at, at[1:]), re.findall("──►|┄┄►", line)) if arrow == "──►"}
+            needs = {(m, b["n"]) for b in found for m in b["needs"]}
+            self.assertLessEqual(full, needs, "a full arrow is a need")
+            self.assertEqual(self.before(full, len(found)), self.before(needs, len(found)), "and no need is lost")
             self.assertEqual(seen, {b["n"] for b in found})
             self.assertLessEqual(drawn, {(m, b["n"]) for b in found for m in b["after"]}, "no arrow of its own")
             self.assertEqual(self.before(drawn, len(found)), self.before({(m, b["n"]) for b in found for m in b["after"]}, len(found)))

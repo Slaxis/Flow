@@ -401,6 +401,7 @@
   "split.other_most": "A mais paralela, `--subagents max`: {agents}, e cada um lê o projeto de novo.",
   "split.series": "Esta sessão constrói em série: {ids}.",
   "split.session": "esta sessão",
+  "split.session_first": "vai depois de {ids}, desta sessão",
   "split.title": "{agents}, no máximo {most} ao mesmo tempo",
   "split.turn": "no máximo {n} por vez",
   "sync.not_listed": "! {id} não está no checklist: estado não escrito",

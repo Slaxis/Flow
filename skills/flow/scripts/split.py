@@ -65,22 +65,30 @@ def _said(agents: int) -> str:
 def _table(blocks: list[dict], steps: list[list[dict]], named: dict, said: dict) -> list[str]:
     who = {b["n"]: str(k) for k, b in enumerate((b for b in blocks if not b["alone"]), 1)}
     return [T("split.columns"), "|:-:|:-:|---|---|",
-            *(f"| {n} | {who.get(b['n'], T('split.session'))} | {', '.join(b['ids'])} | {_why(b, n, blocks, named, said)} |"
+            *(f"| {n} | {who.get(b['n'], T('split.session'))} | {', '.join(b['ids'])} | {_why(b, steps[:n - 1], blocks, named, said)} |"
               for n, step in enumerate(steps, 1) for b in step)]
 
 
 def _series(blocks: list[dict], named: dict, said: dict, one_writer: bool) -> list[str]:
     ids = ", ".join(i for i in named if any(i in b["ids"] for b in blocks))  # in the order of the batch
-    why = [] if one_writer else [f"- {', '.join(b['ids'])}: {_why(b, 1, blocks, named, said)}" for b in blocks]
+    why = [] if one_writer else [f"- {', '.join(b['ids'])}: {_why(b, [], blocks, named, said)}" for b in blocks]
     return [T("pack.one_writer" if one_writer else "split.one_at_a_time") + " " + T("split.series", ids=ids), *why]
 
 
-def _why(b: dict, step: int, blocks: list[dict], named: dict, said: dict) -> str:
-    """What keeps the block together, and what makes it wait for each one before it. The first of those tied waits for nothing."""
+def _why(b: dict, gone: list[list[dict]], blocks: list[dict], named: dict, said: dict) -> str:
+    """What keeps the block together, and what makes it wait: each one it is tied to, or else the steps `gone` before it. The first
+    of those tied waits for nothing."""
     after = [T("split.after", ids=", ".join(o["ids"]), why=_between(b, o, named, said)) for o in blocks if o["n"] in b["after"]]
-    turn = [T("split.turn", n=AT_ONCE)] if step > 1 and not after and not b["alone"] else []
+    turn = [] if after or b["alone"] else _turn(gone)
     whole = " · ".join(filter(None, [inside(b, named, said), *after, *turn])) or T("pack.free" if any(b["n"] in o["after"] for o in blocks) else "pack.alone")
     return whole.replace("|", "\\|")
+
+
+def _turn(gone: list[list[dict]]) -> list[str]:
+    """Why one that waits for nobody was not in the steps before: they were full, or of this session."""
+    mine = [i for step in gone for b in step if b["alone"] for i in b["ids"]]
+    full = any(not b["alone"] for step in gone for b in step)
+    return [T("split.turn", n=AT_ONCE)] * full + [T("split.session_first", ids=", ".join(mine))] * bool(mine)
 
 
 def _between(b: dict, before: dict, named: dict, said: dict) -> str:

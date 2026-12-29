@@ -104,6 +104,17 @@ class SplitTest(unittest.TestCase):
                          [[["F5"]], [["F4"], ["F6"]], [["F3"]]], "only the one that frees somebody goes before")
         self.assertEqual([[b["ids"] for b in step] for step in self.steps("F4 F3", alone="F3")], [[["F4"]], [["F3"]]])
 
+    def test_the_limit_is_the_reason_only_of_what_the_limit_made_wait(self):
+        self.plan([("F6", "F3", "todo"), ("F7", "", "todo"), ("F8", "", "todo")])
+        why = lambda out, i: next(r[3] for r in self.rows(out) if r[2] == i)
+        files = {**touch(F4=["b"], F6=["c"]), "F3": self.SESSION}
+        for flags in ((), self.MAX):
+            self.assertEqual(why(self.split("F3,F4,F6", files, *flags), "F4"), "vai depois de F3, desta sessão")
+        many = touch(F4=["b"], F5=["c"], F7=["d"], F8=["e"])
+        self.assertEqual(why(self.split("F4,F5,F7,F8", many), "F8"), "no máximo 3 por vez")
+        self.assertEqual(why(self.split("F4,F5,F7,F3,F8", {**many, "F3": self.SESSION}), "F8"),
+                         "no máximo 3 por vez · vai depois de F3, desta sessão", "both made it wait")
+
     def steps(self, plan, alone):
         rows = [row.partition(">") for row in plan.split()]
         found = [{"id": i, "waits": [on] if on else [], "held": None} for i, _, on in rows]

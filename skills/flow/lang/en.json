@@ -401,6 +401,7 @@
   "split.other_most": "The most parallel one, `--subagents max`: {agents}, and each one reads the project again.",
   "split.series": "This session builds in series: {ids}.",
   "split.session": "this session",
+  "split.session_first": "goes after {ids}, of this session",
   "split.title": "{agents}, {most} at the same time at most",
   "split.turn": "{n} at a time at most",
   "sync.not_listed": "! {id} is not in the checklist: state not written",

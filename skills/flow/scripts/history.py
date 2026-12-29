@@ -67,8 +67,19 @@ def turns(lines: list[dict]) -> list[dict]:
     """Every batch of the ledger, oldest first."""
     batches = [(n, l) for n, l in enumerate(lines) if l.get("kind") == "feature"]
     tests = [_test_of(lines, n, l) for n, l in batches]
-    judged = [t for (_, l), t in zip(batches, tests) if not _not_landed(l)]  # one built and then merged is one batch, of two lines
-    return [_turn(l, lines[t] if t is not None else None, judged.count(t)) for (_, l), t in zip(batches, tests)]
+    whose = _whose(lines, batches)
+    judged = lambda test: len(set().union(*(whose[n] for (n, _), t in zip(batches, tests) if t == test)))
+    return [_turn(l, lines[t] if t is not None else None, judged(t)) for (_, l), t in zip(batches, tests)]
+
+
+def _whose(lines: list[dict], batches: list[tuple]) -> dict[int, set]:
+    """The batches each line is of, each by the line that built it. One that merged what others built is of those, and is a
+    batch by itself only for what no line before it says was built."""
+    built: dict[tuple, set] = {}
+    for n, l in batches:
+        for i, merged in (_merges(lines, n, l) if _not_landed(l) else {}).items():
+            built.setdefault((merged, i), set()).add(n)
+    return {n: {n} if _not_landed(l) or not _ids(l) else set().union(*(built.get((n, i), {n}) for i in _ids(l))) for n, l in batches}
 
 
 def _not_landed(line: dict) -> bool:

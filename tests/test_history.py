@@ -64,6 +64,22 @@ class ReadTest(unittest.TestCase):
         whole = history.turns([*half, batch("0.2.2", ["F1", "F9"], **self.MERGED), notes("0.2.2", correct=1)])
         self.assertEqual([t["reward"]["version"] for t in whole], ["0.2.2", "0.2.1", "0.2.2"])
 
+    def test_the_test_is_shared_by_batches_and_not_by_lines(self):
+        shared = lambda *lines: [t["reward"]["shared"] for t in history.turns([*lines, notes("0.3.0")])]
+        one, two = (batch("0.2.0", [i], **self.BUILT) for i in ("F1", "F2"))
+        merge = lambda *ids: batch("0.2.1", list(ids), **self.MERGED)
+        self.assertEqual(shared(one, two, merge("F1", "F2")), [2, 2, 2], "two built apart, merged by one line")
+        self.assertEqual(shared(one, two, merge("F1"), merge("F2")), [2] * 4)
+        self.assertEqual(shared(batch("0.2.0", ["F1", "F2"], **self.BUILT), merge("F1"), merge("F2")), [1] * 3, "one, merged in parts")
+        self.assertEqual(shared(one, merge("F1", "F9")), [2, 2], "F9 has no line of when it was built, and is another")
+        self.assertEqual(shared(one, merge("F1"), merge("F1")), [2, 2, 2], "built again, straight in dev: another batch")
+        self.assertEqual(shared(merge(), merge()), [2, 2], "a line with no id is a batch too")
+
+    def test_the_part_that_was_tested_first_counts_in_that_test(self):
+        found = history.turns([batch("0.2.0", ["F1", "F2"], **self.BUILT), batch("0.2.1", ["F1"], **self.MERGED), batch("0.2.1", ["F3"]),
+                               notes("0.2.1"), batch("0.2.2", ["F2"], **self.MERGED), notes("0.2.2")])
+        self.assertEqual([t["reward"]["shared"] for t in found], [1, 2, 2, 1])
+
     def test_what_was_chosen_is_told_from_what_was_recommended(self):
         said = {"skill": "/feature", "kind": "build", "ids": ["F1", "F2"]}
         followed = lambda ids, rec: history.turns([batch("0.1.0", ids, recommended=rec)])[0]["followed"]

@@ -1,0 +1,11 @@
+### 🏎️ The engine of 🧺 Feira · effort `low`
+
+| Station | How many | What they see | Angle | Joined by | Not built yet |
+|---|:-:|---|---|---|---|
+| plan | 1 | the request, the code and the decisions | — | — |  |
+| tests | 1 | the plan and the code, in the same conversation | — | — |  |
+| code | 1 | the plan and the code | — | — |  |
+| attack | 2 | the files, one angle and what is already known there, never the plan | one for each, not spent on those files yet | adding up |  |
+| check | — | | | | |
+
+The agents of attack open with `effort: high`.

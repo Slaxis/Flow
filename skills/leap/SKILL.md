@@ -1,7 +1,7 @@
 ---
 name: leap
 description: Move the pointer of the release along the track of a Flow project and build up to it - every open feature between here and the id, with what they depend on, one by one or all at once by the project's mode, until the release is composed and waits for the hand test. Bare, it shows the track and where the pointer stands. Use when the user runs /leap or /leap <id>, asks to build everything up to a feature, to jump or go ahead to a feature, to move the pointer of the release forward or back, or says, in any language, "go up to F71", "build everything up to", "jump to".
-argument-hint: "[id] [--dont-ask] [--effort low|medium|high] [--verify] [--subagents [max]] [--no-hostile]"
+argument-hint: "[id] [--dont-ask] [--effort low|medium|high] [--verify] [--subagents [max]] [--no-hostile] [--high <station>]"
 ---
 
 # /leap [id]
@@ -20,7 +20,7 @@ No track in the plan (`no track`) → offer `/roadmap`, which writes the order.
 
 ## With an id
 
-1. `FLOW --leap <id>`, with `--flags <the flags typed>` and `--effort <level>` when the author typed them. It moves the
+1. `FLOW --leap <id>`, with `--flags <the flags typed>` `--effort <level>` and `--high <station>` when the author typed them. It moves the
    pointer (one line of the roadmap) and prints the stretch, its estimated energy and the command that builds it. A
    refusal is relayed as it prints: nothing was written. The pointer may go **back**: what was not built leaves this
    release and stays on the track; what is in `dev` stays in it. Say which, in one line.

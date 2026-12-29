@@ -197,7 +197,7 @@ With no argument, show this table:
 | `/f` | — | short for `/flow`; alone it is `/flow yes`: go on | |
 
 Then the general flags, one line each: `--dont-ask` (no stop for a yes), `--release` (`/feature` only: composes
-the release from what is in `dev` and asks for its hand test), `--delegate` (`/feature` only: the whole batch to one agent, and only the report comes back), `--subagents` (parallel, more tokens: the cheapest split; `--subagents max`, the most parallel one), `--verify` (an independent verifier), `--no-hostile` (without the hostile review, on by default), `--act` (push, PRs, merge what you name, tag), `--tracker`
+the release from what is in `dev` and asks for its hand test), `--delegate` (`/feature` only: the whole batch to one agent, and only the report comes back), `--subagents` (parallel, more tokens: the cheapest split; `--subagents max`, the most parallel one), `--verify` (an independent verifier), `--no-hostile` (without the hostile review, on by default), `--high attack` (one station, `attack` or `check`, as in the high effort, for one call), `--act` (push, PRs, merge what you name, tag), `--tracker`
 (writes to the tracker), `--manual` (`/flow` only: shows instead of running). State once: **🔒 never
 without you** (publishing, closing a release without your test); a skill run alone stops for your yes, the
 automatic `/flow` does not.
@@ -261,6 +261,8 @@ automatic `/flow` does not.
   `flow.json` and prints the same table; the author typing it is the yes. A refusal is relayed as it prints.
   `/flow config --effort low` → `flow.py --config --effort low` keeps the effort (low, medium, high: contract,
   section 3); `/flow --effort high` holds for one call: `flow.py --auto --effort high`, which puts it in `run`.
+  `/flow --high attack` raises one station of the build for this call (contract, section 3): `flow.py --auto --high attack`; it is
+  never kept. What each station runs → `flow.py --engine`, pasted as it prints.
   `/flow config --language en` → `flow.py --config --language en` keeps the language Flow prints in here (F47: `en`,
   `pt`; one with no file is refused by name). The plan is not rewritten: only what Flow says around it changes.
   `/flow config --remedy late` → `flow.py --config --remedy late` keeps when the doctor speaks here (F168: `early`,

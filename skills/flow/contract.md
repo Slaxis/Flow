@@ -90,6 +90,7 @@ instead of counting by hand.
 | `flow.py --sync [--fix]` | the states against git and the provider; `--fix` writes them |
 | `flow.py --ledger REV --ids A,B --model M --tests P/F/S [--hostile bugs=1,old=2,...]` | one line of the ledger, with what the batch really cost; with the counts of its hostile reviews, and the `--effort` and `--flags` typed for it |
 | `flow.py --leap [ID] [--flags ...] [--effort X] [--go]` | the track: what is left up to the pointer of the release, and after it, and the command that builds it; with an id, moves the pointer there first (refused, with nothing written, when the id is closed, unknown or out of the track) |
+| `flow.py --engine [--effort X] [--high attack] [--flags ...] [--json]` | what each of the five stations of a build runs in this call (section 3): how many, what they see, the angle, how they join, and what is not built yet |
 | `flow.py --energy` | the energy of a feature in this project, by mode × effort |
 | `flow.py --doctor [yes\|no]` | the health of the canon across the releases: its level (quiet, a warning, time for the remedy, urgent), the dossier of each measure, the episodes of alert and the smallest sequence of remedies (`/flow doctor`); with `yes` or `no`, keeps the author's answer to its first remedy, one `kind: remedy` line of the ledger |
 | `flow.py --canon RELEASE` | the canon of a release: one `kind: canon` line of the ledger, and what changed since the one before |
@@ -138,10 +139,19 @@ becomes a draft or a row the user applies.
 only), then what the project keeps, then the effort, then the default.
 
 **The effort** (F103) names the extras in one word: `--effort low` turns off `--hostile`, `--verify` and
-`--subagents`; `medium` is the default, today's Flow; `high` turns the three on, gives the hostile review two
-angles on every feature that changes code (not only on `core`), and opens Flow's agents (the hostile ones, the
-verifier) with `effort: high`. `/flow config --effort low` keeps it in `flow.json`; `/flow --effort high` holds for
+`--subagents`; `medium` is the default, today's Flow; `high` turns the three on, attacks every feature that changes code by more
+angles, and opens Flow's agents with more effort. `/flow config --effort low` keeps it in `flow.json`; `/flow --effort high` holds for
 one call. `--tips`, `--dont-ask`, the canon's measure and every 🔒 stay out of it.
+
+**The blueprint** (F206, decision 0029). The three efforts are three engines of one design: five stations, always in this
+order (`plan`, `tests`, `code`, `attack`, `check`), each with four settings: how many, what they see, the angle of each, how
+they join. The numbers are in `engines.json`, beside this file, and only there: `flow.py --engine` says what runs in a call, by the
+effort, the flags and what follows, and a skill obeys it. A setting whose agent does not exist yet is in the file with the
+feature that builds it (`waits`): it is said to be not built yet, and the one below it runs.
+`--high <station>` raises one station to its whole setting of high, for the call that carries it: `--effort low --high attack` attacks as
+high does and spends as low in the rest. It is never kept, wins over a flag kept, and is passed on by `/flow` and `/leap` to `/feature`; a
+station nobody knows, one with no high built yet, or one a flag of the same call turns off is refused by name. Flow
+raises none by itself, in any mode: it suggests, with the command.
 
 **The remedy** (F168, decision 0025) is when the doctor speaks: the three urgencies its levels start at (a warning,
 time for the remedy, urgent). `/flow config --remedy early` (0.5, 1.5, 2.5), `standard` (1, 2, 3) or `late` (1.5,

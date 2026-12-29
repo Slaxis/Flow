@@ -137,6 +137,7 @@ A review of a peer's PR and a cleanup of merged branches (when there is a peer),
 | `--subagents` | parallel agents, one writer per checkout, by the cheapest split; `--subagents max`, by the most parallel one (F200) |
 | `--verify` | an independent agent that gets the plan and the diff, not the builder's report, and tries to refute |
 | `--no-hostile` | no hostile review for this call (it is on by default in a feature that changes code) |
+| `--high <station>` | one station of the build (`attack`, `check`) as in the high effort, for one call (F206, decision 0029) |
 | `--act` | push, open PRs, merge a PR the user names |
 | `--tracker` | writes to the tracker; without it the changes are listed for the user to apply |
 
@@ -181,6 +182,8 @@ skills/flow/scripts/turn.py   the block of a turn (F142): seven rows from the li
 skills/flow/scripts/rc.py     the rc of a library (P59): the tags `v<version>-rc<n>` the author cut, the verdict of who uses it
 skills/flow/scripts/energy.py  what a batch really cost, read from the sessions of the agent, for scoreboard.py; energy.json
                              holds the weights
+skills/flow/engines.json     the blueprint: the five stations of a build and their four settings at low, medium and high (decision 0029)
+skills/flow/scripts/engines.py  reads it: the flags each effort turns on, and what each station runs in a call
 skills/flow/scripts/lines.py  a file of one JSON per line (the ledger, the loose notes), read so that a damaged line loses no other
 skills/flow/scripts/blocks.py  the blocks of /pack: which of the next features go together, and which may run at the same time
 skills/flow/scripts/packview.py  the screen of /pack: the name and the story the skill gave each block (F218), the graph and the strategies (F219)

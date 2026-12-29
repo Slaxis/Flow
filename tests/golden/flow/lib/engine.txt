@@ -1,0 +1,9 @@
+### 🏎️ O motor de 🧮 Contas · effort `medium`
+
+| Estação | Quantos | O que veem | Ângulo | Como se juntam | Ainda não construído |
+|---|:-:|---|---|---|---|
+| plan | 1 | o pedido, o código e as decisões | — | — |  |
+| tests | 1 | o plano e o código, na mesma conversa | — | — | 1, com o plano, nunca o código: ainda não construído (F138) |
+| code | 1 | o plano e o código | — | — |  |
+| attack | — | | | | |
+| check | 1 | o plano e o diff, nunca o relatório de quem construiu | mostrar que o plano não foi cumprido | — |  |

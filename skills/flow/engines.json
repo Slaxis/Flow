@@ -1,0 +1,38 @@
+{
+  "about": "The blueprint and the three engines (decision 0029, F206): five stations, always in this order, each with four settings (many, context, angle, join) at each effort. `flag` turns a station on and off; `core` is how many when the change touches a file of `core`; `waits` names the feature that builds a setting whose agent does not exist yet: it is said, and the setting below it runs. `efforts` holds what is of no station: whether a batch is split among agents, and the effort the agents of Flow open with.",
+  "default": "medium",
+  "efforts": {
+    "low": {"subagents": false},
+    "medium": {"subagents": false},
+    "high": {"subagents": true, "agents": "high"}
+  },
+  "stations": {
+    "plan": {
+      "low": {"many": 1, "context": "all", "angle": "none", "join": "choose"},
+      "medium": {"many": 1, "context": "all", "angle": "none", "join": "choose"},
+      "high": {"many": 3, "context": "all", "angle": "approach", "join": "choose", "waits": "F205"}
+    },
+    "tests": {
+      "low": {"many": 1, "context": "with_code", "angle": "none", "join": "add"},
+      "medium": {"many": 1, "context": "no_code", "angle": "none", "join": "add", "waits": "F138"},
+      "high": {"many": 3, "context": "no_code", "angle": "reading", "join": "add", "waits": "F205"}
+    },
+    "code": {
+      "low": {"many": 1, "context": "plan", "angle": "none", "join": "choose"},
+      "medium": {"many": 1, "context": "plan", "angle": "none", "join": "choose"},
+      "high": {"many": 1, "context": "plan_chosen", "angle": "none", "join": "choose", "waits": "F205"}
+    },
+    "attack": {
+      "flag": "hostile",
+      "low": {"many": 0, "context": "files", "angle": "unspent", "join": "add"},
+      "medium": {"many": 1, "core": 2, "context": "files", "angle": "unspent", "join": "add"},
+      "high": {"many": 2, "context": "files", "angle": "unspent", "join": "add"}
+    },
+    "check": {
+      "flag": "verify",
+      "low": {"many": 0, "context": "plan_diff", "angle": "refute", "join": "vote"},
+      "medium": {"many": 0, "context": "plan_diff", "angle": "refute", "join": "vote"},
+      "high": {"many": 1, "context": "plan_diff", "angle": "refute", "join": "vote"}
+    }
+  }
+}

@@ -5,6 +5,7 @@ lines between the version you had and the new one.
 
 | Version | Ids | What you see |
 |---|---|---|
+| 0.20.12 | F213 | `/pack` cuts the next features into blocks ready to run, each with its command to copy: what waits for each other or touches the same files goes together. `--delegate` for one agent, `--subagents` for what may run at the same time. It builds nothing |
 | 0.20.11 | T102 | Lost among the commands? `flow-commands.html` opens with a map: what you want, and what to type, for every skill, and how to choose between the ones that look alike |
 | 0.20.10 | F201 | `/feature [F1, F2] --delegate`: one agent plans and builds the whole batch, taking the recommended answers, and only its report comes back; what has no safe answer comes back as a question |
 | 0.20.9 | F212 | `/note` keeps what you noticed, in your words, while Flow works: no analysis, no change to the plan. The header says how many wait, and `/test-notes` sorts them all out |

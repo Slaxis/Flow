@@ -1,0 +1,34 @@
+{
+ "candidates": [
+  {
+   "id": "F7",
+   "name": "dividir o total em partes iguais",
+   "words": "dividir o total em partes iguais, com a `lib` nova (lib@v0.2.0)",
+   "waits": [],
+   "held": "waits for R2 (lib)"
+  },
+  {
+   "id": "F8",
+   "name": "arredondar a parte de cada um",
+   "words": "arredondar a parte de cada um",
+   "waits": [
+    "F7"
+   ],
+   "held": "waits for R3 (lib)"
+  },
+  {
+   "id": "T2",
+   "name": "o build do aparelho num comando",
+   "words": "o build do aparelho num comando",
+   "waits": [],
+   "held": "underway already"
+  },
+  {
+   "id": "F9",
+   "name": "uma ideia solta, ainda fora de todo pack",
+   "words": "uma ideia solta, ainda fora de todo pack",
+   "waits": [],
+   "held": null
+  }
+ ]
+}

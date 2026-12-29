@@ -81,6 +81,7 @@ from holding a close: the alert stays in every report.
 | see the plan | `/checklist` | a release, pack, feature or batch, read-only |
 | jot something down while it works | `/note` | keeps one loose note while Flow works, word for word, with no analysis; alone, it lists the ones waiting |
 | tell what you thought of the test | `/test-notes` | turns the notes of a hand test into the plan, with the loose ones `/note` kept |
+| group the next features into batches ready to run | `/pack` | reads which files each one touches and proposes blocks, each with its command to copy: what shares a file goes together; it builds nothing |
 | build one feature, or a batch | `/feature` | plans, then builds, a feature or a batch; a feature that changes code goes through the hostile review before `dev`; `--delegate` gives the whole batch to one agent |
 | build everything up to a point | `/leap` | moves the pointer of the release to a feature and builds everything up to it, one by one or all at once by the mode, then asks for the hand test; alone, it shows the track, the order the features are built in |
 | open and follow PRs | `/pr` | opens, follows and merges the PRs into the integration branch |
@@ -130,6 +131,7 @@ skills/flow/scripts/rc.py       the rc of a library, read from its tags: who use
 skills/flow/scripts/energy.py   what a batch really cost, in tokens, read from the sessions on this machine
 skills/flow/energy.json       how much each kind of token weighs
 skills/flow/scripts/lines.py   a file of one JSON per line, read so that a damaged line loses no other
+skills/flow/scripts/blocks.py   the blocks of /pack: what goes together, and what may run at the same time
 skills/flow/scripts/notes.py   the loose notes of /note
 skills/flow/scripts/gitwatch.py   what git and gh prove of the plan, for --sync
 skills/flow/scripts/update.py   the daily check for a new release, run by a hook

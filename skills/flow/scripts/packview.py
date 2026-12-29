@@ -1,5 +1,5 @@
-"""The screen of `/pack`: each block by a name and a story (F218), the graph of who waits for whom and the ways to run
-them (F219), for the author to decide by, with one suggestion, at the end (F222). Each has an id, `P1`, `P2` (F223). The cut comes from `blocks.py`;
+"""The screen of `/pack`: each block by a name and a story (F218), the graph of who waits for whom and the pipelines, the
+ways to run them all (F219, F228), for the author to decide by, with one suggestion, at the end (F222). Each has an id, `P1`, `P2` (F223). The cut comes from `blocks.py`;
 the name and the story are written by the skill, which read the code, and come here with the block they are of."""
 from __future__ import annotations
 
@@ -53,26 +53,38 @@ def _line(text) -> str:
     return " ".join(text.split()) if isinstance(text, str) else ""
 
 
-def view(title: str, blocks: list[dict], found: list[dict], held: dict, mean: float | None, form: str | None, rest: dict) -> list[str]:
-    """`form`: `delegate` shows the first pack, `subagents` the ones that run at once; None, the graph and every strategy. The
-    end is the only place that says what to run (F222): the first step of the strategy marked in the table."""
+def pipelines(blocks: list[dict], form: str | None, rest: dict) -> dict[str, list[list[dict]]]:
+    """The ways to run every pack, each a list of steps (F228). The first is the marked one: the form typed, the one the skill
+    recommends, or the one of the script."""
+    ways = strategies(blocks, bool(rest["one_writer"]))
+    return _marked(ways, (form if form in ways else "delegate") if form else rest["recommend"])
+
+
+def lettered(ways: dict) -> dict[str, list[list[dict]]]:
+    """Each pipeline by the id the author types: A, the marked one, then B and C."""
+    return dict(zip("ABC", ways.values()))
+
+
+def view(title: str, blocks: list[dict], found: list[dict], held: dict, mean: float | None, form: str | None, rest: dict, ways: dict) -> list[str]:
+    """`form`: `delegate` shows the first pack, `subagents` the ones that run at once; None, the graph and every pipeline. The
+    end is the only place that says what to run (F222): the first step of the pipeline marked in the table."""
     if not blocks:
         return [T("pack.title", title=title), "", T("pack.nothing"), *waiting_rows(held, found)]
     one_writer = bool(rest["one_writer"])
-    ways = strategies(blocks, one_writer)
-    if form:
-        first, because = ways.get(form, ways["delegate"])[0], ""  # the author chose the form: no reason for another
-        shown, table = first, [] if form in ways else _why_not(one_writer)
+    way, steps = next(iter(ways.items()))
+    if form:  # the author chose it: no reason for another
+        because, shown, table = "", steps[0], [] if form == way else _why_not(one_writer)
     else:
-        ways, because = _marked(ways, rest["recommend"]), _line(rest["because"])
-        first, shown, table = next(iter(ways.values()))[0], blocks, _compare(ways, one_writer)
+        because, shown, table = _line(rest["because"]), blocks, _compare(ways, one_writer)
+    if any(len(s) > 1 for s in ([steps] if form else ways.values())):
+        table = [*table, "", T("pack.one_step")]
     return [T("pack.title", title=title), *([] if form else ["", "```", *graph(blocks), "```"]),
             *(line for b in shown for line in _story(b, blocks, mean)), *waiting_rows(held, found), *table,
-            "", T("pack.forecast"), "", f"👉 `{call(first)}`" + (f" · {because}" if because else "")]
+            "", T("pack.forecast"), "", f"👉 `{call(steps[0])}`" + (f" · {because}" if because else "")]
 
 
 def _marked(ways: dict, way: str | None) -> dict:
-    """The strategy the skill recommends takes the first place, and the mark; with none said, the one of the script."""
+    """The pipeline the skill recommends takes the first place, and the mark; with none said, the one of the script."""
     if way and way not in ways:
         raise ValueError(T("pack.no_way", way=way, ways=", ".join(ways)))
     return {way: ways[way], **ways} if way else ways
@@ -97,7 +109,7 @@ def graph(blocks: list[dict]) -> list[str]:
 
 def _compare(ways: dict, one_writer: bool) -> list[str]:
     everything = "mixed" not in ways  # nothing is left for later
-    rows = [f"| {'**' * (not k)}{T('pack.way.' + way)}{'** ✅' * (not k)} | {T('pack.when.' + ('at_once' if way == 'subagents' and everything else way))} "
+    rows = [f"| {'**' * (not k)}{'ABC'[k]} · {T('pack.way.' + way)}{'** ✅' * (not k)} | {T('pack.when.' + ('at_once' if way == 'subagents' and everything else way))} "
             f"| {' → '.join(f'`{call(step)}`' for step in steps)} |" for k, (way, steps) in enumerate(ways.items())]
     return ["", T("pack.ways"), "|---|---|---|", *rows, *(_why_not(one_writer) if len(ways) == 1 else [])]
 

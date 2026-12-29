@@ -47,10 +47,11 @@ It builds nothing, changes no file of the repo, and never starts what it propose
    | `end` | what the author has or can do when it is over, that they cannot today |
    | `test` | the one test by hand at its end, "do X; Y should happen", in the words of someone who uses it |
 
-   The script marks one strategy. When what you read asks for another, add `"recommend"` (`mixed`, `subagents` or `delegate`,
+   A **pack** is a block; a **pipeline** is a way to run them all, a list of commands with a letter, `A`, `B` (F228). The script marks
+   one pipeline. When what you read asks for another, add `"recommend"` (`mixed`, `subagents` or `delegate`,
    one the first screen would list) and `"because"`, the reason in one short line: the mark and the end change together.
 5. **Paste what it prints, as it prints, and stop.** All of it is there: the graph (`──►` needs the one before ready, `┄┄►` only
-   touches the same files), the stories, the strategies, and the one suggestion, on the last line (F222). Write nothing after it, and no
+   touches the same files), the stories, the pipelines, and the one suggestion, on the last line (F222). Write nothing after it, and no
    other recommendation before: two on one screen, and nobody knows which one holds.
 
 ## With ids: run
@@ -58,12 +59,15 @@ It builds nothing, changes no file of the repo, and never starts what it propose
 `/pack P1`, `/pack [P1, P3]`, and the flags of `/feature`. **Typing it is the yes** (F224): no question, no stop at the plan.
 
 1. `FLOW --pack P1,P3 --flags <the flags typed, by comma> --effort <level> --high <station>`, the last three only when typed. A flag typed wins
-   over the strategy proposed. A refusal (built, changed, waiting, two that cannot run together, no proposal) is relayed as it prints,
+   over the form proposed. A refusal (built, changed, waiting, two that cannot run together, no proposal, the letter of a whole pipeline) is relayed as it prints,
    and nothing runs.
 2. **Check the name.** `packs` says which ones they are. When this conversation showed another proposal last, and the names are not
    those (somebody ran `/pack` outside this conversation), say so, show the names and ask: here the yes was for something else.
 3. Say in one line what starts, by name, and invoke the skill `/feature` with the text of `run`, as if the author had typed it. Its split (`FLOW --split`)
    reads `split`, given here, instead of reading the code again for the files.
+4. **The next step** (F228). Keep `next` in the log of the batch. The report ends with its `call` and the names of its `packs`, in place of the
+   next command `/feature` would give, and it is not run: the author tests and types it. `next` is null → say that the pipeline is over,
+   and end as `/feature` does. A feature of this pack that was not built → say it before the command: what waits for it will be refused.
 
 ## Always
 

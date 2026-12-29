@@ -125,7 +125,7 @@ each round of fixes, and then builds it all.
    no `then`, in `auto` and in `semi` alike → the alert rests on a measure the last release did not take: paste the
    screen and ask, never apply; `/flow yes` applies nothing there, only `/flow doctor yes` does.
 4. **Flags.** `--subagents`, `--verify`, `--hostile`, or their `--no-`, typed after `/flow` go to every
-   `/feature` of the loop (`--flags subagents,no-hostile`); those the project keeps come in `run` by
+   `/feature` of the loop (`--flags subagents,no-hostile`; `--subagents max` is `--flags subagents,max`); those the project keeps come in `run` by
    themselves. Never add a flag the author neither typed nor keeps. `--act` and `--tracker` do
    not pass (`ignored`): say that publishing is `/release --close --act`, run by the author. One release
    per `/flow` at most: the loop always meets the hand test, and a release closes only when the last
@@ -197,7 +197,7 @@ With no argument, show this table:
 | `/f` | — | short for `/flow`; alone it is `/flow yes`: go on | |
 
 Then the general flags, one line each: `--dont-ask` (no stop for a yes), `--release` (`/feature` only: composes
-the release from what is in `dev` and asks for its hand test), `--delegate` (`/feature` only: the whole batch to one agent, and only the report comes back), `--subagents` (parallel, more tokens), `--verify` (an independent verifier), `--no-hostile` (without the hostile review, on by default), `--act` (push, PRs, merge what you name, tag), `--tracker`
+the release from what is in `dev` and asks for its hand test), `--delegate` (`/feature` only: the whole batch to one agent, and only the report comes back), `--subagents` (parallel, more tokens: the cheapest split; `--subagents max`, the most parallel one), `--verify` (an independent verifier), `--no-hostile` (without the hostile review, on by default), `--act` (push, PRs, merge what you name, tag), `--tracker`
 (writes to the tracker), `--manual` (`/flow` only: shows instead of running). State once: **🔒 never
 without you** (publishing, closing a release without your test); a skill run alone stops for your yes, the
 automatic `/flow` does not.

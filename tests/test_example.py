@@ -37,6 +37,11 @@ COMMANDS = {
 IN_MANUAL = {"flow/app/manual-next.txt": ("app", ["--next"])}
 
 
+# The commands that read the standard input, with what the skill would send: the split of a batch (F200).
+FILES = {"F7": {"files": ["src/total.py"]}, "F8": {"files": ["src/total.py"]}, "T2": {"files": ["build.sh"]}, "F9": {"files": ["src/ideia.py"]}}
+SENT = [("app", ["--split", "T2,F9"]), ("app", ["--split", "T2,F9,F7,F8", "--flags", "subagents,max"])]
+
+
 def in_manual(root: Path, folder: str, args: list[str]) -> str:
     path = root / folder / ".claude" / "flow.json"
     was = path.read_bytes()
@@ -55,7 +60,8 @@ def in_english(root: Path) -> dict[str, str]:
     for p, b in zip(paths, was):
         p.write_text(json.dumps({**json.loads(b), "language": "en"}), encoding="utf-8")
     try:
-        return {name_of(f, a).replace("flow/", "flow/en/", 1): run(root, f, a) for f, cmds in COMMANDS.items() for a in cmds}
+        return {name_of(f, a).replace("flow/", "flow/en/", 1): run(root, f, a) for f, cmds in COMMANDS.items() for a in cmds} \
+            | {sent_name(f, a).replace("flow/", "flow/en/", 1): run(root, f, a, sent=sent_of(a)) for f, a in SENT}
     finally:
         for p, b in zip(paths, was):
             p.write_bytes(b)
@@ -71,6 +77,14 @@ def name_of(folder: str, args: list[str]) -> str:
         del words[words.index("top") + 1]
     where = "vila" if folder == "." else folder
     return f"flow/{where}/{'-'.join(words) or 'header'}.txt"
+
+
+def sent_of(args: list[str]) -> str:
+    return json.dumps({i: FILES[i] for i in args[1].split(",")})
+
+
+def sent_name(folder: str, args: list[str]) -> str:
+    return f"flow/{folder}/split{'-max' if 'max' in args[-1] else ''}.txt"
 
 
 def build_vila(root: Path) -> None:
@@ -121,8 +135,8 @@ def build_vila(root: Path) -> None:
     g(lib, "tag", "v0.2.1-rc1", "dev")  # P59: an rc in proof, cut after the app took its checkout
 
 
-def run(root: Path, folder: str, args: list[str], seed: str = "0") -> str:
-    out = subprocess.run([sys.executable, str(SCRIPT), *args], cwd=root / folder, capture_output=True,
+def run(root: Path, folder: str, args: list[str], seed: str = "0", sent: str = "") -> str:
+    out = subprocess.run([sys.executable, str(SCRIPT), *args], cwd=root / folder, capture_output=True, input=sent.encode("utf-8"),
                          env=dict(os.environ, PYTHONHASHSEED=seed, PYTHONIOENCODING="utf-8"))
     text = out.stdout.decode("utf-8") + (f"\n[exit {out.returncode}]\n" + out.stderr.decode("utf-8")
                                          if out.returncode else "")
@@ -153,6 +167,7 @@ class ExampleTest(unittest.TestCase):
         build_vila(cls.root)
         cls.out = {name_of(f, a): run(cls.root, f, a) for f, cmds in COMMANDS.items() for a in cmds}
         cls.out.update({name: in_manual(cls.root, f, a) for name, (f, a) in IN_MANUAL.items()})
+        cls.out.update({sent_name(f, a): run(cls.root, f, a, sent=sent_of(a)) for f, a in SENT})
         cls.english = in_english(cls.root)
         cls.out.update(cls.english)
         if golden.REGOLD:
@@ -171,7 +186,7 @@ class ExampleTest(unittest.TestCase):
                 golden.check(self, name, text)
 
     def test_every_command_of_the_example_is_recorded(self):
-        self.assertEqual(len(self.out), 2 * sum(map(len, COMMANDS.values())) + len(IN_MANUAL), "two commands share one file")
+        self.assertEqual(len(self.out), 2 * (sum(map(len, COMMANDS.values())) + len(SENT)) + len(IN_MANUAL), "two commands share one file")
         self.assertEqual(recorded_names(), set(self.out), "an output recorded with no command, or the reverse")
 
     def test_the_output_does_not_change_with_the_hash_seed(self):

@@ -17,10 +17,8 @@ MOST = 4      # features in a block: one hand test still covers it
 AT_ONCE = 3   # blocks at the same time: of eight batches in a row, two to four could (2026-12-28, eight projects)
 
 
-def _held(now, i: str, needs: list[str], requests: dict, stuck: set) -> str | None:
-    """Why a feature cannot start: somebody is on it, another project owes something, or what it waits for is stuck."""
-    if now["state"][i] == "doing":
-        return T("pack.underway")
+def asked_first(i: str, needs: list[str], requests: dict, stuck: set) -> str | None:
+    """What has to come before a feature: another project owes something, or what it waits for is stuck."""
     asked = [f"{r} ({to})" for r, (to, ids) in requests.items() if r in needs or i in ids]
     what = asked or [d for d in needs if d in stuck]
     return T("pack.waits", what=", ".join(what)) if what else None
@@ -33,7 +31,7 @@ def candidates(now, requests: dict[str, str]) -> list[dict]:
         if len(out) - len(stuck) == LOOK:
             break
         typed = re.findall(r"\b[A-Z]+\d+[a-z]?\b", now["deps"].get(i, ""))
-        held = _held(now, i, typed, requests, stuck)
+        held = T("pack.underway") if now["state"][i] == "doing" else asked_first(i, typed, requests, stuck)
         if held:
             stuck.add(i)
         out.append({"id": i, "name": now["names"].get(i) or now["titles"].get(i, "")[:80], "words": now["titles"].get(i, ""),
@@ -122,10 +120,10 @@ def _ready(ids: list[str], deps: dict[str, set], held: dict) -> tuple[list[str],
     return left, out
 
 
-def _grow(left: list[str], deps: dict[str, set], tied, alone: set) -> list[str]:
+def _grow(left: list[str], deps: dict[str, set], tied, alone: set, most: int) -> list[str]:
     """The next block, taken out of `left`: the first one, and those tied to it that wait for nobody outside."""
     block = [left.pop(0)]
-    while len(block) < MOST and block[0] not in alone:
+    while len(block) < most and block[0] not in alone:
         nxt = next((i for i in left if i not in alone and not deps[i] & set(left) and any(tied(i, j) for j in block)), None)
         if nxt is None:
             break
@@ -134,15 +132,15 @@ def _grow(left: list[str], deps: dict[str, set], tied, alone: set) -> list[str]:
     return block
 
 
-def cut(ids: list[str], deps: dict[str, set], touches: dict, held: dict) -> tuple[list[dict], dict]:
+def cut(ids: list[str], deps: dict[str, set], touches: dict, held: dict, most: int = MOST) -> tuple[list[dict], dict]:
     """The blocks, each with the numbers of the ones it comes after, and of those the ones it `needs`: the others only
-    touch the same files. And what stays out, with why. A feature marked `alone` is a block by itself."""
+    touch the same files. And what stays out, with why. A feature marked `alone` is a block by itself; `most`, the features of one."""
     alone = {i for i in ids if touches.get(i, {}).get("alone")}
     tied = lambda i, j: i in deps[j] or j in deps[i] or bool(share(touches[i]["files"], touches[j]["files"]))
     left, out = _ready(ids, deps, held)
     blocks: list[dict] = []
     while left:
-        block = _grow(left, deps, tied, alone)
+        block = _grow(left, deps, tied, alone, most)
         after = [n for n, b in enumerate(blocks, 1) if any(tied(i, j) for i in block for j in b["ids"])]
         needs = [n for n in after if any(deps[i] & set(blocks[n - 1]["ids"]) for i in block)]
         blocks.append({"n": len(blocks) + 1, "ids": block, "after": after, "needs": needs, "alone": block[0] in alone})
@@ -165,12 +163,12 @@ def _before(blocks: list[dict], tie: str) -> dict[int, set]:
     return out
 
 
-def waves(blocks: list[dict]) -> list[list[dict]]:
-    """The blocks in steps: the ones ready at the same time go together, `AT_ONCE` at most, the others one by one."""
+def waves(blocks: list[dict], at_once: int | None = AT_ONCE) -> list[list[dict]]:
+    """The blocks in steps: the ones ready at the same time go together, `at_once` at most, the others one by one."""
     done, left, out = set(), list(blocks), []
     while left:
         ready = [b for b in left if set(b["after"]) <= done]
-        free = [b for b in ready if not b["alone"]][:AT_ONCE]
+        free = [b for b in ready if not b["alone"]][:at_once]
         step = free if len(free) > 1 else ready[:1]
         out.append(step)
         done |= {b["n"] for b in step}
@@ -195,7 +193,7 @@ def form_of(flags: dict[str, bool]) -> str | None:
     return typed[0] if typed else None
 
 
-def propose(found: list[dict], said: dict) -> tuple[list[dict], dict]:
+def propose(found: list[dict], said: dict, most: int = MOST) -> tuple[list[dict], dict]:
     held = {c["id"]: c["held"] or T("pack.asks", what=said[c["id"]]["hold"]) for c in found
             if c["held"] or said[c["id"]].get("hold")}
-    return cut([c["id"] for c in found], {c["id"]: set(c["waits"]) for c in found}, said, held)
+    return cut([c["id"] for c in found], {c["id"]: set(c["waits"]) for c in found}, said, held, most)

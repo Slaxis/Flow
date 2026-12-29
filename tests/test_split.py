@@ -1,0 +1,127 @@
+"""F200: `/feature [ids] --subagents` splits the batch by the cut of `/pack`, and shows the split before the yes."""
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_blocks  # noqa: E402
+import test_example  # noqa: E402
+import test_flow  # noqa: E402
+from test_blocks import touch  # noqa: E402
+
+import blocks  # noqa: E402
+import split  # noqa: E402
+
+SKILLS = test_flow.SCRIPT.parents[2]
+
+
+class SplitTest(unittest.TestCase):
+    setUp, tearDown, run_flow = test_flow.FlowTest.setUp, test_flow.FlowTest.tearDown, test_flow.FlowTest.run_flow
+    plan = test_blocks.PackTest.plan
+
+    def split(self, ids, touches, *flags, ok=True):
+        out = subprocess.run([sys.executable, str(test_flow.SCRIPT), "--split", ids, *flags], cwd=self.dir, capture_output=True,
+                             input=json.dumps(touches).encode("utf-8"))
+        self.assertEqual(out.returncode == 0, ok, out.stderr.decode("utf-8"))
+        self.assertNotIn("Traceback", out.stderr.decode("utf-8"))
+        return (out.stdout if ok else out.stderr).decode("utf-8").replace("\r", "")
+
+    def rows(self, text):
+        return [[c.strip() for c in l.strip("| ").split(" | ")] for l in text.splitlines() if l.startswith("| ") and "---" not in l][1:]
+
+    TWO_TIED = touch(F3=["a.py"], F4=["b.py"], F5=["a.py"])
+    MAX = ("--flags", "--subagents", "max")
+
+    def test_three_features_two_on_the_same_file_go_to_two_agents_and_the_plan_says_why(self):
+        out = self.split("F3,F4,F5", self.TWO_TIED)
+        self.assertIn("2 agentes", out)
+        self.assertEqual([(r[2], r[3]) for r in self.rows(out)], [("F3, F5", "os mesmos arquivos: a.py"), ("F4", "não divide nada com os outros")])
+        self.assertIn("`--subagents max`, abre 3", out)
+
+    def test_the_most_parallel_form_gives_one_agent_to_each_and_says_what_forbids_them_at_once(self):
+        for flags in (self.MAX, ("--flags", "subagents,max")):
+            out = self.split("F3,F4,F5", self.TWO_TIED, *flags)
+            self.assertIn("3 agentes", out)
+            self.assertEqual([(r[0], r[2]) for r in self.rows(out)], [("1", "F3"), ("1", "F4"), ("2", "F5")])
+            self.assertIn("depois de F3: os mesmos arquivos: a.py", self.rows(out)[2][3])
+
+    def test_what_waits_for_one_feature_runs_at_once_only_in_the_most_parallel_form(self):
+        self.plan([("F6", "F3", "todo"), ("F7", "F3", "todo")])
+        apart = touch(F7=["c.py"], F3=["a.py"], F6=["b.py"])
+        smart = self.split("F7,F3,F6", apart)
+        self.assertIn("nenhum agente", smart, "one block: an agent for it alone gains nothing")
+        self.assertIn("F3, F7, F6", smart, "what they wait for comes first, whatever the order typed")
+        out = self.split("F7,F3,F6", apart, *self.MAX)
+        self.assertEqual([(r[0], r[2]) for r in self.rows(out)], [("1", "F3"), ("2", "F7"), ("2", "F6")])
+        self.assertIn("F7 espera F3", out)
+
+    def test_the_cheapest_opens_three_at_a_time_and_the_most_parallel_all_of_them(self):
+        self.plan([("F6", "", "todo")])
+        apart = touch(F3=["a"], F4=["b"], F5=["c"], F6=["d"])
+        self.assertEqual([r[0] for r in self.rows(self.split("F3,F4,F5,F6", apart))], ["1", "1", "1", "2"])
+        self.assertIn("4 agentes, no máximo 3 ao mesmo tempo", self.split("F3,F4,F5,F6", apart))
+        self.assertEqual([r[0] for r in self.rows(self.split("F3,F4,F5,F6", apart, *self.MAX))], ["1", "1", "1", "1"])
+
+    def test_one_writer_builds_in_series_in_both_forms(self):
+        for flags in ((), self.MAX):
+            out = self.split("F3,F4,F5", {**self.TWO_TIED, "one_writer": True}, *flags)
+            self.assertIn("um escritor só", out)
+            self.assertIn("F3, F4, F5", out)
+            self.assertEqual(self.rows(out), [])
+
+    def test_it_is_the_cut_of_pack_and_no_other(self):
+        touches = {i: {"files": [f], "alone": False} for i, f in (("F1", "a"), ("F2", "b"), ("F3", "a"))}
+        found = [{"id": i, "name": i, "words": "", "waits": [], "held": None} for i in touches]
+        self.assertEqual(split.share_out(found, touches)[0], blocks.propose(found, touches)[0])
+
+    def test_a_feature_that_opens_agents_is_built_by_the_session(self):
+        out = self.split("F3,F4,F5", {**touch(F3=["a"], F4=["b"]), "F5": {"files": ["c"], "opens_agents": True}})
+        self.assertIn("2 agentes", out)
+        self.assertEqual([(r[1], r[2]) for r in self.rows(out)], [("1", "F3"), ("2", "F4"), ("esta sessão", "F5")])
+
+    def test_what_cannot_start_is_out_of_the_split_with_what_holds_it(self):
+        self.plan([("F6", "F9", "todo"), ("F7", "F6", "todo"), ("F9", "", "todo")])
+        out = self.split("F3,F6,F7,F4", {**touch(F3=["a"], F7=["b"]), "F4": {"hold": "which format?"}})
+        self.assertIn("(F6): espera F9", out)
+        self.assertIn("(F7): espera F6", out)
+        self.assertIn("(F4): sua resposta: which format?", out)
+        self.assertEqual(self.rows(out), [])
+
+    def test_a_feature_underway_is_of_this_batch(self):
+        test_flow.FlowTest.set_states(self, F3="doing")
+        self.assertIn("2 agentes", self.split("F3,F4,F5", self.TWO_TIED))
+
+    def test_an_id_that_is_not_open_is_refused_by_name(self):
+        self.assertIn("F99", self.split("F3,F99", touch(F3=["a"]), ok=False))
+        self.assertIn("F2 (built)", self.split("F2,F3", touch(F2=["a"], F3=["b"]), ok=False))
+        self.assertIn("F4", self.split("F3,F4", touch(F3=["a"]), ok=False), "its files were not said")
+        self.split("", {}, ok=False)
+        self.split("F3,F4,F5", self.TWO_TIED, "--flags", "delegate,subagents", ok=False)
+
+    def test_max_is_of_one_call_and_goes_on_to_the_feature(self):
+        out = subprocess.run([sys.executable, str(test_flow.SCRIPT), "--config", "--subagents", "max"], cwd=self.dir, capture_output=True)
+        self.assertIn("`--subagents max` vale só na chamada", out.stderr.decode("utf-8"))
+        test_flow.FlowTest.direct(self)
+        test_flow.FlowTest.set_states(self, F2="dev", F3="todo", F4="todo")
+        step = json.loads(self.run_flow("--auto", "--flags", "--subagents", "max"))
+        self.assertTrue(step["run"].endswith(" --subagents max"), step["run"])
+        self.assertEqual(step["ignored"], [])
+        self.assertIn("--max", json.loads(self.run_flow("--auto", "--flags", "max"))["ignored"], "alone it asks for nothing")
+        line = lambda *a: json.loads(self.run_flow("--ledger", "HEAD", "--ids", "F1", "--flags", *a).splitlines()[0])["flags"]
+        self.assertEqual(line("--subagents", "max"), ["subagents", "hostile", "max"])
+        self.assertEqual(line("delegate", "max"), ["hostile", "delegate"])
+
+
+class SkillTest(unittest.TestCase):
+    def test_the_skill_asks_the_script_for_the_split_and_shows_it_before_the_yes(self):
+        text = " ".join((SKILLS / "feature" / "SKILL.md").read_text(encoding="utf-8").split())
+        for said in ("FLOW --split", "`--subagents max`", "before the yes", "\"one_writer\""):
+            self.assertTrue(said in text, said)
+        self.assertTrue("--subagents max" in (SKILLS / "flow" / "contract.md").read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()

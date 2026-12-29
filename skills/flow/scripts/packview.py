@@ -20,13 +20,17 @@ def blank(blocks: list[dict], found: list[dict], said: dict) -> list[dict]:
 
 
 def _why(b: dict, found: dict, said: dict) -> str:
-    """What ties the block: the files two of its features name, and who waits for whom."""
+    tied = T("pack.tied", which=", ".join(map(str, b["after"]))) if b["after"] else T("pack.alone")
+    return inside(b, found, said) or tied
+
+
+def inside(b: dict, found: dict, said: dict) -> str:
+    """What ties the block: the files two of its features name, and who waits for whom. A block of one has nothing to tie."""
     files = [f for i in b["ids"] for j in b["ids"] if i != j for f in share(said[i]["files"], said[j]["files"])]
     seen = list({spelled(f): f for f in files}.values())
     waits = [T("pack.depends", id=i, on=", ".join(on)) for i in b["ids"] if (on := [d for d in found[i]["waits"] if d in b["ids"]])]
     same = [T("pack.same", files=", ".join(seen[:3]) + ("…" if len(seen) > 3 else ""))] if seen else []
-    tied = T("pack.tied", which=", ".join(map(str, b["after"]))) if b["after"] else T("pack.alone")
-    return " · ".join(same + waits) or tied
+    return " · ".join(same + waits)
 
 
 def told(blocks: list[dict], stories) -> list[dict]:
@@ -54,7 +58,7 @@ def view(title: str, blocks: list[dict], found: list[dict], held: dict, mean: fl
          one_writer: bool = False) -> list[str]:
     """`form`: `delegate` shows the first block, `subagents` the ones that run at once; None, the graph and every strategy."""
     if not blocks:
-        return [T("pack.title", title=title), "", T("pack.nothing"), *_waiting(held, found)]
+        return [T("pack.title", title=title), "", T("pack.nothing"), *waiting_rows(held, found)]
     ways = strategies(blocks, one_writer)
     if form:
         steps = ways.get(form, ways["delegate"])[:1]
@@ -62,7 +66,7 @@ def view(title: str, blocks: list[dict], found: list[dict], held: dict, mean: fl
     else:
         shown, close = blocks, _compare(ways, one_writer) + _copy(next(iter(ways.values()))) + _others(ways)
     return [T("pack.title", title=title), *([] if form else ["", "```", *graph(blocks), "```"]),
-            *(line for b in shown for line in _story(b, blocks, mean)), *_waiting(held, found), *close]
+            *(line for b in shown for line in _story(b, blocks, mean)), *waiting_rows(held, found), *close]
 
 
 def graph(blocks: list[dict]) -> list[str]:
@@ -124,7 +128,7 @@ def _story(b: dict, blocks: list[dict], mean: float | None) -> list[str]:
             f"- {T('pack.first', text=b['first'])} · {after}", f"- {T('pack.end', text=b['end'])}"]
 
 
-def _waiting(held: dict, found: list[dict]) -> list[str]:
+def waiting_rows(held: dict, found: list[dict]) -> list[str]:
     names = {c["id"]: c["name"] for c in found}
     said = lambda w: T("pack.waits", what=", ".join(w)) if isinstance(w, list) else _line(w)
     rows = [f"- ⏸️ {names[i]} ({i}): {said(w)}" for i, w in list(held.items())[:STUCK]]

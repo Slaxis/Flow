@@ -134,7 +134,7 @@ A review of a peer's PR and a cleanup of merged branches (when there is a peer),
 | `--dont-ask` | no stop for a yes; still stops on a conflict, red tests, an oversized PR where a size is set, or a decision with no safe default |
 | `--release` | `/feature` only: composes the release from what is in `dev` and asks for its hand test; bare, the batch waits in `dev` (decision 0008) |
 | `--delegate` | `/feature` only, typed each time: one fresh agent plans and builds the whole batch in series; the review is of others |
-| `--subagents` | parallel agents, one writer per checkout |
+| `--subagents` | parallel agents, one writer per checkout, by the cheapest split; `--subagents max`, by the most parallel one (F200) |
 | `--verify` | an independent agent that gets the plan and the diff, not the builder's report, and tries to refute |
 | `--no-hostile` | no hostile review for this call (it is on by default in a feature that changes code) |
 | `--act` | push, open PRs, merge a PR the user names |
@@ -184,6 +184,7 @@ skills/flow/scripts/energy.py  what a batch really cost, read from the sessions 
 skills/flow/scripts/lines.py  a file of one JSON per line (the ledger, the loose notes), read so that a damaged line loses no other
 skills/flow/scripts/blocks.py  the blocks of /pack: which of the next features go together, and which may run at the same time
 skills/flow/scripts/packview.py  the screen of /pack: the name and the story the skill gave each block (F218), the graph and the strategies (F219)
+skills/flow/scripts/split.py  how a batch is shared out among agents (F200): the cut of blocks.py, its cheapest and its most parallel form
 skills/flow/scripts/notes.py  the loose notes of /note, in a folder of the project that ignores itself
 skills/flow/scripts/gitwatch.py  what git and gh prove, for flow.py: it knows nothing of the plan
 skills/flow/scripts/update.py  the hook that follows the releases of this repo (decision 0014); it knows no other

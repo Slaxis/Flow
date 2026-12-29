@@ -11,6 +11,8 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --brief RELEASE|P1,P2   the plan of a release or of packs before they are built
     python flow.py --pack [-] [--flags delegate|subagents]   the next open features, as JSON; with -, reads the files each one
                                         touches and prints the blocks to run, writing nothing
+    python flow.py --split F1,F2 [--flags subagents,max]   how a batch is shared out among agents, from the files each feature
+                                        touches (the JSON of --pack -); max is the most parallel split
     python flow.py --sync [--fix]       compare the states with git and the provider; --fix writes them
     python flow.py --ledger REV --ids A1,A2 [--model M] [--tests P/F/S] [--kind feature|release]
                     [--hostile bugs=1,old=2,hypotheses=0,questions=1,accepted=0,tokens=90000]
@@ -110,6 +112,7 @@ import re
 import sys
 from pathlib import Path
 
+import split
 from blocks import answers, candidates, form_of, propose
 from energy import energy_line, energy_table, moment, per_feature, short
 from gitwatch import git, observe
@@ -659,8 +662,8 @@ def refused(p: Project, flag: str) -> str | None:
     """Why this project cannot keep the flag, or None."""
     if flag in TYPED_ONLY:
         return T("flag.typed_only", flag=flag)
-    if flag == DELEGATE:
-        return T("flag.one_call", flag=flag)
+    if flag in (DELEGATE, split.MAX):
+        return T("flag.one_call", flag=flag if flag == DELEGATE else f"subagents {flag}")
     if flag not in KEPT_FLAGS:
         return T("flag.unknown", flag=flag, flags=", ".join(f"--{f}" for f in KEPT_FLAGS))
     if p.mode not in KEPT_FLAGS[flag][0]:
@@ -906,9 +909,9 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None,
         on = flags_on(p, typed, effort)
         if effort:  # typed for this call: the feature reads the kept one by itself
             st["run"] += f" --effort {effort}"
-        st["run"] += "".join(f" --{'' if on[f] else 'no-'}{f}" for f in PASS_FLAGS
-                             if f in typed or on[f] != KEPT_FLAGS[f][1])  # /feature reads the kept ones by itself
-    st["ignored"] = [f"--{'' if v else 'no-'}{f}" for f, v in typed.items() if f not in PASS_FLAGS]
+        st["run"] += _passed(on, typed)
+    st["ignored"] = [f"--{'' if v else 'no-'}{f}" for f, v in typed.items()
+                     if f not in PASS_FLAGS and not (f == split.MAX and typed.get("subagents"))]
     ask = st.pop("ask", None)
     if p.mode == "semi":
         _wait_for_yes(st, ask, go)
@@ -917,6 +920,13 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None,
         if st["stop"]:
             st["explain"] = T(f"explain.{st['kind']}")
     return st
+
+
+def _passed(on: dict[str, bool], typed: dict[str, bool]) -> str:
+    """The flags a build gets in its command: the typed ones, and those on or off against the default. /feature reads
+    the kept ones by itself."""
+    most = {"subagents": f" {split.MAX}"} if typed.get(split.MAX) and typed.get("subagents") else {}
+    return "".join(f" --{'' if on[f] else 'no-'}{f}{most.get(f, '')}" for f in PASS_FLAGS if f in typed or on[f] != KEPT_FLAGS[f][1])
 
 
 def _wait_for_yes(st: dict, ask: "str | None", go) -> None:
@@ -1263,11 +1273,33 @@ def cmd_note(args, now: Plan) -> None:
         print("\n".join(note_table(p)))
 
 
+def waited_on(now: Plan) -> dict:
+    """The requests still open: the project asked, and the features that wait for each."""
+    return {r["id"]: (r["to"], re.findall(r"\b[A-Z]+\d+[a-z]?\b", r["waits"])) for r in own_requests(now) if r["status"] != IN_USE}
+
+
+def usual_energy(p: Project, effort: str | None) -> float | None:
+    """The mean energy of a feature here: in this mode and effort, or in all of them."""
+    lines = ledger_lines(p)
+    mean = per_feature(lines, p.mode, effort_of(p, effort)) or per_feature(lines)
+    return mean and mean[0]
+
+
+def cmd_split(args, now: Plan) -> None:
+    """How `/feature [ids] --subagents` shares a batch out (F200)."""
+    p, typed = now.project, flag_words(args.flags)
+    try:
+        form_of(typed)  # one agent or several: both typed is refused
+        found = split.batch(now, args.split, waited_on(now))
+        said, rest = answers(sys.stdin.buffer.read(), found, p.root)
+    except ValueError as e:
+        sys.exit(f"flow: --split: {e}")
+    print("\n".join(split.view(found, said, bool(rest["one_writer"]), typed.get(split.MAX, False), usual_energy(p, args.effort))))
+
+
 def cmd_pack(args, now: Plan) -> None:
     p = now.project
-    waiting_on = {r["id"]: (r["to"], re.findall(r"\b[A-Z]+\d+[a-z]?\b", r["waits"])) for r in own_requests(now)
-                  if r["status"] != IN_USE}
-    found = candidates(now, waiting_on)
+    found = candidates(now, waited_on(now))
     if not args.pack:
         return _json({"candidates": found}, 1)
     try:
@@ -1281,9 +1313,7 @@ def cmd_pack(args, now: Plan) -> None:
         cut = told(cut, rest["blocks"]) if cut else []
     except ValueError as e:
         sys.exit(f"flow: --pack: {e}")
-    lines = ledger_lines(p)
-    mean = per_feature(lines, p.mode, effort_of(p, args.effort)) or per_feature(lines)
-    print("\n".join(view(f"{p.title} · v{now['version']}", cut, found, held, mean and mean[0], form,
+    print("\n".join(view(f"{p.title} · v{now['version']}", cut, found, held, usual_energy(p, args.effort), form,
                          bool(rest["one_writer"]))))
 
 
@@ -1334,6 +1364,11 @@ def cmd_quadrant(args, now: Plan) -> None:
         print("\n".join(quadrant_table(rows)) if rows else T("canon.none"))
 
 
+def built_with(on: dict[str, bool], typed: dict[str, bool]) -> list[str]:
+    """The flags of a batch, as its line keeps them: the ones that were on, and how its agents were asked for."""
+    return [f for f in PASS_FLAGS if on[f]] + [DELEGATE] * typed.get(DELEGATE, False) + [split.MAX] * (on["subagents"] and typed.get(split.MAX, False))
+
+
 def cmd_ledger(args, now: Plan) -> None:
     p = now.project
     if git(p.root, "rev-parse", "--verify", "--quiet", f"{args.ledger}^{{commit}}") is None:
@@ -1349,8 +1384,7 @@ def cmd_ledger(args, now: Plan) -> None:
     if typed.get(DELEGATE):  # one agent in series: a `subagents` kept, or turned on by the effort, gives way
         typed["subagents"] = False
     line = ledger(p, now, args.ledger, [i for i in args.ids.split(",") if i], args.model, args.tests, args.kind, found,
-                  {"mode": p.mode, "effort": effort_of(p, args.effort),
-                   "flags": [f for f in PASS_FLAGS if flags_on(p, typed, args.effort)[f]] + [DELEGATE] * typed.get(DELEGATE, False)})
+                  {"mode": p.mode, "effort": effort_of(p, args.effort), "flags": built_with(flags_on(p, typed, args.effort), typed)})
     why = line.pop("why", None)
     print(json.dumps(line, ensure_ascii=False, default=int))
     print("\n" + ("\n".join(turn_block(line, before, now["names"], why)) if args.kind == "feature" else energy_line(line)))
@@ -1505,7 +1539,7 @@ def cmd_header(args, now: Plan) -> None:
 # The option that calls each command. With more than one typed, the first of the table runs, so the order is
 # part of the behavior: --json comes after the commands that take it as their format.
 ANYWHERE = {"preset": cmd_preset, "workspace": cmd_workspace, "words": cmd_words}  # need no project
-COMMANDS = {"note": cmd_note, "pack": cmd_pack, "inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
+COMMANDS = {"note": cmd_note, "pack": cmd_pack, "split": cmd_split, "inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
             "doctor": cmd_doctor, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "energy": cmd_energy,
             "leap": cmd_leap, "sync": cmd_sync, "config": cmd_config,
             "json": cmd_json, "auto": cmd_auto, "brief": cmd_brief, "prepare_auto": cmd_prepare_auto, "next": cmd_next}
@@ -1532,7 +1566,7 @@ def dashed(argv: list[str]) -> list[str]:
         elif out and out[-1] in ("--config", "--flags") and not a.startswith("-"):
             out[-1] += f"={a}"  # `--config a,b` is `--config=a,b`, so a dashed flag after it joins too
         elif out and out[-1].split("=", 1)[0] in ("--config", "--flags") \
-                and a.lstrip("-").removeprefix("no-") in (*KEPT_FLAGS, *TYPED_ONLY, DELEGATE):
+                and a.lstrip("-").removeprefix("no-") in (*KEPT_FLAGS, *TYPED_ONLY, DELEGATE, split.MAX):
             out[-1] += f"{',' if '=' in out[-1] else '='}{a}"
         else:
             out.append(a)
@@ -1566,6 +1600,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--doctor", nargs="?", const="", choices=("", *ANSWERS), metavar="yes|no")
     ap.add_argument("--note", nargs="?", const="", metavar="-")
     ap.add_argument("--pack", nargs="?", const="", metavar="-")
+    ap.add_argument("--split", metavar="IDS")
     ap.add_argument("--notes", metavar="VERSION")
     ap.add_argument("--loose", default="", metavar="IDS")
     ap.add_argument("--fates", default="")

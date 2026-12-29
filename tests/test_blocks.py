@@ -173,6 +173,12 @@ class PackTest(unittest.TestCase):
         self.pack({**self.ALL, "F3": {"files": ["a.py"], "opens_agents": "yes"}}, ok=False)
         self.pack({**self.ALL, "one_writer": "yes"}, ok=False)
 
+    def test_what_does_not_wait_is_never_said_to_wait(self):
+        """Found by the hostile review: with one block for agents and one for the session, both free, it said each waits."""
+        out = self.screen({**self.ALL, "F3": {"files": ["c.py"], "opens_agents": True}, "F4": {"files": ["b.py"]}})
+        self.assertIn("Nada pode rodar", out)
+        self.assertNotIn("espera o anterior", out)
+
     def test_every_command_it_prints_is_one_feature_takes(self):
         for flags in ((), ("--flags", "delegate"), ("--flags", "subagents")):
             for asked in re.findall(r"`(/feature [^`]+)`", self.screen(self.ALL, *flags)):

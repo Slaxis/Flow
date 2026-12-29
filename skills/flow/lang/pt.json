@@ -272,7 +272,7 @@
   "pack.end": "**No fim:** {text}",
   "pack.first": "**Ordem:** {text}",
   "pack.free": "não espera nada",
-  "pack.in_series": "Nada pode rodar ao mesmo tempo agora: cada bloco espera o anterior.",
+  "pack.in_series": "Nada pode rodar ao mesmo tempo agora: comece pelo primeiro bloco.",
   "pack.loose": "livre",
   "pack.missing": "diga os arquivos, ou o que segura, de: {ids}",
   "pack.more": "mais {n} esperando",

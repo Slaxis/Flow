@@ -272,7 +272,7 @@
   "pack.end": "**At the end:** {text}",
   "pack.first": "**Order:** {text}",
   "pack.free": "waits for nothing",
-  "pack.in_series": "Nothing can run at the same time now: each block waits for the one before.",
+  "pack.in_series": "Nothing can run at the same time now: start by the first block.",
   "pack.loose": "free",
   "pack.missing": "say the files, or what holds it, of: {ids}",
   "pack.more": "{n} more waiting",

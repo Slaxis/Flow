@@ -1,7 +1,7 @@
 ---
 name: feature
 description: Plan, then build, one feature or a batch of features of a Flow project by their ids, moving them from todo to built - the code, the tests, the docs and the plan together, on a feature branch, cut by the idea (and PR-sized where the project sets a size). It first presents the plan and waits for the author's answer (unless --dont-ask). With ship "direct" it also closes the batch as a version (bump, build); the batch waits in dev until --release composes the release and asks for its hand test. Use when the user runs /feature <id> or /feature [A1, ..., An], asks to implement, build or change an item of the plan, says "do this" or "go" about one, in any language, or picks items of /checklist. Flags - --dont-ask, --release, --delegate, --subagents, --verify, --act.
-argument-hint: "<id> | [A1, ..., An] [--dont-ask] [--release] [--delegate] [--subagents] [--verify] [--no-hostile] [--act]"
+argument-hint: "<id> | [A1, ..., An] [--dont-ask] [--release] [--delegate] [--subagents [max]] [--verify] [--no-hostile] [--act]"
 ---
 
 # /feature <id> | [A1, ..., An]
@@ -51,6 +51,8 @@ when the author types none (contract, section 3); one it shows on counts as type
    - **To test by hand:** what the author will try, and the question for each.
    - **Risks:** what else moves with the change.
    - **Size:** ~lines; with a `size`, ok | ⚠️ needs a yes.
+
+   With `--subagents` on, the plan of a batch also carries **the split** (below, `--subagents`), before the yes.
 
    And one **To decide** for the whole batch: numbered, each naming its feature, the recommended
    answer first. Every conflict with the docs or another item goes here.
@@ -149,8 +151,25 @@ the plan, and its first finding answers one question: is what was built what "Fi
 
 ### `--subagents`
 
-The features are built by agents at the same time, following the recipe of `flow.md` (worktrees, or
-the same folder with each agent owning its files). Features that touch the same files go to one agent.
+**The split** (F200) is of the script, never yours: how many agents, what each one takes, and in which step. It is the cut
+of `/pack`: what touches the same files or waits for each other goes to one agent, since each agent reads the project
+again. One call, with the files you read for the plan (the same JSON of `/pack`: `files`, or `hold`, the question; `opens_agents`):
+
+```bash
+FLOW --split <ids, by comma> --flags <the flags typed> <<'END_OF_THE_FILES'
+{"F1": {"files": ["src/a.py"]}, "F2": {"files": ["src/b.py"]}}
+END_OF_THE_FILES
+```
+
+`--subagents` is the cheapest split; `--subagents max`, typed in each call and never kept, the most parallel one: an agent for each feature, all
+that nothing forbids at the same time, and the table says what forbids the others. A project whose `flow.md` says one
+writer → `"one_writer": true` beside the entries, in both forms: no agent builds, this session does, in series. Paste
+what it prints in the plan, as it prints, before the yes; with `--dont-ask`, in the report. The files are a forecast: one
+that proves wrong in the build stops the two features it ties until the first is integrated.
+
+The features of a step are built by agents at the same time, following the recipe of `flow.md` (worktrees, or
+the same folder with each agent owning its files); the next step starts when the one before is integrated. "No agent" →
+build here, as without the flag.
 Each brief carries sections 3, 6 and 7 of the contract verbatim, the approved plan of its features, and
 only the flags the user typed. An agent owns its code, data and tests, runs its tests and the suite, and
 returns the report of the contract. The parent owns the docs, the plan, the version, the build and the
@@ -194,7 +213,7 @@ session → say so, and build here with `--dont-ask`.
         file of `flow.md`; build with the project's build command and test the build.
 16. **The ledger:** `FLOW --ledger <base> --ids <ids> --model <model of this session> --tests <p/f/s>`,
     with `--hostile bugs=<n>,old=<n>,known=<n>,hypotheses=<n>,questions=<n>,items=<n>,tokens=<n>` when the batch was
-    reviewed (the sum of its features), and the `--effort` and `--flags` the author typed for this batch.
+    reviewed (the sum of its features), and the `--effort` and `--flags` the author typed for this batch (`--flags subagents,max` for the most parallel split).
     Under its JSON line it prints **the block of the turn** (F142): the report opens with it, as it prints.
 17. **The report,** for someone about to try it, in the author's language, 40 lines at most, in the
     template of `flow.md`. With no template:

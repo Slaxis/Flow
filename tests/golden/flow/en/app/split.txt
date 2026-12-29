@@ -1,0 +1,6 @@
+**🤖 2 agents, 2 at the same time at most** · the cheapest split · ≈ 2.1M
+
+| Step | Agent | Builds | Why |
+|:-:|:-:|---|---|
+| 1 | 1 | T2 | shares nothing with the others |
+| 1 | 2 | F9 | shares nothing with the others |

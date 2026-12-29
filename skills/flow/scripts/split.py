@@ -1,0 +1,98 @@
+"""How a batch is shared out among agents (F200): `/feature [ids] --subagents`, shown in the plan before the yes. The cut is
+the one of `/pack` (`blocks.py`): the cheapest split keeps together what touches the same files or waits for each other, since
+each agent reads the project again; the most parallel one (`--subagents max`) is the same cut with one feature in each block."""
+from __future__ import annotations
+
+import re
+
+from blocks import AT_ONCE, MOST, asked_first, propose, share, waves
+from energy import short
+from lang import T
+from packview import inside, waiting_rows
+from track import in_order
+
+MAX = "max"  # of `--subagents`, for one call: the most parallel split
+
+
+def batch(now, typed: str, requests: dict) -> list[dict]:
+    """The features typed, each after the ones it waits for, in the shape of the candidates of `/pack`. What waits for a
+    feature that is neither built nor in the batch is held; one underway is of this batch, and is not."""
+    known = {i.lower(): i for i in now["state"]}
+    asked = list(dict.fromkeys(re.findall(r"[^\s,\[\]]+", typed)))
+    ids = in_order(now, [known[i.lower()] for i in asked if i.lower() in known])
+    wrong = [i if i.lower() not in known else f"{known[i.lower()]} ({now['state'][known[i.lower()]]})"
+             for i in asked if known.get(i.lower()) not in ids]
+    if wrong or not asked:
+        raise ValueError(T("split.not_open", ids=", ".join(wrong) or "—"))
+    mine = {known[i.lower()] for i in asked}
+    return [_candidate(now, i, requests, mine, set(ids) - mine) for i in ids if i in mine]
+
+
+def _candidate(now, i: str, requests: dict, mine: set, outside: set) -> dict:
+    needs = re.findall(r"\b[A-Z]+\d+[a-z]?\b", now["deps"].get(i, ""))
+    return {"id": i, "name": now["names"].get(i) or now["titles"].get(i, "")[:80], "words": now["titles"].get(i, ""),
+            "waits": [d for d in needs if d in mine], "held": asked_first(i, needs, requests, outside)}
+
+
+def share_out(found: list[dict], said: dict, most_parallel: bool = False) -> tuple[list[dict], list[list[dict]], dict]:
+    """The blocks, the steps they run in, and what stays out. One agent for each block, but the ones of the session."""
+    blocks, held = propose(found, said, 1 if most_parallel else MOST)
+    return blocks, waves(blocks, None if most_parallel else AT_ONCE), held
+
+
+def view(found: list[dict], said: dict, one_writer: bool, most_parallel: bool, mean: float | None) -> list[str]:
+    blocks, steps, held = share_out(found, said, most_parallel)
+    if not blocks:
+        return [T("pack.nothing").rstrip(), *waiting_rows(held, found)]
+    named = {c["id"]: c for c in found}
+    agents = 0 if one_writer else _agents(blocks, steps)
+    cost = f" · ≈ {short(mean * sum(len(b['ids']) for b in blocks))}" if mean else ""
+    body = _table(blocks, steps, named, said) if agents else _series(blocks, named, said, one_writer)
+    title = T("split.title", agents=_said(agents), most=max(sum(not b["alone"] for b in step) for step in steps)) if agents else _said(0)
+    return [f"**🤖 {title}** · {T('split.most' if most_parallel else 'split.cheap')}{cost}", "", *body,
+            *([] if one_writer else _other(found, said, most_parallel, (agents, len(steps)))), *waiting_rows(held, found)]
+
+
+def _agents(blocks: list[dict], steps: list[list[dict]]) -> int:
+    """How many are opened. When nothing runs at the same time, none: this session builds, and nobody reads the project again."""
+    return 0 if len(steps) == len(blocks) else sum(not b["alone"] for b in blocks)
+
+
+def _said(agents: int) -> str:
+    return T("split.agents", n=agents) if agents else T("split.none")
+
+
+def _table(blocks: list[dict], steps: list[list[dict]], named: dict, said: dict) -> list[str]:
+    who = {b["n"]: str(k) for k, b in enumerate((b for b in blocks if not b["alone"]), 1)}
+    return [T("split.columns"), "|:-:|:-:|---|---|",
+            *(f"| {n} | {who.get(b['n'], T('split.session'))} | {', '.join(b['ids'])} | {_why(b, n, blocks, named, said)} |"
+              for n, step in enumerate(steps, 1) for b in step)]
+
+
+def _series(blocks: list[dict], named: dict, said: dict, one_writer: bool) -> list[str]:
+    ids = ", ".join(i for i in named if any(i in b["ids"] for b in blocks))  # in the order of the batch
+    why = [] if one_writer else [f"- {', '.join(b['ids'])}: {_why(b, 1, blocks, named, said)}" for b in blocks]
+    return [T("pack.one_writer" if one_writer else "split.one_at_a_time") + " " + T("split.series", ids=ids), *why]
+
+
+def _why(b: dict, step: int, blocks: list[dict], named: dict, said: dict) -> str:
+    """What keeps the block together, and what makes it wait for each one before it. The first of those tied waits for nothing."""
+    after = [T("split.after", ids=", ".join(o["ids"]), why=_between(b, o, named, said)) for o in blocks if o["n"] in b["after"]]
+    turn = [T("split.turn", n=AT_ONCE)] if step > 1 and not after and not b["alone"] else []
+    whole = " · ".join(filter(None, [inside(b, named, said), *after, *turn])) or T("pack.free" if any(b["n"] in o["after"] for o in blocks) else "pack.alone")
+    return whole.replace("|", "\\|")
+
+
+def _between(b: dict, before: dict, named: dict, said: dict) -> str:
+    waits = [T("pack.depends", id=i, on=", ".join(on)) for i in b["ids"] if (on := [d for d in named[i]["waits"] if d in before["ids"]])]
+    files = list(dict.fromkeys(f for i in b["ids"] for j in before["ids"] for f in share(said[i]["files"], said[j]["files"])))
+    return " · ".join(waits + ([T("pack.same", files=", ".join(files[:3]) + "…" * (len(files) > 3))] if files else []))
+
+
+def _other(found: list[dict], said: dict, most_parallel: bool, mine: tuple) -> list[str]:
+    """What the other form would open, when it is another split: the choice is the author's."""
+    blocks, steps, _ = share_out(found, said, not most_parallel)
+    agents = _agents(blocks, steps)
+    if (agents, len(steps)) == mine or not agents and not mine[0]:
+        return []
+    return ["", T("split.other_cheap" if most_parallel else "split.other_most", agents=_said(agents))]

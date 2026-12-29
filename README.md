@@ -57,7 +57,9 @@ from holding a close: the alert stays in every report.
 - **🔒 Never without you.** Nothing is pushed, opened or written in your name without `--act`, and a
   release closes only after your hand test. A skill run alone stops for your yes; `--dont-ask`,
   `--release`, `--delegate`, `--subagents`, `--verify` and `--tracker` each open one thing. With `/feature [F1, F2]
-  --delegate` one agent plans and builds the whole batch, and only its report comes back.
+  --delegate` one agent plans and builds the whole batch, and only its report comes back. With `--subagents` the
+  plan shows how many agents and what each one builds, by the cheapest split; `--subagents max` asks for the most
+  parallel one.
 - **The project wins.** The skills are generic; a project's `.claude/flow.md` says what it does
   differently.
 - **The numbers come from a script.** `skills/flow/scripts/flow.py` reads the plan and git, and spends no
@@ -133,6 +135,7 @@ skills/flow/energy.json       how much each kind of token weighs
 skills/flow/scripts/lines.py   a file of one JSON per line, read so that a damaged line loses no other
 skills/flow/scripts/blocks.py   the blocks of /pack: what goes together, and what may run at the same time
 skills/flow/scripts/packview.py the screen of /pack: the graph, the name and the story of each block, the strategies
+skills/flow/scripts/split.py    how a batch is shared out among agents: the cheapest split, or the most parallel one
 skills/flow/scripts/notes.py   the loose notes of /note
 skills/flow/scripts/gitwatch.py   what git and gh prove of the plan, for --sync
 skills/flow/scripts/update.py   the daily check for a new release, run by a hook

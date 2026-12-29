@@ -39,7 +39,7 @@ class SplitTest(unittest.TestCase):
         out = self.split("F3,F4,F5", self.TWO_TIED)
         self.assertIn("2 agentes", out)
         self.assertEqual([(r[2], r[3]) for r in self.rows(out)], [("F3, F5", "os mesmos arquivos: a.py"), ("F4", "não divide nada com os outros")])
-        self.assertIn("`--subagents max`, abre 3", out)
+        self.assertIn("`--subagents max`: 3 agentes", out)
 
     def test_the_most_parallel_form_gives_one_agent_to_each_and_says_what_forbids_them_at_once(self):
         for flags in (self.MAX, ("--flags", "subagents,max")):
@@ -89,6 +89,11 @@ class SplitTest(unittest.TestCase):
         self.assertIn("(F7): espera F6", out)
         self.assertIn("(F4): sua resposta: which format?", out)
         self.assertEqual(self.rows(out), [])
+
+    def test_when_nothing_runs_at_once_in_either_form_it_says_what_ties_them_and_offers_no_other(self):
+        out = self.split("F3,F4", touch(F3=["a.py"], F4=["a.py"]), *self.MAX)
+        self.assertIn("- F3: não espera nada\n- F4: depois de F3: os mesmos arquivos: a.py", out)
+        self.assertNotIn("mais barata", out)
 
     def test_a_feature_underway_is_of_this_batch(self):
         test_flow.FlowTest.set_states(self, F3="doing")

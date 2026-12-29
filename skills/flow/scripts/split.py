@@ -76,10 +76,10 @@ def _series(blocks: list[dict], named: dict, said: dict, one_writer: bool) -> li
 
 
 def _why(b: dict, step: int, blocks: list[dict], named: dict, said: dict) -> str:
-    """What keeps the block together, and what makes it wait for each one before it."""
+    """What keeps the block together, and what makes it wait for each one before it. The first of those tied waits for nothing."""
     after = [T("split.after", ids=", ".join(o["ids"]), why=_between(b, o, named, said)) for o in blocks if o["n"] in b["after"]]
     turn = [T("split.turn", n=AT_ONCE)] if step > 1 and not after and not b["alone"] else []
-    whole = " · ".join(filter(None, [inside(b, named, said), *after, *turn])) or T("pack.alone")
+    whole = " · ".join(filter(None, [inside(b, named, said), *after, *turn])) or T("pack.free" if any(b["n"] in o["after"] for o in blocks) else "pack.alone")
     return whole.replace("|", "\\|")
 
 
@@ -93,6 +93,6 @@ def _other(found: list[dict], said: dict, most_parallel: bool, mine: tuple) -> l
     """What the other form would open, when it is another split: the choice is the author's."""
     blocks, steps, _ = share_out(found, said, not most_parallel)
     agents = _agents(blocks, steps)
-    if (agents, len(steps)) == mine:
+    if (agents, len(steps)) == mine or not agents and not mine[0]:
         return []
     return ["", T("split.other_cheap" if most_parallel else "split.other_most", agents=_said(agents))]

@@ -279,6 +279,20 @@ class PackTest(unittest.TestCase):
         self.pack({i: {"hold": "qual formato?"} for i in ("F3", "F4", "F5")})
         self.assertIn("Nada pronto", self.ask("P1"))
 
+    def test_a_refusal_never_names_a_pack_that_would_be_refused_too(self):
+        """Found by the hostile review: with P1 underway, the pack that waits for it said to run P1."""
+        self.plan([("F6", "F3", "todo")])
+        self.screen({**touch(F3=["a.py"], F4=["a.py"], F5=["c.py"]), "F6": {"files": ["b.py"], "opens_agents": True}})
+        path = self.dir / "docs" / "CHECKLIST.md"
+        kept, last = path.read_text(), next(w for w in ("P1", "P2", "P3") if "F6" in str(self.ask(w)))
+        self.assertIn("`/pack P1`", self.ask(last))
+        for i, state in (("F3", "doing"), ("F4", "dev")):
+            with self.subTest(state):
+                path.write_text(re.sub(rf"(\| {i} \|[^|]*\|[^|]*\|) todo ", rf"\1 {state} ", kept))
+                said = self.ask(last)
+                self.assertIn("F6: espera F3", said)
+                self.assertNotIn("`/pack", said)
+
     def test_a_pack_that_opens_agents_is_built_by_the_session(self):
         self.screen({**self.ALL, "F3": {"files": ["c.py"], "opens_agents": True}})
         self.assertEqual(self.ask("P1")["run"], "/feature F3 --dont-ask")

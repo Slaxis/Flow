@@ -80,8 +80,17 @@ def _holds(p, now, packs: list[dict], every: list[dict], requests: dict) -> None
     _still(p, now, packs)
     if held := [c for c in found if c["held"]]:
         waited = {d for c in held for d in needs_of(now, c["id"]) if now["state"].get(d) not in BUILT} - set(ids)
-        first = [b for b in every if b not in packs and waited & set(b["ids"])][:1]
+        first = [b for b in every if b not in packs and waited & set(b["ids"]) and _runs(p, now, b, requests)][:1]
         raise ValueError(". ".join(["; ".join(f"{c['id']}: {c['held']}" for c in held), *(T("pack.before", call=call([b])) for b in first)]))
+
+
+def _runs(p, now, b: dict, requests: dict) -> bool:
+    """A refusal only names a pack that would not be refused too."""
+    try:
+        _still(p, now, [b])
+        return not any(c["held"] for c in split.batch(now, ",".join(b["ids"]), requests))
+    except ValueError:
+        return False
 
 
 def _still(p, now, packs: list[dict]) -> None:

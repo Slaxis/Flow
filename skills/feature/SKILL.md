@@ -92,7 +92,7 @@ out; say so and point to `/pr`. The release closes, as always, with `/release --
 ## Part 2: the build (gate G1)
 
 5. **Start:** `FLOW --save <scratchpad>/flow.json` and keep `git rev-parse HEAD` as the batch's base for
-   the ledger. Mark the items `doing`. Open `<scratchpad>/batch.md`: the answers, each feature as it
+   the ledger. Mark the items `doing`. Open `<scratchpad>/batch.md`: the plan as it was approved, the answers, each feature as it
    starts and closes, its numbers, every doubt. If the conversation is summarized midway, the batch
    picks up from it.
 6. **Branch:** with an integration branch, `git switch -c feature/<id>-<slug> <base>` per feature, as the
@@ -125,7 +125,7 @@ out; say so and point to `/pr`. The release closes, as always, with `/release --
 
 ### The hostile review (gate G2h, decision 0012)
 
-On by default, per feature, after its commits and its green suite, before `built` or the merge into `dev`. None
+By **the hostile reviewer** (contract, section 11). On by default, per feature, after its commits and its green suite, before `built` or the merge into `dev`. None
 for a feature that changes only text or the plan, or with `hostile` off (`FLOW --config`).
 
 - Follow `${CLAUDE_SKILL_DIR}/../hostile/SKILL.md`, sections 1 to 3, with the feature's id: 3 files at most, one
@@ -146,8 +146,8 @@ for a feature that changes only text or the plan, or with `hostile` off (`FLOW -
 
 ### `--verify` (gate G2)
 
-On when the row `check` of `FLOW --engine` has somebody. Per feature, one fresh agent, read-only in a `git worktree`, given the **plan and the diff**, not the
-builder's report. It tries to refute: deviations from the plan or from a decision of the author, tests
+On when the row `check` of `FLOW --engine` has somebody. Per feature, **the verifier** (contract, section 11): one fresh agent, read-only in a `git worktree`, given the **plan and the diff**, not the
+builder's report: the path of the plan as it was approved and the two commits of the diff, never your account of them. It tries to refute: deviations from the plan or from a decision of the author, tests
 that would pass with the feature broken, rules of the contract broken, facts of the plan the code
 contradicts. It returns findings `severity · file:line · claim · evidence`. Critical ones go back to the
 builder once; what remains goes in the report.
@@ -174,10 +174,11 @@ writer → `"one_writer": true` beside the entries, in both forms: no agent buil
 what it prints in the plan, as it prints, before the yes; with `--dont-ask`, in the report. The files are a forecast: one
 that proves wrong in the build stops the two features it ties until the first is integrated.
 
+Each agent is **the builder** (contract, section 11) of what it takes.
 The features of a step are built by agents at the same time, following the recipe of `flow.md` (worktrees, or
 the same folder with each agent owning its files); the next step starts when the one before is integrated. "No agent" →
 build here, as without the flag.
-Each brief carries sections 3, 6 and 7 of the contract verbatim, the approved plan of its features, and
+Each brief is a file, whose path the agent gets, and carries sections 3, 6 and 7 of the contract verbatim, the approved plan of its features, and
 only the flags the user typed. An agent owns its code, data and tests, runs its tests and the suite, and
 returns the report of the contract. The parent owns the docs, the plan, the version, the build and the
 merges: it integrates each report as it comes, runs the full validation once at the end, and writes the
@@ -185,7 +186,7 @@ docs. Launch only what the dependencies allow.
 
 ### `--delegate`
 
-The whole batch goes to **one fresh agent** (F201), never a fork: it plans and builds the features in order, taking
+The whole batch goes to **one fresh agent** (F201), **the builder** (contract, section 11), never a fork: it plans and builds the features in order, taking
 **every recommended answer** as with `--dont-ask`, and only its report comes back. The author's conversation stays
 short, and free while it works. Typed with `--subagents` in the same call → ask which of the two: one is a single agent in
 series, the other several at once. A `--subagents` kept, or turned on by the effort, gives way to a typed `--delegate`. No tool for agents in this

@@ -156,6 +156,13 @@ branch, skip hooks, approve or vote in the user's name, post text as the user.
 | G3 review | in `review` | the PR: reviewers and CI, or the user's merge |
 | G4 hand test | from `dev` to `main` | the author, by hand |
 
+### The roles
+
+Section 11 of the contract names who works in Flow (F174, decision 0024): the operator, who is the chief; Flow, the
+controller, the only one that writes the plan and the integration branch; and five auxiliaries (the builder, the hostile
+reviewer, the verifier, the lab, the scout), each with what it reads, what it returns and where it may write. A skill that
+opens an agent says which one it is. They are still general agents, briefed in each call: F175 gives each a file.
+
 ## 7. The files
 
 ### This repo

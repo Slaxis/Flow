@@ -64,7 +64,7 @@ each row is a review of its own, sections 1 to 4, its own agent and worktree, at
 ## 2. Hand over
 
 The code must be committed. Make a worktree of that commit, outside the repo
-(`git worktree add --detach <scratchpad>/hostile-<n> <commit>`), and give it to **one fresh agent** (never a
+(`git worktree add --detach <scratchpad>/hostile-<n> <commit>`), and give it to **the hostile reviewer** (contract, section 11), **one fresh agent** (never a
 fork: a fork carries this conversation). Its brief is this text with the blanks filled, and nothing else.
 Do not explain the implementation, the plan or the change, and do not tell your suspicions: it contaminates the
 reading. The KNOWN block is the one exception, and holds facts only: of `--known`, what touches these files, one line
@@ -72,7 +72,7 @@ each, `file: what happens` and the input that shows it; never an id, the author'
 Nothing known → the block leaves the brief.
 
 ```
-Break this code. You are not asked whether it is good.
+You are the hostile reviewer. Break this code. You are not asked whether it is good.
 
 Folder: <worktree>. Work only there. Files under attack: <files>. Read whatever else you need.
 Angle, the only one: <name>: <its "what to try">

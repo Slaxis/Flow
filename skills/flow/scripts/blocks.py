@@ -164,16 +164,29 @@ def _before(blocks: list[dict], tie: str) -> dict[int, set]:
 
 
 def waves(blocks: list[dict], at_once: int | None = AT_ONCE) -> list[list[dict]]:
-    """The blocks in steps: the ones ready at the same time go together, `at_once` at most, the others one by one."""
+    """The blocks in steps: the ones ready at the same time go together, `at_once` at most, the others one by one. The order
+    typed takes nobody's company away: one of the session goes before the only free one when that frees another to go with it."""
     done, left, out = set(), list(blocks), []
     while left:
         ready = [b for b in left if set(b["after"]) <= done]
         free = [b for b in ready if not b["alone"]][:at_once]
-        step = free if len(free) > 1 else ready[:1]
+        step = free if len(free) > 1 else [_opens_the_way(ready, left, blocks) if free else ready[0]]
         out.append(step)
         done |= {b["n"] for b in step}
         left = [b for b in left if b["n"] not in done]
     return out
+
+
+def _opens_the_way(ready: list[dict], left: list[dict], blocks: list[dict]) -> dict:
+    """With one free block alone in its step: the one of the session that somebody else waits for, and nobody but the session
+    holds. With none, the first in the order."""
+    done = {b["n"] for b in blocks} - {b["n"] for b in left}
+    for b in left:  # each comes after the ones it waits for: one pass is enough
+        if b["alone"] and set(b["after"]) <= done:
+            done.add(b["n"])
+    before = _before(blocks, "after")
+    freed = [before[b["n"]] for b in left if not b["alone"] and b not in ready and set(b["after"]) <= done]
+    return next((b for b in ready if b["alone"] and freed and b["n"] in freed[0]), ready[0])
 
 
 def strategies(blocks: list[dict], one_writer: bool) -> dict[str, list[list[dict]]]:

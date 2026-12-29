@@ -121,6 +121,7 @@
       <tr><td>contar o que achei do teste</td><td><code>/test-notes &lt;o que achei&gt;</code></td></tr>
     </table></div>
     <div><h3>🔨 Construir</h3><table>
+      <tr><td>saber o que construir junto</td><td><code>/pack</code></td></tr>
       <tr><td>uma feature: vejo o plano, digo sim</td><td><code>/feature F1</code></td></tr>
       <tr><td>várias, com um sim só</td><td><code>/feature [F1, F2]</code></td></tr>
       <tr><td>um agente faz tudo e só volta o relatório</td><td><code>/feature [F1, F2] <span>--delegate</span></code></td></tr>
@@ -149,7 +150,7 @@
   <h2>🤔 Qual dos parecidos?</h2>
   <table>
     <tr><td class="k"><code>/note</code> · <code>/test-notes</code> · <code>/roadmap</code></td><td><b>note</b> só guarda a frase, sem parar nada. <b>test-notes</b> fecha uma rodada de teste: tria tudo, inclusive as notas guardadas. <b>roadmap</b> é ideia que não veio de um teste.</td></tr>
-    <tr><td class="k"><code>--delegate</code> · <code>--subagents</code> · <code>/leap</code></td><td><b>delegate</b>: um agente, uma feature depois da outra, sem parar para perguntar. <b>subagents</b>: vários ao mesmo tempo, mais rápido e mais caro. <b>leap</b>: você diz até onde ir, e não quais.</td></tr>
+    <tr><td class="k"><code>--delegate</code> · <code>--subagents</code> · <code>/leap</code> · <code>/pack</code></td><td><b>delegate</b>: um agente, uma feature depois da outra, sem parar para perguntar. <b>subagents</b>: vários ao mesmo tempo, mais rápido e mais caro. <b>leap</b>: você diz até onde ir, e não quais. <b>pack</b> não constrói: sugere os grupos e o comando de cada um.</td></tr>
     <tr><td class="k"><code>/flow doctor</code> · <code>/canon</code> · <code>/hostile</code></td><td><b>doctor</b> diz se o projeto está piorando e qual remédio tomar. <b>canon</b> examina a organização do código. <b>hostile</b> procura defeito: tenta quebrar.</td></tr>
   </table>
 </section>
@@ -329,6 +330,7 @@
       <tr><td>tell what I thought of the test</td><td><code>/test-notes &lt;what I thought&gt;</code></td></tr>
     </table></div>
     <div><h3>🔨 Build</h3><table>
+      <tr><td>know what to build together</td><td><code>/pack</code></td></tr>
       <tr><td>one feature: I see the plan, I say yes</td><td><code>/feature F1</code></td></tr>
       <tr><td>several, with a single yes</td><td><code>/feature [F1, F2]</code></td></tr>
       <tr><td>one agent does it all and only the report comes back</td><td><code>/feature [F1, F2] <span>--delegate</span></code></td></tr>
@@ -357,7 +359,7 @@
   <h2>🤔 Which of the lookalikes?</h2>
   <table>
     <tr><td class="k"><code>/note</code> · <code>/test-notes</code> · <code>/roadmap</code></td><td><b>note</b> only keeps the sentence and stops nothing. <b>test-notes</b> ends a round of testing: it sorts everything out, the kept notes included. <b>roadmap</b> is for an idea that did not come from a test.</td></tr>
-    <tr><td class="k"><code>--delegate</code> · <code>--subagents</code> · <code>/leap</code></td><td><b>delegate</b>: one agent, one feature after the other, with no stop to ask. <b>subagents</b>: several at once, faster and dearer. <b>leap</b>: you say how far to go, not which ones.</td></tr>
+    <tr><td class="k"><code>--delegate</code> · <code>--subagents</code> · <code>/leap</code> · <code>/pack</code></td><td><b>delegate</b>: one agent, one feature after the other, with no stop to ask. <b>subagents</b>: several at once, faster and dearer. <b>leap</b>: you say how far to go, not which ones. <b>pack</b> builds nothing: it suggests the groups and the command of each.</td></tr>
     <tr><td class="k"><code>/flow doctor</code> · <code>/canon</code> · <code>/hostile</code></td><td><b>doctor</b> says whether the project is getting worse and which remedy to take. <b>canon</b> examines how the code is organized. <b>hostile</b> looks for defects: it tries to break it.</td></tr>
   </table>
 </section>

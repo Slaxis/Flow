@@ -9,6 +9,8 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --auto [--go [plan|remedy]] [--flags subagents,verify]   the next step of the automatic /flow, as JSON
     python flow.py --config [FLAGS]     the flags this project keeps on; with FLAGS (subagents,no-hostile), keep them
     python flow.py --brief RELEASE|P1,P2   the plan of a release or of packs before they are built
+    python flow.py --pack [-] [--flags delegate|subagents]   the next open features, as JSON; with -, reads the files each one
+                                        touches and prints the blocks to run, writing nothing
     python flow.py --sync [--fix]       compare the states with git and the provider; --fix writes them
     python flow.py --ledger REV --ids A1,A2 [--model M] [--tests P/F/S] [--kind feature|release]
                     [--hostile bugs=1,old=2,hypotheses=0,questions=1,accepted=0,tokens=90000]
@@ -108,6 +110,7 @@ import re
 import sys
 from pathlib import Path
 
+from blocks import answers, candidates, pack_table
 from energy import energy_line, energy_table, moment, per_feature, short
 from gitwatch import git, observe
 from lang import T, languages, name as said_as, names, read as words_of, use
@@ -1259,6 +1262,27 @@ def cmd_note(args, now: Plan) -> None:
         print("\n".join(note_table(p)))
 
 
+def cmd_pack(args, now: Plan) -> None:
+    p = now.project
+    waiting_on = {r["id"]: (r["to"], re.findall(r"\b[A-Z]+\d+[a-z]?\b", r["waits"])) for r in own_requests(now)
+                  if r["status"] != IN_USE}
+    found = candidates(now, waiting_on)
+    if not args.pack:
+        return _json({"candidates": found}, 1)
+    try:
+        if args.pack != "-":
+            raise ValueError(T("pack.stdin"))
+        form = [f for f, on in flag_words(args.flags).items() if on and f in (DELEGATE, "subagents")]
+        if len(form) > 1:
+            raise ValueError(T("pack.one_form"))
+        said = answers(sys.stdin.buffer.read(), found)
+    except ValueError as e:
+        sys.exit(f"flow: --pack: {e}")
+    lines = ledger_lines(p)
+    mean = per_feature(lines, p.mode, effort_of(p, args.effort)) or per_feature(lines)
+    print("\n".join(pack_table(f"{p.title} · v{now['version']}", found, said, mean and mean[0], form[0] if form else None)))
+
+
 def cmd_canon(args, now: Plan) -> None:
     p = now.project
     print("\n".join(canon_delta(*canon(p, now, args.canon))))
@@ -1477,7 +1501,7 @@ def cmd_header(args, now: Plan) -> None:
 # The option that calls each command. With more than one typed, the first of the table runs, so the order is
 # part of the behavior: --json comes after the commands that take it as their format.
 ANYWHERE = {"preset": cmd_preset, "workspace": cmd_workspace, "words": cmd_words}  # need no project
-COMMANDS = {"note": cmd_note, "inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
+COMMANDS = {"note": cmd_note, "pack": cmd_pack, "inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
             "doctor": cmd_doctor, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "energy": cmd_energy,
             "leap": cmd_leap, "sync": cmd_sync, "config": cmd_config,
             "json": cmd_json, "auto": cmd_auto, "brief": cmd_brief, "prepare_auto": cmd_prepare_auto, "next": cmd_next}
@@ -1537,6 +1561,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--leap", nargs="?", const="", metavar="ID")
     ap.add_argument("--doctor", nargs="?", const="", choices=("", *ANSWERS), metavar="yes|no")
     ap.add_argument("--note", nargs="?", const="", metavar="-")
+    ap.add_argument("--pack", nargs="?", const="", metavar="-")
     ap.add_argument("--notes", metavar="VERSION")
     ap.add_argument("--loose", default="", metavar="IDS")
     ap.add_argument("--fates", default="")

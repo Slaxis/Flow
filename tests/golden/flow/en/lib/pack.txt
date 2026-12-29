@@ -1,0 +1,11 @@
+{
+ "candidates": [
+  {
+   "id": "F6",
+   "name": "arredondar para o centavo de baixo",
+   "words": "arredondar para o centavo de baixo (app:R3)",
+   "waits": [],
+   "held": null
+  }
+ ]
+}

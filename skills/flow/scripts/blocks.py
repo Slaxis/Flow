@@ -19,6 +19,15 @@ STUCK = 6     # rows shown of what waits
 AT_ONCE = 3   # blocks at the same time: of eight batches in a row, two to four could (2026-12-28, eight projects)
 
 
+def _held(now, i: str, needs: list[str], requests: dict, stuck: set) -> str | None:
+    """Why a feature cannot start: somebody is on it, another project owes something, or what it waits for is stuck."""
+    if now["state"][i] == "doing":
+        return T("pack.underway")
+    asked = [f"{r} ({to})" for r, (to, ids) in requests.items() if r in needs or i in ids]
+    what = asked or [d for d in needs if d in stuck]
+    return T("pack.waits", what=", ".join(what)) if what else None
+
+
 def candidates(now, requests: dict[str, str]) -> list[dict]:
     """The next features in the order of the plan, with what each waits for. `requests`: the open ones, R<n> → project."""
     out, stuck = [], set()
@@ -26,9 +35,7 @@ def candidates(now, requests: dict[str, str]) -> list[dict]:
         if len(out) - len(stuck) == LOOK:
             break
         typed = re.findall(r"\b[A-Z]+\d+[a-z]?\b", now["deps"].get(i, ""))
-        asked = [f"{r} ({to})" for r, (to, ids) in requests.items() if r in typed or i in ids]
-        what = asked or [d for d in typed if d in stuck]
-        held = T("pack.underway") if now["state"][i] == "doing" else T("pack.waits", what=", ".join(what)) if what else None
+        held = _held(now, i, typed, requests, stuck)
         if held:
             stuck.add(i)
         out.append({"id": i, "name": now["names"].get(i) or now["titles"].get(i, "")[:80], "words": now["titles"].get(i, ""),
@@ -47,8 +54,7 @@ def answers(raw: bytes, found: list[dict], root: Path) -> dict:
         raise ValueError(T("pack.no_json")) from None
     if not isinstance(said, dict):
         raise ValueError(T("pack.no_json"))
-    known = {c["id"] for c in found}
-    strangers = [i for i in said if i not in known]
+    strangers = sorted(set(said) - {c["id"] for c in found})
     if strangers:
         raise ValueError(T("pack.stranger", ids=", ".join(strangers)))
     missing = [c["id"] for c in found if not c["held"] and not _answered(said.get(c["id"]))]  # a question holds, files or not
@@ -95,8 +101,8 @@ def share(a: list[str], b: list[str]) -> list[str]:
     return [f for f in a if any(under(_path(f), _path(g)) or under(_path(g), _path(f)) for g in b)]
 
 
-def cut(ids: list[str], deps: dict[str, set], touches: dict, held: dict) -> tuple[list[dict], dict]:
-    """The blocks, each with the numbers of the ones it comes after; and what stays out, with why."""
+def _ready(ids: list[str], deps: dict[str, set], held: dict) -> tuple[list[str], dict]:
+    """What can be built, and what cannot: the ones held, and whoever waits for them."""
     out, left = dict(held), []
     for i in ids:
         stuck = [d for d in ids if d in deps[i] and d in out]
@@ -104,19 +110,38 @@ def cut(ids: list[str], deps: dict[str, set], touches: dict, held: dict) -> tupl
             out[i] = stuck
         elif i not in out:
             left.append(i)
+    return left, out
+
+
+def _grow(left: list[str], deps: dict[str, set], tied) -> list[str]:
+    """The next block, taken out of `left`: the first one, and those tied to it that wait for nobody outside."""
+    block = [left.pop(0)]
+    while len(block) < MOST:
+        nxt = next((i for i in left if not deps[i] & set(left) and any(tied(i, j) for j in block)), None)
+        if nxt is None:
+            break
+        left.remove(nxt)
+        block.append(nxt)
+    return block
+
+
+def cut(ids: list[str], deps: dict[str, set], touches: dict, held: dict) -> tuple[list[dict], dict]:
+    """The blocks, each with the numbers of the ones it comes after; and what stays out, with why."""
     tied = lambda i, j: i in deps[j] or j in deps[i] or bool(share(touches[i]["files"], touches[j]["files"]))
+    left, out = _ready(ids, deps, held)
     blocks: list[dict] = []
     while left:
-        block = [left.pop(0)]
-        while len(block) < MOST:
-            nxt = next((i for i in left if not deps[i] & set(left) and any(tied(i, j) for j in block)), None)
-            if nxt is None:
-                break
-            left.remove(nxt)
-            block.append(nxt)
+        block = _grow(left, deps, tied)
         after = [n for n, b in enumerate(blocks, 1) if any(tied(i, j) for i in block for j in b["ids"])]
         blocks.append({"ids": block, "after": after})
     return blocks, out
+
+
+def form_of(flags: dict[str, bool]) -> str | None:
+    typed = [f for f in ("delegate", "subagents") if flags.get(f)]
+    if len(typed) > 1:
+        raise ValueError(T("pack.one_form"))
+    return typed[0] if typed else None
 
 
 def propose(found: list[dict], said: dict) -> tuple[list[dict], dict]:
@@ -140,31 +165,37 @@ def order(ids: list[str], flag: str) -> str:
 
 
 def pack_table(title: str, found: list[dict], said: dict, mean: float | None, form: str | None) -> list[str]:
+    """The screen of `/pack`. `form`: `delegate` shows one block, `subagents` the ones that run at once, None all."""
     blocks, held = propose(found, said)
+    for n, b in enumerate(blocks, 1):
+        b["n"] = n
     named = {c["id"]: c for c in found}
     free = [b for b in blocks if not b["after"]][:AT_ONCE]
-    together = order([i for b in free for i in b["ids"]], "subagents") if len(free) > 1 and form != "delegate" else None
-    shown = free if form == "subagents" else blocks[:1] if form == "delegate" else blocks
-    out = [T("pack.title", title=title), ""]
-    if not blocks:
-        out.append(T("pack.nothing"))
-    out += [T("pack.columns"), "|:-:|---|---|:-:|--:|"]
-    for n, b in enumerate(blocks, 1):
-        if b in shown:
-            cost = f"≈ {short(mean * len(b['ids']))}" if mean else "—"
-            out.append(f"| **{n}** | {' → '.join(f'**{i}** ' + named[i]['name'] for i in b['ids'])} | {_why(b['ids'], named, said, b['after'])} | "
-                       f"{', '.join(map(str, b['after'])) or '–'} | {cost} |")
-    out += [f"| ⏸️ | **{i}** {named[i]['name']} | {T('pack.waits', what=', '.join(w)) if isinstance(w, list) else _cell(w)} | | |"
-            for i, w in list(held.items())[:STUCK]]
-    if len(held) > STUCK:
-        out.append(f"| ⏸️ | {T('pack.more', n=len(held) - STUCK)} | | | |")
-    if form != "subagents" or not together:
-        out += ["", *(f"{n}. `{order(b['ids'], 'delegate')}`" for n, b in enumerate(blocks, 1) if b in shown)]
-    if together:
-        out += ["", T("pack.at_once", which=", ".join(str(blocks.index(b) + 1) for b in free), run=together)]
-    elif form == "subagents" and blocks:
-        out += ["", T("pack.in_series")]
-    return out
+    shown = {"subagents": free, "delegate": blocks[:1]}.get(form, blocks)
+    return [T("pack.title", title=title), "", *([] if blocks else [T("pack.nothing")]),
+            T("pack.columns"), "|:-:|---|---|:-:|--:|", *(_row(b, named, said, mean) for b in shown), *_waiting(held, named),
+            *(_commands(shown, free, form) if blocks else [])]
+
+
+def _row(b: dict, named: dict, said: dict, mean: float | None) -> str:
+    cost = f"≈ {short(mean * len(b['ids']))}" if mean else "—"
+    return (f"| **{b['n']}** | {' → '.join(f'**{i}** ' + named[i]['name'] for i in b['ids'])} | "
+            f"{_why(b['ids'], named, said, b['after'])} | {', '.join(map(str, b['after'])) or '–'} | {cost} |")
+
+
+def _waiting(held: dict, named: dict) -> list[str]:
+    said = lambda w: T("pack.waits", what=", ".join(w)) if isinstance(w, list) else _cell(w)
+    rows = [f"| ⏸️ | **{i}** {named[i]['name']} | {said(w)} | | |" for i, w in list(held.items())[:STUCK]]
+    return rows + ([f"| ⏸️ | {T('pack.more', n=len(held) - STUCK)} | | | |"] if len(held) > STUCK else [])
+
+
+def _commands(shown: list[dict], free: list[dict], form: str | None) -> list[str]:
+    in_series = ["", *(f"{b['n']}. `{order(b['ids'], 'delegate')}`" for b in shown)]
+    if form == "delegate" or len(free) < 2:
+        return in_series + (["", T("pack.in_series")] if form == "subagents" else [])
+    at_once = ["", T("pack.at_once", which=", ".join(str(b["n"]) for b in free),
+                     run=order([i for b in free for i in b["ids"]], "subagents"))]
+    return at_once if form == "subagents" else in_series + at_once
 
 
 def _cell(text: str) -> str:

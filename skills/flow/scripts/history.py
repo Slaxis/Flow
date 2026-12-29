@@ -77,11 +77,19 @@ def _not_landed(line: dict) -> bool:
 
 def _test_of(lines: list[dict], at: int, line: dict) -> int | None:
     """The first hand test that had the batch: after it, of its version or a newer one, with something that counts. A batch
-    that was not in `dev` yet is tested only after the line that merged it."""
+    that was not in `dev` yet is tested only after the line that merged the last of it."""
     if _not_landed(line):
-        merged = _next(lines, at, "feature", lambda l: set(_ids(line)) <= set(_ids(l)))
-        return None if merged is None else _test_of(lines, merged, lines[merged])
-    return _next(lines, at, "notes", lambda l: score(tally(l)) is not None and _vkey(l.get("version")) >= _vkey(line.get("version")))
+        merged = list(_merges(lines, at, line).values())
+        if not merged or None in merged:
+            return None
+        at = max(merged)
+    version = _vkey(lines[at].get("version"))
+    return _next(lines, at, "notes", lambda l: score(tally(l)) is not None and _vkey(l.get("version")) >= version)
+
+
+def _merges(lines: list[dict], at: int, line: dict) -> dict[str, int | None]:
+    """Of each feature of a batch that was not in `dev` yet, the line that merged it: a batch may be merged in parts."""
+    return {i: _next(lines, at, "feature", lambda l, i=i: i in _ids(l) and not _not_landed(l)) for i in _ids(line)}
 
 
 def _next(lines: list[dict], at: int, kind: str, wanted) -> int | None:

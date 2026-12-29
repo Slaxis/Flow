@@ -55,6 +55,15 @@ class ReadTest(unittest.TestCase):
         both = history.turns([built, notes("0.2.0"), merged, notes("0.2.1", correct=1)])
         self.assertEqual([(t["reward"]["version"], t["reward"]["shared"]) for t in both], [("0.2.1", 1)] * 2, "two lines, one batch")
 
+    BUILT, MERGED = {"after": {"landed": False}}, {"after": {"landed": True}}
+
+    def test_a_batch_merged_in_parts_is_judged_by_the_first_test_that_had_all_of_it(self):
+        built = batch("0.2.0", ["F1", "F2"], **self.BUILT)
+        half = [built, batch("0.2.1", ["F2"], **self.MERGED), notes("0.2.1")]
+        self.assertIsNone(history.turns(half)[0]["reward"], "F1 was not there")
+        whole = history.turns([*half, batch("0.2.2", ["F1", "F9"], **self.MERGED), notes("0.2.2", correct=1)])
+        self.assertEqual([t["reward"]["version"] for t in whole], ["0.2.2", "0.2.1", "0.2.2"])
+
     def test_what_was_chosen_is_told_from_what_was_recommended(self):
         said = {"skill": "/feature", "kind": "build", "ids": ["F1", "F2"]}
         followed = lambda ids, rec: history.turns([batch("0.1.0", ids, recommended=rec)])[0]["followed"]

@@ -320,7 +320,7 @@
 
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
-| T88 | o teste de fumaça dos agentes com nome |  | doing | a note in `research/data/`, with what was expected written first: the agent of a call that named a model and an effort ran in them, by the ledger; what a call with none inherits; whether the effort of the session can be read |
+| T88 | o teste de fumaça dos agentes com nome |  | dev | 0.20.24: `research/data/2026-12-29-agentes-com-nome.md`, the hypotheses committed before the first agent; nine cases, each ran in the model and the effort expected, by the record of the session; one of the eight hypotheses fell in part: a new agent is not found at once by an open session |
 | F174 | os papéis no contrato |  | dev | 0.20.18: `tests/test_roles.py`: the contract names each role with what it reads, returns and may write, and every skill that opens an agent names its role |
 | F175 | os agentes do Flow com nome | T88, F174 | todo | after the install the five agents are in the user's folder of agents, and the uninstall takes them out; the package carries them and `SECURITY.md` lists the folder; a hostile review opens `flow-hostile`, by the ledger |
 

@@ -11,7 +11,8 @@ Leituras ainda sem achado: [`data/2026-12-24-fases-dos-tres-blocos.md`](data/202
 literatura diz dos três blocos do canon ao longo da vida de um projeto (a base do T86); e
 [`data/2026-12-25-fontes-complexidade-fabrica-e-agentes.md`](data/2026-12-25-fontes-complexidade-fabrica-e-agentes.md),
 o que ela diz dos tipos de decisão dentro da complexidade e do remédio de cada forma, da fábrica escura e de agentes
-que chamam agentes (ainda sem item no plano).
+que chamam agentes (a base da decisão 0024, a equipe do Flow). Medido sobre ela:
+[`data/2026-12-29-agentes-com-nome.md`](data/2026-12-29-agentes-com-nome.md), o modelo e a carga em que um agente com nome roda.
 
 ## Pergunta
 

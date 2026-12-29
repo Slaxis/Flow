@@ -2,7 +2,7 @@
 
 Status: accepted · 2026-12-25 · who decides the team, the ceiling and the speech button are the author's; the roles,
 the three ready teams and the order of the steps are [P], approved by the author. F174 wrote the roles in the
-contract (section 11, 0.20.18). Not built yet: T88, F175 to F184 and T89 build it, and until then Flow works as "What it replaces" says.
+contract (section 11, 0.20.18). T88 proved the ground (0.20.24). Not built yet: F175 to F184 and T89 build it, and until then Flow works as "What it replaces" says.
 
 ## The author's words
 
@@ -117,13 +117,24 @@ ledger of this repo:
 
 ## Still open
 
-- What an agent inherits when a call names no effort, and whether Flow can read the effort of the session (T88).
 - Whether the recommendations hold, by the stored rounds of hostile review run again with two teams (T89).
 - How `effort` (F103) and the ready teams fit [P]: the word names the ready team, and `team` keeps what the operator
   changed role by role. Settled in the plan of F176.
 - Left for later: Flow as a plugin of Claude Code (it renames every command), a builder isolated per feature, teams
   of agents, an agent that opens agents beyond one layer, and an auxiliary stronger than the session, which the
   ceiling forbids.
+
+## 2026-12-29: what was measured (T88)
+
+`research/data/2026-12-29-agentes-com-nome.md`, one case of each, in Claude Code 2.1.358:
+
+- A named agent runs in the model and the effort of its file; those of the call win, each by itself.
+- With no effort named, an agent on the model of the session runs at the effort of the session; on another model, at `medium`
+  whatever the session has. So every role that changes model names its load.
+- Claude Code holds no ceiling: an agent may run above the session. Item 5 is held by `flow.py`.
+- A skill and a script read the effort of the session (`CLAUDE_EFFORT`); neither reads its model from the environment.
+- The record of a session keeps the model and the effort of each answer: the cost by role can be told (F179).
+- An open session finds a new agent from its next message on, and only when the folder of agents existed when it opened.
 
 ## 2026-12-26: each role is a sector
 

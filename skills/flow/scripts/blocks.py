@@ -1,6 +1,6 @@
 """The blocks of `/pack` (F213): the next open features, cut into batches ready to run. Two go in the same block when one
 waits for the other or both touch the same file; two blocks run at the same time only when nothing ties them. The skill
-reads the code and says the files; the cut is worked out here, the same each time, and is written nowhere."""
+reads the code and says the files; the cut is worked out here, the same each time, the last proposal is kept by `proposal.py`."""
 from __future__ import annotations
 
 import json
@@ -49,7 +49,7 @@ def candidates(now, requests: dict[str, str]) -> list[dict]:
 
 def answers(raw: bytes, found: list[dict], root: Path) -> tuple[dict, dict]:
     """What the skill read of each candidate, `{"F1": {"files": [...]}, "F2": {"hold": "the question"}}`, and what is of
-    them all: `blocks`, their stories, once it has them, and `one_writer`. `opens_agents` marks a feature an agent cannot build."""
+    them all: `blocks`, their stories, once it has them, `one_writer`, and the way it recommends, `because` of what. `opens_agents` marks a feature an agent cannot build."""
     try:
         said = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=_once)
     except (json.JSONDecodeError, UnicodeDecodeError):
@@ -70,8 +70,8 @@ def answers(raw: bytes, found: list[dict], root: Path) -> tuple[dict, dict]:
 
 def _of_all(said: dict) -> dict:
     """What the answer says of the whole, taken out of it: what is left has the ids of features for keys."""
-    rest = {k: said.pop(k, None) for k in ("blocks", "one_writer")}
-    if not isinstance(rest["one_writer"], (bool, type(None))):
+    rest = {k: said.pop(k, None) for k in ("blocks", "one_writer", "recommend", "because")}
+    if not isinstance(rest["one_writer"], (bool, type(None))) or not all(isinstance(rest[k], (str, type(None))) for k in ("recommend", "because")):
         raise ValueError(T("pack.no_json"))
     return rest
 

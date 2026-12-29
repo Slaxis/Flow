@@ -84,7 +84,7 @@ from holding a close: the alert stays in every report.
 | see the plan | `/checklist` | a release, pack, feature or batch, read-only |
 | jot something down while it works | `/note` | keeps one loose note while Flow works, word for word, with no analysis; alone, it lists the ones waiting |
 | tell what you thought of the test | `/test-notes` | turns the notes of a hand test into the plan, with the loose ones `/note` kept |
-| group the next features into batches ready to run | `/pack` | reads which files each one touches and proposes blocks, each with a name, what it brings, what it waits for and its command to copy, with the graph of who waits for whom and the strategies compared; it builds nothing |
+| group the next features into batches ready to run | `/pack` | reads which files each one touches and proposes packs, each with an id, a name, what it brings and what it waits for, with the graph of who waits for whom and one suggestion of how to run them. Bare it builds nothing; `/pack P1` builds that pack, `/pack [P1, P3]` two at once, with the flags of `/feature` |
 | build one feature, or a batch | `/feature` | plans, then builds, a feature or a batch; a feature that changes code goes through the hostile review before `dev`; `--delegate` gives the whole batch to one agent |
 | build everything up to a point | `/leap` | moves the pointer of the release to a feature and builds everything up to it, one by one or all at once by the mode, then asks for the hand test; alone, it shows the track, the order the features are built in |
 | open and follow PRs | `/pr` | opens, follows and merges the PRs into the integration branch |
@@ -138,7 +138,8 @@ skills/flow/engines.json      the stations of a build and what each effort puts 
 skills/flow/scripts/engines.py   reads it: what each station runs in a call
 skills/flow/scripts/lines.py   a file of one JSON per line, read so that a damaged line loses no other
 skills/flow/scripts/blocks.py   the blocks of /pack: what goes together, and what may run at the same time
-skills/flow/scripts/packview.py the screen of /pack: the graph, the name and the story of each block, the strategies
+skills/flow/scripts/packview.py the screen of /pack: the graph, the name and the story of each pack, the strategies
+skills/flow/scripts/proposal.py the last proposal of /pack, and the command of /pack P1
 skills/flow/scripts/split.py    how a batch is shared out among agents: the cheapest split, or the most parallel one
 skills/flow/scripts/notes.py   the loose notes of /note
 skills/flow/scripts/gitwatch.py   what git and gh prove of the plan, for --sync

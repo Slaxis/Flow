@@ -5,6 +5,15 @@ import json
 from pathlib import Path
 
 
+def hide(folder: Path) -> None:
+    """A folder Flow keeps in a project ignores itself, before the first file is in it: the .gitignore nearest a file wins over
+    every other, on any branch, and no file of the repo changes, so a build underway sees nothing."""
+    mark = folder / ".gitignore"
+    if not mark.is_file():
+        folder.mkdir(parents=True, exist_ok=True)
+        mark.write_text("*\n", encoding="utf-8")
+
+
 def append_line(path: Path, line: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     glued = path.is_file() and path.stat().st_size and not path.read_bytes().endswith((b"\n", b"\r"))

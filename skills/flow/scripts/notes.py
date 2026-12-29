@@ -4,10 +4,8 @@ so a note that arrives meanwhile goes on waiting."""
 import datetime as dt
 import uuid
 
-from pathlib import Path
-
 from lang import T
-from lines import append_line, read_lines
+from lines import append_line, hide, read_lines
 
 FILE = ".claude/flow-notes/notes.jsonl"
 
@@ -24,21 +22,12 @@ def waiting(p) -> list[dict]:
     return [line for line in lines if "taken" not in line and line["id"] not in taken]
 
 
-def _hide(folder: Path) -> None:
-    """The folder ignores itself, before the first note is in it: the .gitignore nearest a file wins over every other, on
-    any branch, and no file of the repo changes, so a build underway sees nothing."""
-    mark = folder / ".gitignore"
-    if not mark.is_file():
-        folder.mkdir(parents=True, exist_ok=True)
-        mark.write_text("*\n", encoding="utf-8")
-
-
 def keep_note(p, version: str, raw: bytes) -> None:
     """The text comes in bytes, by the standard input: no shell reads it, and it is kept as typed."""
     text = raw.decode("utf-8").removeprefix("\ufeff").replace("\r\n", "\n").removesuffix("\n")
     if not text.strip():
         raise ValueError(T("note.empty"))
-    _hide((p.home / FILE).parent)
+    hide((p.home / FILE).parent)
     append_line(p.home / FILE, {"id": uuid.uuid4().hex[:8], "at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
                                 "version": version, "text": text})
 

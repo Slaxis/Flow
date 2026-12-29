@@ -1,4 +1,5 @@
-"""The last proposal of `/pack`, kept so that a pack runs by its id (F223, F224): `/pack P1` is the `/feature` proposed for it.
+"""The last proposal of `/pack`, kept so that a pack runs by its id (F223, F224): `/pack P1` is the `/feature` proposed for it,
+and says which step of its pipeline comes after (F228).
 It stays on this machine, in a folder that ignores itself, and each `/pack` writes over the one before. What runs is checked
 against the plan of now: a pack built, changed or waiting since then is refused, with the reason."""
 from __future__ import annotations
@@ -12,7 +13,7 @@ import split
 from blocks import form_of, needs_of
 from lang import T
 from lines import hide
-from packview import call, called
+from packview import call, called, lettered
 from plan import tables
 from track import BUILT
 
@@ -20,14 +21,15 @@ FILE = ".claude/flow-packs/last.json"
 FORMS = ("delegate", "subagents", split.MAX)
 
 
-def keep(p, now, blocks: list[dict], said: dict, one_writer: bool) -> None:
+def keep(p, now, blocks: list[dict], said: dict, one_writer: bool, ways: dict) -> None:
     """The packs as the screen shows them, with what the split of `--subagents` needs and a mark of each feature as it was."""
     marks = _marks(p, now)
     packs = [{"n": b["n"], "icon": b["icon"], "name": b["name"], "ids": b["ids"], "after": b["after"], "alone": b["alone"],
               "marks": {i: marks[i] for i in b["ids"]}, "files": {i: said[i]["files"] for i in b["ids"]}} for b in blocks]
+    lines = [{"id": letter, "steps": [[b["n"] for b in step] for step in steps]} for letter, steps in lettered(ways).items()]
     hide((p.home / FILE).parent)
     (p.home / FILE).write_text(json.dumps({"at": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "one_writer": one_writer,
-                                           "packs": packs}, ensure_ascii=False, indent=1), encoding="utf-8")
+                                           "packs": packs, "pipelines": lines}, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 def _marks(p, now) -> dict[str, str]:
@@ -54,16 +56,53 @@ def run(p, now, typed: str, requests: dict, flags: dict[str, bool], effort: str 
     kept = last(p)
     if not kept["packs"]:
         raise ValueError(f"{T('pack.nothing').strip()} {T('pack.again')}")
+    if whole := _pipeline(kept, typed):
+        begin = _left(now, kept, whole, set())
+        raise ValueError(T("pack.whole", call=call(begin)) if begin else f"{T('pack.over')} {T('pack.again')}")
     packs = _chosen(kept["packs"], typed)
     _holds(p, now, packs, kept["packs"], requests)
     form = _form(packs, flags, bool(kept.get("one_writer")))
     entries = {i: {"files": files, **({"opens_agents": True} if b["alone"] else {})} for b in packs for i, files in b["files"].items()}
-    return {"packs": [called(b) for b in packs], "run": _command([i for b in packs for i in b["ids"]], form, flags, effort, high),
+    return {"packs": [called(b) for b in packs], "next": _next(now, kept, packs), "run": _command([i for b in packs for i in b["ids"]], form, flags, effort, high),
             "split": {**entries, "one_writer": bool(kept.get("one_writer"))}}
 
 
+def _words(typed: str) -> set[str]:
+    return {w.upper() for w in re.findall(r"[^\s,\[\]]+", typed)}
+
+
+def _pipelines(kept: dict) -> dict[str, list[list[int]]]:
+    """The pipelines by their letters, the marked one first. A proposal of before them, or a damaged one, has none."""
+    known, lines = {b["n"] for b in kept["packs"]}, kept.get("pipelines")
+    try:
+        out = {line["id"]: [list(step) for step in line["steps"]] for line in lines}
+        return out if all(known.issuperset(step) for steps in out.values() for step in steps) else {}
+    except (KeyError, TypeError):
+        return {}
+
+
+def _pipeline(kept: dict, typed: str) -> list[list[int]] | None:
+    return next((steps for letter, steps in _pipelines(kept).items() if letter in _words(typed)), None)
+
+
+def _next(now, kept: dict, packs: list[dict]) -> dict | None:
+    """What the author types after these packs: the next step of the pipeline they are a step of, the marked one when they are
+    of several or of none."""
+    typed, lines = {b["n"] for b in packs}, list(_pipelines(kept).values())
+    mine = [steps for steps in lines if any(set(step) == typed for step in steps)] or lines
+    left = _left(now, kept, mine[0], typed) if mine else []
+    return {"call": call(left), "packs": [called(b) for b in left]} if left else None
+
+
+def _left(now, kept: dict, steps: list[list[int]], typed: set[int]) -> list[dict]:
+    """The first step with a pack still to build, and only those packs of it."""
+    ready = typed | {b["n"] for b in kept["packs"] if all(now["state"].get(i, "done") in BUILT for i in b["ids"])}
+    step = next((rest for s in steps if (rest := set(s) - ready)), set())
+    return [b for b in kept["packs"] if b["n"] in step]
+
+
 def _chosen(packs: list[dict], typed: str) -> list[dict]:
-    asked = {w.upper() for w in re.findall(r"[^\s,\[\]]+", typed)}
+    asked = _words(typed)
     wrong = sorted(asked - {f"P{b['n']}" for b in packs})
     if wrong or not asked:
         raise ValueError(T("pack.unknown", ids=", ".join(wrong) or "—", known=", ".join(f"P{b['n']}" for b in packs)))

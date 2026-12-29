@@ -137,7 +137,7 @@ from doctor import ANSWERS, DUE, HORIZON, MARK, SCHEDULES, URGENT, answer, by_ha
 from rc import (ASKED_FIX, MOVED_ON, NO_RC, PROVEN, holds, move_lines, move_problems, proof, proof_lines, prover_test, tally, users, verdict_lines,
                 verdicts)
 from turn import turn_block
-from packview import blank, told, view
+from packview import blank, pipelines, told, view
 from track import move_pointer, pointer, refusal, stretch, track_header, track_moves, track_problems, track_table
 
 HERE = Path(__file__).resolve().parent
@@ -1319,10 +1319,11 @@ def cmd_pack(args, now: Plan) -> None:
         if cut and rest["blocks"] is None:
             return _json({"blocks": blank(cut, found, said)}, 1)
         cut = told(cut, rest["blocks"]) if cut else []
-        screen = view(f"{p.title} · v{now['version']}", cut, found, held, usual_energy(p, args.effort), form, rest)
+        ways = pipelines(cut, form, rest) if cut else {}
+        screen = view(f"{p.title} · v{now['version']}", cut, found, held, usual_energy(p, args.effort), form, rest, ways)
     except ValueError as e:
         sys.exit(f"flow: --pack: {e}")
-    proposal.keep(p, now, cut, said, bool(rest["one_writer"]))
+    proposal.keep(p, now, cut, said, bool(rest["one_writer"]), ways)
     print("\n".join(screen))
 
 

@@ -151,13 +151,13 @@ class PackTest(unittest.TestCase):
         said = re.sub(r"(Nome de|é|fim de|teste de) F|\*\*Features:.*", "", out)
         self.assertNotRegex(said, r"\bF\d|a\.py", "the ids of the features have one line, the last of the story")
 
-    def test_the_graph_and_the_strategies_that_fit_with_one_recommended(self):
+    def test_the_graph_and_the_pipelines_that_fit_with_one_recommended(self):
         self.plan([("F6", "F3", "todo"), ("F7", "", "todo"), ("F8", "", "todo"), ("F9", "", "todo")])
         apart = touch(F3=["a.py"], F4=["a.py"], F5=["b.py"], F6=["a.py"], F7=["a.py"], F8=["a.py"], F9=["c.py"])
         out = self.screen(apart).replace("\r", "")
         self.assertIn("P1 🎵 Nome de F3 ┄┄► P3 🎵 Nome de F8\nP2 🎵 Nome de F5   (livre)\n", out, "the same file is not a dependency")
         rows = [l for l in out.splitlines() if l.startswith("| ") and "---" not in l][1:]
-        self.assertEqual([r.split(" | ")[0] for r in rows], ["| **Sob medida** ✅", "| Subagents", "| Delegate"])
+        self.assertEqual([r.split(" | ")[0] for r in rows], ["| **A · Sob medida** ✅", "| B · Ao mesmo tempo", "| C · Em série"])
         self.assertEqual([r.split(" | ")[-1] for r in rows],
                          ["`/pack [P1, P2, P4]` → `/pack P3` |", "`/pack [P1, P2, P4]` |", "`/pack P1` → `/pack P2` → `/pack P3` → `/pack P4` |"])
         writer = self.screen({**apart, "one_writer": True})
@@ -180,7 +180,7 @@ class PackTest(unittest.TestCase):
 
     def test_with_everything_free_nothing_is_left_for_another_pack(self):
         out = self.screen(self.ALL)
-        self.assertIn("| **Subagents** ✅", out)
+        self.assertIn("| **A · Ao mesmo tempo** ✅", out)
         self.assertNotIn("O resto", out)
 
     def test_every_command_it_prints_runs(self):
@@ -221,7 +221,7 @@ class PackTest(unittest.TestCase):
                 self.assertIn(end.split(" · ")[0], marked)
                 self.assertEqual((out.count("👉"), out.count("✅"), out.count("/feature")), (1, 1, 0))
         typed = self.screen({**free, "recommend": "subagents", "because": "tudo livre"}, "--flags", "delegate")
-        self.assertTrue(typed.rstrip().endswith("👉 `/pack P1`"), "the reason of another strategy stays out")
+        self.assertTrue(typed.rstrip().endswith("👉 `/pack P1`"), "the reason of another pipeline stays out")
         self.assertIn("mixed", self.refused({**free, "recommend": "mixed"}))
 
     def refused(self, touches):
@@ -296,6 +296,61 @@ class PackTest(unittest.TestCase):
                 said = self.ask(last)
                 self.assertIn("F6: espera F3", said)
                 self.assertNotIn("`/pack", said)
+
+    def state(self, *ids, to="dev"):
+        path = self.dir / "docs" / "CHECKLIST.md"
+        for i in ids:
+            now, n = re.subn(rf"(\| {i} \|[^|]*\|[^|]*\|) \w+ ", rf"\1 {to} ", path.read_text())
+            self.assertEqual(n, 1, i)
+            path.write_text(now)
+
+    def test_the_screen_says_that_a_command_runs_its_step_and_no_more(self):
+        """F228: "eu não entendi direito se executar pack P1 executa o grafo que ele sugeriu ou se só executa P1"."""
+        said = "Cada comando roda só o seu passo"
+        self.assertIn(said, self.screen(self.ALL))
+        self.assertIn(said, self.screen(self.ALL, "--flags", "delegate"))
+        self.assertNotIn(said, self.screen(self.ALL, "--flags", "subagents"), "one step: nothing comes after it")
+
+    def test_each_step_names_the_next_of_its_pipeline_and_the_last_names_none(self):
+        """F228: P1 and P2 free, P3 after P1. A is [P1, P2] then P3; the one in series is P1, P2, P3."""
+        self.plan([("F6", "F3", "todo")])
+        with (self.dir / "docs" / "CHECKLIST.md").open("a") as f:
+            f.write("| F4 | the fourth | | todo | |\n| F5 | the fifth | | todo | |\n")
+        self.screen({**touch(F3=["a.py"], F4=["a.py"], F5=["c.py"]), "F6": {"files": ["b.py"], "opens_agents": True}})
+        packs = json.loads((self.dir / ".claude/flow-packs/last.json").read_text(encoding="utf-8"))["packs"]
+        self.assertEqual([b["ids"] for b in packs], [["F3", "F4"], ["F5"], ["F6"]])
+        both = self.ask("P1,P2")["next"]
+        self.assertEqual(both, {"call": "/pack P3", "packs": ["P3 🎵 Nome de F6"]})
+        self.assertEqual(self.ask("P1")["next"]["call"], "/pack P2", "a step of the one in series only")
+        self.state("F3", "F4")
+        self.assertEqual(self.ask("P2")["next"]["call"], "/pack P3", "what is built is skipped")
+        self.assertEqual(self.ask("P3")["next"]["call"], "/pack P2", "what was left behind comes back")
+        self.state("F5")
+        self.assertIsNone(self.ask("P3")["next"])
+
+    def test_a_step_half_built_goes_on_with_what_is_left_of_it(self):
+        self.plan([("F6", "F3", "todo")])
+        self.screen({**touch(F3=["a.py"], F4=["b.py"], F5=["c.py"]), "F6": {"files": ["d.py"], "opens_agents": True}})
+        self.state("F3")
+        self.assertIn("`/pack [P2, P3]`", self.ask("A"))
+
+    def test_a_whole_pipeline_is_refused_by_its_letter_with_the_step_to_begin_by(self):
+        self.screen(self.ALL)
+        for typed in ("A", "a", "[A]", "A,P1"):
+            with self.subTest(typed):
+                self.assertIn("comece por `/pack [P1, P2]`", self.ask(typed))
+        self.assertIn("comece por `/pack P1`", self.ask("B"))
+        self.assertIn("P1, P2", self.ask("Z"))
+
+    def test_a_proposal_kept_with_no_pipelines_still_runs(self):
+        self.screen(self.ALL)
+        file = self.dir / ".claude/flow-packs/last.json"
+        kept = json.loads(file.read_text(encoding="utf-8"))
+        for wrong in (None, 3, [3], [{"id": "A", "steps": [["x"]]}], [{"id": "A", "steps": [[9]]}]):
+            with self.subTest(wrong):
+                file.write_text(json.dumps({**{k: v for k, v in kept.items() if k != "pipelines"}, **({"pipelines": wrong} if wrong else {})}), encoding="utf-8")
+                said = self.ask("P1")
+                self.assertEqual((said["run"], said["next"]), ("/feature [F3, F4] --delegate", None))
 
     def test_a_pack_that_opens_agents_is_built_by_the_session(self):
         self.screen({**self.ALL, "F3": {"files": ["c.py"], "opens_agents": True}})

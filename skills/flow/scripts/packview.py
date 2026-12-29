@@ -60,7 +60,7 @@ def view(title: str, blocks: list[dict], found: list[dict], held: dict, mean: fl
         steps = ways.get(form, ways["delegate"])[:1]
         shown, close = steps[0], _copy(steps) + ([] if form in ways else _why_not(one_writer))
     else:
-        shown, close = blocks, _compare(ways, one_writer) + _copy(next(iter(ways.values())))
+        shown, close = blocks, _compare(ways, one_writer) + _copy(next(iter(ways.values()))) + _others(ways)
     return [T("pack.title", title=title), *([] if form else ["", "```", *graph(blocks), "```"]),
             *(line for b in shown for line in _story(b, blocks, mean)), *_waiting(held, found), *close]
 
@@ -98,6 +98,12 @@ def _why_not(one_writer: bool) -> list[str]:
 
 def _copy(steps: list[list[dict]]) -> list[str]:
     return ["", T("pack.copy"), *(f"{n}. {' + '.join(map(called, step))}: `{order(step)}`" for n, step in enumerate(steps, 1))]
+
+
+def _others(ways: dict) -> list[str]:
+    """The commands of the strategies not recommended, one line each: the choice is the author's."""
+    rows = [f"- {T('pack.way.' + way)}: {' → '.join(f'`{order(step)}`' for step in steps)}" for way, steps in list(ways.items())[1:]]
+    return ["", T("pack.others"), *rows] if rows else []
 
 
 def order(step: list[dict]) -> str:

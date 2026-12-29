@@ -281,6 +281,7 @@
   "pack.nothing": "Nada pronto para rodar: tudo o que vem espera alguma coisa.\n",
   "pack.one_form": "`--delegate` é um agente em série, `--subagents` são vários ao mesmo tempo: diga uma das duas",
   "pack.one_writer": "`--subagents` não entra: este projeto tem um escritor só.",
+  "pack.others": "Se preferir outra:",
   "pack.same": "os mesmos arquivos: {files}",
   "pack.size": "{n} features",
   "pack.size.one": "1 feature",

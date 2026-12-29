@@ -161,6 +161,8 @@ class PackTest(unittest.TestCase):
         self.assertEqual([r.split(" | ")[-1] for r in rows], ["2 |", "1 |", "4 |"])
         self.assertIn("`/feature [F3, F4, F6, F7, F5, F9] --subagents`", out)
         self.assertIn("2. 🎵 Nome de F8: `/feature F8 --delegate`", out)
+        self.assertIn("- Subagents: `/feature [F3, F4, F6, F7, F5, F9] --subagents`", out, "every strategy has its commands")
+        self.assertIn("- Delegate: `/feature [F3, F4, F6, F7] --delegate` → `/feature F5 --delegate` → `/feature F8 --delegate`", out)
         writer = self.screen({**apart, "one_writer": True})
         self.assertNotIn("/feature [F3, F4, F6, F7, F5", writer)
         self.assertIn("um escritor só", writer)

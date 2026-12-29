@@ -158,6 +158,17 @@ class LedgerTest(unittest.TestCase):
         self.assertNotIn("before", self.close("--since", "start.json"))
         self.assertIn("--since", self.said)
 
+    def test_only_the_line_that_used_a_start_closes_it(self):
+        self.run_flow("--save", "one.json")
+        self.run_flow("--save", "two.json")
+        self.run_flow("--ledger", "HEAD", "--ids", "F2")
+        self.assertIn("before", self.close("--since", "one.json"), "the line of another batch, with no start, closed nothing")
+        line = self.close("--since", "two.json")
+        self.assertIn("before", line, "nor did one that used another start")
+        self.assertEqual(line["started"], json.loads((self.dir / "two.json").read_text(encoding="utf-8"))["start"]["at"])
+        for used in ("one.json", "two.json"):
+            self.assertNotIn("before", self.close("--since", used))
+
     def test_a_start_that_cannot_be_read_writes_nothing(self):
         (self.dir / "half.json").write_text("{", encoding="utf-8")
         for wrong in ("none.json", "half.json", "git:HEAD"):

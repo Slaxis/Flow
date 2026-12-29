@@ -38,20 +38,19 @@ def start(p, now, found: dict | None, step: dict) -> dict:
 
 
 def read_start(p, path: str | None) -> dict | None:
-    """The start of this batch, from the file `--save` wrote; None when it has none, or when it is of a turn already closed.
+    """The start of this batch, from the file `--save` wrote; None when it has none, or when a line already has it (`started`).
     A file that cannot be read is an error: the line could not be put right later."""
     if not path:
         return None
     try:
         kept = json.loads(Path(path).read_text(encoding="utf-8")).get("start")
-        at = moment(kept["at"])
-        kept = {"before": dict(kept["state"]), "recommended": dict(kept["recommended"])}
+        kept = {"started": kept["at"], "before": dict(kept["state"]), "recommended": dict(kept["recommended"])}
     except (OSError, ValueError, AttributeError) as e:  # no file, no JSON, no object
         raise ValueError(T("turns.bad_start", path=path)) from e
     except (KeyError, TypeError):  # a file of an older Flow
         return None
-    closed = [moment(l.get("at")) for l in ledger_lines(p) if l.get("kind") == "feature"]
-    return None if at is None or any(c and c > at for c in closed) else kept
+    used = any(l.get("started") == kept["started"] for l in ledger_lines(p))
+    return None if used or moment(kept["started"]) is None else kept
 
 
 def close(p, now, found: dict | None, ids: list[str]) -> dict:

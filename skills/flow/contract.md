@@ -304,8 +304,8 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   in the `.gitignore` of the repo that holds it. A line nobody can read (the file edited by hand, F135) is left out,
   never erased, and the header says which.
 
-- **The turn** (F192, decision 0027): the line of a batch is one turn of the machine: the state it started from (`before`: the last canon
-  measured, the urgencies, S̄, q, the piles), what Flow recommended then (`recommended`: the skill and the ids), the action with its
+- **The turn** (F192, decision 0027): the line of a batch is one turn of the machine: the state it started from (`started`, when, which
+  tells one start from another: each is used by one line; `before`: the last canon measured, the urgencies, S̄, q, the piles), what Flow recommended then (`recommended`: the skill and the ids), the action with its
   knobs (the ids, the mode, the effort, the flags, `high`, the model) and the state after (`after`, with the canon the line measures). The
   reward is no field: `flow.py --turns` joins it when it reads, from the first hand test that had the batch, and keeps its
   parts apart (the satisfaction, how much the canon moved, the energy), since nothing says yet what one weighs against another. It learns

@@ -197,6 +197,17 @@ class LedgerTest(unittest.TestCase):
         for words in ("the third", "Second", "<"):
             self.assertNotIn(words, line)
 
+    def test_a_hand_test_whose_counts_are_no_numbers_is_left_out_and_stops_nothing(self):
+        ledger, good = self.dir / ".claude" / "flow-ledger.jsonl", {**notes("0.1.0"), "notes": 1, "fates": {"approved": 1}}
+        for broken in ({"notes": "1"}, {"notes": None}, {"fates": {"approved": "1"}}, {"fates": ["approved"]}):
+            with self.subTest(broken):
+                ledger.write_text("".join(json.dumps(l) + "\n" for l in ({**good, **broken}, good)), encoding="utf-8")
+                self.run_flow("--save", "start.json")
+                self.assertIn("before", self.close("--since", "start.json"))
+                self.assertIn("do histórico", self.run_flow(), "the header says a line was left out")
+        ledger.write_text(json.dumps({**batch("0.1.0", ["F1"]), "notes": "a word of the author"}) + "\n", encoding="utf-8")
+        self.assertEqual(len(self.turns()), 1, "only a hand test counts its notes")
+
     def test_with_nothing_kept_it_says_so(self):
         self.assertIn("nenhuma volta", self.run_flow("--turns"))
 

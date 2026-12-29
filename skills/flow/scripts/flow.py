@@ -656,6 +656,7 @@ KEPT_FLAGS = {**{f: (EVERY_MODE, BY_DEFAULT[f]) for f in ("subagents", "verify",
 PASS_FLAGS = ("subagents", "verify", "hostile")
 TYPED_ONLY = ("act", "tracker")
 DELEGATE = "delegate"  # of /feature, for one call (F201): the whole batch to one agent
+RELEASE = "release"  # of /feature, which passes on what it was called with: nothing here reads it
 
 
 def flag_words(text: str) -> dict[str, bool]:
@@ -1598,6 +1599,13 @@ def command(table: dict, args):
     return next((run for name, run in table.items() if getattr(args, name) not in (None, False)), None)
 
 
+def _joined(option: str) -> tuple:
+    """The flags with dashes that are the value of this option: the ones it can keep or refuse by name, and in `--flags` all
+    that /feature takes."""
+    mine = (*KEPT_FLAGS, *TYPED_ONLY, DELEGATE, split.MAX)
+    return {"--config": mine, "--flags": (*mine, RELEASE)}.get(option, ())
+
+
 def dashed(argv: list[str]) -> list[str]:
     """`--config --subagents --no-hostile` as `--config=--subagents,--no-hostile`: argparse takes a value with
     dashes for an option; each flag after the first joins the same value (F96)."""
@@ -1614,8 +1622,7 @@ def dashed(argv: list[str]) -> list[str]:
             out.append(a)  # the counts of the ledger, not the flag of the same name (F3)
         elif out and out[-1] in ("--config", "--flags") and not a.startswith("-"):
             out[-1] += f"={a}"  # `--config a,b` is `--config=a,b`, so a dashed flag after it joins too
-        elif out and out[-1].split("=", 1)[0] in ("--config", "--flags") \
-                and a.lstrip("-").removeprefix("no-") in (*KEPT_FLAGS, *TYPED_ONLY, DELEGATE, split.MAX):
+        elif out and a.lstrip("-").removeprefix("no-") in _joined(out[-1].split("=", 1)[0]):
             out[-1] += f"{',' if '=' in out[-1] else '='}{a}"
         else:
             out.append(a)

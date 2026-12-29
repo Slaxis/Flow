@@ -1,5 +1,6 @@
 """F200: `/feature [ids] --subagents` splits the batch by the cut of `/pack`, and shows the split before the yes."""
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -142,6 +143,18 @@ class SplitTest(unittest.TestCase):
         self.assertIn("F4", self.split("F3,F4", touch(F3=["a"]), ok=False), "its files were not said")
         self.split("", {}, ok=False)
         self.split("F3,F4,F5", self.TWO_TIED, "--flags", "delegate,subagents", ok=False)
+
+    def test_every_flag_feature_takes_goes_on_to_the_script_and_no_other(self):
+        head = (SKILLS / "feature" / "SKILL.md").read_text(encoding="utf-8").split("argument-hint:")[1].splitlines()[0]
+        takes = sorted(set(re.findall(r"--[a-z-]+", head)) - {"--high"})  # `--high <station>` is an option of the script
+        self.assertIn("--release", takes)
+        self.assertIn("2 agentes", self.split("F3,F4,F5", self.TWO_TIED, "--flags", "--subagents",
+                                              *(f for f in takes if f != "--delegate")), "of the two forms, one")
+        self.run_flow("--engine", "--flags", *takes)
+        self.run_flow("--ledger", "HEAD", "--ids", "F1", "--flags", *takes)
+        run = lambda *a: subprocess.run([sys.executable, str(test_flow.SCRIPT), *a], cwd=self.dir, capture_output=True).returncode
+        self.assertNotEqual(run("--engine", "--flags", "--subagents", "--close"), 0)
+        self.assertNotEqual(run("--config", "--release"), 0, "a release is asked for in each call: nothing keeps it")
 
     def test_max_is_of_one_call_and_goes_on_to_the_feature(self):
         out = subprocess.run([sys.executable, str(test_flow.SCRIPT), "--config", "--subagents", "max"], cwd=self.dir, capture_output=True)

@@ -61,8 +61,9 @@ def run(p, now, typed: str, requests: dict, flags: dict[str, bool], effort: str 
     packs = _chosen(kept["packs"], typed)
     _holds(p, now, packs, kept["packs"], requests)
     form = _form(packs, flags, bool(kept.get("one_writer")))
+    after = _next(p, now, kept, packs)
     entries = {i: {"files": files, **({"opens_agents": True} if b["alone"] else {})} for b in packs for i, files in b["files"].items()}
-    return {"packs": [called(b) for b in packs], "next": _next(now, kept, packs), "run": _command([i for b in packs for i in b["ids"]], form, flags, effort, high),
+    return {"packs": [called(b) for b in packs], "next": after, "run": _command([i for b in packs for i in b["ids"]], form, flags, effort, high),
             "split": {**entries, "one_writer": bool(kept.get("one_writer"))}}
 
 
@@ -96,18 +97,28 @@ def _begin(p, now, kept: dict, steps: list[list[int]], requests: dict) -> str:
     return T("pack.begin", call=call(step))
 
 
-def _next(now, kept: dict, packs: list[dict]) -> dict | None:
-    """What the author types after these packs: the next step of the pipeline they are a step of, the marked one when they are
-    of several or of none."""
-    typed, lines = {b["n"] for b in packs}, list(_pipelines(kept).values())
-    mine = [steps for steps in lines if any(set(step) == typed for step in steps)] or lines
-    left = _left(now, kept, mine[0], typed) if mine else []
+def _next(p, now, kept: dict, packs: list[dict]) -> dict | None:
+    """What the author types after these packs: the next step of the pipeline they follow, which is kept, since what is left of a
+    step of one may be a step of another. With none followed yet, the marked one of those these packs are a step of."""
+    typed, ready, lines = {b["n"] for b in packs}, _ready(now, kept), _pipelines(kept)
+    if not lines:
+        return None
+    mine = [letter for letter, steps in lines.items() if any(set(step) - ready == typed for step in steps)] or list(lines)
+    letter = kept["follows"] if kept.get("follows") in mine else mine[0]
+    if letter != kept.get("follows"):
+        (p.home / FILE).write_text(json.dumps({**kept, "follows": letter}, ensure_ascii=False, indent=1), encoding="utf-8")
+    left = _left(now, kept, lines[letter], typed)
     return {"call": call(left), "packs": [called(b) for b in left]} if left else None
+
+
+def _ready(now, kept: dict) -> set[int]:
+    """The packs with nothing left to build."""
+    return {b["n"] for b in kept["packs"] if all(now["state"].get(i, "done") in BUILT for i in b["ids"])}
 
 
 def _left(now, kept: dict, steps: list[list[int]], typed: set[int]) -> list[dict]:
     """The first step with a pack still to build, and only those packs of it."""
-    ready = typed | {b["n"] for b in kept["packs"] if all(now["state"].get(i, "done") in BUILT for i in b["ids"])}
+    ready = typed | _ready(now, kept)
     step = next((rest for s in steps if (rest := set(s) - ready)), set())
     return [b for b in kept["packs"] if b["n"] in step]
 

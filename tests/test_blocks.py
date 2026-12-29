@@ -334,6 +334,19 @@ class PackTest(unittest.TestCase):
         self.state("F3")
         self.assertIn("`/pack [P2, P3]`", self.ask("A"))
 
+    def test_what_is_left_of_a_step_goes_on_in_the_pipeline_the_author_follows(self):
+        """Found by the hostile review: with P1 and P2 built, P3 is what is left of A and also a step of the one in series."""
+        self.plan([("F6", "", "todo"), ("F7", "", "todo")])
+        with (self.dir / "docs" / "CHECKLIST.md").open("a") as f:
+            f.write("| F4 | the fourth | | todo | |\n")
+        for first, then in (("P1,P2,P3", "/pack [P4, P5]"), ("P1", "/pack P4")):
+            with self.subTest(first):
+                self.screen(touch(**{f"F{n}": [f"{n}.py"] for n in range(3, 8)}))
+                self.ask(first)
+                self.state("F3", "F4")
+                self.assertEqual(self.ask("P3")["next"]["call"], then)
+                self.state("F3", "F4", to="todo")
+
     def test_a_whole_pipeline_is_refused_by_its_letter_with_the_step_to_begin_by(self):
         self.screen(self.ALL)
         for typed in ("A", "a", "[A]", "A,P1"):

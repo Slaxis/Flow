@@ -33,7 +33,8 @@ class CutTest(unittest.TestCase):
 
     def test_a_file_is_the_same_however_it_is_written_and_a_folder_holds_its_files(self):
         for a, b in (("src/a.py", "src\\a.py"), ("./src/a.py", "SRC/A.py"), ("src/", "src/a.py"), ("src", "src/x/a.py"),
-                     ("src//a.py", "src/a.py"), ("lib/../src/a.py", "src/a.py"), (".", "src/a.py")):
+                     ("src//a.py", "src/a.py"), ("lib/../src/a.py", "src/a.py"), (".", "src/a.py"), ("src/*", "src/a.py"), ("src/**/*.py", "src/x/a.py"),
+                     ("docs/ação.md", "docs/ac\u0327a\u0303o.md")):
             with self.subTest(a=a, b=b):
                 self.assertEqual(self.cut(["F1", "F2"], {}, touch(F1=[a], F2=[b]))[0], [["F1", "F2"]])
         self.assertEqual(self.cut(["F1", "F2"], {}, touch(F1=["src/a"], F2=["src/ab"]))[0], [["F1"], ["F2"]])
@@ -114,6 +115,19 @@ class PackTest(unittest.TestCase):
             with self.subTest(wrong):
                 self.pack(wrong, ok=False)
 
+    def test_an_absolute_path_is_the_file_of_the_project(self):
+        """Found by the hostile review: a search tool gives the whole path, and the two features went apart."""
+        for whole in (str(self.dir / "a.py"), (self.dir / "a.py").as_posix(), str(self.dir.resolve() / "a.py")):
+            with self.subTest(whole):
+                out = self.pack(touch(F3=[whole], F4=["a.py"], F5=["b.py"]))
+                self.assertIn("`/feature [F3, F4] --delegate`", out)
+                self.assertNotIn(self.dir.name, out, "shown by its path in the project")
+
+    def test_a_hold_with_no_question_holds_nothing_and_the_same_id_twice_is_refused(self):
+        self.assertIn("[F3, F4]", self.pack({**self.ALL, "F3": {"files": ["a.py"], "hold": " "}}))
+        self.pack({**self.ALL, "F3": {"files": ["a.py"], "hold": True}}, ok=False)
+        self.assertIn("F3", self.pack('{"F3": {"files": ["a.py"]}, "F3": {"files": ["b.py"]}, "F4": {"files": ["a.py"]}, "F5": {"files": ["b.py"]}}', ok=False))
+
     def test_what_waits_for_the_author_is_shown_with_the_question_and_out_of_the_commands(self):
         out = self.pack({"F3": {"hold": "qual formato?"}, **touch(F4=["a.py"], F5=["b.py"])})
         self.assertIn("qual formato?", out)
@@ -129,6 +143,26 @@ class PackTest(unittest.TestCase):
         out = self.pack(touch(F5=["b.py"]))
         self.assertIn("`/feature F5 --delegate`", out)
         self.assertNotRegex(out, r"/feature[^`]*F[34]")
+
+
+    def plan(self, rows):
+        road, check = self.dir / "docs" / "ROADMAP.md", self.dir / "docs" / "CHECKLIST.md"
+        road.write_text(road.read_text() + "".join(f"| {i} | item {i} | |\n" for i, _, _ in rows))
+        check.write_text(check.read_text() + "".join(f"| {i} | item {i} | {deps} | {state} | |\n" for i, deps, state in rows))
+
+    def test_a_block_of_one_that_comes_after_another_says_which_one_ties_it(self):
+        self.plan([("F6", "", "todo"), ("F7", "", "todo")])
+        row = next(l for l in self.pack(touch(**{f"F{n}": ["a.py"] for n in range(3, 8)})).splitlines() if l.startswith("| **2**"))
+        self.assertNotIn("não divide nada", row)
+        self.assertIn("ligada ao bloco 1", row)
+
+    def test_what_is_held_takes_no_place_among_the_next_twelve(self):
+        self.plan([("F10", "", "doing"), *((f"F{n}", "F10", "todo") for n in range(11, 30)), ("F30", "", "todo")])
+        said = json.loads(self.run_flow("--pack"))["candidates"]
+        self.assertIn("F30", [c["id"] for c in said if not c["held"]])
+        out = self.pack(touch(**{c["id"]: ["a.py"] for c in said if not c["held"]}))
+        self.assertLessEqual(out.count("⏸️"), 7)
+        self.assertIn("mais 14", out)
 
 
 class VilaTest(unittest.TestCase):

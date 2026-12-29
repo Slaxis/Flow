@@ -1275,7 +1275,7 @@ def cmd_pack(args, now: Plan) -> None:
         form = [f for f, on in flag_words(args.flags).items() if on and f in (DELEGATE, "subagents")]
         if len(form) > 1:
             raise ValueError(T("pack.one_form"))
-        said = answers(sys.stdin.buffer.read(), found)
+        said = answers(sys.stdin.buffer.read(), found, p.root)
     except ValueError as e:
         sys.exit(f"flow: --pack: {e}")
     lines = ledger_lines(p)

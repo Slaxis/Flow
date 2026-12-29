@@ -60,7 +60,7 @@ def close(p, now, found: dict | None, ids: list[str]) -> dict:
     """The state after, for the line of the batch. Its canon is the one the line measures; `landed` says whether the batch is
     where a hand test finds it; None with no id, since nothing says what was built."""
     after = state(p, now, found)
-    return {**{k: v for k, v in after.items() if k not in ("canon", "canon_at")}, 
+    return {**{k: v for k, v in after.items() if k not in ("canon", "canon_at")},
             "landed": all(now["state"].get(i) in IN_DEV for i in ids) if ids else None}
 
 
@@ -167,7 +167,8 @@ def _dict(x) -> dict:
 
 
 def _ids(line: dict) -> list[str]:
-    return line["ids"] if isinstance(line.get("ids"), list) else []
+    ids = line.get("ids")
+    return [i for i in ids if isinstance(i, str)] if isinstance(ids, list) else []
 
 
 def _canon(found) -> dict | None:

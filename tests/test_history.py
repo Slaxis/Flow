@@ -87,6 +87,12 @@ class ReadTest(unittest.TestCase):
         self.assertIn("reward", turn["missing"])
         self.assertIsNotNone(history.turns([batch("0.1.0", []), notes("0.1.0")])[0]["reward"], "a line written before `landed`")
 
+    def test_ids_that_are_no_text_are_ids_the_line_does_not_have(self):
+        found = history.turns([batch("0.1.0", [3, ["F1"], "F2"], recommended={"skill": "/feature", "ids": [4]}), batch("0.1.0", [5])])
+        self.assertEqual([t["action"]["ids"] for t in found], [["F2"], []])
+        self.assertIsNone(found[0]["followed"])
+        self.assertIn("| F2 ", "\n".join(history.table("x", found)))
+
     def test_what_was_chosen_is_told_from_what_was_recommended(self):
         said = {"skill": "/feature", "kind": "build", "ids": ["F1", "F2"]}
         followed = lambda ids, rec: history.turns([batch("0.1.0", ids, recommended=rec)])[0]["followed"]

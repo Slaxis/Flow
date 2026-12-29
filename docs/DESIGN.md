@@ -183,6 +183,7 @@ skills/flow/scripts/energy.py  what a batch really cost, read from the sessions 
                              holds the weights
 skills/flow/scripts/lines.py  a file of one JSON per line (the ledger, the loose notes), read so that a damaged line loses no other
 skills/flow/scripts/blocks.py  the blocks of /pack: which of the next features go together, and which may run at the same time
+skills/flow/scripts/packview.py  the screen of /pack: the name and the story the skill gave each block (F218)
 skills/flow/scripts/notes.py  the loose notes of /note, in a folder of the project that ignores itself
 skills/flow/scripts/gitwatch.py  what git and gh prove, for flow.py: it knows nothing of the plan
 skills/flow/scripts/update.py  the hook that follows the releases of this repo (decision 0014); it knows no other

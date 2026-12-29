@@ -110,7 +110,7 @@ import re
 import sys
 from pathlib import Path
 
-from blocks import answers, candidates, form_of, pack_table
+from blocks import answers, candidates, form_of, propose
 from energy import energy_line, energy_table, moment, per_feature, short
 from gitwatch import git, observe
 from lang import T, languages, name as said_as, names, read as words_of, use
@@ -123,6 +123,7 @@ from doctor import ANSWERS, DUE, HORIZON, MARK, SCHEDULES, URGENT, answer, by_ha
 from rc import (ASKED_FIX, MOVED_ON, NO_RC, PROVEN, holds, move_lines, move_problems, proof, proof_lines, prover_test, tally, users, verdict_lines,
                 verdicts)
 from turn import turn_block
+from packview import blank, told, view
 from track import move_pointer, pointer, refusal, stretch, track_header, track_moves, track_problems, track_table
 
 HERE = Path(__file__).resolve().parent
@@ -1273,12 +1274,16 @@ def cmd_pack(args, now: Plan) -> None:
         if args.pack != "-":
             raise ValueError(T("pack.stdin"))
         form = form_of(flag_words(args.flags))
-        said = answers(sys.stdin.buffer.read(), found, p.root)
+        said, stories = answers(sys.stdin.buffer.read(), found, p.root)
+        cut, held = propose(found, said)
+        if cut and stories is None:
+            return _json({"blocks": blank(cut, found, said)}, 1)
+        cut = told(cut, stories) if cut else []
     except ValueError as e:
         sys.exit(f"flow: --pack: {e}")
     lines = ledger_lines(p)
     mean = per_feature(lines, p.mode, effort_of(p, args.effort)) or per_feature(lines)
-    print("\n".join(pack_table(f"{p.title} · v{now['version']}", found, said, mean and mean[0], form)))
+    print("\n".join(view(f"{p.title} · v{now['version']}", cut, found, held, mean and mean[0], form)))
 
 
 def cmd_canon(args, now: Plan) -> None:

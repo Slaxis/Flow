@@ -26,10 +26,23 @@ features of one theme. `FLOW` is `python "${CLAUDE_SKILL_DIR}/../flow/scripts/fl
    END_OF_THE_FILES
    ```
 
-   Without a flag typed, leave `--flags` out. Paste what it prints, as it prints. A refusal says what is missing: complete it.
-4. **Under it, one line for each block:** 🏄 the one test by hand at its end, "do X; Y should happen", in the words of
+   Without a flag typed, leave `--flags` out. It gives the blocks back, each with its story in blank and `why` its features
+   go together. A refusal says what is missing: complete it.
+4. **Name each block and tell its story** (F218), for someone who does not remember an id: the same call again, the same
+   entries plus `"blocks"`, the list it gave with each blank filled, in the language of the project:
+
+   | Field | What it says |
+   |---|---|
+   | `icon` | one emoji of the subject |
+   | `name` | the result, as the author would say it, 40 letters at most: "New music styles", never "Changes in the audio module" |
+   | `what` | what it is, one sentence of everyday words, no file and no id |
+   | `first` | the order inside: "starts by X, then Y", with why when it is not obvious. What the block waits for is written by the script |
+   | `end` | what the author has or can do when it is over, that they cannot today |
+
+   Paste what it prints, as it prints: the story comes before the ids, which stay only in the command to copy.
+5. **Under it, one line for each block, by its name:** 🏄 the one test by hand at its end, "do X; Y should happen", in the words of
    someone who uses it.
-5. **Recommend one, and stop:** the first block with `--delegate`, unless `--subagents` was typed. Its command alone on the
+6. **Recommend one, and stop:** the first block with `--delegate`, unless `--subagents` was typed. Its command alone on the
    last line: the author typing it is the yes. Say in one line that the files are a forecast, made before building.
 
 - **In this folder one block runs at a time:** two sessions building in the same checkout step on each other. What runs at

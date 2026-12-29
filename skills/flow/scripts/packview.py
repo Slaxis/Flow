@@ -83,7 +83,7 @@ def graph(blocks: list[dict]) -> list[str]:
 
 
 def _compare(ways: dict, one_writer: bool) -> list[str]:
-    rows = [f"| {'**' * (not k)}{T('pack.way.' + way)}{'** ✅' * (not k)} | {T('pack.when.' + way, path=_path(steps))} | {len(steps)} |"
+    rows = [f"| {'**' * (not k)}{T('pack.way.' + way)}{'** ✅' * (not k)} | {T('pack.when.' + ('at_once' if way == 'subagents' and k == 0 else way), path=_path(steps))} | {len(steps)} |"
             for k, (way, steps) in enumerate(ways.items())]
     return ["", T("pack.ways"), "|---|---|--:|", *rows, *(_why_not(one_writer) if len(ways) == 1 else [])]
 

@@ -181,6 +181,11 @@ class PackTest(unittest.TestCase):
         self.assertIn("Nada pode rodar", out)
         self.assertNotIn("espera o anterior", out)
 
+    def test_with_everything_free_nothing_is_left_for_another_pack(self):
+        out = self.screen(self.ALL)
+        self.assertIn("| **Subagents** ✅", out)
+        self.assertNotIn("O resto", out)
+
     def test_every_command_it_prints_is_one_feature_takes(self):
         for flags in ((), ("--flags", "delegate"), ("--flags", "subagents")):
             for asked in re.findall(r"`(/feature [^`]+)`", self.screen(self.ALL, *flags)):

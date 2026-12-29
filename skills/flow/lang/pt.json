@@ -298,6 +298,7 @@
   "pack.way.subagents": "Subagents",
   "pack.ways": "| Estratégia | Quando compensa | Você cola |",
   "pack.what": "**O que é:** {text}",
+  "pack.when.at_once": "tudo já está livre, vai junto: {path}. Mais rápido, e gasta mais tokens",
   "pack.when.delegate": "um agente, um bloco por vez, com um teste seu entre um e outro: {path}",
   "pack.when.mixed": "o que está livre vai junto, o resto espera a vez: {path}. Mais rápido, e gasta mais tokens",
   "pack.when.subagents": "só o que já está livre: {path}. O resto fica para outro `/pack`",

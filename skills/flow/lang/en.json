@@ -298,6 +298,7 @@
   "pack.way.subagents": "Subagents",
   "pack.ways": "| Strategy | When it pays | You paste |",
   "pack.what": "**What it is:** {text}",
+  "pack.when.at_once": "all of it is free, and goes together: {path}. Faster, and it spends more tokens",
   "pack.when.delegate": "one agent, one block at a time, with a test of yours between them: {path}",
   "pack.when.mixed": "what is free goes together, the rest waits its turn: {path}. Faster, and it spends more tokens",
   "pack.when.subagents": "only what is free already: {path}. The rest is for another `/pack`",

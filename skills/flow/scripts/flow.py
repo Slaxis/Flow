@@ -10,7 +10,8 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --config [FLAGS]     the flags this project keeps on; with FLAGS (subagents,no-hostile), keep them
     python flow.py --brief RELEASE|P1,P2   the plan of a release or of packs before they are built
     python flow.py --pack [-] [--flags delegate|subagents]   the next open features, as JSON; with -, reads the files each one
-                                        touches and prints the blocks to run, writing nothing
+                                        touches and prints the packs to run, one suggestion at the end
+    python flow.py --pack P1,P3 [--flags F] [--high S]   the /feature that builds those packs of the last proposal
     python flow.py --split F1,F2 [--flags subagents,max]   how a batch is shared out among agents, from the files each feature
                                         touches (the JSON of --pack -); max is the most parallel split
     python flow.py --sync [--fix]       compare the states with git and the provider; --fix writes them
@@ -120,6 +121,7 @@ from pathlib import Path
 
 import engines
 import history
+import proposal
 import split
 from blocks import answers, candidates, form_of, propose
 from energy import energy_line, energy_table, moment, per_feature, short
@@ -1310,17 +1312,19 @@ def cmd_pack(args, now: Plan) -> None:
         return _json({"candidates": found}, 1)
     try:
         if args.pack != "-":
-            raise ValueError(T("pack.stdin"))
+            return _json(proposal.run(p, now, args.pack, waited_on(now), flag_words(args.flags), args.effort, args.high), 1)
         form = form_of(flag_words(args.flags))
         said, rest = answers(sys.stdin.buffer.read(), found, p.root)
         cut, held = propose(found, said)
         if cut and rest["blocks"] is None:
             return _json({"blocks": blank(cut, found, said)}, 1)
         cut = told(cut, rest["blocks"]) if cut else []
+        screen = view(f"{p.title} · v{now['version']}", cut, found, held, usual_energy(p, args.effort), form, rest)
     except ValueError as e:
         sys.exit(f"flow: --pack: {e}")
-    print("\n".join(view(f"{p.title} · v{now['version']}", cut, found, held, usual_energy(p, args.effort), form,
-                         bool(rest["one_writer"]))))
+    if cut:
+        proposal.keep(p, now, cut, said, bool(rest["one_writer"]))
+    print("\n".join(screen))
 
 
 def cmd_canon(args, now: Plan) -> None:
@@ -1658,7 +1662,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--leap", nargs="?", const="", metavar="ID")
     ap.add_argument("--doctor", nargs="?", const="", choices=("", *ANSWERS), metavar="yes|no")
     ap.add_argument("--note", nargs="?", const="", metavar="-")
-    ap.add_argument("--pack", nargs="?", const="", metavar="-")
+    ap.add_argument("--pack", nargs="?", const="", metavar="-|P1,P2")
     ap.add_argument("--split", metavar="IDS")
     ap.add_argument("--notes", metavar="VERSION")
     ap.add_argument("--loose", default="", metavar="IDS")

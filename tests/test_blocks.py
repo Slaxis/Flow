@@ -100,12 +100,12 @@ class CutTest(unittest.TestCase):
                 self.assertTrue(name == "subagents" or len(done) == len(found))
             for b in found:
                 if touches[b["ids"][0]]["alone"]:
-                    self.assertEqual((len(b["ids"]), "--" in packview.order([b])), (1, False))
+                    self.assertEqual(len(b["ids"]), 1)
 
     def test_the_full_arrow_is_a_need_and_the_dashed_one_only_a_file(self):
         found, _ = blocks.cut(["F1", "F2", "F3"], {"F1": set(), "F2": {"F1"}, "F3": set()},
                               {"F1": {"files": ["a"], "alone": True}, "F2": {"files": ["b"], "alone": True}, "F3": {"files": ["b"]}}, {})
-        self.assertEqual(packview.graph([{**b, "icon": "🎵", "name": b["ids"][0]} for b in found]), ["🎵 F1 ──► 🎵 F2 ┄┄► 🎵 F3"])
+        self.assertEqual(packview.graph([{**b, "icon": "🎵", "name": b["ids"][0]} for b in found]), ["P1 🎵 F1 ──► P2 🎵 F2 ┄┄► P3 🎵 F3"])
 
     def before(self, pairs, n):
         out = {}
@@ -138,40 +138,37 @@ class PackTest(unittest.TestCase):
         if not first.startswith("{"):
             return first
         told = [{**b, "icon": "🎵", "name": "Nome de " + b["ids"][0], "what": "o que é " + b["ids"][0], "first": "a ordem dela",
-                 "end": "o fim de " + b["ids"][0]} for b in json.loads(first)["blocks"]]
+                 "end": "o fim de " + b["ids"][0], "test": "o teste de " + b["ids"][0]} for b in json.loads(first)["blocks"]]
         return self.pack({**touches, "blocks": told}, *flags)
 
     def test_a_block_is_told_by_its_name_its_order_what_it_waits_for_and_where_it_ends(self):
         self.plan([("F6", "F3", "todo"), ("F7", "", "todo"), ("F8", "", "todo")])
         out = self.screen(touch(**{f"F{n}": ["a.py"] for n in range(3, 9)})).replace("\r", "")
-        story = out.split("**🎵 Nome de F7**")[1].split("\n\n")[0]
-        for said in ("2 features", "**O que é:** o que é F7", "**Ordem:** a ordem dela · espera 🎵 Nome de F3", "**No fim:** o fim de F7"):
+        story = out.split("**P2 🎵 Nome de F7**")[1].split("\n\n")[0]
+        for said in ("2 features", "**O que é:** o que é F7", "**Ordem:** a ordem dela · espera P1 🎵 Nome de F3", "**No fim:** o fim de F7", "Teste:** o teste de F7", "F7 → F8"):
             self.assertIn(said, story)
         self.assertIn("não espera nada", out)
-        before = out.split("**Para copiar")[0].replace("Nome de F", "").replace("é F", "").replace("fim de F", "")
-        self.assertNotRegex(before, r"\bF\d|a\.py", "the ids and the files stay out of the story")
+        said = re.sub(r"(Nome de|é|fim de|teste de) F|\*\*Features:.*", "", out)
+        self.assertNotRegex(said, r"\bF\d|a\.py", "the ids of the features have one line, the last of the story")
 
     def test_the_graph_and_the_strategies_that_fit_with_one_recommended(self):
         self.plan([("F6", "F3", "todo"), ("F7", "", "todo"), ("F8", "", "todo"), ("F9", "", "todo")])
         apart = touch(F3=["a.py"], F4=["a.py"], F5=["b.py"], F6=["a.py"], F7=["a.py"], F8=["a.py"], F9=["c.py"])
         out = self.screen(apart).replace("\r", "")
-        self.assertIn("🎵 Nome de F3 ┄┄► 🎵 Nome de F8\n🎵 Nome de F5   (livre)\n", out, "the same file is not a dependency")
+        self.assertIn("P1 🎵 Nome de F3 ┄┄► P3 🎵 Nome de F8\nP2 🎵 Nome de F5   (livre)\n", out, "the same file is not a dependency")
         rows = [l for l in out.splitlines() if l.startswith("| ") and "---" not in l][1:]
         self.assertEqual([r.split(" | ")[0] for r in rows], ["| **Sob medida** ✅", "| Subagents", "| Delegate"])
-        self.assertEqual([r.split(" | ")[-1] for r in rows], ["2 |", "1 |", "4 |"])
-        self.assertIn("`/feature [F3, F4, F6, F7, F5, F9] --subagents`", out)
-        self.assertIn("2. 🎵 Nome de F8: `/feature F8 --delegate`", out)
-        self.assertIn("- Subagents: `/feature [F3, F4, F6, F7, F5, F9] --subagents`", out, "every strategy has its commands")
-        self.assertIn("- Delegate: `/feature [F3, F4, F6, F7] --delegate` → `/feature F5 --delegate` → `/feature F8 --delegate`", out)
+        self.assertEqual([r.split(" | ")[-1] for r in rows],
+                         ["`/pack [P1, P2, P4]` → `/pack P3` |", "`/pack [P1, P2, P4]` |", "`/pack P1` → `/pack P2` → `/pack P3` → `/pack P4` |"])
         writer = self.screen({**apart, "one_writer": True})
-        self.assertNotIn("/feature [F3, F4, F6, F7, F5", writer)
+        self.assertNotIn("/pack [", writer)
         self.assertIn("um escritor só", writer)
 
     def test_a_feature_that_opens_agents_is_a_block_by_itself_built_by_the_session(self):
         """Seen in the test of 0.20.12: a smoke test of agents went in a `--delegate`, and an agent opens none."""
         out = self.screen({**self.ALL, "F3": {"files": ["a.py"], "opens_agents": True}})
-        self.assertIn("`/feature F3`", out)
-        self.assertNotRegex(out, r"/feature \[[^`]*F3")
+        self.assertIn("**Features:** F3\n", out.replace("\r", ""))
+        self.assertNotRegex(out, r"/pack \[[^`]*P1")
         self.pack({**self.ALL, "F3": {"files": ["a.py"], "opens_agents": "yes"}}, ok=False)
         self.pack({**self.ALL, "one_writer": "yes"}, ok=False)
 
@@ -186,17 +183,16 @@ class PackTest(unittest.TestCase):
         self.assertIn("| **Subagents** ✅", out)
         self.assertNotIn("O resto", out)
 
-    def test_every_command_it_prints_is_one_feature_takes(self):
+    def test_every_command_it_prints_runs(self):
         for flags in ((), ("--flags", "delegate"), ("--flags", "subagents")):
-            for asked in re.findall(r"`(/feature [^`]+)`", self.screen(self.ALL, *flags)):
+            for asked in set(re.findall(r"`/pack ([^`]+)`", self.screen(self.ALL, *flags))):
                 with self.subTest(asked):
-                    self.assertRegex(asked, r"^/feature (F\d+|\[F\d+(, F\d+)+\])( --(delegate|subagents))?$")
-                    self.run_flow("--config", *(["--flags", asked.split("--")[1]] if "--" in asked else []))
+                    self.assertRegex(self.ask(asked)["run"], r"^/feature (F\d+|\[F\d+(, F\d+)+\]) --(delegate|subagents --dont-ask)$")
 
     def test_a_block_with_no_story_is_refused_and_so_is_a_name_that_names_two(self):
-        cut = [{**b, "icon": "🎵", "name": f"n{k}", "what": "w", "first": "f", "end": "e"} for k, b in enumerate(self.cut(self.ALL))]
+        cut = [{**b, "icon": "🎵", "name": f"n{k}", "what": "w", "first": "f", "end": "e", "test": "t"} for k, b in enumerate(self.cut(self.ALL))]
         self.assertIn("n0", self.pack({**self.ALL, "blocks": cut}))
-        for field in ("icon", "name", "what", "first", "end"):
+        for field in ("icon", "name", "what", "first", "end", "test"):
             for blank in ("  ", 3):
                 with self.subTest(field, blank=blank):
                     self.assertIn("[F3, F4]", self.pack({**self.ALL, "blocks": [{**cut[0], field: blank}, cut[1]]}, ok=False))
@@ -208,33 +204,117 @@ class PackTest(unittest.TestCase):
             with self.subTest(wrong):
                 self.pack({**self.ALL, "blocks": wrong}, ok=False)
 
+    def ask(self, typed, *flags):
+        """`/pack P1`: the command it runs, or the refusal."""
+        out = subprocess.run([sys.executable, str(test_flow.SCRIPT), "--pack", typed, *flags], cwd=self.dir, capture_output=True)
+        self.assertNotIn("Traceback", out.stderr.decode("utf-8"))
+        return json.loads(out.stdout) if out.returncode == 0 else out.stderr.decode("utf-8")
+
+    def test_one_suggestion_only_the_end_repeats_the_first_step_of_the_one_marked(self):
+        """F222: seen in a game, the table marked three at once and the last line gave one."""
+        free = touch(F3=["a.py"], F4=["b.py"], F5=["c.py"])
+        for way, end in ((None, "`/pack [P1, P2, P3]`"), ("delegate", "`/pack P1` · cabe num dia")):
+            with self.subTest(way):
+                out = self.screen({**free, **({"recommend": way, "because": "cabe num dia"} if way else {})}).replace("\r", "").rstrip()
+                self.assertEqual(out.splitlines()[-1], f"👉 {end}")
+                marked = next(l for l in out.splitlines() if "✅" in l)
+                self.assertIn(end.split(" · ")[0], marked)
+                self.assertEqual((out.count("👉"), out.count("✅"), out.count("/feature")), (1, 1, 0))
+        self.assertIn("mixed", self.refused({**free, "recommend": "mixed"}))
+
+    def refused(self, touches):
+        told = [{**b, "icon": "i", "name": f"n{k}", "what": "w", "first": "f", "end": "e", "test": "t"} for k, b in enumerate(self.cut(touches))]
+        return self.pack({**touches, "blocks": told}, ok=False)
+
+    def test_a_pack_runs_by_its_id_with_the_interface_of_feature(self):
+        self.assertIn("rode `/pack`", self.ask("P1"), "nothing proposed yet")
+        self.screen(self.ALL)
+        for typed, flags, run in (
+                ("P1", (), "/feature [F3, F4] --delegate"), ("p2", (), "/feature F5 --delegate"),
+                ("[P2, P1]", (), "/feature [F3, F4, F5] --subagents --dont-ask"),
+                ("P1,P2", ("--flags", "delegate"), "/feature [F3, F4, F5] --delegate"),
+                ("P1", ("--flags", "subagents,max"), "/feature [F3, F4] --subagents max --dont-ask"),
+                ("P1", ("--flags", "no-hostile", "--effort", "low", "--high", "check"), "/feature [F3, F4] --delegate --no-hostile --effort low --high check"),
+                ("P1", ("--flags", "no-subagents"), "/feature [F3, F4] --dont-ask --no-subagents")):
+            with self.subTest(typed, flags=flags):
+                self.assertEqual(self.ask(typed, *flags)["run"], run)
+        said = self.ask("[P1, P2]")
+        self.assertEqual(said["packs"], ["P1 🎵 Nome de F3", "P2 🎵 Nome de F5"])
+        self.assertIn("2 agentes", self.run_split(said["split"], "F3,F4,F5"), "the split reads what the proposal kept")
+        for wrong in ("P9", "F3", "P1,P9", "[]"):
+            with self.subTest(wrong):
+                self.assertIn("P1, P2", self.ask(wrong))
+
+    def run_split(self, entries, ids):
+        return subprocess.run([sys.executable, str(test_flow.SCRIPT), "--split", ids, "--flags", "subagents"], cwd=self.dir, capture_output=True,
+                              input=json.dumps(entries).encode("utf-8")).stdout.decode("utf-8")
+
+    def test_packs_that_cannot_run_together_are_refused_and_in_series_they_run(self):
+        self.plan([("F6", "F3", "todo"), ("F7", "", "todo"), ("F8", "", "todo")])
+        self.screen(touch(**{f"F{n}": ["a.py"] for n in range(3, 9)}))
+        said = self.ask("P1,P2")
+        self.assertIn("P2 🎵 Nome de F7 vem depois de P1", said)
+        self.assertIn("`/pack P1`", said)
+        self.assertIn("`/pack [P1, P2] --delegate`", said)
+        self.assertEqual(self.ask("P1,P2", "--flags", "delegate")["run"], "/feature [F3, F4, F5, F6, F7, F8] --delegate")
+        self.assertIn("--delegate", self.ask("P2")["run"], "only the same file: the order is a preference")
+        self.screen({**touch(F3=["a.py"], F4=["b.py"], F5=["c.py"], F6=["a.py"], F7=["d.py"], F8=["e.py"]), "one_writer": True})
+        self.assertIn("um escritor só", self.ask("P1,P2"))
+
+    def test_a_pack_that_opens_agents_is_built_by_the_session(self):
+        self.screen({**self.ALL, "F3": {"files": ["c.py"], "opens_agents": True}})
+        self.assertEqual(self.ask("P1")["run"], "/feature F3 --dont-ask")
+        for typed, flags in (("P1", ("--flags", "delegate")), ("P1,P2", ())):
+            with self.subTest(typed):
+                self.assertIn("abre agentes", self.ask(typed, *flags))
+
+    def test_a_pack_that_no_longer_holds_is_refused_with_the_reason(self):
+        self.plan([("F6", "F3", "todo"), *((f"F{n}", "", "todo") for n in (7, 8, 9))])
+        self.screen({**touch(F4=["a.py"], F5=["a.py"], F6=["b.py"], F7=["a.py"], F8=["c.py"], F9=["d.py"]),
+                     "F3": {"files": ["e.py"], "opens_agents": True}})
+        path, road = self.dir / "docs" / "CHECKLIST.md", self.dir / "docs" / "ROADMAP.md"
+        packs = json.loads((self.dir / ".claude/flow-packs/last.json").read_text(encoding="utf-8"))["packs"]
+        where = {i: f"P{b['n']}" for b in packs for i in b["ids"]}
+        self.assertNotEqual(where["F6"], where["F3"])
+        said = self.ask(where["F6"])
+        self.assertIn("F6: espera F3", said)
+        self.assertIn(f"`/pack {where['F3']}`", said)
+        plan, words = path.read_text(), road.read_text()
+        for name, file, old, new, reason in (
+                ("built", path, "| F3 | the third | | todo |", "| F3 | the third | | dev |", "F3 (dev)"),
+                ("underway", path, "| F3 | the third | | todo |", "| F3 | the third | | doing |", "já está sendo construída"),
+                ("changed", road, "the third", "the third, in blue", "mudou desde a proposta: F3")):
+            with self.subTest(name):
+                file.write_text(file.read_text().replace(old, new))
+                self.assertIn(reason, self.ask(where["F3"]))
+                path.write_text(plan), road.write_text(words)
+        (self.dir / ".claude/flow-packs/last.json").write_text('{"packs": [3]}')
+        self.assertIn("nenhuma proposta", self.ask("P1"))
+
     def test_bare_it_lists_what_is_open_in_the_order_of_the_plan(self):
         said = json.loads(self.run_flow("--pack"))
         self.assertEqual([c["id"] for c in said["candidates"]], ["F3", "F4", "F5"], "F2 is built")
         self.assertEqual(said["candidates"][0]["words"], "the third")
 
-    def test_each_block_comes_with_its_command_and_nothing_is_written(self):
+    def test_each_block_comes_with_its_command_and_git_sees_nothing(self):
         before = subprocess.run(["git", "status", "--porcelain", "-uall"], cwd=self.dir, capture_output=True).stdout
         self.assertIn("a.py", self.cut(self.ALL)[0]["why"])
         out = self.screen({**self.ALL, "one_writer": True})
-        self.assertIn("`/feature [F3, F4] --delegate`", out)
-        self.assertIn("`/feature F5 --delegate`", out)
+        self.assertIn("`/pack P1` → `/pack P2`", out)
         self.assertEqual(subprocess.run(["git", "status", "--porcelain", "-uall"], cwd=self.dir, capture_output=True).stdout, before)
 
     def test_delegate_gives_one_block_and_subagents_the_ones_that_run_at_once(self):
         one = self.screen(self.ALL, "--flags", "delegate")
         self.assertNotIn("F5", one)
-        self.assertNotIn("--subagents", one)
+        self.assertTrue(one.rstrip().endswith("👉 `/pack P1`"))
         many = self.screen(self.ALL, "--flags", "subagents")
-        self.assertIn("`/feature [F3, F4, F5] --subagents`", many)
-        self.assertNotIn("--delegate", many)
+        self.assertTrue(many.rstrip().endswith("👉 `/pack [P1, P2]`"))
         alone = self.screen(touch(F3=["a.py"], F4=["a.py"], F5=["a.py"]), "--flags", "subagents")
-        self.assertIn("`/feature [F3, F4, F5] --delegate`", alone, "nothing runs at once: in series")
+        self.assertTrue(alone.rstrip().endswith("👉 `/pack P1`"), "nothing runs at once: in series")
         self.assertIn("Nada pode rodar", alone)
         writer = self.screen({**self.ALL, "one_writer": True}, "--flags", "subagents")
-        self.assertIn("`/feature [F3, F4] --delegate`", writer)
+        self.assertTrue(writer.rstrip().endswith("👉 `/pack P1`"))
         self.assertIn("um escritor só", writer)
-        self.assertNotIn("--subagents", alone)
         self.assertIn("uma das duas", self.pack(self.ALL, "--flags", "delegate,subagents", ok=False))
 
     def test_an_answer_that_misses_a_feature_or_names_a_stranger_is_refused(self):
@@ -250,18 +330,18 @@ class PackTest(unittest.TestCase):
         for whole in (str(self.dir / "a.py"), (self.dir / "a.py").as_posix(), str(self.dir.resolve() / "a.py")):
             with self.subTest(whole):
                 out = self.screen({**touch(F3=[whole], F4=["a.py"], F5=["b.py"]), "one_writer": True})
-                self.assertIn("`/feature [F3, F4] --delegate`", out)
+                self.assertIn("F3 → F4", out)
                 self.assertNotIn(self.dir.name, out, "shown by its path in the project")
 
     def test_a_hold_with_no_question_holds_nothing_and_the_same_id_twice_is_refused(self):
-        self.assertIn("[F3, F4, F5]", self.screen({**self.ALL, "F3": {"files": ["a.py"], "hold": " "}}))
+        self.assertIn("F3 → F4", self.screen({**self.ALL, "F3": {"files": ["a.py"], "hold": " "}}))
         self.pack({**self.ALL, "F3": {"files": ["a.py"], "hold": True}}, ok=False)
         self.assertIn("F3", self.pack('{"F3": {"files": ["a.py"]}, "F3": {"files": ["b.py"]}, "F4": {"files": ["a.py"]}, "F5": {"files": ["b.py"]}}', ok=False))
 
     def test_what_waits_for_the_author_is_shown_with_the_question_and_out_of_the_commands(self):
         out = self.screen({"F3": {"hold": "qual formato?"}, **touch(F4=["a.py"], F5=["b.py"])})
         self.assertIn("qual formato?", out)
-        self.assertNotRegex(out, r"/feature[^`]*F3")
+        self.assertNotRegex(out, r"Features:.*F3")
         self.assertIn("Nada pronto", self.pack({i: {"hold": "?"} for i in ("F3", "F4", "F5")}))
 
     def test_what_another_session_is_building_is_out_and_so_is_what_depends_on_it(self):
@@ -271,8 +351,8 @@ class PackTest(unittest.TestCase):
         self.assertTrue(said["F3"]["held"])
         self.assertIn("F3", said["F4"]["held"])
         out = self.screen(touch(F5=["b.py"]))
-        self.assertIn("`/feature F5 --delegate`", out)
-        self.assertNotRegex(out, r"/feature[^`]*F[34]")
+        self.assertIn("**Features:** F5", out)
+        self.assertNotRegex(out, r"Features:.*F[34]")
 
 
     def plan(self, rows):
@@ -284,7 +364,7 @@ class PackTest(unittest.TestCase):
         self.plan([("F6", "", "todo"), ("F7", "", "todo")])
         row = self.cut(touch(**{f"F{n}": ["a.py"] for n in range(3, 8)}))[1]["why"]
         self.assertNotIn("não divide nada", row)
-        self.assertIn("ligada ao bloco 1", row)
+        self.assertIn("ligado ao P1", row)
 
     def test_what_is_held_takes_no_place_among_the_next_twelve(self):
         self.plan([("F10", "", "doing"), *((f"F{n}", "F10", "todo") for n in range(11, 30)), ("F30", "", "todo")])
@@ -308,7 +388,7 @@ class VilaTest(unittest.TestCase):
 class SkillTest(unittest.TestCase):
     def test_the_skill_reads_the_code_lets_the_script_cut_and_builds_nothing(self):
         text = " ".join((SKILLS / "pack" / "SKILL.md").read_text(encoding="utf-8").split())
-        for said in ("--pack -", "never runs the command", "written nowhere", "`--delegate`", "`--subagents`", "one test by hand",
+        for said in ("--pack -", "builds nothing", "is the yes", "\"recommend\"", "`test`", "outside this conversation", "`--delegate`", "`--subagents`", "one test by hand",
                      "one writer", "one_writer", "opens_agents", "`name`", "`end`"):
             self.assertIn(said, text)
 

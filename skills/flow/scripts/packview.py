@@ -1,5 +1,5 @@
 """The screen of `/pack`: each block by a name and a story (F218), the graph of who waits for whom and the ways to run
-them (F219), for the author to decide by. The cut comes from `blocks.py`;
+them (F219), for the author to decide by, with one suggestion, at the end (F222). Each has an id, `P1`, `P2` (F223). The cut comes from `blocks.py`;
 the name and the story are written by the skill, which read the code, and come here with the block they are of."""
 from __future__ import annotations
 
@@ -7,10 +7,10 @@ from blocks import arrows, each_once, share, strategies
 from energy import short
 from lang import T
 
-WIDE = 96     # characters of a line of the graph
+WIDE = 100    # characters of a line of the graph
 NAME = 40     # characters of a name: two of them and an arrow fit in a line
 STUCK = 6     # what waits, shown one by one
-STORY = ("icon", "name", "what", "first", "end")
+STORY = ("icon", "name", "what", "first", "end", "test")
 
 
 def blank(blocks: list[dict], found: list[dict], said: dict) -> list[dict]:
@@ -20,7 +20,7 @@ def blank(blocks: list[dict], found: list[dict], said: dict) -> list[dict]:
 
 
 def _why(b: dict, found: dict, said: dict) -> str:
-    tied = T("pack.tied", which=", ".join(map(str, b["after"]))) if b["after"] else T("pack.alone")
+    tied = T("pack.tied", which=", ".join(f"P{n}" for n in b["after"])) if b["after"] else T("pack.alone")
     return inside(b, found, said) or tied
 
 
@@ -53,19 +53,29 @@ def _line(text) -> str:
     return " ".join(text.split()) if isinstance(text, str) else ""
 
 
-def view(title: str, blocks: list[dict], found: list[dict], held: dict, mean: float | None, form: str | None,
-         one_writer: bool = False) -> list[str]:
-    """`form`: `delegate` shows the first block, `subagents` the ones that run at once; None, the graph and every strategy."""
+def view(title: str, blocks: list[dict], found: list[dict], held: dict, mean: float | None, form: str | None, rest: dict) -> list[str]:
+    """`form`: `delegate` shows the first pack, `subagents` the ones that run at once; None, the graph and every strategy. The
+    end is the only place that says what to run (F222): the first step of the strategy marked in the table."""
     if not blocks:
         return [T("pack.title", title=title), "", T("pack.nothing"), *waiting_rows(held, found)]
+    one_writer = bool(rest["one_writer"])
     ways = strategies(blocks, one_writer)
     if form:
-        steps = ways.get(form, ways["delegate"])[:1]
-        shown, close = steps[0], _copy(steps) + ([] if form in ways else _why_not(one_writer))
+        first = ways.get(form, ways["delegate"])[0]
+        shown, table = first, [] if form in ways else _why_not(one_writer)
     else:
-        shown, close = blocks, _compare(ways, one_writer) + _copy(next(iter(ways.values()))) + _others(ways)
+        ways = _marked(ways, rest["recommend"])
+        first, shown, table = next(iter(ways.values()))[0], blocks, _compare(ways, one_writer)
     return [T("pack.title", title=title), *([] if form else ["", "```", *graph(blocks), "```"]),
-            *(line for b in shown for line in _story(b, blocks, mean)), *waiting_rows(held, found), *close]
+            *(line for b in shown for line in _story(b, blocks, mean)), *waiting_rows(held, found), *table,
+            "", T("pack.forecast"), "", f"👉 `{call(first)}`" + (f" · {why}" if (why := _line(rest["because"])) else "")]
+
+
+def _marked(ways: dict, way: str | None) -> dict:
+    """The strategy the skill recommends takes the first place, and the mark; with none said, the one of the script."""
+    if way and way not in ways:
+        raise ValueError(T("pack.no_way", way=way, ways=", ".join(ways)))
+    return {way: ways[way], **ways} if way else ways
 
 
 def graph(blocks: list[dict]) -> list[str]:
@@ -86,45 +96,31 @@ def graph(blocks: list[dict]) -> list[str]:
 
 
 def _compare(ways: dict, one_writer: bool) -> list[str]:
-    rows = [f"| {'**' * (not k)}{T('pack.way.' + way)}{'** ✅' * (not k)} | {T('pack.when.' + ('at_once' if way == 'subagents' and k == 0 else way), path=_path(steps))} | {len(steps)} |"
-            for k, (way, steps) in enumerate(ways.items())]
-    return ["", T("pack.ways"), "|---|---|--:|", *rows, *(_why_not(one_writer) if len(ways) == 1 else [])]
-
-
-def _path(steps: list[list[dict]]) -> str:
-    return " → ".join(" + ".join(map(called, step)) for step in steps).replace("|", "\\|")
+    everything = "mixed" not in ways  # nothing is left for later
+    rows = [f"| {'**' * (not k)}{T('pack.way.' + way)}{'** ✅' * (not k)} | {T('pack.when.' + ('at_once' if way == 'subagents' and everything else way))} "
+            f"| {' → '.join(f'`{call(step)}`' for step in steps)} |" for k, (way, steps) in enumerate(ways.items())]
+    return ["", T("pack.ways"), "|---|---|---|", *rows, *(_why_not(one_writer) if len(ways) == 1 else [])]
 
 
 def _why_not(one_writer: bool) -> list[str]:
     return ["", T("pack.one_writer" if one_writer else "pack.in_series")]
 
 
-def _copy(steps: list[list[dict]]) -> list[str]:
-    return ["", T("pack.copy"), *(f"{n}. {' + '.join(map(called, step))}: `{order(step)}`" for n, step in enumerate(steps, 1))]
-
-
-def _others(ways: dict) -> list[str]:
-    """The commands of the strategies not recommended, one line each: the choice is the author's."""
-    rows = [f"- {T('pack.way.' + way)}: {' → '.join(f'`{order(step)}`' for step in steps)}" for way, steps in list(ways.items())[1:]]
-    return ["", T("pack.others"), *rows] if rows else []
-
-
-def order(step: list[dict]) -> str:
-    """The command of a step. A feature that opens agents is built by the session itself: an agent may open none."""
-    ids = [i for b in step for i in b["ids"]]
-    flag = " --subagents" if len(step) > 1 else "" if step[0]["alone"] else " --delegate"
-    return f"/feature {ids[0] if len(ids) == 1 else '[' + ', '.join(ids) + ']'}{flag}"
+def call(step: list[dict]) -> str:
+    """What the author types to run a step."""
+    ids = [f"P{b['n']}" for b in step]
+    return f"/pack {ids[0] if len(ids) == 1 else '[' + ', '.join(ids) + ']'}"
 
 
 def called(b: dict) -> str:
-    return f"{b['icon']} {b['name']}"
+    return f"P{b['n']} {b['icon']} {b['name']}"
 
 
 def _story(b: dict, blocks: list[dict], mean: float | None) -> list[str]:
     size = T("pack.size", n=len(b["ids"])) + (f" · ≈ {short(mean * len(b['ids']))}" if mean else "")
     after = T("pack.after", which=", ".join(called(blocks[n - 1]) for n in b["after"])) if b["after"] else T("pack.free")
     return ["", f"**{called(b)}** · {size}", f"- {T('pack.what', text=b['what'])}",
-            f"- {T('pack.first', text=b['first'])} · {after}", f"- {T('pack.end', text=b['end'])}"]
+            f"- {T('pack.first', text=b['first'])} · {after}", f"- {T('pack.end', text=b['end'])}", f"- {T('pack.test', text=b['test'])}", f"- {T('pack.features', ids=' → '.join(b['ids']))}"]
 
 
 def waiting_rows(held: dict, found: list[dict]) -> list[str]:

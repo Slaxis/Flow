@@ -117,7 +117,7 @@ says in everyday words why it exists, for an author who is not a developer: the 
 | `/release` | `dev → done` | `--plan` composes a release; `--close` checks the gate and prepares the PR to `main` |
 | `/test-notes` | notes → `todo` | triages the notes of a hand test into the plan; never builds |
 | `/note` | nothing | keeps a loose note, on this machine only, for the next `/test-notes`; bare, lists the ones waiting |
-| `/pack` | nothing | the next features cut into blocks ready to run, each with its command: what waits for each other or touches the same files goes together (F213). Each has a name and a story (F218), and a graph and the strategies help to choose (F219) |
+| `/pack` | nothing bare; `todo → built` with an id | the next features cut into packs ready to run: what waits for each other or touches the same files goes together (F213). Each has an id (F223), a name and a story (F218); a graph and the strategies help to choose (F219), with one suggestion (F222); `/pack P1` runs it, by `/feature` (F224) |
 | `/checklist` | nothing | one release, pack, feature or batch, read-only |
 | `/hostile` | nothing | bare, it offers 5 attacks (`targets.py`: the core, the hotspots of the canon, what was already tried) and opens no agent; with files, a fresh agent gets up to 3 files, one angle and the findings still open there (`targets.py --known`, read from the plan), and tries to break them; the bugs (each with a red test) and the hypotheses enter the plan as items, with no question, and the design questions go in the report (decision 0012) |
 | `/canon` | nothing | the engineering review of a repo's canon |
@@ -196,6 +196,7 @@ skills/flow/scripts/engines.py  reads it: the flags each effort turns on, and wh
 skills/flow/scripts/lines.py  a file of one JSON per line (the ledger, the loose notes), read so that a damaged line loses no other
 skills/flow/scripts/blocks.py  the blocks of /pack: which of the next features go together, and which may run at the same time
 skills/flow/scripts/packview.py  the screen of /pack: the name and the story the skill gave each block (F218), the graph and the strategies (F219)
+skills/flow/scripts/proposal.py  the last proposal of /pack (F223), in a folder of the project that ignores itself, and what /pack P1 runs (F224)
 skills/flow/scripts/split.py  how a batch is shared out among agents (F200): the cut of blocks.py, its cheapest and its most parallel form
 skills/flow/scripts/notes.py  the loose notes of /note, in a folder of the project that ignores itself
 skills/flow/scripts/gitwatch.py  what git and gh prove, for flow.py: it knows nothing of the plan

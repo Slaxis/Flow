@@ -58,9 +58,10 @@ def read_start(p, path: str | None) -> tuple[dict, str | None]:
 
 def close(p, now, found: dict | None, ids: list[str]) -> dict:
     """The state after, for the line of the batch. Its canon is the one the line measures; `landed` says whether the batch is
-    where a hand test finds it."""
+    where a hand test finds it; None with no id, since nothing says what was built."""
     after = state(p, now, found)
-    return {**{k: v for k, v in after.items() if k not in ("canon", "canon_at")}, "landed": all(now["state"].get(i) in IN_DEV for i in ids)}
+    return {**{k: v for k, v in after.items() if k not in ("canon", "canon_at")}, 
+            "landed": all(now["state"].get(i) in IN_DEV for i in ids) if ids else None}
 
 
 # ---------------------------------------------------------------- read: the turns, with the reward of their hand test
@@ -85,7 +86,8 @@ def _whose(lines: list[dict], batches: list[tuple]) -> dict[int, set]:
 
 
 def _not_landed(line: dict) -> bool:
-    return _dict(line.get("after")).get("landed") is False
+    """One written before the line said so is taken as in `dev`."""
+    return not _dict(line.get("after")).get("landed", True)
 
 
 def _test_of(lines: list[dict], at: int, line: dict) -> int | None:
@@ -151,7 +153,7 @@ def _moved(before: dict | None, after: dict | None) -> float | None:
 
 def _followed(ids: list[str], recommended: dict | None) -> bool | None:
     """Whether the batch is of what Flow recommended, whole or a part; None when nothing says."""
-    if not recommended or (recommended.get("skill") == "/feature" and not recommended.get("ids")):
+    if not ids or not recommended or (recommended.get("skill") == "/feature" and not recommended.get("ids")):
         return None
     return recommended.get("skill") == "/feature" and set(ids) <= set(recommended["ids"])
 

@@ -80,6 +80,13 @@ class ReadTest(unittest.TestCase):
                                notes("0.2.1"), batch("0.2.2", ["F2"], **self.MERGED), notes("0.2.2")])
         self.assertEqual([t["reward"]["shared"] for t in found], [1, 2, 2, 1])
 
+    def test_a_batch_with_no_id_says_nothing_of_what_was_built(self):
+        said = {"skill": "/feature", "kind": "build", "ids": ["F1", "F2"]}
+        turn, = history.turns([batch("0.1.0", [], recommended=said, after={"landed": None}), notes("0.1.0")])
+        self.assertEqual((turn["followed"], turn["reward"]), (None, None))
+        self.assertIn("reward", turn["missing"])
+        self.assertIsNotNone(history.turns([batch("0.1.0", []), notes("0.1.0")])[0]["reward"], "a line written before `landed`")
+
     def test_what_was_chosen_is_told_from_what_was_recommended(self):
         said = {"skill": "/feature", "kind": "build", "ids": ["F1", "F2"]}
         followed = lambda ids, rec: history.turns([batch("0.1.0", ids, recommended=rec)])[0]["followed"]
@@ -207,6 +214,10 @@ class LedgerTest(unittest.TestCase):
                 self.assertIn("do histórico", self.run_flow(), "the header says a line was left out")
         ledger.write_text(json.dumps({**batch("0.1.0", ["F1"]), "notes": "a word of the author"}) + "\n", encoding="utf-8")
         self.assertEqual(len(self.turns()), 1, "only a hand test counts its notes")
+
+    def test_the_line_of_a_batch_with_no_id_does_not_say_it_landed(self):
+        out = json.loads(self.run_flow("--ledger", "HEAD").splitlines()[0])
+        self.assertIsNone(out["after"]["landed"])
 
     def test_with_nothing_kept_it_says_so(self):
         self.assertIn("nenhuma volta", self.run_flow("--turns"))

@@ -9,13 +9,11 @@ import re
 import unicodedata
 from pathlib import Path
 
-from energy import short
 from lang import T
 from track import in_order
 
 LOOK = 12     # how many of the next features that wait for nobody are looked at
 MOST = 4      # features in a block: one hand test still covers it
-STUCK = 6     # rows shown of what waits
 AT_ONCE = 3   # blocks at the same time: of eight batches in a row, two to four could (2026-12-28, eight projects)
 
 
@@ -46,14 +44,16 @@ def candidates(now, requests: dict[str, str]) -> list[dict]:
     return out
 
 
-def answers(raw: bytes, found: list[dict], root: Path) -> dict:
-    """What the skill read of each candidate: `{"F1": {"files": [...]}, "F2": {"hold": "the question"}}`."""
+def answers(raw: bytes, found: list[dict], root: Path) -> tuple[dict, list | None]:
+    """What the skill read of each candidate, `{"F1": {"files": [...]}, "F2": {"hold": "the question"}}`, and the stories of
+    the blocks under `blocks`, once it has them."""
     try:
         said = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=_once)
     except (json.JSONDecodeError, UnicodeDecodeError):
         raise ValueError(T("pack.no_json")) from None
     if not isinstance(said, dict):
         raise ValueError(T("pack.no_json"))
+    stories = said.pop("blocks", None)
     strangers = sorted(set(said) - {c["id"] for c in found})
     if strangers:
         raise ValueError(T("pack.stranger", ids=", ".join(strangers)))
@@ -61,7 +61,7 @@ def answers(raw: bytes, found: list[dict], root: Path) -> dict:
     if missing:
         raise ValueError(T("pack.missing", ids=", ".join(missing)))
     return {i: {"files": [_inside(f, root) for f in a.get("files") or []], "hold": (a.get("hold") or "").strip()}
-            for i, a in said.items() if _answered(a)}
+            for i, a in said.items() if _answered(a)}, stories
 
 
 def _once(pairs: list) -> dict:
@@ -84,12 +84,12 @@ def _inside(file: str, root: Path) -> str:
     """The path of a file in the project, when it came whole, as a search tool gives it."""
     said = file.strip().replace("\\", "/")
     for top in (root.as_posix(), root.resolve().as_posix()):
-        if _path(said) == _path(top) or _path(said).startswith(_path(top) + "/"):
+        if spelled(said) == spelled(top) or spelled(said).startswith(spelled(top) + "/"):
             return posixpath.relpath(posixpath.normpath(said)[len(top):] or "/", "/")
     return said
 
 
-def _path(file: str) -> str:
+def spelled(file: str) -> str:
     """One spelling for each file: the bars, the case, the accents, and a pattern (`src/*`) as the folder it is in."""
     folder = re.split(r"[^/]*[*?]", unicodedata.normalize("NFC", file.strip().replace("\\", "/")), maxsplit=1)[0]
     return posixpath.normpath(folder).lower()
@@ -98,7 +98,7 @@ def _path(file: str) -> str:
 def share(a: list[str], b: list[str]) -> list[str]:
     """The files both name; a folder holds everything under it."""
     under = lambda x, y: y == "." or x == y or x.startswith(y + "/")
-    return [f for f in a if any(under(_path(f), _path(g)) or under(_path(g), _path(f)) for g in b)]
+    return [f for f in a if any(under(spelled(f), spelled(g)) or under(spelled(g), spelled(f)) for g in b)]
 
 
 def _ready(ids: list[str], deps: dict[str, set], held: dict) -> tuple[list[str], dict]:
@@ -148,55 +148,3 @@ def propose(found: list[dict], said: dict) -> tuple[list[dict], dict]:
     held = {c["id"]: c["held"] or T("pack.asks", what=said[c["id"]]["hold"]) for c in found
             if c["held"] or said[c["id"]].get("hold")}
     return cut([c["id"] for c in found], {c["id"]: set(c["waits"]) for c in found}, said, held)
-
-
-def _why(block: list[str], found: dict, said: dict, after: list[int]) -> str:
-    """What ties the block: the files two of its features name, and who waits for whom."""
-    files = [f for i in block for j in block if i != j for f in share(said[i]["files"], said[j]["files"])]
-    seen = list({_path(f): f for f in files}.values())
-    waits = [T("pack.depends", id=i, on=", ".join(d for d in found[i]["waits"] if d in block))
-             for i in block if set(found[i]["waits"]) & set(block)]
-    same = [T("pack.same", files=", ".join(f"`{f}`" for f in seen[:3]) + ("…" if len(seen) > 3 else ""))] if seen else []
-    return " · ".join(same + waits) or (T("pack.tied", which=", ".join(map(str, after))) if after else T("pack.alone"))
-
-
-def order(ids: list[str], flag: str) -> str:
-    return f"/feature {ids[0] if len(ids) == 1 else '[' + ', '.join(ids) + ']'} --{flag}"
-
-
-def pack_table(title: str, found: list[dict], said: dict, mean: float | None, form: str | None) -> list[str]:
-    """The screen of `/pack`. `form`: `delegate` shows one block, `subagents` the ones that run at once, None all."""
-    blocks, held = propose(found, said)
-    for n, b in enumerate(blocks, 1):
-        b["n"] = n
-    named = {c["id"]: c for c in found}
-    free = [b for b in blocks if not b["after"]][:AT_ONCE]
-    shown = {"subagents": free, "delegate": blocks[:1]}.get(form, blocks)
-    return [T("pack.title", title=title), "", *([] if blocks else [T("pack.nothing")]),
-            T("pack.columns"), "|:-:|---|---|:-:|--:|", *(_row(b, named, said, mean) for b in shown), *_waiting(held, named),
-            *(_commands(shown, free, form) if blocks else [])]
-
-
-def _row(b: dict, named: dict, said: dict, mean: float | None) -> str:
-    cost = f"≈ {short(mean * len(b['ids']))}" if mean else "—"
-    return (f"| **{b['n']}** | {' → '.join(f'**{i}** ' + named[i]['name'] for i in b['ids'])} | "
-            f"{_why(b['ids'], named, said, b['after'])} | {', '.join(map(str, b['after'])) or '–'} | {cost} |")
-
-
-def _waiting(held: dict, named: dict) -> list[str]:
-    said = lambda w: T("pack.waits", what=", ".join(w)) if isinstance(w, list) else _cell(w)
-    rows = [f"| ⏸️ | **{i}** {named[i]['name']} | {said(w)} | | |" for i, w in list(held.items())[:STUCK]]
-    return rows + ([f"| ⏸️ | {T('pack.more', n=len(held) - STUCK)} | | | |"] if len(held) > STUCK else [])
-
-
-def _commands(shown: list[dict], free: list[dict], form: str | None) -> list[str]:
-    in_series = ["", *(f"{b['n']}. `{order(b['ids'], 'delegate')}`" for b in shown)]
-    if form == "delegate" or len(free) < 2:
-        return in_series + (["", T("pack.in_series")] if form == "subagents" else [])
-    at_once = ["", T("pack.at_once", which=", ".join(str(b["n"]) for b in free),
-                     run=order([i for b in free for i in b["ids"]], "subagents"))]
-    return at_once if form == "subagents" else in_series + at_once
-
-
-def _cell(text: str) -> str:
-    return " ".join(text.replace("|", "\\|").split())

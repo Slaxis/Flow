@@ -220,6 +220,8 @@ class PackTest(unittest.TestCase):
                 marked = next(l for l in out.splitlines() if "✅" in l)
                 self.assertIn(end.split(" · ")[0], marked)
                 self.assertEqual((out.count("👉"), out.count("✅"), out.count("/feature")), (1, 1, 0))
+        typed = self.screen({**free, "recommend": "subagents", "because": "tudo livre"}, "--flags", "delegate")
+        self.assertTrue(typed.rstrip().endswith("👉 `/pack P1`"), "the reason of another strategy stays out")
         self.assertIn("mixed", self.refused({**free, "recommend": "mixed"}))
 
     def refused(self, touches):

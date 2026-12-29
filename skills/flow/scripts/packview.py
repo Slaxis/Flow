@@ -61,14 +61,14 @@ def view(title: str, blocks: list[dict], found: list[dict], held: dict, mean: fl
     one_writer = bool(rest["one_writer"])
     ways = strategies(blocks, one_writer)
     if form:
-        first = ways.get(form, ways["delegate"])[0]
+        first, because = ways.get(form, ways["delegate"])[0], ""  # the author chose the form: no reason for another
         shown, table = first, [] if form in ways else _why_not(one_writer)
     else:
-        ways = _marked(ways, rest["recommend"])
+        ways, because = _marked(ways, rest["recommend"]), _line(rest["because"])
         first, shown, table = next(iter(ways.values()))[0], blocks, _compare(ways, one_writer)
     return [T("pack.title", title=title), *([] if form else ["", "```", *graph(blocks), "```"]),
             *(line for b in shown for line in _story(b, blocks, mean)), *waiting_rows(held, found), *table,
-            "", T("pack.forecast"), "", f"👉 `{call(first)}`" + (f" · {why}" if (why := _line(rest["because"])) else "")]
+            "", T("pack.forecast"), "", f"👉 `{call(first)}`" + (f" · {because}" if because else "")]
 
 
 def _marked(ways: dict, way: str | None) -> dict:

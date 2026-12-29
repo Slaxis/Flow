@@ -3224,11 +3224,23 @@ class DocsTest(unittest.TestCase):
         for question, kept in (("Do you program?", "`explain: plain`"), ("What is it?", "`flow.md`"),
                                ("How much care?", "`effort`")):
             options, sets = asked[question]
-            self.assertEqual(options.count("·"), 2, f"{question}: three options to mark")
+            if question != "What is it?":  # its three come out of the wish (F226)
+                self.assertEqual(options.count("·"), 2, f"{question}: three options to mark")
             self.assertIn(kept, sets, f"{question}: an answer that changed nothing would be a question too many")
         start = " ".join(self.start().split())
         for promise in ("asked at once", "among numbered options", "with no preset, mode or file name",
                         "one line before, saying their wish was kept", "hold for this project only and can change later"):
+            self.assertIn(promise, start)
+
+    def test_what_it_is_offers_three_solutions_of_the_wish_and_no_fixed_list(self):
+        """F226: seen in a new project, a wish that had nothing of a game was offered "a game" among its three."""
+        options, sets = self.questions()["What is it?"]
+        self.assertIn("three solutions", options)
+        self.assertNotIn("·", options, "a list written here would be the same for every wish")
+        self.assertIn("who uses it", sets)
+        start = " ".join(self.start().split())
+        for promise in ("what the person would have in hand", "no name of a technology", "three different ways",
+                        "A game is offered only to a wish of a game", "kept as they said it", "A vague wish still gets three"):
             self.assertIn(promise, start)
 
     def test_each_level_of_who_programs_sets_something_of_its_own(self):

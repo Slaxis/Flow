@@ -28,19 +28,24 @@ plan, one yes. Nothing is written before that yes.
    | Question | Options | What it sets in this project |
    |---|---|---|
    | Do you program? | never · a little · I am a developer | never → `explain: plain`, `mode: auto`. A little → `explain: plain`, `mode: semi`. Developer → `explain: short`, and one more question, step 0 of section 5: who else works here, and the mode |
-   | What is it? | a game · something several people use · a tool for one person | a line of `flow.md`, where things live. It shapes the first piece: for several people, putting it online is a piece of the plan, said in "Later" |
+   | What is it? | the three solutions that make most sense for this wish, worked out from it (below) | a line of `flow.md`, where things live: the solution chosen and who uses it. It shapes the first piece: when several people use it, putting it online is a piece of the plan, said in "Later" |
    | How much care? | fast and cheap · balanced · careful, which costs more | `effort`: low · medium with `verify` kept (`flow.py --config verify`) · high. Each option says what it turns on: the choice is the first config |
 
    - **Around them:** one line before, saying their wish was kept, in their words; one line after, saying the answers
-     hold for this project only and can change later. An answer in free text takes the nearest option, named in one
+     hold for this project only and can change later. An answer in free text to the first or the third takes the nearest option, named in one
      line above the plan only when it was not one of the options; "Got it" is about the wish, never about the answers.
    - **Do you program?** is about the person: no option is recommended or guessed, and the order is the table's. Each
      option says what changes for them: it does everything and stops only for their test; it shows the plan of each
      round and waits for their yes; short reports and one more question. The developer's question comes right after
      the three answers, before the plan.
-   - **What is it?** The option the wish or the repo reads as comes first, in bold, marked as the guess with its
-     reason ("something several people use (that is what I understood: you and your friends)"). A tool for one person is theirs
-     or someone else's. A repo that already has code answers it by itself: say it, do not ask it.
+   - **What is it?** (F226) No list is written here, since one would be the same for every wish: read the wish and offer the
+     three solutions that make most sense for it, always three. Each is one line: a short name, then what the person would
+     have in hand and who uses it ("a folder that checks by itself: you drop the invoices there and get the list of what does
+     not match"), with no name of a technology (what they already use, as they call it, may be named). They are three
+     different ways to solve it, never one idea in three sizes. The best comes first, in bold, marked as the guess with
+     its reason, taken from the wish. A game is offered only to a wish of a game, and then the three are three games. A vague wish still gets
+     three: choosing is easier than explaining better. An answer in free text ("the first, but on the phone") is
+     kept as they said it, never bent to an option. A repo that already has code answers it by itself: say it, do not ask it.
    - **How much care?** Balanced is the recommended one: first and in bold. What each turns on, without the names of
      the process: balanced, "after each part is done, a second agent tries to break what was built and another checks
      that what was agreed came out"; fast and cheap, "only the tests of who built it, without those two reviews; it

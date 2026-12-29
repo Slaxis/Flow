@@ -4,7 +4,7 @@
 
 | Release | Packs | O que o autor vê |
 |---|---|---|
-| The robust Flow | P93, P94 | planned · 2026-12-27 · [D] "o flow 0.20.0 se trata do robust flow": what was ready went out before, as The fair ruler ([D] 2026-12-28 "ok"); each turn kept as state, action and reward (F192) went out with it too ([D] 2026-12-29 "junta logo"); the site by reader, beginner, advanced and researcher (T42, T98, T100); and the experiment in the repos of the author (T96), which closes the release when three of them close a release each with no correction of Flow itself ([D] "boa"). The sectors that calibrate themselves wait for the release after |
+| The robust Flow | P111, P81, P112, P109, P98, P113, P94, P93 | planned · 2026-12-27 · [D] 2026-12-28 "o próximo release público é o 'flow subagêntico robusto'", composed 2026-12-29 ([D] "sim"): the agents with a name and the team of each project, who writes the test apart from who writes the code, the cost by role and foreseen before the yes, a whole pipeline in one command, and first the remedy that makes `flow.py` lighter ([D] "ok"). [D] "o flow 0.20.0 se trata do robust flow": what was ready went out before, as The fair ruler ([D] 2026-12-28 "ok"); each turn kept as state, action and reward (F192) went out with it too ([D] 2026-12-29 "junta logo"); the site by reader, beginner, advanced and researcher (T42, T98, T100); and the experiment in the repos of the author (T96), which closes the release when three of them close a release each with no correction of Flow itself ([D] "boa"). The sectors that calibrate themselves wait for the release after |
 | The fair ruler | P96, P75, P99, P100, P101, P102, P103, P104, P106, P108, P110 | harvested · 2026-12-28 · what is in `dev` at 0.20.8, tested by itself before the release of the agents ([D] "ok"): the canon measures right a library and a game that link their files by id, and says when it cannot see (F186, F188, F196, F198); `/flow doctor yes` applies the remedy by itself (F189); the block of a turn names the project (F194); a test with only questions leaves the satisfaction alone (F203); a damaged line of the history stops nothing (F135); and the theory was written again, saying what runs and what is still design (T95, T97). [D] 2026-12-28 "/f": with it, `/note` (F212) and `/feature --delegate` (F201), and the page of commands opens with a map (T102), and `/pack` (F213), the last one in ([D] "/f"), with the corrections of its test (F218, F219). [D] 2026-12-29 "junta logo": and the engines, with who builds what (F200, F206, F174, F192). [D] 2026-12-29 "ok": the last ones in are the corrections of `/pack`, one suggestion, an id for each block and `/pack P1` to run it (F222, F223, F224) |
 | 0.19.1 The hostile research | P92, P95 | harvested · 2026-12-27 · what is in `dev` at 0.19.1: `/hostile` attacks a research, a document or an answer just given, with two agents that look for the source that contradicts it and for what is missing (F191); and the theory of the canon corrected by that same review (T94) |
 | 0.18.4 The doctor | P90, P91 | harvested · 2026-12-26 · what is in `dev` at 0.18.4 ([D] "de acordo": it goes out before the sectors): `/flow doctor` shows the health of the code across the releases and the fewest remedies that treat it (F166); every report says when a remedy is due, and nothing new starts before the author answers (F167); each project chooses when it speaks (F168); the cycle shows the measure and the remedy (F164); a page shows Flow as a controller, for the technical reader (T93) |
@@ -68,7 +68,7 @@
 | P40 | The old bugs of the plan, fixed | F62, F63, F65, F72, F76, F102, F104, F107, F108, F109, F110, F116, F117, F118, F119, F120, F121, F122, F123, F124, F125, F126, F141, F143, F147, F151, F160, F161, F162, F169, F170, F171, F172, F173, F185, F193, F195, F197, F202, F204, F199, F209, F210, F211, F215, F216, F217, F220, F221, F225, F230 | |
 | P41 | The old bugs of the canon, fixed | F66, F67, F68, F69, F85, F86, F87 | |
 | P42 | A hand test counts | F61 | 0.11.3 The hostile review |
-| P43 | The canon's remedy: simplificar (the reserve of the quadrant, F36: asked by the canons of 0.10.2, 0.12.4 and 0.13.2, run on 0.16.1 on 2026-12-24 with the excess of complexity at 261; T51, the reminder to run it, left that day, merged into its items, by the author's yes) | T82, T83, T84, T101 | |
+| P43 | The canon's remedy: simplificar (the reserve of the quadrant, F36: asked by the canons of 0.10.2, 0.12.4 and 0.13.2, run on 0.16.1 on 2026-12-24 with the excess of complexity at 261; T51, the reminder to run it, left that day, merged into its items, by the author's yes) | T82, T83, T84 | |
 | P45 | The findings feed the plan | F75 | 0.11.3 The hostile review |
 | P46 | Ready to be public | T53, T54, T55, T52, T56, T57, F84, T62 | 0.11.3 The hostile review |
 | P47 | The carousel: a core and its addons move together (the next release, before P40 and P41: [D] 2026-12-20 "2 ok") | T58, F78, F79, F80, F81, F82, F83 | |
@@ -93,7 +93,7 @@
 | P66 | The elements of the canon, measured (split from P62) | F127, F128, F129, F157, F158, F159, T86 | |
 | P67 | The locks that wait for the exposure: signed and delayed (split from P64, decision 0020) | F130, F131 | |
 | P68 | The challenges: the promises of the home, built by Flow ([D] 2026-12-22 "essa home tem vários challenges (demos) que servem como critério de qualidade pro nosso release do flow") | T76, F137, T77 | |
-| P69 | Separate hands for the two translations of the canon ([D] 2026-12-28 "a gente já tem que pensar um desacoplamento"; from the idea of a friend, [D] 2026-12-22 "uma maneira mais robusta de criar a feature (gastando mais energia)") | F139, F138, F205, T99, F140 | |
+| P69 | Separate hands for the two translations of the canon ([D] 2026-12-28 "a gente já tem que pensar um desacoplamento"; from the idea of a friend, [D] 2026-12-22 "uma maneira mais robusta de criar a feature (gastando mais energia)") | F139, F140 | |
 | P70 | The report of a turn, in one block ([D] 2026-12-22 "pensa no fluxo de controle. o ct -> ct+1 [...] um bloco padronizado dessa operação da máquina") | F142, F144, F146 | 0.14.17 The first screen |
 | P71 | Why a turn cost what it cost ([D] 2026-12-22 "como a gente trackearia a causa?") | F145 | |
 | P72 | What the first build of a stranger showed ([D] 2026-12-22 "mandei esse prompt [...] avalia o resultado vc mesmo") | F148, F149, F150 | |
@@ -104,10 +104,10 @@
 | P78 | Measuring is never the bottleneck | T85 | |
 | P79 | What changed, said after an update (split from P65; [D] 2026-12-25 "edita o autoupdate do flow pra sempre dar um resumo do que mudou da última versão instalada pra que se atualizou") | F134 | 0.17.0 What changed |
 | P80 | The contract says what the routine already does ([P] 2026-12-25, asked by the author: "você vê algum outro elemento do fluxo que já esteja mais atual na nossa rotina, mas não na documentação oficial?") | F165 | |
-| P81 | The team of Flow: who is who ([D] 2026-12-25 "como você pensaria o flow principal sendo o head da fábrica e quem seriam seus auxiliares, já com as skills de hoje?"; decision 0024) | F175 | |
-| P82 | The operator calibrates the team ([D] 2026-12-25 "o flow pode sugerir mas o operador aprova"; "o operador é o chefe, ele resolve a equipe") | F176, F177 | |
+| P81 | The team of Flow: who is who ([D] 2026-12-25 "como você pensaria o flow principal sendo o head da fábrica e quem seriam seus auxiliares, já com as skills de hoje?"; decision 0024) | F175 | The robust Flow |
+| P82 | The operator calibrates the team ([D] 2026-12-25 "o flow pode sugerir mas o operador aprova"; "o operador é o chefe, ele resolve a equipe") | F177 | |
 | P83 | The speech button ([D] 2026-12-25 "o botão de verbosidade [...] isso vira um botão pra geral") | F178 | |
-| P84 | The team, measured ([D] 2026-12-25 "no processo de mensuração e controle, um remédio pode ser aumentar a senioridade ou a carga de um agente") | F179, T89, F184 | |
+| P84 | The team, measured ([D] 2026-12-25 "no processo de mensuração e controle, um remédio pode ser aumentar a senioridade ou a carga de um agente") | T89, F184 | |
 | P85 | The auxiliaries read, the controller decides ([P] 2026-12-25, steps 8 and 9 of the plan of the team the author approved) | F180, F181 | |
 | P86 | What a command puts in the conversation ([D] 2026-12-25 "usando o claude code da melhor forma possível com o que ele tem pra escrever skills") | F182, F183 | |
 | P87 | The ruler says what it cannot see ([D] 2026-12-25 "A régua do /canon dá alarme falso em biblioteca de Godot") | F187 | |
@@ -130,9 +130,12 @@
 | P106 | The start offers solutions, not a fixed list ([D] 2026-12-29 "não sei se eu esperaria 'jogo' no prompt que eu fiz") | F226 | The fair ruler |
 | P107 | The shapes of a solution, with a mock of each (split from P106) | F227 | |
 | P108 | Packs and pipelines: the block, and the way of running them all ([D] 2026-12-29 "vamos diferenciar o pack e o pipeline") | F228 | The fair ruler |
-| P109 | A whole pipeline in one command (split from P108) | F229 | |
+| P109 | A whole pipeline in one command (split from P108) | F229 | The robust Flow |
 | P110 | The proof that a named agent runs as told (split from P81) | T88 | The fair ruler |
-| P98 | The blueprint, the engines and the oracle ([D] 2026-12-28 "o flow é uma máquina"; decision 0029) | F207, F208 | |
+| P111 | Flow lighter before the team enters it: the remedy of the large files (split from P43) | T101 | The robust Flow |
+| P112 | The team at work: the ceiling, separate hands for the test, the cost of each role (split from P69, P82 and P84) | F176, F138, F179 | The robust Flow |
+| P113 | The specialists of the high, and in the drawings (split from P69) | F205, T99 | The robust Flow |
+| P98 | The blueprint, the engines and the oracle ([D] 2026-12-28 "o flow é uma máquina"; decision 0029) | F207, F208 | The robust Flow |
 
 ## Trilha
 
@@ -140,7 +143,7 @@ The order the features are built in, and the pointer of the release on it (F105)
 
 | Ponteiro | Trilha |
 |---|---|
-| F74 | F3, F105, F106, F111, F114, F112, F113, F115, F71, F70, F64, F77, F74, T69, F132, T70, T71, T67, T68, T72, T73, T74, T75, T78, F142, F144, F146, F136, T80, F47, T35, T87, F166, F164, F167, F168, T93, F186, F194, F189, F188, F196, T94, F198, T95, T97, F203, F135, F212, F201, F213, F218, F219, F200, F206, F222, F223, F224, F226, F228, T88, F174, F175, F176, F138, F229, F192, F179, F207, F208, F205, T99, T42, T98, T100, T96, F214, F191, F177, F190, T89, F187, T90, T91, T92, F165, F182, F183, F178, F180, F181, F184, T82, T83, T84, T101, F159, F158, F148, F150, F149, F152, F227, T76, F137, T77, F134, F145, F139, F140, F133, F163, T65, T66, F127, F128, F129, F157, T86, T85, F209, F210, F211, F215, F216, F217, F220, F221, F225, F230, F104, F102, F107, F108, F141, F151, F161, F160, F162, F169, F170, F171, F172, F173, F185, F193, F195, F197, F202, F204, F199, F147, F143, F116, F117, F118, F119, F121, F122, F123, F124, F125, F56, F57, F58, F62, F63, F65, F72, F66, F67, F86, F87, F85, F68, F69, F89, F109, F110, F120, F126, T59, T60, T61, F76, F10, T12, F4, F13, F14, F16, F5, T58, F78, F79, F80, F81, F82, F83, T48, T64, T39, F48, F2, T11, T23, F6, F7, F8, T63, F130, F131 |
+| F74 | F3, F105, F106, F111, F114, F112, F113, F115, F71, F70, F64, F77, F74, T69, F132, T70, T71, T67, T68, T72, T73, T74, T75, T78, F142, F144, F146, F136, T80, F47, T35, T87, F166, F164, F167, F168, T93, F186, F194, F189, F188, F196, T94, F198, T95, T97, F203, F135, F212, F201, F213, F218, F219, F200, F206, F222, F223, F224, F226, F228, T88, F174, T101, F175, F176, F138, F229, F192, F179, F207, F208, F205, T99, T42, T98, T100, T96, F214, F191, F177, F190, T89, F187, T90, T91, T92, F165, F182, F183, F178, F180, F181, F184, T82, T83, T84, F159, F158, F148, F150, F149, F152, F227, T76, F137, T77, F134, F145, F139, F140, F133, F163, T65, T66, F127, F128, F129, F157, T86, T85, F209, F210, F211, F215, F216, F217, F220, F221, F225, F230, F104, F102, F107, F108, F141, F151, F161, F160, F162, F169, F170, F171, F172, F173, F185, F193, F195, F197, F202, F204, F199, F147, F143, F116, F117, F118, F119, F121, F122, F123, F124, F125, F56, F57, F58, F62, F63, F65, F72, F66, F67, F86, F87, F85, F68, F69, F89, F109, F110, F120, F126, T59, T60, T61, F76, F10, T12, F4, F13, F14, F16, F5, T58, F78, F79, F80, F81, F82, F83, T48, T64, T39, F48, F2, T11, T23, F6, F7, F8, T63, F130, F131 |
 
 ## Backlog
 

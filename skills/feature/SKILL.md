@@ -91,7 +91,8 @@ out; say so and point to `/pr`. The release closes, as always, with `/release --
 
 ## Part 2: the build (gate G1)
 
-5. **Start:** `FLOW --save <scratchpad>/flow.json` and keep `git rev-parse HEAD` as the batch's base for
+5. **Start:** `FLOW --save <scratchpad>/flow.json`, before anything moves in the plan (it also keeps the state this batch starts
+   from and what Flow recommended, F192), once for each batch, and keep `git rev-parse HEAD` as the batch's base for
    the ledger. Mark the items `doing`. Open `<scratchpad>/batch.md`: the plan as it was approved, the answers, each feature as it
    starts and closes, its numbers, every doubt. If the conversation is summarized midway, the batch
    picks up from it.
@@ -219,7 +220,8 @@ session → say so, and build here with `--dont-ask`.
     - `ship: direct` → merge or commit into the integration branch, each feature `dev` (or `done` in a
         project with no integration branch); move the version (contract, section 5) in every version
         file of `flow.md`; build with the project's build command and test the build.
-16. **The ledger:** `FLOW --ledger <base> --ids <ids> --model <model of this session> --tests <p/f/s>`,
+16. **The ledger:** `FLOW --ledger <base> --ids <ids> --model <model of this session> --tests <p/f/s> --since <scratchpad>/flow.json`
+    (the file of step 5: the line keeps the state before, what was recommended and the state after; a line is never edited later),
     with `--hostile bugs=<n>,old=<n>,known=<n>,hypotheses=<n>,questions=<n>,items=<n>,tokens=<n>` when the batch was
     reviewed (the sum of its features), and the `--effort`, the `--high` and the `--flags` the author typed for this batch (`--flags subagents,max` for the most parallel split).
     Under its JSON line it prints **the block of the turn** (F142): the report opens with it, as it prints.

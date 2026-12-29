@@ -81,14 +81,15 @@ instead of counting by hand.
 | Call | Gives |
 |---|---|
 | `flow.py` | the header: version, plan size, the piles, the open releases |
-| `flow.py --save S` / `--since S` | the numbers before; what changed since |
+| `flow.py --save S` / `--since S` | the numbers before; what changed since. S also keeps the start of a turn (the state, and what Flow recommends), which `--ledger ... --since S` puts in the line of the batch |
 | `flow.py --top 10` | the bar of the priority list |
 | `flow.py --next` | the one skill to run next (in `mode: auto`, what `/flow` will run) |
 | `flow.py --prepare-auto` | is the repo ready for `mode: auto`: each check as JSON, 🔴 blocks, ⚠️ weighs, ✅ ready (`/flow auto`) |
 | `flow.py --auto [--go [plan\|remedy]] [--flags subagents,no-hostile]` | the next step of the automatic `/flow`, as JSON: `run` (the command, or null), `stop` (a 🔒 after it), `why`, `brief` (the release or `pack` about to start; `doctor` when a remedy is due), in `semi` `then` (what the author's yes, `--go`, runs; `--go plan` or `--go remedy` says the `kind` of the stop the yes was given to, and the other kind is then shown, never run: F168), `ignored` (flags that do not pass) |
 | `flow.py --brief RELEASE\|P1,P2` | the plan of a release or of packs before they are built: packs, features, states, dependencies |
 | `flow.py --sync [--fix]` | the states against git and the provider; `--fix` writes them |
-| `flow.py --ledger REV --ids A,B --model M --tests P/F/S [--hostile bugs=1,old=2,...]` | one line of the ledger, with what the batch really cost; with the counts of its hostile reviews, and the `--effort` and `--flags` typed for it |
+| `flow.py --ledger REV --ids A,B --model M --tests P/F/S [--hostile bugs=1,old=2,...] [--since S]` | one line of the ledger, with what the batch really cost; with the counts of its hostile reviews, and the `--effort` and `--flags` typed for it |
+| `flow.py --turns [--json]` | each batch of the ledger as state before, action, what was recommended, state after and reward, the reward read from the first hand test that had it; what a line lacks is said to be missing |
 | `flow.py --leap [ID] [--flags ...] [--effort X] [--go]` | the track: what is left up to the pointer of the release, and after it, and the command that builds it; with an id, moves the pointer there first (refused, with nothing written, when the id is closed, unknown or out of the track) |
 | `flow.py --engine [--effort X] [--high attack] [--flags ...] [--json]` | what each of the five stations of a build runs in this call (section 3): how many, what they see, the angle, how they join, and what is not built yet |
 | `flow.py --energy` | the energy of a feature in this project, by mode × effort |
@@ -303,6 +304,12 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   in the `.gitignore` of the repo that holds it. A line nobody can read (the file edited by hand, F135) is left out,
   never erased, and the header says which.
 
+- **The turn** (F192, decision 0027): the line of a batch is one turn of the machine: the state it started from (`before`: the last canon
+  measured, the urgencies, S̄, q, the piles), what Flow recommended then (`recommended`: the skill and the ids), the action with its
+  knobs (the ids, the mode, the effort, the flags, `high`, the model) and the state after (`after`, with the canon the line measures). The
+  reward is no field: `flow.py --turns` joins it when it reads, from the first hand test that had the batch, and keeps its
+  parts apart (the satisfaction, how much the canon moved, the energy), since nothing says yet what one weighs against another. It learns
+  nothing and recommends nothing. Never edit a line, nor fill in what an old one lacks.
 - **The loose notes** (F212): `/note` keeps what the author jots while Flow works, in `.claude/flow-notes/`, on this
   machine only (the folder ignores itself). A note there is nothing yet: no order, no item, no test. The header counts the ones waiting, and only
   `/test-notes` turns them into work.

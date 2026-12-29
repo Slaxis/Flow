@@ -124,7 +124,7 @@ class EngineTest(unittest.TestCase):
         line = lambda *a: json.loads(self.run_flow("--ledger", "HEAD", "--ids", "F1", *a).splitlines()[0])
         both = line("--high", "attack", "--high", "check")
         self.assertEqual((both["effort"], both["flags"], both["high"]), ("low", ["verify", "hostile"], ["attack", "check"]))
-        self.assertNotIn("high", line())
+        self.assertEqual(line()["high"], [])
 
 
 class SkillTest(unittest.TestCase):

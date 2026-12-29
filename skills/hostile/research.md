@@ -21,7 +21,7 @@ With none of the three it is a doubt. What a model remembers proves nothing, for
 - **Only in the conversation?** Write it as it was given to `.flow/hostile/<date>/<slug>.md` of the project, with the question it
   answers on top and nothing else, and review that file. When the folder is new, write a `.gitignore` with `*` in `.flow/hostile/`.
 - **No Flow in this folder** → the review runs all the same: nothing enters a plan, the report is the result. That file then goes in the scratchpad.
-- **The angles: both, one fresh agent each, at the same time.** One typed by the author → only that one.
+- **The angles: both, one fresh agent each, at the same time.** Each is **the hostile reviewer**. One typed by the author → only that one.
 
   | Angle | What to try |
   |---|---|
@@ -30,11 +30,11 @@ With none of the three it is a doubt. What a model remembers proves nothing, for
 
 ## 2. Hand over
 
-One agent per angle (never a fork), read-only, with this text, the blanks filled, and nothing else. Never say who made
+One agent per angle (never a fork), **the hostile reviewer** (contract, section 11), read-only, with this text, the blanks filled, and nothing else. Never say who made
 the research, how, what you think of it, or which part looks weak.
 
 ```
-Bring this research down. You are not asked whether it is good. You are the referee who does not want to publish it.
+You are the hostile reviewer. Bring this research down. You are not asked whether it is good. You are the referee who does not want to publish it.
 
 Document: <path>. Read all of it. Then the web, and the files of the project only where the document speaks of them.
 Angle, the only one: <name>: <its "what to try">

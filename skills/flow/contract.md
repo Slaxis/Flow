@@ -1,7 +1,7 @@
 # The Flow contract
 
 Every Flow skill reads this file first. A subagent's brief carries sections 3, 6 and 7 **verbatim**: a
-worker knows only what its brief says.
+worker knows only what its brief says. Who each worker is, and what it may write: section 11.
 
 ## 1. The model
 
@@ -261,8 +261,8 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
 |---|---|---|---|
 | G0 plan | before the build | the author answers the plan | yes; `--dont-ask` skips the stop, not the plan |
 | G1 builder | before `built` | the builder: suite, the validation of `flow.md`, size (when set), lint of new code | yes |
-| G2 verifier | before `built` | a fresh agent that gets the plan and the diff, not the builder's report, and tries to refute | with `--verify` |
-| G2h hostile review | the feature committed and green, before `built` (or the merge into `dev`) | a fresh agent that gets the files, one angle and what is already known of those files, never the plan, and tries to break them (`/hostile`) | yes, in a feature that changes code; off with `--no-hostile` |
+| G2 verifier | before `built` | the verifier (section 11), a fresh agent that gets the plan and the diff, not the builder's report, and tries to refute | with `--verify` |
+| G2h hostile review | the feature committed and green, before `built` (or the merge into `dev`) | the hostile reviewer (section 11), a fresh agent that gets the files, one angle and what is already known of those files, never the plan, and tries to break them (`/hostile`) | yes, in a feature that changes code; off with `--no-hostile` |
 | G3 review | in `review` | the PR: CI, reviewers, or the user's merge | when `ship` is `pr` |
 | G4 hand test | from `dev` to `main` | the author, by hand: an approval and no correction left; an expansion goes to the next plan. In a library that names `provers`, the ok of each of them for its newest rc is that hand test (section 10) At the doctor's urgent (🛑) the close also asks for the author's explicit yes, in every mode (F167), unless the project keeps `remedy: off` (F168) | yes |
 
@@ -378,3 +378,25 @@ works on. `flow.py --workspace` shows them all at once, with each project's conf
   (`📦`), and two open items for one library are a problem of the plan (🔴).
 - The header of `flow.py` shows the requests nobody adopted yet and the deliveries waiting to be taken;
   `--next` puts an unadopted request before starting anything new.
+
+## 11. The roles
+
+Who works in Flow, and what each one may touch (decision 0024). An agent that a skill opens is one of the five auxiliaries;
+the skill says which.
+
+| Role | Does | Reads | Returns | May write |
+|---|---|---|---|---|
+| 🏄 **the operator** | is the chief: gives the ideas, answers a plan, tests by hand, publishes, decides the flags and the team. This contract calls them the author | what they want; the reports are for them | their words | everything: what they wrote is law |
+| 🌊 **Flow, the controller** | the main conversation and `flow.py`: plans, opens the auxiliaries, checks what they bring, integrates, measures, recommends | the whole project, and the reports of the auxiliaries as data | the report of the batch to the operator | the plan, the integration branch, the version, the ledger, the docs; the code, when it builds with no agent |
+| 🔨 **the builder** | writes the code and the tests of the features it was given (`--subagents`, `--delegate`) | its brief, the code, `flow.md`, the decisions | the report of section 7 | its own branch and checkout: the code, the tests and the docs of its features; never the plan |
+| 🥊 **the hostile reviewer** | tries to break what was built, or a research, with no memory of the conversation (`/hostile`) | the files under attack, one angle, what is already known there; never the plan nor the reason of the change | the findings, each bug with a red test (of a research, each error with its proof) | new tests, in a worktree that is thrown away; of a research, nothing |
+| ✅ **the verifier** | reads what was built against the plan (`--verify`) | the plan as it was approved and the diff; never the builder's report | the deviations, each with its evidence | nothing |
+| 🔬 **the lab** | runs the exam the doctor asks for: the review of `/canon`, the diagnosis of a remedy | the repo, the measures of `canon_stats.py`, the recipe of the remedy | the diagnosis and the items it proposes | nothing |
+| 🔭 **the scout** | reads in breadth and says where to look | the files it was pointed to | paths and lines, with what is there | nothing |
+
+- Flow is **the only one that writes the plan and the integration branch**. What an auxiliary brings enters them by its hand,
+  after it checked. No auxiliary opens another.
+- **A call to an auxiliary** names its role and carries the path of each file, never a summary of it: who sums up chooses
+  what the other will not see. What is in no file goes in the brief word for word; one that is long is written to a file
+  first. What a role never reads (the table) stays out of the call, its path too.
+- No skill opens the lab nor the scout yet: Flow does their work itself, in its own conversation.

@@ -219,9 +219,10 @@
 | F216 | cinco dúvidas da revisão do `/note` | — | todo | each has its test, red first, or leaves |
 | F217 | dependências que o plano lê errado | — | todo | each has its test, red first, or leaves |
 | F220 | `/pack`: o mesmo arquivo escrito de outro jeito | F213 | todo | each of the three has its test, red first |
+| F221 | `/pack`: quem espera duas fica com as duas | F213 | todo | a feature that waits for two others goes in the block of both when they fit; each doubt below has its test, red (corrected) or green (said so) |
 | F218 | `/pack`: cada bloco com nome e história | F213 | dev | 0.20.14: `tests/test_blocks.py`: a block with no name or half a story is refused, and so is a name given twice; no id and no file is in the story; by hand: the author reads the screen of a real project and says what each block brings |
 | F219 | `/pack`: o grafo e a estratégia | F218 | dev | 0.20.14: over 400 drawn plans, the drawing says who waits for whom and who needs whom, no more and no less, and no step breaks the order; a feature that opens agents is a block by itself, with no `--delegate`; every strategy comes with its commands; over the history of eight projects, 58 drawings, none wrong and none wider than a line; by hand: the author chooses a strategy without asking what it means |
-| F200 | `--subagents` divide do jeito mais barato | F213 | doing | a batch of three features, two on the same files, is planned with two agents and the plan says why; the most parallel form plans three, or says what forbids it; both are in the page of commands |
+| F200 | `--subagents` divide do jeito mais barato | F213 | built | `feature/F200-cheapest-split`, corrections of the four up to 9f9a4cc · a batch of three features, two on the same files, is planned with two agents and the plan says why; the most parallel form plans three, or says what forbids it; both are in the page of commands |
 | F201 | o lote inteiro num agente dedicado | | dev | 0.20.10: `test_delegate_holds_for_one_call_and_the_ledger_says_the_batch_was_delegated`, `test_a_delegated_batch_goes_to_one_agent_and_the_review_stays_with_another`; in a throwaway project one agent built two features of three and brought the third back as a question; by hand: a batch of two in a real project, and whether the report is enough to test it |
 | T102 | o mapa dos comandos: quero → digito | | dev | 0.20.11: `test_no_skill_is_missing_from_the_map_of_commands_nor_from_the_readme`; by hand: the author finds a command they forgot without asking |
 | F212 | `/note`: uma nota solta, sem triagem | | dev | 0.20.9: `tests/test_notes.py`: a note is kept word for word, changes neither the plan nor the satisfaction nor what git sees, and waits until a triage names it; by hand: two notes typed while a batch runs are there, word for word, when it ends |
@@ -311,7 +312,7 @@
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
 | T88 | o teste de fumaça dos agentes com nome |  | todo | a note in `research/data/`, with what was expected written first: the agent of a call that named a model and an effort ran in them, by the ledger; what a call with none inherits; whether the effort of the session can be read |
-| F174 | os papéis no contrato |  | doing | a test holds that the contract names each role with what it reads, what it returns and where it may write, and that every skill that opens an agent names its role |
+| F174 | os papéis no contrato |  | built | `feature/F174-roles`, corrections of the four up to 9f9a4cc · a test holds that the contract names each role with what it reads, what it returns and where it may write, and that every skill that opens an agent names its role |
 | F175 | os agentes do Flow com nome | T88, F174 | todo | after the install the five agents are in the user's folder of agents, and the uninstall takes them out; the package carries them and `SECURITY.md` lists the folder; a hostile review opens `flow-hostile`, by the ledger |
 
 ## P82 · The operator calibrates the team
@@ -395,7 +396,7 @@
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
 | T97 | a teoria reescrita, com o mapa das ações | T95 | dev | 0.20.6: `research/canon-theory.md`, 22 equations with their marks, three drawings in `research/img/`, what left in `canon-theory-notas.md`; the tests of the theory in `tests/test_flow.py`; two agents, one for what was lost (24 findings) and one hostile (8 errors), the errors corrected, except the term the goal lacks, which is written there as open ; about 6k words, each symbol with one meaning and each equation once; three diagrams of the loops; each action with its sector and its worker; what left the text is in the notes, checked by an agent; a round of `/hostile` on the new text leaves no error that touches the conclusion; by hand: the author reads it whole and recognizes the Flow they use |
-| F192 | cada volta guarda estado, ação e recompensa | T97 | doing | a batch and its hand test give one complete line; a turn of the past is read back as state, action and reward |
+| F192 | cada volta guarda estado, ação e recompensa | T97 | built | `feature/F192-turns`, corrections of the four up to 9f9a4cc · a batch and its hand test give one complete line; a turn of the past is read back as state, action and reward |
 | T96 | o experimento nos repos do autor | T95, F192 | todo | the protocol is committed before the first measure; three repos of the author have their baseline and close one release each with no correction of Flow itself |
 
 ## P94 · The site as the documentation
@@ -427,6 +428,6 @@
 
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
-| F206 | o blueprint e os três motores | - | doing | each effort turns on what it does today, read from the file; `--high attack` in low opens two attacks in that call and the next call opens none; a station nobody knows is refused by name |
+| F206 | o blueprint e os três motores | - | built | `feature/F206-engines`, corrections of the four up to 9f9a4cc · each effort turns on what it does today, read from the file; `--high attack` in low opens two attacks in that call and the next call opens none; a station nobody knows is refused by name |
 | F207 | cada agente projetado e conferido | F175, F179 | todo | a delegated agent leaves one line with the expected range written before it started and what it spent; one planted to miss carries its reason |
 | F208 | o oráculo do repo | F207 | todo | in a fresh session, the forecast of a batch comes with its range and the number of cases; replayed over the past, the typical miss is below the ×1.9 of today |

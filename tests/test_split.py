@@ -125,6 +125,13 @@ class SplitTest(unittest.TestCase):
         self.assertIn("- F3: não espera nada\n- F4: depois de F3: os mesmos arquivos: a.py", out)
         self.assertNotIn("mais barata", out)
 
+    def test_nothing_can_run_at_once_is_said_only_when_no_form_can(self):
+        self.plan([("F6", "F3", "todo"), ("F7", "F3", "todo")])
+        out = self.split("F3,F6,F7", touch(F3=["a.py"], F6=["b.py"], F7=["c.py"]))
+        self.assertIn("Dividido assim, nada roda ao mesmo tempo. Esta sessão constrói em série: F3, F6, F7.", out)
+        self.assertIn("`--subagents max`: 3 agentes", out)
+        self.assertIn("Nada aqui pode rodar ao mesmo tempo.", self.split("F3,F4", touch(F3=["a.py"], F4=["a.py"])))
+
     def test_a_feature_underway_is_of_this_batch(self):
         test_flow.FlowTest.set_states(self, F3="doing")
         self.assertIn("2 agentes", self.split("F3,F4,F5", self.TWO_TIED))

@@ -45,17 +45,19 @@ def view(found: list[dict], said: dict, one_writer: bool, most_parallel: bool, m
     if not blocks:
         return [T("pack.nothing").rstrip(), *waiting_rows(held, found)]
     named = {c["id"]: c for c in found}
-    agents = 0 if one_writer else _agents(blocks, steps)
+    mine, theirs = ((0, 0), (0, 0)) if one_writer else (_size(blocks, steps), _size(*share_out(found, said, not most_parallel)[:2]))
+    agents = mine[0]
     cost = f" · ≈ {short(mean * sum(len(b['ids']) for b in blocks))}" if mean else ""
-    body = _table(blocks, steps, named, said) if agents else _series(blocks, named, said, one_writer)
+    body = _table(blocks, steps, named, said) if agents else _series(blocks, named, said, one_writer, theirs[0])
     title = T("split.title", agents=_said(agents), most=max(sum(not b["alone"] for b in step) for step in steps)) if agents else _said(0)
     return [f"**🤖 {title}** · {T('split.most' if most_parallel else 'split.cheap')}{cost}", "", *body,
-            *([] if one_writer else _other(found, said, most_parallel, (agents, len(steps)))), *waiting_rows(held, found)]
+            *_other(most_parallel, mine, theirs), *waiting_rows(held, found)]
 
 
-def _agents(blocks: list[dict], steps: list[list[dict]]) -> int:
-    """How many are opened. When nothing runs at the same time, none: this session builds, and nobody reads the project again."""
-    return 0 if len(steps) == len(blocks) else sum(not b["alone"] for b in blocks)
+def _size(blocks: list[dict], steps: list[list[dict]]) -> tuple[int, int]:
+    """How many agents are opened, and in how many steps. When nothing runs at the same time, none: this session
+    builds, and nobody reads the project again."""
+    return 0 if len(steps) == len(blocks) else sum(not b["alone"] for b in blocks), len(steps)
 
 
 def _said(agents: int) -> str:
@@ -69,10 +71,12 @@ def _table(blocks: list[dict], steps: list[list[dict]], named: dict, said: dict)
               for n, step in enumerate(steps, 1) for b in step)]
 
 
-def _series(blocks: list[dict], named: dict, said: dict, one_writer: bool) -> list[str]:
+def _series(blocks: list[dict], named: dict, said: dict, one_writer: bool, elsewhere: int) -> list[str]:
+    """`elsewhere`: the agents of the other form. With some, it is this split that has nothing at the same time, not the batch."""
     ids = ", ".join(i for i in named if any(i in b["ids"] for b in blocks))  # in the order of the batch
     why = [] if one_writer else [f"- {', '.join(b['ids'])}: {_why(b, [], blocks, named, said)}" for b in blocks]
-    return [T("pack.one_writer" if one_writer else "split.one_at_a_time") + " " + T("split.series", ids=ids), *why]
+    first = "pack.one_writer" if one_writer else "split.in_series" if elsewhere else "split.one_at_a_time"
+    return [T(first) + " " + T("split.series", ids=ids), *why]
 
 
 def _why(b: dict, gone: list[list[dict]], blocks: list[dict], named: dict, said: dict) -> str:
@@ -97,10 +101,8 @@ def _between(b: dict, before: dict, named: dict, said: dict) -> str:
     return " · ".join(waits + ([T("pack.same", files=", ".join(files[:3]) + "…" * (len(files) > 3))] if files else []))
 
 
-def _other(found: list[dict], said: dict, most_parallel: bool, mine: tuple) -> list[str]:
+def _other(most_parallel: bool, mine: tuple, theirs: tuple) -> list[str]:
     """What the other form would open, when it is another split: the choice is the author's."""
-    blocks, steps, _ = share_out(found, said, not most_parallel)
-    agents = _agents(blocks, steps)
-    if (agents, len(steps)) == mine or not agents and not mine[0]:
+    if theirs == mine or not theirs[0] and not mine[0]:
         return []
-    return ["", T("split.other_cheap" if most_parallel else "split.other_most", agents=_said(agents))]
+    return ["", T("split.other_cheap" if most_parallel else "split.other_most", agents=_said(theirs[0]))]

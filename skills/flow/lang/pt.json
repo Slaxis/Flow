@@ -393,6 +393,7 @@
   "split.agents.one": "1 agente",
   "split.cheap": "a divisão mais barata",
   "split.columns": "| Passo | Agente | Constrói | Por quê |",
+  "split.in_series": "Dividido assim, nada roda ao mesmo tempo.",
   "split.most": "o máximo de paralelismo",
   "split.none": "nenhum agente",
   "split.not_open": "não estão abertas neste plano: {ids}",

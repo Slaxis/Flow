@@ -393,6 +393,7 @@
   "split.agents.one": "1 agent",
   "split.cheap": "the cheapest split",
   "split.columns": "| Step | Agent | Builds | Why |",
+  "split.in_series": "Split this way, nothing runs at the same time.",
   "split.most": "the most parallel split",
   "split.none": "no agent",
   "split.not_open": "not open in this plan: {ids}",

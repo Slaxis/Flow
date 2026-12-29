@@ -13,6 +13,7 @@ from blocks import form_of, needs_of
 from lang import T
 from lines import hide
 from packview import call, called
+from plan import tables
 from track import BUILT
 
 FILE = ".claude/flow-packs/last.json"
@@ -21,16 +22,20 @@ FORMS = ("delegate", "subagents", split.MAX)
 
 def keep(p, now, blocks: list[dict], said: dict, one_writer: bool) -> None:
     """The packs as the screen shows them, with what the split of `--subagents` needs and a mark of each feature as it was."""
+    marks = _marks(p, now)
     packs = [{"n": b["n"], "icon": b["icon"], "name": b["name"], "ids": b["ids"], "after": b["after"], "alone": b["alone"],
-              "marks": {i: _mark(now, i) for i in b["ids"]}, "files": {i: said[i]["files"] for i in b["ids"]}} for b in blocks]
+              "marks": {i: marks[i] for i in b["ids"]}, "files": {i: said[i]["files"] for i in b["ids"]}} for b in blocks]
     hide((p.home / FILE).parent)
     (p.home / FILE).write_text(json.dumps({"at": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "one_writer": one_writer,
                                            "packs": packs}, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def _mark(now, i: str) -> str:
-    """Tells whether a feature asks today what it asked in the proposal."""
-    return hashlib.sha1("\n".join((now["titles"].get(i, ""), now["deps"].get(i, ""))).encode("utf-8")).hexdigest()[:12]
+def _marks(p, now) -> dict[str, str]:
+    """Tells whether each feature asks today what it asked in the proposal: its words in the roadmap, and its row of the
+    checklist but for the state, which is checked apart."""
+    rows = {row[0]: [c for c in row if c not in ("todo", "doing")] for _, found in tables(p.read("checklist")) for row in found if row}
+    asked = {i: "\n".join([now["titles"].get(i, ""), *rows.get(i, [])]) for i in now["state"]}
+    return {i: hashlib.sha1(text.encode("utf-8")).hexdigest()[:12] for i, text in asked.items()}
 
 
 def last(p) -> dict:
@@ -50,7 +55,7 @@ def run(p, now, typed: str, requests: dict, flags: dict[str, bool], effort: str 
     if not kept["packs"]:
         raise ValueError(f"{T('pack.nothing').strip()} {T('pack.again')}")
     packs = _chosen(kept["packs"], typed)
-    _holds(now, packs, kept["packs"], requests)
+    _holds(p, now, packs, kept["packs"], requests)
     form = _form(packs, flags, bool(kept.get("one_writer")))
     entries = {i: {"files": files, **({"opens_agents": True} if b["alone"] else {})} for b in packs for i, files in b["files"].items()}
     return {"packs": [called(b) for b in packs], "run": _command([i for b in packs for i in b["ids"]], form, flags, effort, high),
@@ -65,26 +70,26 @@ def _chosen(packs: list[dict], typed: str) -> list[dict]:
     return [b for b in packs if f"P{b['n']}" in asked]
 
 
-def _holds(now, packs: list[dict], every: list[dict], requests: dict) -> None:
+def _holds(p, now, packs: list[dict], every: list[dict], requests: dict) -> None:
     """Refuses what is no longer as proposed: built or dropped, underway, changed, or waiting for what is not built."""
     ids = [i for b in packs for i in b["ids"]]
     try:
         found = split.batch(now, ",".join(ids), requests)
     except ValueError as e:
         raise ValueError(f"{e}. {T('pack.again')}") from None
-    _still(now, packs)
+    _still(p, now, packs)
     if held := [c for c in found if c["held"]]:
         waited = {d for c in held for d in needs_of(now, c["id"]) if now["state"].get(d) not in BUILT} - set(ids)
         first = [b for b in every if b not in packs and waited & set(b["ids"])][:1]
         raise ValueError(". ".join(["; ".join(f"{c['id']}: {c['held']}" for c in held), *(T("pack.before", call=call([b])) for b in first)]))
 
 
-def _still(now, packs: list[dict]) -> None:
+def _still(p, now, packs: list[dict]) -> None:
     """Nobody is building them, and they ask what they asked in the proposal."""
-    marks = {i: b["marks"].get(i) for b in packs for i in b["ids"]}
+    marks, today = {i: b["marks"].get(i) for b in packs for i in b["ids"]}, _marks(p, now)
     if doing := [i for i in marks if now["state"][i] == "doing"]:
         raise ValueError(f"{', '.join(doing)}: {T('pack.underway')}")
-    if changed := [i for i, mark in marks.items() if mark != _mark(now, i)]:
+    if changed := [i for i, mark in marks.items() if mark != today[i]]:
         raise ValueError(f"{T('pack.changed', ids=', '.join(changed))}. {T('pack.again')}")
 
 

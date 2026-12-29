@@ -301,7 +301,8 @@ class PackTest(unittest.TestCase):
         for name, file, old, new, reason in (
                 ("built", path, "| F3 | the third | | todo |", "| F3 | the third | | dev |", "F3 (dev)"),
                 ("underway", path, "| F3 | the third | | todo |", "| F3 | the third | | doing |", "já está sendo construída"),
-                ("changed", road, "the third", "the third, in blue", "mudou desde a proposta: F3")):
+                ("changed", road, "the third", "the third, in blue", "mudou desde a proposta: F3"),
+                ("another proof", path, "| F3 | the third | | todo | |", "| F3 | the third | | todo | exports a PDF |", "mudou desde a proposta: F3")):
             with self.subTest(name):
                 file.write_text(file.read_text().replace(old, new))
                 self.assertIn(reason, self.ask(where["F3"]))

@@ -37,7 +37,7 @@ def last(p) -> dict:
     try:
         kept = json.loads((p.home / FILE).read_text(encoding="utf-8"))
         shape = {"n": int, "icon": str, "name": str, "ids": list, "after": list, "alone": bool, "marks": dict, "files": dict}
-        if kept["packs"] and all(isinstance(b[k], t) for b in kept["packs"] for k, t in shape.items()):
+        if isinstance(kept["packs"], list) and all(isinstance(b[k], t) for b in kept["packs"] for k, t in shape.items()):
             return kept
     except (OSError, ValueError, KeyError, TypeError):  # no file, or one that nobody can read
         pass
@@ -47,6 +47,8 @@ def last(p) -> dict:
 def run(p, now, typed: str, requests: dict, flags: dict[str, bool], effort: str | None, high: list[str]) -> dict:
     """The command of the packs typed, `P1` or `[P1, P3]`, and what the split of it reads."""
     kept = last(p)
+    if not kept["packs"]:
+        raise ValueError(f"{T('pack.nothing').strip()} {T('pack.again')}")
     packs = _chosen(kept["packs"], typed)
     _holds(now, packs, kept["packs"], requests)
     form = _form(packs, flags, bool(kept.get("one_writer")))

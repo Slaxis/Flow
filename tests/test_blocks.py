@@ -271,6 +271,12 @@ class PackTest(unittest.TestCase):
         self.assertIn("F8: espera F4", said)
         self.assertIn("`/pack P2`", said)
 
+    def test_a_proposal_with_nothing_ready_replaces_the_one_before(self):
+        """Found by the hostile review: `/pack P1` ran the older one, with a feature that now waits for the author."""
+        self.screen(self.ALL)
+        self.pack({i: {"hold": "qual formato?"} for i in ("F3", "F4", "F5")})
+        self.assertIn("Nada pronto", self.ask("P1"))
+
     def test_a_pack_that_opens_agents_is_built_by_the_session(self):
         self.screen({**self.ALL, "F3": {"files": ["c.py"], "opens_agents": True}})
         self.assertEqual(self.ask("P1")["run"], "/feature F3 --dont-ask")

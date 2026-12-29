@@ -1322,8 +1322,7 @@ def cmd_pack(args, now: Plan) -> None:
         screen = view(f"{p.title} · v{now['version']}", cut, found, held, usual_energy(p, args.effort), form, rest)
     except ValueError as e:
         sys.exit(f"flow: --pack: {e}")
-    if cut:
-        proposal.keep(p, now, cut, said, bool(rest["one_writer"]))
+    proposal.keep(p, now, cut, said, bool(rest["one_writer"]))
     print("\n".join(screen))
 
 

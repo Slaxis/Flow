@@ -1,8 +1,8 @@
 # 0024: the team of Flow
 
 Status: accepted · 2026-12-25 · who decides the team, the ceiling and the speech button are the author's; the roles,
-the three ready teams and the order of the steps are [P], approved by the author. Not built yet: T88, F174 to F184
-and T89 build it, and until then Flow works as "What it replaces" says.
+the three ready teams and the order of the steps are [P], approved by the author. F174 wrote the roles in the
+contract (section 11, 0.20.18). Not built yet: T88, F175 to F184 and T89 build it, and until then Flow works as "What it replaces" says.
 
 ## The author's words
 

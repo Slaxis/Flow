@@ -293,6 +293,11 @@ def _read_checklist(p: Project, rev: str | None) -> tuple[dict, dict, dict, dict
     return states, proofs, names, deps
 
 
+def checklist_states(p: Project) -> dict[str, str]:
+    """The state of each row of the checklist, one the backlog does not have included."""
+    return _read_checklist(p, None)[0]
+
+
 def _open_packs(packs: dict, done: set) -> list[str]:
     return sorted((k for k, v in packs.items() if not v["features"] or any(f not in done for f in v["features"])),
                   key=lambda k: int(k[1:]))

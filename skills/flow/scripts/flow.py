@@ -16,10 +16,13 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --sync [--fix]       compare the states with git and the provider; --fix writes them
     python flow.py --ledger REV --ids A1,A2 [--model M] [--tests P/F/S] [--kind feature|release]
                     [--hostile bugs=1,old=2,hypotheses=0,questions=1,accepted=0,tokens=90000]
-                    [--effort low|medium|high] [--flags verify]
+                    [--effort low|medium|high] [--flags verify] [--since S.json]
                                         append one line for a closed batch, counted from REV to HEAD, with what
                                         it really cost, read from the sessions of the agent; a
                                         batch also prints its canon block, against the last release's
+                                        (S.json, kept by --save when the batch started, gives the state it started
+                                        from and what was recommended)
+    python flow.py --turns              each batch as state, action and reward, the reward read from its hand test
     python flow.py --canon RELEASE      measure the canon when a release is composed: one `kind: canon` line in
                                         the ledger, and what changed since the canon of the release before
     python flow.py --doctor             the health of the canon across the releases: the dossier of each measure,
@@ -116,6 +119,7 @@ import sys
 from pathlib import Path
 
 import engines
+import history
 import split
 from blocks import answers, candidates, form_of, propose
 from energy import energy_line, energy_table, moment, per_feature, short
@@ -652,6 +656,7 @@ KEPT_FLAGS = {**{f: (EVERY_MODE, BY_DEFAULT[f]) for f in ("subagents", "verify",
 PASS_FLAGS = ("subagents", "verify", "hostile")
 TYPED_ONLY = ("act", "tracker")
 DELEGATE = "delegate"  # of /feature, for one call (F201): the whole batch to one agent
+RELEASE = "release"  # of /feature, which passes on what it was called with: nothing here reads it
 
 
 def flag_words(text: str) -> dict[str, bool]:
@@ -1382,14 +1387,36 @@ def cmd_ledger(args, now: Plan) -> None:
         sys.exit(f"flow: --hostile {e}; nothing written")
     before = ledger_lines(p)
     typed = engines.raised(flag_words(args.flags), args.high)
+    ids = [i for i in args.ids.split(",") if i]
+    turn = began(p, now, args.since, ids) if args.kind == "feature" else {}
     if typed.get(DELEGATE):  # one agent in series: a `subagents` kept, or turned on by the effort, gives way
         typed["subagents"] = False
-    line = ledger(p, now, args.ledger, [i for i in args.ids.split(",") if i], args.model, args.tests, args.kind, found,
+    line = ledger(p, now, args.ledger, ids, args.model, args.tests, args.kind, found,
                   {"mode": p.mode, "effort": effort_of(p, args.effort), "flags": built_with(flags_on(p, typed, args.effort), typed),
-                   **({"high": args.high} if args.high else {})})
+                   "high": args.high, **turn})
     why = line.pop("why", None)
     print(json.dumps(line, ensure_ascii=False, default=int))
     print("\n" + ("\n".join(turn_block(line, before, now["names"], why)) if args.kind == "feature" else energy_line(line)))
+
+
+def began(p: Project, now: Plan, start: str | None, ids: list[str]) -> dict:
+    """The turn of a batch, for its line (F192): the state it started from and what was recommended, when its start was kept,
+    and the state after. With none, the line goes without them, and it is said."""
+    try:
+        kept, why = history.read_start(p, start)
+    except ValueError as e:
+        sys.exit(f"flow: --since: {e}; {T('nothing_written')}")
+    if why:
+        print(f"flow: {why}", file=sys.stderr)
+    return {**kept, "after": history.close(p, now, examined(p), ids)}
+
+
+def cmd_turns(args, now: Plan) -> None:
+    p = now.project
+    found = history.turns(ledger_lines(p))
+    if args.json:
+        return _json({"turns": found}, 1)
+    print("\n".join(history.table(p.title, found)))
 
 
 def cmd_engine(args, now: Plan) -> None:
@@ -1555,20 +1582,28 @@ def cmd_header(args, now: Plan) -> None:
         print("\n" + "\n".join(extra))
     if args.save:
         args.save.parent.mkdir(parents=True, exist_ok=True)
-        args.save.write_text(json.dumps(now, ensure_ascii=False, indent=1), encoding="utf-8")
+        start = history.start(p, now, examined(p), auto_step(now, go=True))
+        args.save.write_text(json.dumps({**now, "start": start}, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 # The option that calls each command. With more than one typed, the first of the table runs, so the order is
 # part of the behavior: --json comes after the commands that take it as their format.
 ANYWHERE = {"preset": cmd_preset, "workspace": cmd_workspace, "words": cmd_words}  # need no project
 COMMANDS = {"note": cmd_note, "pack": cmd_pack, "split": cmd_split, "inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
-            "doctor": cmd_doctor, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "energy": cmd_energy, "engine": cmd_engine,
+            "doctor": cmd_doctor, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "energy": cmd_energy, "engine": cmd_engine, "turns": cmd_turns,
             "leap": cmd_leap, "sync": cmd_sync, "config": cmd_config,
             "json": cmd_json, "auto": cmd_auto, "brief": cmd_brief, "prepare_auto": cmd_prepare_auto, "next": cmd_next}
 
 
 def command(table: dict, args):
     return next((run for name, run in table.items() if getattr(args, name) not in (None, False)), None)
+
+
+def _joined(option: str) -> tuple:
+    """The flags with dashes that are the value of this option: the ones it can keep or refuse by name, and in `--flags` all
+    that /feature takes."""
+    mine = (*KEPT_FLAGS, *TYPED_ONLY, DELEGATE, split.MAX)
+    return {"--config": mine, "--flags": (*mine, RELEASE)}.get(option, ())
 
 
 def dashed(argv: list[str]) -> list[str]:
@@ -1587,8 +1622,7 @@ def dashed(argv: list[str]) -> list[str]:
             out.append(a)  # the counts of the ledger, not the flag of the same name (F3)
         elif out and out[-1] in ("--config", "--flags") and not a.startswith("-"):
             out[-1] += f"={a}"  # `--config a,b` is `--config=a,b`, so a dashed flag after it joins too
-        elif out and out[-1].split("=", 1)[0] in ("--config", "--flags") \
-                and a.lstrip("-").removeprefix("no-") in (*KEPT_FLAGS, *TYPED_ONLY, DELEGATE, split.MAX):
+        elif out and a.lstrip("-").removeprefix("no-") in _joined(out[-1].split("=", 1)[0]):
             out[-1] += f"{',' if '=' in out[-1] else '='}{a}"
         else:
             out.append(a)
@@ -1609,6 +1643,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--effort", choices=tuple(EFFORTS))
     ap.add_argument("--high", action="append", metavar="STATION")
     ap.add_argument("--engine", action="store_true")
+    ap.add_argument("--turns", action="store_true")
     ap.add_argument("--language", metavar="CODE")
     ap.add_argument("--remedy", metavar="WORD")
     ap.add_argument("--words", action="store_true")

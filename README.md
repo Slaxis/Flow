@@ -65,7 +65,7 @@ from holding a close: the alert stays in every report.
   differently.
 - **The numbers come from a script.** `skills/flow/scripts/flow.py` reads the plan and git, and spends no
   model tokens: the piles, the next step, the priority list, the ledger of each batch and what it really
-  cost (`flow.py --energy`: by mode and effort), how satisfied the
+  cost (`flow.py --energy`: by mode and effort), each batch as state, action and reward (`flow.py --turns`), how satisfied the
   author was with each test, and the canon of each release.
 - **One Flow, the project decides how.** `/flow init` asks who works there and fills the few fields that
   differ (`indie`, `client`, `team`, `corporate`: PRs or not, reviews, a tracker).
@@ -130,6 +130,7 @@ skills/flow/scripts/track.py   the order of the features, and the pointer of the
 skills/flow/scripts/scoreboard.py   the ledger, the canon's block and score, the satisfaction, the quality of the instructions, the quadrant
 skills/flow/scripts/doctor.py   the health of the canon across the releases: the dossier, the episodes of alert, the treatment
 skills/flow/scripts/turn.py     the block a report opens with: what a batch asked, changed, cost and left
+skills/flow/scripts/history.py  each batch as state, action and reward, read back from the ledger
 skills/flow/scripts/rc.py       the rc of a library, read from its tags: who uses it, where each stands, what its test said
 skills/flow/scripts/energy.py   what a batch really cost, in tokens, read from the sessions on this machine
 skills/flow/energy.json       how much each kind of token weighs

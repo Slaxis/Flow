@@ -4,8 +4,8 @@
 
 | Release | Packs | O que o autor vê |
 |---|---|---|
-| The robust Flow | P93, P94 | planned · 2026-12-27 · [D] "o flow 0.20.0 se trata do robust flow": what was ready went out before, as The fair ruler ([D] 2026-12-28 "ok"); each turn is kept as state, action and reward (F192); the site by reader, beginner, advanced and researcher (T42, T98, T100); and the experiment in the repos of the author (T96), which closes the release when three of them close a release each with no correction of Flow itself ([D] "boa"). The sectors that calibrate themselves wait for the release after |
-| The fair ruler | P96, P75, P99, P100, P101, P102, P103 | harvested · 2026-12-28 · what is in `dev` at 0.20.8, tested by itself before the release of the agents ([D] "ok"): the canon measures right a library and a game that link their files by id, and says when it cannot see (F186, F188, F196, F198); `/flow doctor yes` applies the remedy by itself (F189); the block of a turn names the project (F194); a test with only questions leaves the satisfaction alone (F203); a damaged line of the history stops nothing (F135); and the theory was written again, saying what runs and what is still design (T95, T97). [D] 2026-12-28 "/f": with it, `/note` (F212) and `/feature --delegate` (F201), and the page of commands opens with a map (T102), and `/pack` (F213), the last one in ([D] "/f"), with the corrections of its test (F218, F219) |
+| The robust Flow | P93, P94 | planned · 2026-12-27 · [D] "o flow 0.20.0 se trata do robust flow": what was ready went out before, as The fair ruler ([D] 2026-12-28 "ok"); each turn kept as state, action and reward (F192) went out with it too ([D] 2026-12-29 "junta logo"); the site by reader, beginner, advanced and researcher (T42, T98, T100); and the experiment in the repos of the author (T96), which closes the release when three of them close a release each with no correction of Flow itself ([D] "boa"). The sectors that calibrate themselves wait for the release after |
+| The fair ruler | P96, P75, P99, P100, P101, P102, P103, P104 | harvested · 2026-12-28 · what is in `dev` at 0.20.8, tested by itself before the release of the agents ([D] "ok"): the canon measures right a library and a game that link their files by id, and says when it cannot see (F186, F188, F196, F198); `/flow doctor yes` applies the remedy by itself (F189); the block of a turn names the project (F194); a test with only questions leaves the satisfaction alone (F203); a damaged line of the history stops nothing (F135); and the theory was written again, saying what runs and what is still design (T95, T97). [D] 2026-12-28 "/f": with it, `/note` (F212) and `/feature --delegate` (F201), and the page of commands opens with a map (T102), and `/pack` (F213), the last one in ([D] "/f"), with the corrections of its test (F218, F219). [D] 2026-12-29 "junta logo": and the engines, with who builds what (F200, F206, F174, F192) |
 | 0.19.1 The hostile research | P92, P95 | harvested · 2026-12-27 · what is in `dev` at 0.19.1: `/hostile` attacks a research, a document or an answer just given, with two agents that look for the source that contradicts it and for what is missing (F191); and the theory of the canon corrected by that same review (T94) |
 | 0.18.4 The doctor | P90, P91 | harvested · 2026-12-26 · what is in `dev` at 0.18.4 ([D] "de acordo": it goes out before the sectors): `/flow doctor` shows the health of the code across the releases and the fewest remedies that treat it (F166); every report says when a remedy is due, and nothing new starts before the author answers (F167); each project chooses when it speaks (F168); the cycle shows the measure and the remedy (F164); a page shows Flow as a controller, for the technical reader (T93) |
 | 0.17.0 What changed | P79 | harvested · 2026-12-25 · what is in `dev` at 0.17.0, asked before 0.16.3 was published: when Flow updates itself it says what changed, the rows of the changelog between the version that was installed and the new one, and the first command of Flow after the update opens with the same rows, once (F134) |
@@ -104,7 +104,7 @@
 | P78 | Measuring is never the bottleneck | T85 | |
 | P79 | What changed, said after an update (split from P65; [D] 2026-12-25 "edita o autoupdate do flow pra sempre dar um resumo do que mudou da última versão instalada pra que se atualizou") | F134 | 0.17.0 What changed |
 | P80 | The contract says what the routine already does ([P] 2026-12-25, asked by the author: "você vê algum outro elemento do fluxo que já esteja mais atual na nossa rotina, mas não na documentação oficial?") | F165 | |
-| P81 | The team of Flow: who is who ([D] 2026-12-25 "como você pensaria o flow principal sendo o head da fábrica e quem seriam seus auxiliares, já com as skills de hoje?"; decision 0024) | T88, F174, F175 | |
+| P81 | The team of Flow: who is who ([D] 2026-12-25 "como você pensaria o flow principal sendo o head da fábrica e quem seriam seus auxiliares, já com as skills de hoje?"; decision 0024) | T88, F175 | |
 | P82 | The operator calibrates the team ([D] 2026-12-25 "o flow pode sugerir mas o operador aprova"; "o operador é o chefe, ele resolve a equipe") | F176, F177 | |
 | P83 | The speech button ([D] 2026-12-25 "o botão de verbosidade [...] isso vira um botão pra geral") | F178 | |
 | P84 | The team, measured ([D] 2026-12-25 "no processo de mensuração e controle, um remédio pode ser aumentar a senioridade ou a carga de um agente") | F179, T89, F184 | |
@@ -116,17 +116,18 @@
 | P90 | The doctor (split from P7; [D] 2026-12-25 "o alerta do processo é 'chamar o doctor'") | F164, F166, F167, F168 | 0.18.4 The doctor |
 | P91 | Three pages for the public ([D] 2026-12-27 "mantém 3 docs pro público") | T93 | 0.18.4 The doctor |
 | P92 | The hostile review of a research ([D] 2026-12-27 "tipo um revisor chato de revista") | F191 | 0.19.1 The hostile research |
-| P93 | The robust Flow: the theory, run as an experiment ([D] 2026-12-27 "uma ferramenta que tá rodando 'certo' pra mim") | F192, T96 | The robust Flow |
+| P93 | The robust Flow: the theory, run as an experiment ([D] 2026-12-27 "uma ferramenta que tá rodando 'certo' pra mim") | T96 | The robust Flow |
 | P94 | The site by reader: beginner, advanced, researcher ([D] 2026-12-28; before, by format, [D] 2026-12-27) | T42, T98, T100 | The robust Flow |
 | P95 | The theory, corrected by its hostile review (split from P75) | T94 | 0.19.1 The hostile research |
 | P96 | Before the experiment: the ruler and the remedy work (split from P87 and P88) | F186, F194, F189, F188, F196, F198, F135, F203 | The fair ruler |
-| P97 | Who builds a batch: the author chooses how it is delegated ([D] 2026-12-27 "delega de maneira INTELIGENTE, não necessariamente 1 pra cada") | F200, F214 | |
+| P97 | Who builds a batch: the author chooses how it is delegated ([D] 2026-12-27 "delega de maneira INTELIGENTE, não necessariamente 1 pra cada") | F214 | |
 | P99 | A note while Flow works ([D] 2026-12-28 "algo menor que o /test-notes") | F212 | The fair ruler |
 | P100 | A whole batch to one agent (split from P97) | F201 | The fair ruler |
 | P101 | The author finds the command | T102 | The fair ruler |
 | P102 | The next features in blocks (split from P97) | F213 | The fair ruler |
 | P103 | A screen of `/pack` the author can decide by ([D] 2026-12-28 "não dá pra entender nada da organização") | F218, F219 | The fair ruler |
-| P98 | The blueprint, the engines and the oracle ([D] 2026-12-28 "o flow é uma máquina"; decision 0029) | F206, F207, F208 | |
+| P104 | The three engines, and who builds what (split from P81, P93, P97 and P98; [D] 2026-12-29 "junta logo") | F200, F206, F174, F192 | The fair ruler |
+| P98 | The blueprint, the engines and the oracle ([D] 2026-12-28 "o flow é uma máquina"; decision 0029) | F207, F208 | |
 
 ## Trilha
 

@@ -1,7 +1,8 @@
 # 0029: the blueprint, the engines and the oracle
 
-Status: accepted as the direction, 2026-12-28 · the words are the author's; the shape is [P]. Nothing here is built yet: F206 to
-F208, F138 and F205 build it.
+Status: accepted as the direction, 2026-12-28 · the words are the author's; the shape is [P]. F206 built the
+blueprint as data (`skills/flow/engines.json`, 0.20.18), with what already ran: `--high` raises `attack` and `check`, and
+refuses the others by name. F207, F208, F138 and F205 build the rest.
 
 ## The author's words
 

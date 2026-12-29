@@ -101,10 +101,17 @@ def ledger_lines(p) -> list[dict]:
 COUNTED = ("approve", "expand", "correct", "demand", "fixed", "conflicts")
 
 
+def _well_counted(line: dict) -> bool:
+    """Whether every count is a number: of a hand test, how many notes it had and each fate of its triage too."""
+    numbers = lambda found: all(isinstance(n, (int, float)) for n in found)
+    fates = line.get("fates") or {}
+    return numbers(line.get(k, 0) for k in COUNTED) and (line.get("kind") != "notes" or (
+        isinstance(fates, dict) and numbers([line.get("notes", 0), *fates.values()])))
+
+
 def read_ledger(p) -> tuple[list[dict], list[int]]:
     """The lines of the ledger, and the numbers of those nobody can read (F135): one with a count that is no number too."""
-    good = lambda found: all(isinstance(found.get(k, 0), (int, float)) for k in COUNTED)
-    out, unread = read_lines(p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl"), good)
+    out, unread = read_lines(p.home / p.cfg.get("ledger", ".claude/flow-ledger.jsonl"), _well_counted)
     for found in out:
         if isinstance(found.get("cost"), dict):
             found["cost"] = weighed(found["cost"])

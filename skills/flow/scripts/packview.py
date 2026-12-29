@@ -3,7 +3,7 @@ them (F219), for the author to decide by. The cut comes from `blocks.py`;
 the name and the story are written by the skill, which read the code, and come here with the block they are of."""
 from __future__ import annotations
 
-from blocks import arrows, share, spelled, strategies
+from blocks import arrows, each_once, share, strategies
 from energy import short
 from lang import T
 
@@ -26,8 +26,7 @@ def _why(b: dict, found: dict, said: dict) -> str:
 
 def inside(b: dict, found: dict, said: dict) -> str:
     """What ties the block: the files two of its features name, and who waits for whom. A block of one has nothing to tie."""
-    files = [f for i in b["ids"] for j in b["ids"] if i != j for f in share(said[i]["files"], said[j]["files"])]
-    seen = list({spelled(f): f for f in files}.values())
+    seen = each_once([f for i in b["ids"] for j in b["ids"] if i != j for f in share(said[i]["files"], said[j]["files"])])
     waits = [T("pack.depends", id=i, on=", ".join(on)) for i in b["ids"] if (on := [d for d in found[i]["waits"] if d in b["ids"]])]
     same = [T("pack.same", files=", ".join(seen[:3]) + ("…" if len(seen) > 3 else ""))] if seen else []
     return " · ".join(same + waits)

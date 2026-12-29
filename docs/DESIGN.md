@@ -186,6 +186,8 @@ skills/flow/scripts/doctor.py  the health of the canon across the releases (F166
                              from the effort (F168, decision 0025); a measure in doubt, because the canon did not find
                              a file it reads links from, asks for no remedy (F186, decision 0028)
 skills/flow/scripts/turn.py   the block of a turn (F142): seven rows from the lines of the ledger, for the report of a batch
+skills/flow/scripts/history.py  each turn as state, action and reward (F192, decision 0027): the start --save keeps, the state after, and
+                             the reward read from the hand test; it learns nothing
 skills/flow/scripts/rc.py     the rc of a library (P59): the tags `v<version>-rc<n>` the author cut, the verdict of who uses it
 skills/flow/scripts/energy.py  what a batch really cost, read from the sessions of the agent, for scoreboard.py; energy.json
                              holds the weights
@@ -237,6 +239,12 @@ docs/CHECKLIST.md            the state of each feature, with its proof
 One line per batch that closes: date, project, version, ids, model, the version of the skills,
 commits, lines changed, tests, the mode, the effort and the real cost (decision 0017). Only counters and ids, never
 the text of a request. It stays out of git (decision 0005).
+
+**The turn (F192).** The line of a batch also has the state it started from, what Flow had recommended and the state
+after. The start is taken by `--save`, when the batch starts, and handed to `--ledger` by `--since`: worked out later it would
+be a guess, since the plan has moved. The reward is joined when it is read (`--turns`), never written in the line: the hand
+test comes later, and a line is never edited. Its parts stay apart: λ has no number before the experiment (T96). A test
+judges every batch that waited for it, and `shared` says how many: no rule shares it out. Lines written before it have no state before.
 
 **The block of a turn (F142).** [D] 2026-12-22 "o ct -> ct+1 e essa primeira parte é um bloco padronizado dessa operação da
 máquina"; "mais enxuto em texto e usar mais ícones e cores". `--ledger` prints it and the report opens with it. The project is

@@ -1,0 +1,15 @@
+### 🔁 As voltas de 🧺 Feira
+
+1 de 3 voltas com estado, ação e recompensa.
+
+| Volta | Estado antes | O Flow recomendou | Ação | Estado depois | Recompensa |
+|---|---|---|---|---|---|
+| v0.1.0 | — | — | F1, F2 | — | 🙂 0.67 (v0.1.0) |
+| v0.1.1 | — | — | F3 · semi × medium · ⚡ 620k | 🔬 28% | 😄 1.00 (v0.2.0) · o mesmo teste de 2 lotes |
+| v0.1.2 | 🔬 28% · S̄ 0.67 · 📋 4 🧪 0 | /feature F4, F5 ✅ | F4, F5 · semi × high · ⚡ 2.1M | 🔬 30% · S̄ 0.67 · 📋 2 🧪 2 | 😄 1.00 (v0.2.0) · 🔬 +2.4 pt · o mesmo teste de 2 lotes |
+
+- ⚪ o estado de antes: falta em 2 voltas, e nada adivinha
+- ⚪ o que era recomendado: falta em 2 voltas, e nada adivinha
+- ⚪ o modo e o effort: falta em 1 volta, e nada adivinha
+- ⚪ a energia: falta em 1 volta, e nada adivinha
+- ⚪ o estado depois: falta em 1 volta, e nada adivinha

@@ -1,5 +1,6 @@
 """F200: `/feature [ids] --subagents` splits the batch by the cut of `/pack`, and shows the split before the yes."""
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -90,10 +91,47 @@ class SplitTest(unittest.TestCase):
         self.assertIn("(F4): sua resposta: which format?", out)
         self.assertEqual(self.rows(out), [])
 
+    SESSION = {"files": ["z"], "opens_agents": True}
+
+    def test_the_session_goes_first_when_that_gives_company_to_the_one_that_is_free(self):
+        self.plan([("F6", "F3", "todo"), ("F7", "F5", "todo")])
+        files = {**touch(F4=["b"], F6=["c"]), "F3": self.SESSION}
+        for typed in ("F3,F4,F6", "F4,F3,F6"):
+            self.assertEqual([(r[0], r[1], r[2]) for r in self.rows(self.split(typed, files, *self.MAX))],
+                             [("1", "esta sessão", "F3"), ("2", "1", "F4"), ("2", "2", "F6")], typed)
+        self.assertEqual([[b["ids"] for b in step] for step in self.steps("F4 F3 F5>F3 F6>F5", alone="F3 F5")],
+                         [[["F3"]], [["F5"]], [["F4"], ["F6"]]], "through two of the session, one after the other")
+        self.assertEqual([[b["ids"] for b in step] for step in self.steps("F4 F3 F5 F6>F5", alone="F3 F5")],
+                         [[["F5"]], [["F4"], ["F6"]], [["F3"]]], "only the one that frees somebody goes before")
+        self.assertEqual([[b["ids"] for b in step] for step in self.steps("F4 F3", alone="F3")], [[["F4"]], [["F3"]]])
+
+    def test_the_limit_is_the_reason_only_of_what_the_limit_made_wait(self):
+        self.plan([("F6", "F3", "todo"), ("F7", "", "todo"), ("F8", "", "todo")])
+        why = lambda out, i: next(r[3] for r in self.rows(out) if r[2] == i)
+        files = {**touch(F4=["b"], F6=["c"]), "F3": self.SESSION}
+        for flags in ((), self.MAX):
+            self.assertEqual(why(self.split("F3,F4,F6", files, *flags), "F4"), "vai depois de F3, desta sessão")
+        many = touch(F4=["b"], F5=["c"], F7=["d"], F8=["e"])
+        self.assertEqual(why(self.split("F4,F5,F7,F8", many), "F8"), "no máximo 3 por vez")
+        self.assertEqual(why(self.split("F4,F5,F7,F3,F8", {**many, "F3": self.SESSION}), "F8"),
+                         "no máximo 3 por vez · vai depois de F3, desta sessão", "both made it wait")
+
+    def steps(self, plan, alone):
+        rows = [row.partition(">") for row in plan.split()]
+        found = [{"id": i, "waits": [on] if on else [], "held": None} for i, _, on in rows]
+        return split.share_out(found, {i: {"files": [i], "alone": i in alone.split()} for i, _, _ in rows}, True)[1]
+
     def test_when_nothing_runs_at_once_in_either_form_it_says_what_ties_them_and_offers_no_other(self):
         out = self.split("F3,F4", touch(F3=["a.py"], F4=["a.py"]), *self.MAX)
         self.assertIn("- F3: não espera nada\n- F4: depois de F3: os mesmos arquivos: a.py", out)
         self.assertNotIn("mais barata", out)
+
+    def test_nothing_can_run_at_once_is_said_only_when_no_form_can(self):
+        self.plan([("F6", "F3", "todo"), ("F7", "F3", "todo")])
+        out = self.split("F3,F6,F7", touch(F3=["a.py"], F6=["b.py"], F7=["c.py"]))
+        self.assertIn("Dividido assim, nada roda ao mesmo tempo. Esta sessão constrói em série: F3, F6, F7.", out)
+        self.assertIn("`--subagents max`: 3 agentes", out)
+        self.assertIn("Nada aqui pode rodar ao mesmo tempo.", self.split("F3,F4", touch(F3=["a.py"], F4=["a.py"])))
 
     def test_a_feature_underway_is_of_this_batch(self):
         test_flow.FlowTest.set_states(self, F3="doing")
@@ -105,6 +143,28 @@ class SplitTest(unittest.TestCase):
         self.assertIn("F4", self.split("F3,F4", touch(F3=["a"]), ok=False), "its files were not said")
         self.split("", {}, ok=False)
         self.split("F3,F4,F5", self.TWO_TIED, "--flags", "delegate,subagents", ok=False)
+
+    def test_every_flag_feature_takes_goes_on_to_the_script_and_no_other(self):
+        head = (SKILLS / "feature" / "SKILL.md").read_text(encoding="utf-8").split("argument-hint:")[1].splitlines()[0]
+        takes = sorted(set(re.findall(r"--[a-z-]+", head)) - {"--high"})  # `--high <station>` is an option of the script
+        self.assertIn("--release", takes)
+        self.assertIn("2 agentes", self.split("F3,F4,F5", self.TWO_TIED, "--flags", "--subagents",
+                                              *(f for f in takes if f != "--delegate")), "of the two forms, one")
+        self.run_flow("--engine", "--flags", *takes)
+        self.run_flow("--ledger", "HEAD", "--ids", "F1", "--flags", *takes)
+        run = lambda *a: subprocess.run([sys.executable, str(test_flow.SCRIPT), *a], cwd=self.dir, capture_output=True).returncode
+        self.assertNotEqual(run("--engine", "--flags", "--subagents", "--close"), 0)
+        self.assertNotEqual(run("--config", "--release"), 0, "a release is asked for in each call: nothing keeps it")
+
+    def test_a_file_written_two_ways_and_a_need_named_twice_are_said_once(self):
+        self.plan([("F6", "F3, F3", "todo"), ("F7", "F9, F9", "todo"), ("F9", "", "todo")])
+        files = {"F3": {"files": ["Src/a.py"]}, "F4": {"files": ["x.py"]}, "F6": {"files": ["./src/a.py", "src/a.py"]}}
+        out = self.split("F3,F4,F6,F7", files, *self.MAX)
+        why = next(r[3] for r in self.rows(out) if r[2] == "F6")
+        self.assertRegex(why, r"^depois de F3: F6 espera F3 · os mesmos arquivos: \S*src/a\.py$")
+        self.assertIn("(F7): espera F9\n", out)
+        waits = {c["id"]: c["waits"] for c in json.loads(self.run_flow("--pack"))["candidates"]}
+        self.assertEqual(waits["F6"], ["F3"], "and the same in /pack")
 
     def test_max_is_of_one_call_and_goes_on_to_the_feature(self):
         out = subprocess.run([sys.executable, str(test_flow.SCRIPT), "--config", "--subagents", "max"], cwd=self.dir, capture_output=True)

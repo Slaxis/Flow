@@ -1,0 +1,15 @@
+### 🔁 The turns of 🧺 Feira
+
+1 of 3 turns with state, action and reward.
+
+| Turn | State before | Flow recommended | Action | State after | Reward |
+|---|---|---|---|---|---|
+| v0.1.0 | — | — | F1, F2 | — | 🙂 0.67 (v0.1.0) |
+| v0.1.1 | — | — | F3 · semi × medium · ⚡ 620k | 🔬 28% | 😄 1.00 (v0.2.0) · the same test for 2 batches |
+| v0.1.2 | 🔬 28% · S̄ 0.67 · 📋 4 🧪 0 | /feature F4, F5 ✅ | F4, F5 · semi × high · ⚡ 2.1M | 🔬 30% · S̄ 0.67 · 📋 2 🧪 2 | 😄 1.00 (v0.2.0) · 🔬 +2.4 pt · the same test for 2 batches |
+
+- ⚪ the state before: missing in 2 turns, and nothing guesses it
+- ⚪ what was recommended: missing in 2 turns, and nothing guesses it
+- ⚪ the mode and the effort: missing in 1 turn, and nothing guesses it
+- ⚪ the energy: missing in 1 turn, and nothing guesses it
+- ⚪ the state after: missing in 1 turn, and nothing guesses it

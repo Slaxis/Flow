@@ -24,13 +24,18 @@ def asked_first(i: str, needs: list[str], requests: dict, stuck: set) -> str | N
     return T("pack.waits", what=", ".join(what)) if what else None
 
 
+def needs_of(now, i: str) -> list[str]:
+    """The ids its cell of dependencies names, each once."""
+    return list(dict.fromkeys(re.findall(r"\b[A-Z]+\d+[a-z]?\b", now["deps"].get(i, ""))))
+
+
 def candidates(now, requests: dict[str, str]) -> list[dict]:
     """The next features in the order of the plan, with what each waits for. `requests`: the open ones, R<n> → project."""
     out, stuck = [], set()
     for i in in_order(now, [*(now.get("track") or {"ids": []})["ids"], *now["features"]]):
         if len(out) - len(stuck) == LOOK:
             break
-        typed = re.findall(r"\b[A-Z]+\d+[a-z]?\b", now["deps"].get(i, ""))
+        typed = needs_of(now, i)
         held = T("pack.underway") if now["state"][i] == "doing" else asked_first(i, typed, requests, stuck)
         if held:
             stuck.add(i)
@@ -108,6 +113,11 @@ def share(a: list[str], b: list[str]) -> list[str]:
     return [f for f in a if any(under(spelled(f), spelled(g)) or under(spelled(g), spelled(f)) for g in b)]
 
 
+def each_once(files: list[str]) -> list[str]:
+    """One spelling of each file, for saying them."""
+    return list({spelled(f): f for f in files}.values())
+
+
 def _ready(ids: list[str], deps: dict[str, set], held: dict) -> tuple[list[str], dict]:
     """What can be built, and what cannot: the ones held, and whoever waits for them."""
     out, left = dict(held), []
@@ -164,16 +174,29 @@ def _before(blocks: list[dict], tie: str) -> dict[int, set]:
 
 
 def waves(blocks: list[dict], at_once: int | None = AT_ONCE) -> list[list[dict]]:
-    """The blocks in steps: the ones ready at the same time go together, `at_once` at most, the others one by one."""
+    """The blocks in steps: the ones ready at the same time go together, `at_once` at most, the others one by one. The order
+    typed takes nobody's company away: one of the session goes before the only free one when that frees another to go with it."""
     done, left, out = set(), list(blocks), []
     while left:
         ready = [b for b in left if set(b["after"]) <= done]
         free = [b for b in ready if not b["alone"]][:at_once]
-        step = free if len(free) > 1 else ready[:1]
+        step = free if len(free) > 1 else [_opens_the_way(ready, left, blocks) if free else ready[0]]
         out.append(step)
         done |= {b["n"] for b in step}
         left = [b for b in left if b["n"] not in done]
     return out
+
+
+def _opens_the_way(ready: list[dict], left: list[dict], blocks: list[dict]) -> dict:
+    """With one free block alone in its step: the one of the session that somebody else waits for, and nobody but the session
+    holds. With none, the first in the order."""
+    done = {b["n"] for b in blocks} - {b["n"] for b in left}
+    for b in left:  # each comes after the ones it waits for: one pass is enough
+        if b["alone"] and set(b["after"]) <= done:
+            done.add(b["n"])
+    before = _before(blocks, "after")
+    freed = [before[b["n"]] for b in left if not b["alone"] and b not in ready and set(b["after"]) <= done]
+    return next((b for b in ready if b["alone"] and freed and b["n"] in freed[0]), ready[0])
 
 
 def strategies(blocks: list[dict], one_writer: bool) -> dict[str, list[list[dict]]]:

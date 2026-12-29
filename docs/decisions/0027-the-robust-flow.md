@@ -1,7 +1,7 @@
 # 0027: the robust Flow
 
 Status: accepted · 2026-12-27 · the words, the direction and the answers below are the author's; the map of actions and
-the reward are [P]. T97 wrote both in the theory (0.20.6); F192 keeps the data.
+the reward are [P]. T97 wrote both in the theory (0.20.6); F192 keeps the data (0.20.18).
 
 ## The author's words
 

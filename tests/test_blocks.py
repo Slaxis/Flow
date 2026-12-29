@@ -1,6 +1,7 @@
 """F213: `/pack` cuts the next features into blocks: what waits for each other or touches the same files goes together."""
 import json
 import random
+import re
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,7 @@ import test_flow  # noqa: E402
 SKILLS = test_flow.SCRIPT.parents[2]
 sys.path.insert(0, str(test_flow.SCRIPT.parent))
 import blocks  # noqa: E402
+import packview  # noqa: E402
 
 
 def touch(**files):
@@ -68,6 +70,51 @@ class CutTest(unittest.TestCase):
                     self.assertEqual(m in b["after"], tied, "free of each other, or one waits")
 
 
+    def test_the_drawing_says_who_waits_for_whom_no_more_and_no_less_and_the_steps_keep_the_order(self):
+        rnd = random.Random(219)
+        for _ in range(400):
+            ids = [f"F{n}" for n in range(1, rnd.randint(2, 13))]
+            deps = {i: set(rnd.sample(ids[:k], min(k, rnd.choice((0, 0, 1, 2))))) for k, i in enumerate(ids)}
+            touches = {i: {"files": rnd.sample("abcdefghij", rnd.randint(1, 2)), "alone": rnd.random() < .1} for i in ids}
+            found = [{**b, "icon": "🎵", "name": f"bloco {b['n']} " + "x" * rnd.randint(0, 28)} for b in blocks.cut(ids, deps, touches, {})[0]]
+            drawn, seen, full = set(), set(), set()
+            for line in packview.graph(found):
+                self.assertLessEqual(len(line), packview.WIDE)
+                at = [int(n) for n in re.findall(r"bloco (\d+)", line)]
+                seen |= set(at)
+                self.assertFalse(drawn & set(zip(at, at[1:])), "each arrow once")
+                drawn |= set(zip(at, at[1:]))
+                full |= {pair for pair, arrow in zip(zip(at, at[1:]), re.findall("──►|┄┄►", line)) if arrow == "──►"}
+            needs = {(m, b["n"]) for b in found for m in b["needs"]}
+            self.assertLessEqual(full, needs, "a full arrow is a need")
+            self.assertEqual(self.before(full, len(found)), self.before(needs, len(found)), "and no need is lost")
+            self.assertEqual(seen, {b["n"] for b in found})
+            self.assertLessEqual(drawn, {(m, b["n"]) for b in found for m in b["after"]}, "no arrow of its own")
+            self.assertEqual(self.before(drawn, len(found)), self.before({(m, b["n"]) for b in found for m in b["after"]}, len(found)))
+            for name, steps in blocks.strategies(found, False).items():
+                done = set()
+                for step in steps:
+                    self.assertTrue(all(set(b["after"]) <= done for b in step), name)
+                    self.assertFalse(len(step) > 1 and any(b["alone"] for b in step), "it opens agents: never with others")
+                    done |= {b["n"] for b in step}
+                self.assertTrue(name == "subagents" or len(done) == len(found))
+            for b in found:
+                if touches[b["ids"][0]]["alone"]:
+                    self.assertEqual((len(b["ids"]), "--" in packview.order([b])), (1, False))
+
+    def test_the_full_arrow_is_a_need_and_the_dashed_one_only_a_file(self):
+        found, _ = blocks.cut(["F1", "F2", "F3"], {"F1": set(), "F2": {"F1"}, "F3": set()},
+                              {"F1": {"files": ["a"], "alone": True}, "F2": {"files": ["b"], "alone": True}, "F3": {"files": ["b"]}}, {})
+        self.assertEqual(packview.graph([{**b, "icon": "🎵", "name": b["ids"][0]} for b in found]), ["🎵 F1 ──► 🎵 F2 ┄┄► 🎵 F3"])
+
+    def before(self, pairs, n):
+        out = {}
+        for k in range(1, n + 1):
+            mine = {a for a, b in pairs if b == k}
+            out[k] = mine.union(*(out[a] for a in mine))
+        return out
+
+
 class PackTest(unittest.TestCase):
     setUp, tearDown, run_flow = test_flow.FlowTest.setUp, test_flow.FlowTest.tearDown, test_flow.FlowTest.run_flow
 
@@ -101,8 +148,50 @@ class PackTest(unittest.TestCase):
         for said in ("2 features", "**O que é:** o que é F7", "**Ordem:** a ordem dela · espera 🎵 Nome de F3", "**No fim:** o fim de F7"):
             self.assertIn(said, story)
         self.assertIn("não espera nada", out)
-        before = out.split("**Para copiar:**")[0].replace("Nome de F", "").replace("é F", "").replace("fim de F", "")
+        before = out.split("**Para copiar")[0].replace("Nome de F", "").replace("é F", "").replace("fim de F", "")
         self.assertNotRegex(before, r"\bF\d|a\.py", "the ids and the files stay out of the story")
+
+    def test_the_graph_and_the_strategies_that_fit_with_one_recommended(self):
+        self.plan([("F6", "F3", "todo"), ("F7", "", "todo"), ("F8", "", "todo"), ("F9", "", "todo")])
+        apart = touch(F3=["a.py"], F4=["a.py"], F5=["b.py"], F6=["a.py"], F7=["a.py"], F8=["a.py"], F9=["c.py"])
+        out = self.screen(apart).replace("\r", "")
+        self.assertIn("🎵 Nome de F3 ┄┄► 🎵 Nome de F8\n🎵 Nome de F5   (livre)\n", out, "the same file is not a dependency")
+        rows = [l for l in out.splitlines() if l.startswith("| ") and "---" not in l][1:]
+        self.assertEqual([r.split(" | ")[0] for r in rows], ["| **Sob medida** ✅", "| Subagents", "| Delegate"])
+        self.assertEqual([r.split(" | ")[-1] for r in rows], ["2 |", "1 |", "4 |"])
+        self.assertIn("`/feature [F3, F4, F6, F7, F5, F9] --subagents`", out)
+        self.assertIn("2. 🎵 Nome de F8: `/feature F8 --delegate`", out)
+        self.assertIn("- Subagents: `/feature [F3, F4, F6, F7, F5, F9] --subagents`", out, "every strategy has its commands")
+        self.assertIn("- Delegate: `/feature [F3, F4, F6, F7] --delegate` → `/feature F5 --delegate` → `/feature F8 --delegate`", out)
+        writer = self.screen({**apart, "one_writer": True})
+        self.assertNotIn("/feature [F3, F4, F6, F7, F5", writer)
+        self.assertIn("um escritor só", writer)
+
+    def test_a_feature_that_opens_agents_is_a_block_by_itself_built_by_the_session(self):
+        """Seen in the test of 0.20.12: a smoke test of agents went in a `--delegate`, and an agent opens none."""
+        out = self.screen({**self.ALL, "F3": {"files": ["a.py"], "opens_agents": True}})
+        self.assertIn("`/feature F3`", out)
+        self.assertNotRegex(out, r"/feature \[[^`]*F3")
+        self.pack({**self.ALL, "F3": {"files": ["a.py"], "opens_agents": "yes"}}, ok=False)
+        self.pack({**self.ALL, "one_writer": "yes"}, ok=False)
+
+    def test_what_does_not_wait_is_never_said_to_wait(self):
+        """Found by the hostile review: with one block for agents and one for the session, both free, it said each waits."""
+        out = self.screen({**self.ALL, "F3": {"files": ["c.py"], "opens_agents": True}, "F4": {"files": ["b.py"]}})
+        self.assertIn("Nada pode rodar", out)
+        self.assertNotIn("espera o anterior", out)
+
+    def test_with_everything_free_nothing_is_left_for_another_pack(self):
+        out = self.screen(self.ALL)
+        self.assertIn("| **Subagents** ✅", out)
+        self.assertNotIn("O resto", out)
+
+    def test_every_command_it_prints_is_one_feature_takes(self):
+        for flags in ((), ("--flags", "delegate"), ("--flags", "subagents")):
+            for asked in re.findall(r"`(/feature [^`]+)`", self.screen(self.ALL, *flags)):
+                with self.subTest(asked):
+                    self.assertRegex(asked, r"^/feature (F\d+|\[F\d+(, F\d+)+\])( --(delegate|subagents))?$")
+                    self.run_flow("--config", *(["--flags", asked.split("--")[1]] if "--" in asked else []))
 
     def test_a_block_with_no_story_is_refused_and_so_is_a_name_that_names_two(self):
         cut = [{**b, "icon": "🎵", "name": f"n{k}", "what": "w", "first": "f", "end": "e"} for k, b in enumerate(self.cut(self.ALL))]
@@ -127,10 +216,9 @@ class PackTest(unittest.TestCase):
     def test_each_block_comes_with_its_command_and_nothing_is_written(self):
         before = subprocess.run(["git", "status", "--porcelain", "-uall"], cwd=self.dir, capture_output=True).stdout
         self.assertIn("a.py", self.cut(self.ALL)[0]["why"])
-        out = self.screen(self.ALL)
+        out = self.screen({**self.ALL, "one_writer": True})
         self.assertIn("`/feature [F3, F4] --delegate`", out)
         self.assertIn("`/feature F5 --delegate`", out)
-        self.assertIn("`/feature [F3, F4, F5] --subagents`", out, "it says what may run at once")
         self.assertEqual(subprocess.run(["git", "status", "--porcelain", "-uall"], cwd=self.dir, capture_output=True).stdout, before)
 
     def test_delegate_gives_one_block_and_subagents_the_ones_that_run_at_once(self):
@@ -142,6 +230,10 @@ class PackTest(unittest.TestCase):
         self.assertNotIn("--delegate", many)
         alone = self.screen(touch(F3=["a.py"], F4=["a.py"], F5=["a.py"]), "--flags", "subagents")
         self.assertIn("`/feature [F3, F4, F5] --delegate`", alone, "nothing runs at once: in series")
+        self.assertIn("Nada pode rodar", alone)
+        writer = self.screen({**self.ALL, "one_writer": True}, "--flags", "subagents")
+        self.assertIn("`/feature [F3, F4] --delegate`", writer)
+        self.assertIn("um escritor só", writer)
         self.assertNotIn("--subagents", alone)
         self.assertIn("uma das duas", self.pack(self.ALL, "--flags", "delegate,subagents", ok=False))
 
@@ -157,12 +249,12 @@ class PackTest(unittest.TestCase):
         """Found by the hostile review: a search tool gives the whole path, and the two features went apart."""
         for whole in (str(self.dir / "a.py"), (self.dir / "a.py").as_posix(), str(self.dir.resolve() / "a.py")):
             with self.subTest(whole):
-                out = self.screen(touch(F3=[whole], F4=["a.py"], F5=["b.py"]))
+                out = self.screen({**touch(F3=[whole], F4=["a.py"], F5=["b.py"]), "one_writer": True})
                 self.assertIn("`/feature [F3, F4] --delegate`", out)
                 self.assertNotIn(self.dir.name, out, "shown by its path in the project")
 
     def test_a_hold_with_no_question_holds_nothing_and_the_same_id_twice_is_refused(self):
-        self.assertIn("[F3, F4]", self.screen({**self.ALL, "F3": {"files": ["a.py"], "hold": " "}}))
+        self.assertIn("[F3, F4, F5]", self.screen({**self.ALL, "F3": {"files": ["a.py"], "hold": " "}}))
         self.pack({**self.ALL, "F3": {"files": ["a.py"], "hold": True}}, ok=False)
         self.assertIn("F3", self.pack('{"F3": {"files": ["a.py"]}, "F3": {"files": ["b.py"]}, "F4": {"files": ["a.py"]}, "F5": {"files": ["b.py"]}}', ok=False))
 
@@ -217,7 +309,7 @@ class SkillTest(unittest.TestCase):
     def test_the_skill_reads_the_code_lets_the_script_cut_and_builds_nothing(self):
         text = " ".join((SKILLS / "pack" / "SKILL.md").read_text(encoding="utf-8").split())
         for said in ("--pack -", "never runs the command", "written nowhere", "`--delegate`", "`--subagents`", "one test by hand",
-                     "one writer"):
+                     "one writer", "one_writer", "opens_agents", "`name`", "`end`"):
             self.assertIn(said, text)
 
 

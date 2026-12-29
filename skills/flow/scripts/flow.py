@@ -1274,16 +1274,17 @@ def cmd_pack(args, now: Plan) -> None:
         if args.pack != "-":
             raise ValueError(T("pack.stdin"))
         form = form_of(flag_words(args.flags))
-        said, stories = answers(sys.stdin.buffer.read(), found, p.root)
+        said, rest = answers(sys.stdin.buffer.read(), found, p.root)
         cut, held = propose(found, said)
-        if cut and stories is None:
+        if cut and rest["blocks"] is None:
             return _json({"blocks": blank(cut, found, said)}, 1)
-        cut = told(cut, stories) if cut else []
+        cut = told(cut, rest["blocks"]) if cut else []
     except ValueError as e:
         sys.exit(f"flow: --pack: {e}")
     lines = ledger_lines(p)
     mean = per_feature(lines, p.mode, effort_of(p, args.effort)) or per_feature(lines)
-    print("\n".join(view(f"{p.title} · v{now['version']}", cut, found, held, mean and mean[0], form)))
+    print("\n".join(view(f"{p.title} · v{now['version']}", cut, found, held, mean and mean[0], form,
+                         bool(rest["one_writer"]))))
 
 
 def cmd_canon(args, now: Plan) -> None:

@@ -261,6 +261,16 @@ class PackTest(unittest.TestCase):
         self.screen({**touch(F3=["a.py"], F4=["b.py"], F5=["c.py"], F6=["a.py"], F7=["d.py"], F8=["e.py"]), "one_writer": True})
         self.assertIn("um escritor só", self.ask("P1,P2"))
 
+    def test_the_pack_to_run_first_is_one_still_to_build(self):
+        """Found by the hostile review: with P1 built and P2 missing, it said to run P1 first."""
+        self.plan([("F6", "", "todo"), ("F7", "", "todo"), ("F8", "F3, F4", "todo")])
+        self.screen(touch(F3=["a.py"], F4=["b.py"], F5=["b.py"], F6=["b.py"], F7=["b.py"], F8=["c.py"]))
+        path = self.dir / "docs" / "CHECKLIST.md"
+        path.write_text(path.read_text().replace("| F3 | the third | | todo |", "| F3 | the third | | dev |"))
+        said = self.ask("P3")
+        self.assertIn("F8: espera F4", said)
+        self.assertIn("`/pack P2`", said)
+
     def test_a_pack_that_opens_agents_is_built_by_the_session(self):
         self.screen({**self.ALL, "F3": {"files": ["c.py"], "opens_agents": True}})
         self.assertEqual(self.ask("P1")["run"], "/feature F3 --dont-ask")

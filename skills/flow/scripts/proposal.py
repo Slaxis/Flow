@@ -13,6 +13,7 @@ from blocks import form_of, needs_of
 from lang import T
 from lines import hide
 from packview import call, called
+from track import BUILT
 
 FILE = ".claude/flow-packs/last.json"
 FORMS = ("delegate", "subagents", split.MAX)
@@ -71,7 +72,7 @@ def _holds(now, packs: list[dict], every: list[dict], requests: dict) -> None:
         raise ValueError(f"{e}. {T('pack.again')}") from None
     _still(now, packs)
     if held := [c for c in found if c["held"]]:
-        waited = {d for c in held for d in needs_of(now, c["id"])} - set(ids)
+        waited = {d for c in held for d in needs_of(now, c["id"]) if now["state"].get(d) not in BUILT} - set(ids)
         first = [b for b in every if b not in packs and waited & set(b["ids"])][:1]
         raise ValueError(". ".join(["; ".join(f"{c['id']}: {c['held']}" for c in held), *(T("pack.before", call=call([b])) for b in first)]))
 

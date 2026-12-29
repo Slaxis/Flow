@@ -10,6 +10,7 @@ from pathlib import Path
 
 from energy import moment, short
 from lang import T
+from plan import checklist_states
 from scoreboard import (CANON_MEASURES, _vkey, canon_score, face, instruction_quality, ledger_lines, measured, satisfaction, score, tally)
 
 PARTS = ("before", "recommended", "how", "energy", "after", "reward")  # what a complete turn has
@@ -59,9 +60,9 @@ def read_start(p, path: str | None) -> tuple[dict, str | None]:
 def close(p, now, found: dict | None, ids: list[str]) -> dict:
     """The state after, for the line of the batch. Its canon is the one the line measures; `landed` says whether the batch is
     where a hand test finds it; None with no id, since nothing says what was built."""
-    after = state(p, now, found)
+    after, written = state(p, now, found), {**checklist_states(p), **now["state"]}
     return {**{k: v for k, v in after.items() if k not in ("canon", "canon_at")},
-            "landed": all(now["state"].get(i) in IN_DEV for i in ids) if ids else None}
+            "landed": all(written.get(i) in IN_DEV for i in ids) if ids else None}
 
 
 # ---------------------------------------------------------------- read: the turns, with the reward of their hand test

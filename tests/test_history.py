@@ -225,6 +225,12 @@ class LedgerTest(unittest.TestCase):
         out = json.loads(self.run_flow("--ledger", "HEAD").splitlines()[0])
         self.assertIsNone(out["after"]["landed"])
 
+    def test_a_feature_the_checklist_has_and_the_backlog_does_not_lands_by_the_checklist(self):
+        for state, landed in (("dev", True), ("built", False)):
+            self.set_states(F2="dev", F3="dev", F77=state)
+            line = json.loads(self.run_flow("--ledger", "HEAD", "--ids", "F3,F77").splitlines()[0])
+            self.assertIs(line["after"]["landed"], landed)
+
     def test_with_nothing_kept_it_says_so(self):
         self.assertIn("nenhuma volta", self.run_flow("--turns"))
 

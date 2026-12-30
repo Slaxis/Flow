@@ -151,7 +151,7 @@
 | F83 | one hand test for the round | F78 | todo | one paste of notes writes the test of each project it names |
 | T59 | no file and no list of terms escapes the scan | | todo | the two red tests of `.flow/hostile/2026-12-20/build/` pass in `tests/` |
 | T60 | the build says why it stopped, and leaves no old picture | | todo | the two red tests of `.flow/hostile/2026-12-20/build/` pass in `tests/` |
-| T61 | three doubts about the build, settled | | todo | each one has a red test and its fix, or is dropped with the reason |
+| T61 | three doubts about the build, settled | | todo | the two red tests of `.flow/hostile/2026-12-30/t104/` (the old zip open, the page taken out) go green; the browser that does not exist has a red test and its fix, or is dropped with the reason |
 | F84 | `/canon` stays out of git in a folder reached through a link | | done | 0.11.3: `test_a_repo_reached_through_a_link_stays_out_of_git_too` and `test_a_repo_with_an_accent_in_its_path_stays_out_of_git_too`, red without the change; the suite green with the temporary folder behind a link |
 | T62 | the same output on every system and version of Python | | done | 0.11.3: `test_the_output_does_not_change_with_the_hash_seed`, `test_the_cycles_come_in_the_same_order_whatever_the_hash_seed`, `test_a_root_inside_the_resolved_one_leaves_nothing_behind`, red without the change; the CI of `dev` green on the three systems (`e9beb54`, seen by the author) |
 | F85 | the reports of `/canon` out of git in a monorepo, and once | | todo | the two red tests of `.flow/hostile/2026-12-20/canon/` pass in `tests/` |
@@ -196,7 +196,7 @@
 | F124 | a release is not composed over what is still open | | todo | red tests in `.flow/hostile/2026-12-21/quick/`: test_compose_with_a_pack_to_unfold.py, test_auto_correction_underway_with_more_to_do.py; the second waits for the author's word on `semi` |
 | F125 | the installers at the edges of what they register | | todo | four red tests in `.flow/hostile/2026-12-21/quick/`: test_uninstall_without_python.py, test_install_skill_a_release_drops.py, test_install_backup_same_minute.py, test_install_sh_saved_alone.py |
 | F126 | eight doubts about the config and the installers, settled | | todo | each has a red test and its fix, or is dropped with why |
-| F141 | the scan and the build at their edges | - | todo | the four red tests of `.flow/hostile/2026-12-22/` go green |
+| F141 | the scan and the build at their edges | - | todo | the three red tests left of `.flow/hostile/2026-12-22/` go green |
 | F160 | o histórico do canon nas bordas | - | todo | the four red tests of `.flow/hostile/2026-12-24/` on the history and the exclude go green |
 | F161 | nomes iguais que o canon confunde | - | todo | the five red tests of `.flow/hostile/2026-12-24/` on what the canon reads go green |
 | F162 | a linha de comando do canon nas bordas | - | todo | the red test of the redirected stdout of `.flow/hostile/2026-12-24/` goes green, `python -OO` runs, and each hypothesis has its test, red first |
@@ -242,6 +242,9 @@
 | F243 | hipóteses da revisão do T101 | | todo | each has a red test and its fix, or is dropped with the reason |
 | F244 | o arquivo do projeto por qualquer caminho | | dev | 0.20.27: `tests/test_blocks.py`: a path through a link is the file of the project, one outside keeps its whole path; the whole suite is green with the temporary folder behind a link, where one test failed before; one hostile agent, no bug of its own |
 | F245 | o porquê do pack diz todos os arquivos | | todo | `.flow/hostile/2026-12-30/f244/test_blocks_two_patterns_of_one_folder.py` passes in `tests/` |
+| T104 | o pacote monta com um aviso acentuado | | dev | 0.20.28: `tests/test_build.py`: a green suite that warns in another code page builds, a red one with an accent says why; `python scripts/build.py` runs with no variable set; one hostile agent, no bug of its own |
+| T105 | o pacote só sai inteiro, testado e varrido | | todo | the red tests `test_build_scan_cut_in_the_middle.py`, `test_build_commit_while_the_suite_runs.py` and `test_build_archive_fails_in_the_middle.py` of `.flow/hostile/2026-12-30/t104/` go green |
+| T106 | hipóteses da revisão da T104 | | todo | each has a red test and its fix, or is dropped with the reason |
 | F246 | hipóteses da revisão da F244 | | todo | each has a red test and its fix, or is dropped with the reason |
 | F218 | `/pack`: cada bloco com nome e história | F213 | dev | 0.20.14: `tests/test_blocks.py`: a block with no name or half a story is refused, and so is a name given twice; no id and no file is in the story; by hand: the author reads the screen of a real project and says what each block brings |
 | F219 | `/pack`: o grafo e a estratégia | F218 | dev | 0.20.14: over 400 drawn plans, the drawing says who waits for whom and who needs whom, no more and no less, and no step breaks the order; a feature that opens agents is a block by itself, with no `--delegate`; every strategy comes with its commands; over the history of eight projects, 58 drawings, none wrong and none wider than a line; by hand: the author chooses a strategy without asking what it means |

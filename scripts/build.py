@@ -65,8 +65,10 @@ def clean(repo: Path) -> None:
 
 
 def suite(repo: Path) -> str:
+    # What the tests write comes in the code page of the machine, and the environment they see stays the author's: a letter
+    # that is not UTF-8 is replaced, and the exit code decides (T104).
     run = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests"], cwd=repo,
-                         capture_output=True, text=True, encoding="utf-8")
+                         capture_output=True, text=True, encoding="utf-8", errors="replace")
     last = (run.stderr.strip().splitlines() or ["(no output)"])[-1]
     if run.returncode != 0:
         raise Stop("the suite is red:\n" + "\n".join(run.stderr.strip().splitlines()[-15:]))

@@ -33,6 +33,9 @@ def _well_counted(line: dict) -> bool:
     """Whether every count is a number: of a hand test, how many notes it had and each fate of its triage too."""
     numbers = lambda found: all(isinstance(n, (int, float)) for n in found)
     fates = line.get("fates") or {}
+    case = line.get("case", {})  # F234: what was played in a hand test, name by name
+    if not (isinstance(case, dict) and all(isinstance(v, str) for v in case.values())):
+        return False
     return numbers(line.get(k, 0) for k in COUNTED) and (line.get("kind") != "notes" or (
         isinstance(fates, dict) and numbers([line.get("notes", 0), *fates.values()])))
 

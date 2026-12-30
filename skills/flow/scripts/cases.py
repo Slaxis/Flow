@@ -1,0 +1,143 @@
+"""The case of a hand test (F234): what varies in it, as the project says in a file it owns, and which cases were already
+played, kept in the ledger. Flow only reads that file: a command written in a repo is never run from here."""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import unicodedata
+from itertools import combinations
+from math import prod
+
+from lang import T
+from ledger import keep_line, ledger_lines
+
+FILE = ".claude/flow-cases.json"
+WIDE, LONG = 8, 30  # a table with more columns or rows than this is no longer read at a glance: the summary takes its place
+
+
+def _name(x) -> str:
+    return " ".join(unicodedata.normalize("NFC", str(x)).split())
+
+
+def _loose(x) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", _name(x)) if not unicodedata.combining(c)).casefold()
+
+
+def axes(p) -> dict[str, list[str]]:
+    """What varies and its values, in the order written; empty when the project says nothing."""
+    path = p.home / FILE
+    if not path.is_file():
+        return {}
+    try:
+        found = json.loads(path.read_text(encoding="utf-8-sig"))
+    except ValueError as e:  # not UTF-8, or not JSON
+        raise ValueError(T("case.unread", path=FILE, why=e)) from None
+    plain = lambda v: isinstance(v, (str, int, float)) and not isinstance(v, bool) and _name(v)
+    if not (isinstance(found, dict) and found and all(_name(k) and isinstance(v, list) and v and all(map(plain, v)) for k, v in found.items())):
+        raise ValueError(T("case.shape", path=FILE))
+    out = {_name(k): list(dict.fromkeys(map(_name, v))) for k, v in found.items()}
+    if len(out) != len(found):
+        raise ValueError(T("case.shape", path=FILE))
+    return out
+
+
+def _which(typed, known) -> str | None:
+    """The name of the project for what was typed: as it is written, or else with no accent and in any case, when only one
+    fits (`avó` and `avô` are two)."""
+    if _name(typed) in known:
+        return _name(typed)
+    near = [k for k in known if _loose(k) == _loose(typed)]
+    return near[0] if len(near) == 1 else None
+
+
+def _read(case, varies: dict[str, list[str]]) -> dict[str, str]:
+    if not isinstance(case, dict) or not case:
+        raise ValueError(T("case.sent"))
+    out: dict[str, str] = {}
+    for axis, value in case.items():
+        a = _which(axis, varies)
+        if a is None or a in out:
+            raise ValueError(T("case.no_axis", axis=axis, axes=", ".join(varies)))
+        v = _which(value, varies[a])
+        if v is None:
+            raise ValueError(T("case.no_value", axis=a, value=value, values=", ".join(varies[a])))
+        out[a] = v
+    return {a: out[a] for a in varies if a in out}
+
+
+def keep_cases(p, version: str, raw: bytes) -> list[dict[str, str]]:
+    """The cases played in the test of a version, by the standard input: `[{"Character": "Ana"}, ...]`. All or none."""
+    varies = axes(p)
+    if not varies:
+        raise ValueError(T("case.none"))
+    try:
+        sent = json.loads(raw.decode("utf-8-sig"))
+    except ValueError:
+        raise ValueError(T("case.sent")) from None
+    if not isinstance(sent, list) or not sent:
+        raise ValueError(T("case.sent"))
+    found = [_read(c, varies) for c in sent]
+    for case in found:
+        keep_line(p, {"at": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "project": p.title, "kind": "case",
+                      "version": version, "case": case})
+    return found
+
+
+def played(p, varies: dict[str, list[str]]) -> list[tuple[str, dict[str, str]]]:
+    """Each case kept, the oldest first, with its version, in the names of today. What left the list leaves the case."""
+    out = []
+    for l in ledger_lines(p):
+        if l.get("kind") == "case" and l.get("case"):
+            now = {a: v for k, x in l["case"].items() if (a := _which(k, varies)) and (v := _which(x, varies[a]))}
+            out.append((str(l.get("version", "?")), {a: now[a] for a in varies if a in now}))
+    return out
+
+
+def said(case: dict[str, str]) -> str:
+    return " · ".join(case.values())
+
+
+def _cell(x: str) -> str:
+    return x.replace("|", "\\|")
+
+
+def _table(varies: dict[str, list[str]], tests: list) -> list[str]:
+    """One row per value of the first thing that varies, one column per value of the second, when there is one."""
+    (row, rows), *more = varies.items()
+    col, cols = more[0] if more else (None, [None])
+    out = [f"| {_cell(row)} | " + " | ".join(_cell(c) if col else T("case.tested") for c in cols) + " |", "|---|" + ":-:|" * len(cols)]
+    for r in rows:
+        cells = []
+        for c in cols:
+            hits = [v for v, case in tests if case.get(row) == r and (col is None or case.get(col) == c)]
+            cells.append(f"{len(hits)}× · v{hits[-1].lstrip('vV')}" if hits else "🆕")
+        out.append(f"| **{_cell(r)}** | " + " | ".join(cells) + " |")
+    return out
+
+
+def _summary(varies: dict[str, list[str]], tests: list) -> list[str]:
+    """With three things or more, or too many values for one table: what was never tried of each, and the pairs met."""
+    out = [T("case.columns"), "|---|:-:|---|"]
+    for a, values in varies.items():
+        new = [v for v in values if all(case.get(a) != v for _, case in tests)]
+        more = f" +{len(new) - WIDE}" if len(new) > WIDE else ""
+        out.append(f"| **{_cell(a)}** | {len(values) - len(new)}/{len(values)} | " + (_cell(", ".join(new[:WIDE])) + more or "–") + " |")
+    if len(varies) > 1:
+        out += ["", T("case.pair_columns"), "|---|:-:|"]
+        for a, b in combinations(varies, 2):
+            met = {(case[a], case[b]) for _, case in tests if a in case and b in case}
+            out.append(f"| {_cell(a)} × {_cell(b)} | {len(met)}/{len(varies[a]) * len(varies[b])} |")
+    return out
+
+
+def case_table(p) -> list[str]:
+    varies = axes(p)
+    if not varies:
+        return [f"🎲 {T('case.none')}"]
+    tests = played(p, varies)
+    whole = {tuple(c.values()) for _, c in tests if len(c) == len(varies)}
+    part = sum(len(c) < len(varies) for _, c in tests)
+    sizes = [len(v) for v in varies.values()]
+    small = len(varies) < 3 and sizes[0] <= LONG and (len(varies) == 1 or sizes[1] <= WIDE)
+    return [f"🎲 {' × '.join(varies)} · {T('case.count', n=prod(sizes))} · {T('case.done', n=len(whole))}", "",
+            *(_table if small else _summary)(varies, tests), *(["", f"- ⚪ {T('case.part', n=part)}"] if part else [])]

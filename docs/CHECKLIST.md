@@ -196,7 +196,7 @@
 | F124 | a release is not composed over what is still open | | todo | red tests in `.flow/hostile/2026-12-21/quick/`: test_compose_with_a_pack_to_unfold.py, test_auto_correction_underway_with_more_to_do.py; the second waits for the author's word on `semi` |
 | F125 | the installers at the edges of what they register | | todo | four red tests in `.flow/hostile/2026-12-21/quick/`: test_uninstall_without_python.py, test_install_skill_a_release_drops.py, test_install_backup_same_minute.py, test_install_sh_saved_alone.py |
 | F126 | eight doubts about the config and the installers, settled | | todo | each has a red test and its fix, or is dropped with why |
-| F141 | the scan and the build at their edges | - | todo | the four red tests of `.flow/hostile/2026-12-22/` go green |
+| F141 | the scan and the build at their edges | - | todo | the three red tests left of `.flow/hostile/2026-12-22/` go green |
 | F160 | o histórico do canon nas bordas | - | todo | the four red tests of `.flow/hostile/2026-12-24/` on the history and the exclude go green |
 | F161 | nomes iguais que o canon confunde | - | todo | the five red tests of `.flow/hostile/2026-12-24/` on what the canon reads go green |
 | F162 | a linha de comando do canon nas bordas | - | todo | the red test of the redirected stdout of `.flow/hostile/2026-12-24/` goes green, `python -OO` runs, and each hypothesis has its test, red first |

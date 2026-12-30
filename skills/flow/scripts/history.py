@@ -11,7 +11,9 @@ from pathlib import Path
 from energy import moment, short
 from lang import T
 from plan import checklist_states
-from scoreboard import (CANON_MEASURES, _vkey, canon_score, face, instruction_quality, ledger_lines, measured, satisfaction, score, tally)
+from ledger import ledger_lines
+from satisfaction import _vkey, face, instruction_quality, satisfaction, score, tally
+from scoreboard import CANON_MEASURES, canon_score, measured
 
 PARTS = ("before", "recommended", "how", "energy", "after", "reward")  # what a complete turn has
 LAST = 10  # the turns shown; `--json` has them all

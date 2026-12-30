@@ -124,10 +124,17 @@ To install from a folder of your own, clone the repo there and run its `install.
 ```
 skills/<skill>/SKILL.md       the skills
 skills/flow/contract.md       the rules every skill reads first
-skills/flow/scripts/flow.py   the commands: the piles, --next, --auto, --sync
+skills/flow/scripts/flow.py   the commands: what each option of the script runs
+skills/flow/scripts/settings.py what a project keeps: the preset, the flags, the effort, the remedy, the language
+skills/flow/scripts/steps.py   the next step, for --next and for --auto
+skills/flow/scripts/proof.py   what proves a version: the hand tests that let a release close
+skills/flow/scripts/asks.py    what the projects of a workspace ask of one another
+skills/flow/scripts/screens.py  the header, its details, the workspace, the plan of a release
 skills/flow/scripts/plan.py   what a project is: its folder, its workspace, its plan
 skills/flow/scripts/track.py   the order of the features, and the pointer of the release on it
-skills/flow/scripts/scoreboard.py   the ledger, the canon's block and score, the satisfaction, the quality of the instructions, the quadrant
+skills/flow/scripts/ledger.py  the file of the ledger: a line kept, the lines read back
+skills/flow/scripts/satisfaction.py   what the hand tests say: the satisfaction, the quality of the instructions
+skills/flow/scripts/scoreboard.py   the line of a batch, the canon's block and score, the quadrant
 skills/flow/scripts/doctor.py   the health of the canon across the releases: the dossier, the episodes of alert, the treatment
 skills/flow/scripts/turn.py     the block a report opens with: what a batch asked, changed, cost and left
 skills/flow/scripts/history.py  each batch as state, action and reward, read back from the ledger

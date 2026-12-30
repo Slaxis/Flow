@@ -105,14 +105,14 @@ class FlowTest(unittest.TestCase):
                  "the whole file in UTF-16": (both.encode("utf-16"), [], [1, 2])}
         sys.path.insert(0, str(SCRIPT.parent))
         try:
-            import scoreboard
+            from ledger import read_ledger
             from plan import Project
         finally:
             sys.path.pop(0)
         for name, (raw, versions, unread) in cases.items():
             with self.subTest(name):
                 ledger.write_bytes(raw)
-                found, missed = scoreboard.read_ledger(Project(self.dir, self.dir / ".claude" / "flow.json"))
+                found, missed = read_ledger(Project(self.dir, self.dir / ".claude" / "flow.json"))
                 self.assertEqual(([l["version"] for l in found], missed), (versions, unread))
                 said = self.run_flow()
                 self.assertEqual("do histórico" in said, bool(unread), said)
@@ -682,13 +682,10 @@ class FlowTest(unittest.TestCase):
         self.assertNotIn("explain", go, "a step that goes on needs no reason to stop")
 
     def test_every_stop_of_the_automatic_flow_has_its_plain_reason(self):
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("flow_mod", SCRIPT)
-        mod = importlib.util.module_from_spec(spec)
         sys.path.insert(0, str(SCRIPT.parent))
         self.addCleanup(sys.path.remove, str(SCRIPT.parent))
-        spec.loader.exec_module(mod)
-        kinds = set(re.findall(r'kind="(\w+)"', SCRIPT.read_text(encoding="utf-8")))
+        import steps as mod
+        kinds = set(re.findall(r'kind="(\w+)"', (SCRIPT.parent / "steps.py").read_text(encoding="utf-8")))
         self.assertEqual(kinds, set(mod.PLACE), "every step has its place in the cycle")
         self.assertEqual(set(mod.EXPLAIN), {"test", "retest", "plan", "publish", "empty", "remedy"})
 
@@ -832,6 +829,15 @@ class FlowTest(unittest.TestCase):
         # T47: everything depends on plan.py, so it depends on nothing of Flow but the adapter of git
         self.assertEqual(self.own_modules("plan.py"), {"gitwatch", "lang"})
 
+    def test_each_file_of_flow_knows_only_its_subject(self):
+        # T101: what was taken out of flow.py and of scoreboard.py stays apart from what it does not need
+        for script in SCRIPT.parent.glob("*.py"):
+            self.assertNotIn("flow", self.own_modules(script.name), f"{script.name} imports the commands")
+        self.assertFalse(self.own_modules("satisfaction.py") & {"scoreboard", "doctor", "plan"}, "the satisfaction never reads the canon")
+        self.assertFalse(self.own_modules("ledger.py") & {"scoreboard", "satisfaction", "plan"}, "the file knows no meaning")
+        self.assertFalse(self.own_modules("settings.py") & {"steps", "screens", "proof"}, "a setting decides no step")
+        self.assertNotIn("screens", self.own_modules("steps.py"), "the step is decided before it is shown")
+
     def test_the_layers_of_flow_point_one_way(self):
         # T47: .flow/layers.toml says the direction, and every script of Flow has its layer
         sys.path.insert(0, str(SCRIPT.parents[2] / "canon" / "scripts"))
@@ -873,11 +879,12 @@ class FlowTest(unittest.TestCase):
 
     def test_the_scoreboard_never_asks_flow_for_anything(self):
         # T45: flow.py → scoreboard.py → gitwatch.py and energy.py (F3), one way only
-        self.assertEqual(self.own_modules("scoreboard.py"), {"energy", "gitwatch", "lang", "lines"})  # lines: how a line is read (F212)
+        self.assertEqual(self.own_modules("scoreboard.py"), {"energy", "gitwatch", "lang", "ledger", "satisfaction"})
+        self.assertEqual(self.own_modules("ledger.py"), {"energy", "gitwatch", "lang", "lines"})  # lines: how a line is read (F212)
         self.assertEqual(self.own_modules("notes.py"), {"lang", "lines"})
         self.assertEqual(self.own_modules("lines.py"), set())
         self.assertEqual(self.own_modules("energy.py"), {"lang"})
-        self.assertLessEqual(self.own_modules("rc.py"), {"gitwatch", "plan", "scoreboard", "lang"})  # P59: under the commands
+        self.assertLessEqual(self.own_modules("rc.py"), {"gitwatch", "plan", "ledger", "lang"})  # P59: under the commands
 
     def test_every_command_of_the_table_is_an_option(self):
         # T46: a name of the table that no option sets would never run, or would break every call
@@ -1159,8 +1166,8 @@ class FlowTest(unittest.TestCase):
         ledger.write_text("".join(json.dumps({"kind": "notes", "version": "0.1.0", "notes": sum(f.values()), "fates": f,
                                               "conflicts": c}) + "\n" for f, c in triages), encoding="utf-8")
         sys.path.insert(0, str(SCRIPT.parent))
-        import scoreboard
-        return scoreboard
+        import satisfaction
+        return satisfaction
 
     def test_the_quality_belongs_to_the_repo_and_starts_low(self):
         """F21: "qualidade das instruções desse repo"; "assumir baixa qualidade de instrução de todos, de inicio"."""
@@ -1786,12 +1793,12 @@ class FlowTest(unittest.TestCase):
         self.assertTrue((SCRIPT.parents[3] / "docs" / "decisions" / "0023-the-process-calls-the-doctor.md").is_file())
 
     def test_the_doctor_knows_nothing_of_the_process(self):
-        """"a gente isola a lógica do processo do doctor": it imports the texts and the scoreboard, never the plan, the
+        """"a gente isola a lógica do processo do doctor": it imports the texts, the ledger and the scoreboard, never the plan, the
         track or flow.py; and the old call of the remedy is gone."""
         tree = ast.parse((SCRIPT.parent / "doctor.py").read_text(encoding="utf-8"))
         imported = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)} | \
                    {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
-        self.assertEqual(imported, {"__future__", "math", "lang", "scoreboard"})
+        self.assertEqual(imported, {"__future__", "math", "lang", "ledger", "scoreboard"})
         out = subprocess.run([sys.executable, str(SCRIPT), "--remedy"], cwd=self.dir, capture_output=True, text=True)
         self.assertEqual(out.returncode, 2, "--remedy alone is no call: the doctor's treatment says the remedy, and "
                                             "the word of F168 goes with --config")
@@ -2966,6 +2973,7 @@ class DocsTest(unittest.TestCase):
         sys.path.insert(0, str(SCRIPT.parent))
         import doctor
         import energy
+        import satisfaction
         import scoreboard
         br = lambda x: f"{x:g}".replace(".", ",")
         text, tex = self.theory("A matemática"), {int(n): t.replace("{,}", ",") for n, _, _, t in self.equations()}
@@ -2975,12 +2983,12 @@ class DocsTest(unittest.TestCase):
         for dose in doctor.SCHEDULES.values():
             self.assertIn(f"({'; '.join(map(br, dose))})", text)
         self.assertIn(f"+ {doctor.HORIZON}\\,\\max", tex[7])
-        self.assertIn(f"n_v + {scoreboard.Q_GAIN}", tex[12])
-        self.assertIn(f"q_0 = {br(scoreboard.Q_START)}", tex[12])
+        self.assertIn(f"n_v + {satisfaction.Q_GAIN}", tex[12])
+        self.assertIn(f"q_0 = {br(satisfaction.Q_START)}", tex[12])
         self.assertIn(rf"\bar S_r \ge {br(scoreboard.SAT_HIGH)}", tex[20])
         self.assertIn(rf"u_{{i,r}} \lt {two}", tex[20])
         self.assertIn(f"menor que {br(scoreboard.CANON_EPS)} conta como parada", " ".join(text.split()))
-        self.assertEqual(scoreboard.SAT_WINDOW, 3, "the theory says the last three tests")
+        self.assertEqual(satisfaction.SAT_WINDOW, 3, "the theory says the last three tests")
         prices = energy.DATA["weights"]
         self.assertIn(f"a saída vale {br(prices['out'])}, o cache escrito vale {br(prices['w5'])} ou {br(prices['w1h'])} e o cache lido "
                       f"vale {br(prices['read'])} ou menos", " ".join(text.split()))
@@ -3103,35 +3111,36 @@ class DocsTest(unittest.TestCase):
         """F203: a test with only questions pushed a real one out of the window, and S̄ went from 0.43 to 1.00."""
         sys.path.insert(0, str(SCRIPT.parent))
         try:
-            import scoreboard
+            import satisfaction
         finally:
             sys.path.pop(0)
         test = lambda v, a, c: {"kind": "notes", "version": v, "approve": a, "expand": 0, "correct": c}
         scored = [test("0.1.0", 0, 4), test("0.2.0", 2, 0), test("0.3.0", 1, 0)]
         asked = test("0.4.0", 0, 0)
-        want = scoreboard.pooled(scored)
+        want = satisfaction.pooled(scored)
         self.assertAlmostEqual(want["S"], 3 / 7)
-        self.assertEqual(scoreboard.pooled(scored + [asked]), want)
-        self.assertEqual(scoreboard.pooled([scored[0], asked, *scored[1:], asked, asked, asked]), want, "however many, wherever")
-        self.assertEqual(scoreboard.pooled(scored + [asked], "0.4.0"), want, "and as of the version it was made on")
+        self.assertEqual(satisfaction.pooled(scored + [asked]), want)
+        self.assertEqual(satisfaction.pooled([scored[0], asked, *scored[1:], asked, asked, asked]), want, "however many, wherever")
+        self.assertEqual(satisfaction.pooled(scored + [asked], "0.4.0"), want, "and as of the version it was made on")
         old = {"kind": "notes", "version": "0.0.9", "approve": 0, "demand": 2}  # before the kinds: its demands count against
-        self.assertEqual(scoreboard.pooled([old, asked])["untyped"], 2)
-        self.assertIsNone(scoreboard.pooled([asked]))
+        self.assertEqual(satisfaction.pooled([old, asked])["untyped"], 2)
+        self.assertIsNone(satisfaction.pooled([asked]))
 
     def test_the_page_of_the_controller_says_the_numbers_the_code_runs(self):
         page = (SCRIPT.parents[3] / "flow-controller.html").read_text(encoding="utf-8")
         sys.path.insert(0, str(SCRIPT.parent))
         try:
             import doctor
+            import satisfaction
             import scoreboard
         finally:
             sys.path.pop(0)
         for tongue, last, measures in (("pt", "{} últimos testes", "{} medidas"), ("en", "last {} tests", "{} measures")):
             text = re.search(rf'(?s)<main class="{tongue}".*?</main>', page)[0]
             with self.subTest(tongue):
-                self.assertIn(last.format(scoreboard.SAT_WINDOW), text)
+                self.assertIn(last.format(satisfaction.SAT_WINDOW), text)
                 self.assertIn(measures.format(len(scoreboard.CANON_MEASURES)), text)
-                self.assertIn(f"α = n/(n+{scoreboard.Q_GAIN})", text)
+                self.assertIn(f"α = n/(n+{satisfaction.Q_GAIN})", text)
                 self.assertIn(f"+ {doctor.HORIZON} Δd", text)
                 self.assertIn(f"uᵢ ≥ {doctor.LIMITS[doctor.DUE - 1]:g} →", text)
 

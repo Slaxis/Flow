@@ -8,8 +8,9 @@ from __future__ import annotations
 import math
 
 from lang import T, name as said_as
-from scoreboard import (CANON_MEASURES, SAME_FACT, _measure, blind_lines, blind_spots, canon_score, health, ledger_lines, measure_name,
-                        release_canons, remedy_line, zone)
+from ledger import ledger_lines
+from scoreboard import (CANON_MEASURES, SAME_FACT, _measure, blind_lines, blind_spots, canon_score, health, measure_name, release_canons,
+                        remedy_line, zone)
 
 # The urgency of a measure: its solidity (1 to 5) times the distance from green it would have HORIZON releases
 # ahead if it kept getting worse as in the last one. A remedy takes one release to apply and one to confirm.

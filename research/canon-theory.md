@@ -291,7 +291,7 @@ o alerta vem de um valor antigo. Os limiares e o horizonte foram calibrados num 
 
 ### O teste na mão
 
-**(9) A satisfação** · roda · `scoreboard.py:score`
+**(9) A satisfação** · roda · `satisfaction.py:score`
 
 $$
 S_v = \frac{a_v + x_v}{a_v + x_v + c_v}
@@ -300,7 +300,7 @@ $$
 Só a correção derruba: o que veio errado, quebrado ou incomoda. Na dúvida entre as duas, a nota é correção. Os bugs que a revisão hostil achou e o operador aceitou como nota também contam em $c_v$. O que não
 aprova, não expande e não corrige (uma pergunta, um item que já estava no plano) fica fora.
 
-**(10) A satisfação agregada** · roda · `scoreboard.py:pooled`
+**(10) A satisfação agregada** · roda · `satisfaction.py:pooled`
 
 $$
 \bar S_r = \frac{\sum_v (a_v + x_v)}{\sum_v (a_v + x_v + c_v)}
@@ -317,7 +317,7 @@ $$
 
 Ela nasce no pedido ou na construção. As duas pedem consertos diferentes: esclarecer, ou verificar mais.
 
-**(12) A qualidade da instrução** · roda · `scoreboard.py:instruction_quality`
+**(12) A qualidade da instrução** · roda · `satisfaction.py:instruction_quality`
 
 $$
 q_v = q_{v-1} + \frac{n_v}{n_v + 5}\,(y_v - q_{v-1}), \qquad q_0 = 0{,}3
@@ -438,7 +438,7 @@ $$
 necessárias: só com a região, num projeto que já está nela, o melhor seria não construir nada; só com a entrega, valeria
 entregar deixando o canon pior. Uma feature que o operador corta do release sai de $L_r$.
 
-Fechar um release é outra regra, mais simples, e essa roda (`flow.py:approved`): o último teste da versão tem ao menos
+Fechar um release é outra regra, mais simples, e essa roda (`proof.py:approved`): o último teste da versão tem ao menos
 uma aprovação e nenhuma correção ficou por construir. Numa biblioteca que nomeia quem a prova, vale também o ok de todos os
 projetos que a usam, e um pedido deles segura o fechamento.
 
@@ -480,7 +480,7 @@ numa conversa só. A revisão hostil e o verificador já são agentes à parte; 
 
 ### A política de hoje
 
-São regras fixas, na ordem; a primeira que vale decide (`flow.py:_auto_step`):
+São regras fixas, na ordem; a primeira que vale decide (`steps.py:_auto_step`):
 
 1. Um PR está pronto → publicar, que é do operador.
 2. Um release está pronto → pedir o teste, corrigir o que ele achou, ou fechar.

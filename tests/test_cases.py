@@ -110,6 +110,35 @@ class CasesTest(unittest.TestCase):
         self.assertEqual(self.run_flow(), before)
         self.assertEqual(json.loads(self.ledger.splitlines()[-1])["case"], {"Personagem": "Ana"})
 
+    def test_a_value_that_left_the_list_is_not_counted_as_its_neighbour(self):
+        self.varies({"Personagem": ["avó", "avô", "Rui"]})
+        self.play({"Personagem": "avó"})
+        self.assertIn("| **avô** | 🆕 |", self.run_flow("--cases"))
+        self.varies({"Personagem": ["avô", "Rui"]})  # avó left the game; nobody ever played avô
+        self.assertIn("| **avô** | 🆕 |", self.run_flow("--cases"))
+
+    def test_a_thing_written_twice_is_refused_as_it_is_with_a_space(self):
+        for second in (" Lua", "Lua"):
+            with self.subTest(second):
+                self.varies(('{"Lua": ["cheia"], "%s": ["nova"]}' % second).encode())
+                code, text = self.call("--cases")
+                self.assertEqual(code, 1, text)
+                self.assertIn("flow-cases.json", text)
+
+    def test_a_case_that_says_a_thing_twice_is_refused_in_any_case(self):
+        self.varies(TWO)
+        for second in ("personagem", "Personagem"):
+            with self.subTest(second):
+                code, text = self.call("--case", "0.1.0", sent=('[{"Personagem": "Ana", "%s": "Rui"}]' % second).encode())
+                self.assertNotEqual(code, 0, text)
+                self.assertEqual(self.ledger, "")
+
+    def test_a_null_is_not_the_value_called_none(self):
+        self.varies({"character": ["Ana", "Rui"], "weapon": ["none", "bow"]})
+        self.call("--case", "0.1.0", sent=b'[{"character": "Ana", "weapon": null}]')
+        kept = [json.loads(l)["case"] for l in self.ledger.splitlines()]
+        self.assertNotIn({"character": "Ana", "weapon": "none"}, kept)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -23,17 +23,28 @@ def _loose(x) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", _name(x)) if not unicodedata.combining(c)).casefold()
 
 
+def _plain(v) -> bool:
+    """A name or a number, which is all a value can be; `null` and `true` are none."""
+    return isinstance(v, (str, int, float)) and not isinstance(v, bool) and bool(_name(v))
+
+
+def _once(pairs: list) -> dict:
+    """An object of JSON whose names are each said once: json alone keeps the last one, in silence."""
+    if len({k for k, _ in pairs}) != len(pairs):
+        raise ValueError(f"{', '.join(k for k, _ in pairs)}: a name twice")
+    return dict(pairs)
+
+
 def axes(p) -> dict[str, list[str]]:
     """What varies and its values, in the order written; empty when the project says nothing."""
     path = p.home / FILE
     if not path.is_file():
         return {}
     try:
-        found = json.loads(path.read_text(encoding="utf-8-sig"))
+        found = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=_once)
     except ValueError as e:  # not UTF-8, or not JSON
         raise ValueError(T("case.unread", path=FILE, why=e)) from None
-    plain = lambda v: isinstance(v, (str, int, float)) and not isinstance(v, bool) and _name(v)
-    if not (isinstance(found, dict) and found and all(_name(k) and isinstance(v, list) and v and all(map(plain, v)) for k, v in found.items())):
+    if not (isinstance(found, dict) and found and all(_name(k) and isinstance(v, list) and v and all(map(_plain, v)) for k, v in found.items())):
         raise ValueError(T("case.shape", path=FILE))
     out = {_name(k): list(dict.fromkeys(map(_name, v))) for k, v in found.items()}
     if len(out) != len(found):
@@ -58,7 +69,7 @@ def _read(case, varies: dict[str, list[str]]) -> dict[str, str]:
         a = _which(axis, varies)
         if a is None or a in out:
             raise ValueError(T("case.no_axis", axis=axis, axes=", ".join(varies)))
-        v = _which(value, varies[a])
+        v = _which(value, varies[a]) if _plain(value) else None
         if v is None:
             raise ValueError(T("case.no_value", axis=a, value=value, values=", ".join(varies[a])))
         out[a] = v
@@ -71,7 +82,7 @@ def keep_cases(p, version: str, raw: bytes) -> list[dict[str, str]]:
     if not varies:
         raise ValueError(T("case.none"))
     try:
-        sent = json.loads(raw.decode("utf-8-sig"))
+        sent = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=_once)
     except ValueError:
         raise ValueError(T("case.sent")) from None
     if not isinstance(sent, list) or not sent:
@@ -88,8 +99,8 @@ def played(p, varies: dict[str, list[str]]) -> list[tuple[str, dict[str, str]]]:
     out = []
     for l in ledger_lines(p):
         if l.get("kind") == "case" and l.get("case"):
-            now = {a: v for k, x in l["case"].items() if (a := _which(k, varies)) and (v := _which(x, varies[a]))}
-            out.append((str(l.get("version", "?")), {a: now[a] for a in varies if a in now}))
+            was = l["case"]  # kept in the names of the file: nothing is forgiven here, or `avó` gone would count as `avô`
+            out.append((str(l.get("version", "?")), {a: was[a] for a in varies if was.get(a) in varies[a]}))
     return out
 
 

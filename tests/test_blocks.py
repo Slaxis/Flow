@@ -1,5 +1,6 @@
 """F213: `/pack` cuts the next features into blocks: what waits for each other or touches the same files goes together."""
 import json
+import os
 import random
 import re
 import subprocess
@@ -9,6 +10,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_canon  # noqa: E402
 import test_example  # noqa: E402
 import test_flow  # noqa: E402
 
@@ -451,6 +453,23 @@ class PackTest(unittest.TestCase):
                 out = self.screen({**touch(F3=[whole], F4=["a.py"], F5=["b.py"]), "one_writer": True})
                 self.assertIn("F3 → F4", out)
                 self.assertNotIn(self.dir.name, out, "shown by its path in the project")
+
+    def test_a_path_through_a_link_to_the_project_is_the_file_of_the_project(self):
+        """F244: the same folder by another name (a link, the short name of Windows), typed in the path."""
+        away = tempfile.TemporaryDirectory()
+        self.addCleanup(away.cleanup)
+        link = Path(away.name) / "linked"
+        test_canon.link_folder(link, self.dir.resolve())
+        self.addCleanup(os.rmdir if os.name == "nt" else os.unlink, link)  # the link only, before the folder goes
+        self.assertIn("F3 → F4", self.screen(touch(F3=[str(link / "a.py")], F4=["a.py"], F5=["b.py"])))
+        for typed, path in ((link / "a.py", "a.py"), (link / "src" / ".." / "a.py", "a.py"), (link / "src/*.py", "src/*.py"), (link, ".")):
+            with self.subTest(typed):
+                self.assertEqual(blocks._inside(str(typed), self.dir), path)
+
+    def test_a_file_outside_the_project_keeps_its_whole_path(self):
+        for typed in (self.dir.parent / "a.py", Path(f"{self.dir}-other") / "a.py"):
+            with self.subTest(typed):
+                self.assertEqual(blocks._inside(str(typed), self.dir), typed.as_posix())
 
     def test_a_hold_with_no_question_holds_nothing_and_the_same_id_twice_is_refused(self):
         self.assertIn("F3 → F4", self.screen({**self.ALL, "F3": {"files": ["a.py"], "hold": " "}}))

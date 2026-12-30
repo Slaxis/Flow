@@ -34,7 +34,8 @@ stopped and where you are in the cycle; `/flow help off` takes it out. `/flow co
 `/flow config --language pt` changes the language Flow prints in for that project: English (`en`) or Portuguese
 (`pt`). A new project starts in the language you write in. `/flow config --remedy late` makes the doctor speak later
 in that project (`early`, `standard`, `late`; with none it follows the effort), and `off` stops it from asking and
-from holding a close: the alert stays in every report.
+from holding a close: the alert stays in every report. `/flow cases character: Ana, Rui; job: smith, doctor` says what varies in
+your test; `/flow cases` shows which cases you already played, read from your notes.
 
 ## The cycle
 
@@ -149,6 +150,7 @@ skills/flow/scripts/packview.py the screen of /pack: the graph, the name and the
 skills/flow/scripts/proposal.py the last proposal of /pack, and the command of /pack P1
 skills/flow/scripts/split.py    how a batch is shared out among agents: the cheapest split, or the most parallel one
 skills/flow/scripts/notes.py   the loose notes of /note
+skills/flow/scripts/cases.py   what varies in the hand test, and which cases were already played
 skills/flow/scripts/gitwatch.py   what git and gh prove of the plan, for --sync
 skills/flow/scripts/update.py   the daily check for a new release, run by a hook
 skills/hostile/angles.md      the angles of the hostile review

@@ -239,7 +239,7 @@ automatic `/flow` does not.
 - `/flow semi`: the same checks and the same yes, then `"mode": "semi"`.
 - `/flow help`: writes `"explain": "plain"` in `flow.json` (contract, section 9), so every stop says why
   it exists; `/flow help off` takes it out. Nothing to check. The arguments of `/flow` are English words
-  (`init`, `auto`, `semi`, `manual`, `help`, `config`, `doctor`, `yes`); what the author writes after them, in any language.
+  (`init`, `auto`, `semi`, `manual`, `help`, `config`, `doctor`, `cases`, `yes`); what the author writes after them, in any language.
 - `/flow doctor` (F166): the health of the canon across the releases: `flow.py --doctor`, pasted as it prints, every block
   of it: the verdict (✅ quiet, 💊 a warning, ⚠️ time for the remedy, 🛑 urgent), the dossier (one line per measure
   that was ever in alert, its distance from green release by release), the episodes of alert and how each ended, and
@@ -276,6 +276,14 @@ automatic `/flow` does not.
   without being asked, and never turn the doctor `off` by yourself.
 - `/flow manual`: writes `"mode": "manual"`; nothing to check. The author moves between the three as
   the project moves (decision 0009): `auto` to prototype fast, `semi` and `manual` to work the details.
+
+- `/flow cases` (F234): what varies in the hand test of this project, and which cases were already played:
+  `flow.py --cases`, pasted as it prints. It works in every mode, and with text it is no idea for `/roadmap`:
+  `/flow cases character: Ana, Rui; job: smith, doctor` → write `.claude/flow-cases.json`, `{"character": ["Ana", "Rui"],
+  "job": ["smith", "doctor"]}`, in the author's names and order; then run `--cases`, which refuses a file it cannot read.
+  A file already there: add to it what was said, take out only what they asked to take out, and show the change in one
+  line. A project whose content already lists these values writes that file by a tool of its own, run by the author or by its
+  tests: then change nothing by hand. Flow only reads the file, and never runs a command it finds in a repo.
 
 ## 5. `/flow init`
 

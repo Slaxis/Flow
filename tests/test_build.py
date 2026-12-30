@@ -164,6 +164,13 @@ class BuildTest(unittest.TestCase):
         sh(self.repo, "git", "branch", "for-secretco")
         self.assert_stopped(self.build(), "ref for-secretco ")
 
+    def test_a_green_suite_that_warns_with_an_accent_still_builds(self):
+        """T104: a Python with no console writes in the code page of the machine, not in UTF-8."""
+        warns = GREEN.replace("        pass", "        import sys\n        sys.stderr.buffer.write(b'aten\\xe7\\xe3o\\n')")
+        self.commit("tests/test_ok.py", warns)
+        out = self.build()
+        self.assertEqual(out.returncode, 0, out.stderr)
+
     def test_the_build_stops_on_a_dirty_tree(self):
         (self.repo / "README.md").write_text("changed, not committed\n")
         self.assert_stopped(self.build(), "not committed")

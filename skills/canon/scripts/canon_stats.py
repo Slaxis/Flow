@@ -65,7 +65,10 @@ def keep_out_of_git(path):
     gp = subprocess.run(["git", "-C", d, "rev-parse", "--git-path", "info/exclude"], capture_output=True, encoding="utf-8")
     exclude = os.path.join(d, gp.stdout.strip())
     os.makedirs(os.path.dirname(exclude), exist_ok=True)
-    text = open(exclude, encoding="utf-8").read() if os.path.isfile(exclude) else ""
+    text = ""
+    if os.path.isfile(exclude):
+        with open(exclude, encoding="utf-8") as f:
+            text = f.read()
     with open(exclude, "a", encoding="utf-8") as f:
         f.write(("" if not text or text.endswith("\n") else "\n")
                 + "# Flow's /canon: reports and history, written locally, never committed\n" + line + "\n")

@@ -230,7 +230,7 @@
 | F231 | os packs do release, fixos e no plano | T101 | todo | a cut accepted is in the roadmap and stays the same after a line is built and after a row gets a finding; with no yes nothing is written; an id means one pack only |
 | F232 | a tabela do release no `/pack` | F231 | todo | bare, one line for each pack of the open release, by the script; after a pack is built the same table comes back with its line done and the next one marked |
 | F233 | abrir um pack, e a tabela nos outros modos | F232 | todo | `--show` prints the graph and the story and builds nothing; `semi` and `auto` end each step with the same table |
-| F234 | o que varia no teste, e o que já foi testado | | todo | the Vila names two axes and keeps the case of each hand test; a project with none sees nothing new |
+| F234 | o que varia no teste, e o que já foi testado | | doing | the Vila names two axes and keeps the case of each hand test; a project with none sees nothing new |
 | F235 | o dado que escolhe o caso de teste | F234 | todo | over recorded histories, a roll never repeats the last case while another is new, and reaches every pair in fewer tests than drawing blind; the same seed gives the same case |
 | F236 | a receita de estrutura de cada tipo | | todo | the recipe of a web app, checked on a small wish built with it and without it: the canon and the energy of the second feature, side by side |
 | F237 | o projeto já nasce na estrutura do tipo | F236 | todo | a start in an empty folder leaves the first piece in layers, `layers.toml` with no violation, and the plan says it in everyday words |

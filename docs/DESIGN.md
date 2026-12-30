@@ -172,12 +172,19 @@ skills/<skill>/SKILL.md      the skills, in English; reports in the language of 
 skills/flow/lang/<code>.json the words Flow prints, one file per language (en, pt) with the same keys
 skills/flow/scripts/lang.py  gives a text by its key in the language of the project; it depends on nothing
 skills/flow/contract.md      what every skill reads first: sections 2 to 6 of this file, as rules
-skills/flow/scripts/flow.py  the plan's size, the piles, --next, --sync, the workspace; a command is a
+skills/flow/scripts/flow.py  the commands, one for each option of the script, and nothing they decide (T101): a command is a
                              function cmd_* and a row of COMMANDS, whose order says which runs first
+skills/flow/scripts/settings.py  what a project keeps in flow.json: the preset, the flags, the effort, the remedy, the language
+skills/flow/scripts/steps.py  the next step, for --next and --auto: it asks the plan, the doctor and proof.py, and prints nothing itself
+skills/flow/scripts/proof.py  what proves a version: the hand tests of the author, and of who uses a library
+skills/flow/scripts/asks.py   the requests between the projects of a workspace, read from both plans
+skills/flow/scripts/screens.py  what the calls that only read print: the header, its details, the workspace, the plan of a release
 skills/flow/scripts/plan.py  what a project is: Project, Workspace and the Plan read from its files; it knows
                              only gitwatch.py, and every other file may depend on it
 skills/flow/scripts/track.py  the track: the order the author left, the pointer of the release, the stretch up to it
-skills/flow/scripts/scoreboard.py  the ledger, the canon block and score, the satisfaction, the quality of the instructions, the quadrant
+skills/flow/scripts/ledger.py  the file of the ledger: a line kept, the lines read back, the ones it cannot read
+skills/flow/scripts/satisfaction.py  what the hand tests say: the counts of a triage, the satisfaction, the quality of the instructions
+skills/flow/scripts/scoreboard.py  the line of a batch, the canon block and score, the quadrant
 skills/flow/scripts/doctor.py  the health of the canon across the releases (F166, decision 0022): the urgency and the level of each
                              measure, the dossier, the episodes, the treatment, and the author's answer to its first remedy;
                              it knows nothing of the plan or of the modes: flow.py asks it what is due and does the rest

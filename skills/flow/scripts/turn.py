@@ -8,7 +8,8 @@ import re
 
 from energy import measured as costed, per_feature, short, unweighed
 from lang import T
-from scoreboard import CANON_EPS, CANON_MEASURES, SAME_FACT, _measure, canon_score, face, measured, pooled
+from satisfaction import face, pooled
+from scoreboard import CANON_EPS, CANON_MEASURES, SAME_FACT, _measure, canon_score, measured
 
 # The energy of a feature against the usual of the project: up to CLOSE times it 🟢, up to FAR times 🟡, above it 🔴. With
 # fewer than ENOUGH features measured there is no usual yet.

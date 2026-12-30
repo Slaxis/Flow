@@ -10,7 +10,7 @@ from pathlib import Path
 from gitwatch import git
 from lang import T
 from plan import DEFAULTS
-from scoreboard import ledger_lines
+from ledger import ledger_lines
 
 RC = re.compile(r"v(\d+)\.(\d+)\.(\d+)-rc\.?(\d+)")
 FINAL = re.compile(r"v(\d+)\.(\d+)\.(\d+)")

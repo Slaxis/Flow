@@ -105,14 +105,14 @@ class FlowTest(unittest.TestCase):
                  "the whole file in UTF-16": (both.encode("utf-16"), [], [1, 2])}
         sys.path.insert(0, str(SCRIPT.parent))
         try:
-            import scoreboard
+            from ledger import read_ledger
             from plan import Project
         finally:
             sys.path.pop(0)
         for name, (raw, versions, unread) in cases.items():
             with self.subTest(name):
                 ledger.write_bytes(raw)
-                found, missed = ledger.read_ledger(Project(self.dir, self.dir / ".claude" / "flow.json"))
+                found, missed = read_ledger(Project(self.dir, self.dir / ".claude" / "flow.json"))
                 self.assertEqual(([l["version"] for l in found], missed), (versions, unread))
                 said = self.run_flow()
                 self.assertEqual("do histórico" in said, bool(unread), said)
@@ -682,13 +682,10 @@ class FlowTest(unittest.TestCase):
         self.assertNotIn("explain", go, "a step that goes on needs no reason to stop")
 
     def test_every_stop_of_the_automatic_flow_has_its_plain_reason(self):
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("flow_mod", SCRIPT)
-        mod = importlib.util.module_from_spec(spec)
         sys.path.insert(0, str(SCRIPT.parent))
         self.addCleanup(sys.path.remove, str(SCRIPT.parent))
-        spec.loader.exec_module(mod)
-        kinds = set(re.findall(r'kind="(\w+)"', SCRIPT.read_text(encoding="utf-8")))
+        import steps as mod
+        kinds = set(re.findall(r'kind="(\w+)"', (SCRIPT.parent / "steps.py").read_text(encoding="utf-8")))
         self.assertEqual(kinds, set(mod.PLACE), "every step has its place in the cycle")
         self.assertEqual(set(mod.EXPLAIN), {"test", "retest", "plan", "publish", "empty", "remedy"})
 
@@ -882,11 +879,12 @@ class FlowTest(unittest.TestCase):
 
     def test_the_scoreboard_never_asks_flow_for_anything(self):
         # T45: flow.py → scoreboard.py → gitwatch.py and energy.py (F3), one way only
-        self.assertEqual(self.own_modules("scoreboard.py"), {"energy", "gitwatch", "lang", "lines"})  # lines: how a line is read (F212)
+        self.assertEqual(self.own_modules("scoreboard.py"), {"energy", "gitwatch", "lang", "ledger", "satisfaction"})
+        self.assertEqual(self.own_modules("ledger.py"), {"energy", "gitwatch", "lang", "lines"})  # lines: how a line is read (F212)
         self.assertEqual(self.own_modules("notes.py"), {"lang", "lines"})
         self.assertEqual(self.own_modules("lines.py"), set())
         self.assertEqual(self.own_modules("energy.py"), {"lang"})
-        self.assertLessEqual(self.own_modules("rc.py"), {"gitwatch", "plan", "scoreboard", "lang"})  # P59: under the commands
+        self.assertLessEqual(self.own_modules("rc.py"), {"gitwatch", "plan", "ledger", "lang"})  # P59: under the commands
 
     def test_every_command_of_the_table_is_an_option(self):
         # T46: a name of the table that no option sets would never run, or would break every call
@@ -1168,8 +1166,8 @@ class FlowTest(unittest.TestCase):
         ledger.write_text("".join(json.dumps({"kind": "notes", "version": "0.1.0", "notes": sum(f.values()), "fates": f,
                                               "conflicts": c}) + "\n" for f, c in triages), encoding="utf-8")
         sys.path.insert(0, str(SCRIPT.parent))
-        import scoreboard
-        return scoreboard
+        import satisfaction
+        return satisfaction
 
     def test_the_quality_belongs_to_the_repo_and_starts_low(self):
         """F21: "qualidade das instruções desse repo"; "assumir baixa qualidade de instrução de todos, de inicio"."""
@@ -1527,7 +1525,6 @@ class FlowTest(unittest.TestCase):
 
     def test_the_canon_of_a_release_keeps_and_says_what_it_did_not_see(self):
         sys.path.insert(0, str(SCRIPT.parent))
-        import ledger
         import scoreboard
         line = {"release": "R", "version": "0.1.0", "summary": self.CLEAN}
         self.assertNotIn("project.godot", "\n".join(scoreboard.canon_delta(line, None)))
@@ -1796,12 +1793,12 @@ class FlowTest(unittest.TestCase):
         self.assertTrue((SCRIPT.parents[3] / "docs" / "decisions" / "0023-the-process-calls-the-doctor.md").is_file())
 
     def test_the_doctor_knows_nothing_of_the_process(self):
-        """"a gente isola a lógica do processo do doctor": it imports the texts and the scoreboard, never the plan, the
+        """"a gente isola a lógica do processo do doctor": it imports the texts, the ledger and the scoreboard, never the plan, the
         track or flow.py; and the old call of the remedy is gone."""
         tree = ast.parse((SCRIPT.parent / "doctor.py").read_text(encoding="utf-8"))
         imported = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)} | \
                    {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
-        self.assertEqual(imported, {"__future__", "math", "lang", "scoreboard"})
+        self.assertEqual(imported, {"__future__", "math", "lang", "ledger", "scoreboard"})
         out = subprocess.run([sys.executable, str(SCRIPT), "--remedy"], cwd=self.dir, capture_output=True, text=True)
         self.assertEqual(out.returncode, 2, "--remedy alone is no call: the doctor's treatment says the remedy, and "
                                             "the word of F168 goes with --config")
@@ -3114,7 +3111,7 @@ class DocsTest(unittest.TestCase):
         """F203: a test with only questions pushed a real one out of the window, and S̄ went from 0.43 to 1.00."""
         sys.path.insert(0, str(SCRIPT.parent))
         try:
-            import scoreboard
+            import satisfaction
         finally:
             sys.path.pop(0)
         test = lambda v, a, c: {"kind": "notes", "version": v, "approve": a, "expand": 0, "correct": c}
@@ -3134,6 +3131,7 @@ class DocsTest(unittest.TestCase):
         sys.path.insert(0, str(SCRIPT.parent))
         try:
             import doctor
+            import satisfaction
             import scoreboard
         finally:
             sys.path.pop(0)

@@ -5,4 +5,4 @@
 | **quem compra** | 🆕 | 2× · v0.2.3 | 🆕 |
 | **quem vende** | 🆕 | 🆕 | 🆕 |
 
-- ⚪ 1 teste fora da conta: disse só parte do caso, ou um valor que saiu da lista
+- ⚪ 1 teste sem o caso inteiro: disse só parte dele, ou um valor que saiu da lista

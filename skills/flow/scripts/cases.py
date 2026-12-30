@@ -12,6 +12,7 @@ from lang import T
 from ledger import keep_line, ledger_lines
 
 FILE = ".claude/flow-cases.json"
+LAST = 5  # the cases the summary names
 WIDE, LONG = 8, 30  # a table with more columns or rows than this is no longer read at a glance: the summary takes its place
 
 
@@ -95,7 +96,8 @@ def keep_cases(p, version: str, raw: bytes) -> list[dict[str, str]]:
 
 
 def played(p, varies: dict[str, list[str]]) -> list[tuple[str, dict[str, str]]]:
-    """Each case kept, the oldest first, with its version, in the names of today. What left the list leaves the case."""
+    """Each case kept, the oldest first, with its version. What left the list leaves the case; a value written another
+    way is another value, and starts new."""
     out = []
     for l in ledger_lines(p):
         if l.get("kind") == "case" and l.get("case"):
@@ -138,6 +140,9 @@ def _summary(varies: dict[str, list[str]], tests: list) -> list[str]:
         for a, b in combinations(varies, 2):
             met = {(case[a], case[b]) for _, case in tests if a in case and b in case}
             out.append(f"| {_cell(a)} × {_cell(b)} | {len(met)}/{len(varies[a]) * len(varies[b])} |")
+    last = [f"{said(case)} (v{v.lstrip('vV')})" for v, case in reversed(tests) if case][:LAST]
+    if last:
+        out += ["", f"- {T('case.last')}: {'; '.join(last)}"]
     return out
 
 
@@ -150,5 +155,7 @@ def case_table(p) -> list[str]:
     part = sum(len(c) < len(varies) for _, c in tests)
     sizes = [len(v) for v in varies.values()]
     small = len(varies) < 3 and sizes[0] <= LONG and (len(varies) == 1 or sizes[1] <= WIDE)
+    if len(varies) == 2 and sizes[1] > WIDE >= sizes[0] and sizes[1] <= LONG:  # the long list goes down, not across
+        varies, small = dict(reversed(varies.items())), True
     return [f"🎲 {' × '.join(varies)} · {T('case.count', n=prod(sizes))} · {T('case.done', n=len(whole))}", "",
             *(_table if small else _summary)(varies, tests), *(["", f"- ⚪ {T('case.part', n=part)}"] if part else [])]

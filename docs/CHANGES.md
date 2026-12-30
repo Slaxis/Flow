@@ -5,6 +5,7 @@ lines between the version you had and the new one.
 
 | Version | Ids | What you see |
 |---|---|---|
+| 0.20.26 | F234 | `/flow cases` shows which cases you already played by hand and which are new, once you say what varies in your test (`/flow cases character: Ana, Rui; job: smith, doctor`); `/test-notes` reads the case from your notes |
 | 0.20.25 | T101 | nothing to see: the scripts of Flow were split by subject, so that the next features fit, and every screen prints the same |
 | 0.20.24 | T88 | nothing to see yet: it was measured that a named agent runs in the model and the effort Flow asks for, the ground of the team to come |
 | 0.20.23 | F228 | `/pack` tells packs and pipelines apart: a pack is a block, and a pipeline (A, B, C) is the list of commands that runs them all. Each command runs its own step only, and the report ends with the next one |

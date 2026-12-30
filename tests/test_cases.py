@@ -65,7 +65,7 @@ class CasesTest(unittest.TestCase):
         out = self.run_flow("--cases")
         self.assertIn("| **Ana** | 1× · v0.1.0 |", out)
         self.assertIn("| **Bia** | 🆕 |", out)
-        self.assertIn("1 teste fora da conta", out)
+        self.assertIn("1 teste sem o caso inteiro", out)
 
     def test_with_three_things_the_screen_says_the_pairs_and_what_was_never_tried(self):
         self.varies({**TWO, "Lua": ["cheia", "nova", 3]})
@@ -74,6 +74,15 @@ class CasesTest(unittest.TestCase):
         self.assertIn("| **Lua** | 1/3 | cheia, nova |", out)
         self.assertIn("| Personagem × Profissão | 1/4 |", out)
         self.assertIn("| Profissão × Lua | 1/6 |", out)
+        self.assertIn("- os últimos: Ana · médica · 3 (v0.1.0)", out, "the summary names the cases played too")
+
+    def test_a_long_list_goes_down_the_table_and_not_across(self):
+        towns = [f"t{n}" for n in range(12)]
+        self.varies({"Personagem": ["Ana", "Rui"], "Cidade": towns})
+        self.play({"Personagem": "Ana", "Cidade": "t3"})
+        out = self.run_flow("--cases")
+        self.assertIn("| Cidade | Ana | Rui |", out)
+        self.assertIn("| **t3** | 1× · v0.1.0 | 🆕 |", out)
 
     def test_a_project_that_says_nothing_sees_nothing_new(self):
         before = self.run_flow()

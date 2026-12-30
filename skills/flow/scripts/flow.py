@@ -31,6 +31,8 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --config --remedy WORD   keep when the doctor speaks here: early, standard, late, or off (the
                                         process neither asks nor holds the close; the alert stays in the header)
     python flow.py --note [-]           the loose notes waiting; with -, keep one more, read from the standard input
+    python flow.py --cases              what varies in the hand test (.claude/flow-cases.json) and which cases were already played
+    python flow.py --case VERSION       keep the cases played in the test of a version, read from the standard input as JSON
     python flow.py --quadrant           the last 3 releases in the quadrant: the score, S̄, ρ
     python flow.py --engine [--effort X] [--high attack] [--flags ...]   what each of the five stations runs in this call: how
                                         many, what they see, the angle, how they join (engines.json); --high raises one
@@ -124,6 +126,7 @@ import proposal
 import split
 from asks import ASKED, asked_of, inbox, own_requests, request_lines, request_table, waited_on
 from blocks import answers, candidates, form_of, propose
+from cases import case_table, keep_cases, said
 from doctor import ANSWERS, DUE, answer, screen
 from energy import energy_line, energy_table, per_feature, short
 from engines import EFFORTS
@@ -263,6 +266,24 @@ def cmd_note(args, now: Plan) -> None:
         _json({"notes": waiting(p)}, 1)
     else:
         print("\n".join(note_table(p)))
+
+
+def cmd_case(args, now: Plan) -> None:
+    named = versions_in(args.case)
+    try:
+        if len(named) != 1:
+            raise ValueError(f"{args.case!r}: say the one version tested, as {now['version']}")
+        found = keep_cases(now.project, ".".join(map(str, named.pop())), sys.stdin.buffer.read())
+    except (ValueError, OSError) as e:
+        sys.exit(f"flow: --case: {e}; {T('nothing_written')}")
+    print("\n".join(f"🎲 {T('case.kept')}: {said(c)}" for c in found))
+
+
+def cmd_cases(args, now: Plan) -> None:
+    try:
+        print("\n".join(case_table(now.project)))
+    except (ValueError, OSError) as e:
+        sys.exit(f"flow: --cases: {e}")
 
 
 def usual_energy(p: Project, effort: str | None) -> float | None:
@@ -572,7 +593,7 @@ def cmd_header(args, now: Plan) -> None:
 # The option that calls each command. With more than one typed, the first of the table runs, so the order is
 # part of the behavior: --json comes after the commands that take it as their format.
 ANYWHERE = {"preset": cmd_preset, "workspace": cmd_workspace, "words": cmd_words}  # need no project
-COMMANDS = {"note": cmd_note, "pack": cmd_pack, "split": cmd_split, "inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
+COMMANDS = {"note": cmd_note, "case": cmd_case, "cases": cmd_cases, "pack": cmd_pack, "split": cmd_split, "inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
             "doctor": cmd_doctor, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "energy": cmd_energy, "engine": cmd_engine, "turns": cmd_turns,
             "leap": cmd_leap, "sync": cmd_sync, "config": cmd_config,
             "json": cmd_json, "auto": cmd_auto, "brief": cmd_brief, "prepare_auto": cmd_prepare_auto, "next": cmd_next}
@@ -644,6 +665,8 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--pack", nargs="?", const="", metavar="-|P1,P2")
     ap.add_argument("--split", metavar="IDS")
     ap.add_argument("--notes", metavar="VERSION")
+    ap.add_argument("--case", metavar="VERSION")
+    ap.add_argument("--cases", action="store_true")
     ap.add_argument("--loose", default="", metavar="IDS")
     ap.add_argument("--fates", default="")
     ap.add_argument("--kinds", default="")

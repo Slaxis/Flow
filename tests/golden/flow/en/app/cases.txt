@@ -1,0 +1,8 @@
+🎲 Quem usa × A lista · 6 cases · 1 already played
+
+| Quem usa | vazia | curta | enorme |
+|---|:-:|:-:|:-:|
+| **quem compra** | 🆕 | 2× · v0.2.3 | 🆕 |
+| **quem vende** | 🆕 | 🆕 | 🆕 |
+
+- ⚪ 1 test with no whole case: it said only part of it, or a value that left the list

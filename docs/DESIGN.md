@@ -206,6 +206,8 @@ skills/flow/scripts/packview.py  the screen of /pack: the name and the story the
 skills/flow/scripts/proposal.py  the last proposal of /pack (F223), in a folder of the project that ignores itself, and what /pack P1 runs (F224), and the next step of its pipeline (F228)
 skills/flow/scripts/split.py  how a batch is shared out among agents (F200): the cut of blocks.py, its cheapest and its most parallel form
 skills/flow/scripts/notes.py  the loose notes of /note, in a folder of the project that ignores itself
+skills/flow/scripts/cases.py  the case of a hand test (F234): what varies, read from a file of the project and never by running a command of
+                             it, and the cases played, kept as `kind: case` lines of the ledger; the satisfaction ignores them
 skills/flow/scripts/gitwatch.py  what git and gh prove, for flow.py: it knows nothing of the plan
 skills/flow/scripts/update.py  the hook that follows the releases of this repo (decision 0014); it knows no other
                              file of Flow
@@ -235,6 +237,7 @@ The package for testers (`.gitattributes`, `export-ignore`) carries only the ski
                              limits, provider, review, tracker, origin, uses
 .claude/flow-workspace.json  in a folder above several projects: their names and folders
 .claude/skills/              the skills only this project has
+.claude/flow-cases.json      what varies in the hand test and its values (F234): written by the project, only read by Flow
 docs/ROADMAP.md              releases, packs, backlog
 docs/CHECKLIST.md            the state of each feature, with its proof
 <ledger>.jsonl               one line per closed batch, written by flow.py

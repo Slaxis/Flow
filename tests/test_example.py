@@ -25,7 +25,7 @@ STATES = ["todo", "doing", "built", "review", "dev", "done"]
 # The commands that only read, per folder of the example. The ones that write (--ledger, --canon, --notes,
 # --sync --fix) stay out: they would change the example itself.
 READS = [[], ["--json"], ["--next"], ["--auto"], ["--auto", "--go"], ["--top", "10"], ["--sync"],
-         ["--quadrant"], ["--doctor"], ["--prepare-auto"], ["--config"], ["--engine"], ["--energy"], ["--turns"], ["--leap"], ["--pack"]]
+         ["--quadrant"], ["--doctor"], ["--prepare-auto"], ["--config"], ["--engine"], ["--energy"], ["--turns"], ["--leap"], ["--pack"], ["--cases"]]
 COMMANDS = {
     "app": READS + [["--brief", "A feira no bolso"], ["--brief", "P4"], ["--requests"], ["--engine", "--effort", "low", "--high", "attack"]],
     "lib": READS + [["--brief", "Moedas"], ["--inbox"]],
@@ -211,7 +211,7 @@ class ExampleTest(unittest.TestCase):
                                  "site": "a pasta de `site` não existe"}, "why each project asked has no plan")
         ledger = [json.loads(l) for l in (EXAMPLE / "app" / ".claude" / "flow-ledger.jsonl").read_text(
             encoding="utf-8").splitlines()]
-        self.assertEqual({l["kind"] for l in ledger}, {"canon", "notes", "feature", "remedy"})
+        self.assertEqual({l["kind"] for l in ledger}, {"canon", "notes", "feature", "remedy", "case"})
         self.assertIn("⚠️ dívida", self.out[name_of("app", ["--quadrant"])])
         self.assertIn("- 🛑 urgente · em alerta há 1 release · recusado em 2026-11-21: `/flow doctor`",
                       self.out[name_of("app", [])].splitlines(), "the alert of the process, after a refusal")

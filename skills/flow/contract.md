@@ -101,6 +101,8 @@ instead of counting by hand.
 | `flow.py --pack P1,P3 [--flags F] [--effort X] [--high S]` | the `/feature` those packs of the last proposal run (F224), as JSON; refuses what was built, changed or waits since then; writes nothing |
 | `flow.py --split F1,F2 [--flags subagents,max]` | how a batch is shared out among agents (`/feature [ids] --subagents`), by the cut of `--pack`: how many, what each one builds, in which step and why; reads the files each feature touches from the standard input, as `--pack -`; `max` is the most parallel split; writes nothing |
 | `flow.py --note [-] [--json]` | the loose notes waiting for a triage (`/note`); with `-`, keeps one more, read word for word from the standard input. `--notes ... --loose <ids>` takes them off the list |
+| `flow.py --cases` | what varies in the hand test, as the project says in `.claude/flow-cases.json`, and which cases were already played (`/flow cases`) |
+| `flow.py --case VERSION` | keeps the cases played in the test of a version, read from the standard input as a JSON list; a name out of the file is refused, with nothing written |
 | `flow.py --config [subagents,no-hostile]` | the flags that hold in this project and where each comes from; with flags, keeps them in `flow.json` (`/flow config`) |
 | `flow.py --config --remedy early\|standard\|late\|off` | keeps when the doctor speaks in this project; a word it does not know is refused by name, with nothing written |
 | `flow.py --preset NAME` | a `flow.json` to start from |
@@ -314,6 +316,10 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
 - **The loose notes** (F212): `/note` keeps what the author jots while Flow works, in `.claude/flow-notes/`, on this
   machine only (the folder ignores itself). A note there is nothing yet: no order, no item, no test. The header counts the ones waiting, and only
   `/test-notes` turns them into work.
+
+- **The case of a test** (F234): a project may say what varies in its hand test, in `.claude/flow-cases.json`: a name and its
+  values, `{"character": ["Ana", "Rui"]}`. The file is the project's, in git, by hand or written by a tool of its own; Flow only
+  reads it. `/test-notes` keeps the case played as a `kind: case` line of the ledger. With no file, nothing changes.
 
 - **The block of the turn** (F142): the report of a batch opens with the block `flow.py --ledger` prints, as it prints:
   the project and its step from one version to the next, seven rows always in the same order (📥 what was asked, 🔨 what changed, ⚡ what it cost,

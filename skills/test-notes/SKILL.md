@@ -65,6 +65,12 @@ Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then `${CLAUDE_SKILL_DIR}/
 7. **Name the conflicts** between notes, or of a note with the docs or an item, and ask instead of picking one quietly.
 8. **Write it:** the Backlog, the Packs and the track of the roadmap (a 🔴 correction enters before the pointer, a 🔵 expansion after it, as `/roadmap` says), the checklist where an open item changed, and the test under the hand-test item (`hand_proof` of `flow.json`): date, version, what was used, what was felt, in the author's words. Then run `flow.py --since` and fix what it warns about. Then record the satisfaction: `flow.py --notes <version> --fates "approved=1,added=2,..." --kinds "correction=1,expansion=1" --conflicts <n> [--asked R7,R8] [--loose <ids>]`, with the count of each fate of the author's notes (the canon's notes stay out), the kinds adding up to the notes that became work, and the conflicts named in step 7; `--loose` names every loose note this
    triage took, by its `id`: only then do they stop waiting, and one that arrived meanwhile stays for the next. It writes one `kind: notes` line of the ledger and prints `Sₜ`. `--asked` carries the requests this triage opened for other projects, always, when there is one: a library of `uses` that stands on an rc (a tag `v1.2.0-rc2` on its checkout) gets its verdict in the same line, with nothing typed by the author (F111): the request, or ok when no note fell on it. The `🧪` lines it prints go in the report, as they are, under the satisfaction. Commit the docs only if `flow.md` says they are in git. With `--tracker`, move the tracker's items the notes close or open; without it, list them under **Tracker (you apply)**.
+9. **Keep the case that was played** (F234), only in a project with `.claude/flow-cases.json`: what the author says they used
+   ("I played Ana, the smith") → `flow.py --case <version> <<'END_OF_THE_CASES'`, then the list as JSON, `[{"character": "Ana", "job":
+   "smith"}]`, one entry per case played, and `END_OF_THE_CASES`. The names are those of the file; a case said in part is kept in
+   part; a refusal says the names there are: fix the entry when it is clear which one was meant. Never guess a case nobody said.
+   Nothing said → the report asks in one line, right before the priority list, "which case did you play?", with the names of what varies; it
+   holds nothing, and the answer, in any later message, is kept by the same call.
 
 ## The report
 

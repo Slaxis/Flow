@@ -95,9 +95,12 @@ def _answered(a) -> bool:
 def _inside(file: str, root: Path) -> str:
     """The path of a file in the project, when it came whole, as a search tool gives it."""
     said = file.strip().replace("\\", "/")
-    for top in (root.as_posix(), root.resolve().as_posix()):
-        if spelled(said) == spelled(top) or spelled(said).startswith(spelled(top) + "/"):
-            return posixpath.relpath(posixpath.normpath(said)[len(top):] or "/", "/")
+    whole = Path(posixpath.normpath(said))
+    if whole.is_absolute():
+        top = spelled(root.resolve().as_posix())
+        for folder in (*reversed(whole.parents), whole):  # each folder is resolved, never the file: a link inside keeps its name
+            if spelled(folder.resolve().as_posix()) == top:
+                return whole.relative_to(folder).as_posix()
     return said
 
 

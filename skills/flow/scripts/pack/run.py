@@ -76,11 +76,13 @@ def _known(p, now, asked: list[str], requests: dict) -> list[str]:
 def _begin(p, now, cut: dict, letter: str, requests: dict) -> str:
     """The step a whole pipeline begins by, or why that step would be refused too."""
     step = next_step(now, cut, letter)
+    if not step:
+        return T("pack.over")
     try:
         _ready(now, [_pack(p, now, b["id"]) for b in step], requests)
     except ValueError as e:
         return str(e)
-    return T("pack.begin", call=call(step)) if step else T("pack.over")
+    return T("pack.begin", call=call(step))
 
 
 def _ready(now, packs: list[dict], requests: dict) -> list[str]:

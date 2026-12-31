@@ -282,6 +282,13 @@ class OnePackByIdTest(Written):
         self.assertIn("Rode `/pack P2` antes", said)
         self.assertTrue(json.loads(self.flow("--pack", "P2"))["run"])
 
+    def test_the_letter_of_a_pipeline_all_built_says_so(self):
+        self.write({"F1": TODO})
+        self.accept({"F1": ["a"]})
+        self.assertIn("comece por `/pack P1`", self.flow("--pack", "A", ok=False))
+        self.set_state("F1", "dev")
+        self.assertIn("tudo desse pipeline já foi construído", self.flow("--pack", "A", ok=False))
+
     def test_a_feature_that_left_the_plan_is_said_and_never_a_traceback(self):
         """F230: a pack that waited for one whose feature was gone stopped in a KeyError."""
         self.write({"F1": TODO, "F2": ("todo", "F9")}, packs=[("P1", "Um", "F9, F1", "Barco"), ("P2", "Dois", "F2", "Barco")], releases=[("Barco", "P1, P2")])

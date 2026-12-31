@@ -211,7 +211,7 @@ With no argument, show this table:
 | `/release` | `dev → done` | where the release stands; `--plan` composes one, `--close` checks the gate | `--plan`, `--close` |
 | `/test-notes <notes>` | notes → `todo` | triages the notes of your hand test; builds nothing | |
 | `/note [text]` | — | keeps one loose note while Flow works, word for word; bare, the ones waiting. `/test-notes` triages them | |
-| `/pack [P1]` | — bare; `todo → built` with an id | cuts the next release in packs, and the pipelines that run them all, with one suggestion; builds nothing. `/pack yes` writes them in the plan. `/pack P1` runs that pack only, and ends with the next step | `--delegate`, `--subagents`, those of `/feature` |
+| `/pack [P1]` | — bare; `todo → built` with an id | the table of the open release, a line for each pack, and the one to build next. With none cut, or `/pack new`: the next release in packs, and the pipelines that run them all, with one suggestion; `/pack yes` writes them in the plan. `/pack P1` runs that pack only, and ends with the table updated | `--delegate`, `--subagents`, those of `/feature` |
 | `/checklist [x]` | — | a release, pack, feature or batch, read-only | |
 | `/hostile [files, document or id]` | — | bare, sweeps the project and offers 5 attacks to choose from (`/hostile 1 4`); with files, a fresh agent (**the hostile reviewer**) tries to break up to 3 of them, and what it confirms enters the plan, prioritized; with a research, two agents look for what contradicts it | an angle of `angles.md` |
 | `/canon` | — | the engineering review of the repo | |

@@ -131,9 +131,14 @@ def called(b: dict) -> str:
     return " ".join(filter(None, (b["id"], b["icon"], b["name"])))
 
 
-def short_name(name: str) -> str:
+def plain_name(name: str) -> str:
     """The name of a pack of the plan as a screen says it: what is in brackets is where it came from, and stays in the roadmap."""
-    plain = re.sub(r"\s*\(.*", "", name).strip() or name
+    return re.sub(r"\s*\(.*", "", name).strip() or name
+
+
+def short_name(name: str) -> str:
+    """The same, where two of them and an arrow have to fit in a line."""
+    plain = plain_name(name)
     return plain if len(plain) <= NAME else plain[:NAME - 1].rstrip() + "…"
 
 

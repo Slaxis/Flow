@@ -251,6 +251,7 @@ One line: what this batch brings.
 
 <with --release, the canon block, as `--canon` printed it>
 
+<called by /pack: the table of the release, as `FLOW --pack` printed it, and no next command>
 <next command: /pr with ship pr; /feature with ship direct; /test-notes <version> with --release>
 ```
 

@@ -9,8 +9,11 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --auto [--go [plan|remedy]] [--flags subagents,verify]   the next step of the automatic /flow, as JSON
     python flow.py --config [FLAGS]     the flags this project keeps on; with FLAGS (subagents,no-hostile), keep them
     python flow.py --brief RELEASE|P1,P2   the plan of a release or of packs before they are built
-    python flow.py --pack [-] [--flags delegate|subagents]   the next open features, as JSON; with -, reads the files each one
-                                        touches and prints the packs to run, one suggestion at the end
+    python flow.py --pack               the table of the open release, a line for each pack, and the one to build next; with no
+                                        release cut, the same as --pack new
+    python flow.py --pack RELEASE       the same table, of that release, with no suggestion
+    python flow.py --pack new|- [--flags delegate|subagents]   the next features that no open release took, as JSON; with -, reads
+                                        the files each one touches and prints the packs to run, one suggestion at the end
     python flow.py --pack yes           writes the proposal in the roadmap: the packs of the next release
     python flow.py --pack P1,P3 [--flags F] [--high S]   the /feature that builds those packs of the plan
     python flow.py --split F1,F2 [--flags subagents,max]   how a batch is shared out among agents, from the files each feature
@@ -130,6 +133,7 @@ from pack import forecast
 from pack import proposal
 from pack import run as running
 from pack import split
+from pack import table as tables
 from release.asks import ASKED, asked_of, inbox, own_requests, request_lines, request_table, waited_on
 from pack.blocks import answers, candidates, form_of, propose
 from case.cases import case_table, keep_cases, said
@@ -141,11 +145,11 @@ from sources.gitwatch import git, observe
 from sources.lang import T, languages, use, read as words_of
 from ledger.ledger import REVIEWED, ledger_lines
 from project.notes import keep_note, named as named_notes, note_table, take, waiting
-from pack.packview import blank, call, lettered, pipelines, told, view
+from pack.packview import blank, lettered, pipelines, told, view
 from project.plan import Plan, STATES, write_states
 from project import recipe
 from project.project import DEFAULTS, Project
-from project.releases import uncut
+from project.releases import named as named_release, uncut
 from project.version import versions_in
 from project.workspace import WORKSPACE, Workspace
 from release.rc import proof, proof_lines, verdict_lines, verdicts
@@ -335,14 +339,19 @@ def cmd_split(args, now: Plan) -> None:
 
 
 def cmd_pack(args, now: Plan) -> None:
-    p = now.project
+    p, release = now.project, tables.current(now)
+    if not args.pack and release:
+        proposal.drop_old(p)
+        return print("\n".join(table_of(now, release, suggest=True)))
+    if named := named_release(now, args.pack):
+        return print("\n".join(table_of(now, named)))
     try:
         if args.pack == "yes":
             return print("\n".join(accepted(now)))
-        if args.pack not in ("", "-"):
+        if args.pack not in ("", "new", "-"):
             return _json(running.run(p, now, args.pack, waited_on(now), flag_words(args.flags), args.effort, args.high), 1)
         found = candidates(now, waited_on(now))
-        if not args.pack:
+        if args.pack != "-":
             return _json({"candidates": found}, 1)
         form = form_of(flag_words(args.flags))
         said, rest = answers(sys.stdin.buffer.read(), found, p.root)
@@ -371,8 +380,13 @@ def accepted(now: Plan) -> list[str]:
     forecast.keep(p, release, **{k: said.get(k) for k in ("files", "alone", "one_writer", "pipelines")}, follows=None)
     proposal.drop(p)
     now = Plan.load(p)
-    first = running.next_step(now, forecast.of(p, release))
-    return [T("cut.done", name=release, ids=", ".join(b["id"] for b in said["blocks"])), "", f"👉 `{call(first)}`"]
+    return [T("cut.done", name=release, n=len(said["blocks"])), "", *table_of(now, named_release(now, release), suggest=True)]
+
+
+def table_of(now: Plan, release: dict, suggest: bool = False) -> list[str]:
+    """The table of a release; bare `/pack` ends it with what to type next, the only suggestion of the screen (F222)."""
+    rows = tables.lines(now.project, now, release, waited_on(now))
+    return tables.view(now, release, rows) + (["", tables.suggestion(rows) or next_line(now)] if suggest else [])
 
 
 def cmd_canon(args, now: Plan) -> None:
@@ -712,7 +726,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--leap", nargs="?", const="", metavar="ID")
     ap.add_argument("--doctor", nargs="?", const="", choices=("", *ANSWERS), metavar="yes|no")
     ap.add_argument("--note", nargs="?", const="", metavar="-")
-    ap.add_argument("--pack", nargs="?", const="", metavar="-|yes|P1,P2")
+    ap.add_argument("--pack", nargs="?", const="", metavar="RELEASE|new|-|yes|P1,P2")
     ap.add_argument("--split", metavar="IDS")
     ap.add_argument("--notes", metavar="VERSION")
     ap.add_argument("--case", metavar="VERSION")

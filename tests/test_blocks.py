@@ -339,6 +339,10 @@ class PackTest(unittest.TestCase):
         self.assertIn(said, self.screen(self.ALL, "--flags", "delegate"))
         self.assertNotIn(said, self.screen(self.ALL, "--flags", "subagents"), "one step: nothing comes after it")
 
+    def coming(self):
+        """What the table of the release ends with."""
+        return self.run_flow("--pack").rstrip().splitlines()[-1].removeprefix("👉 ").strip("`")
+
     def test_each_step_names_the_next_of_its_pipeline_and_the_last_names_none(self):
         """F228: P1 and P2 free, P3 after P1. A is [P1, P2] then P3; the one in series is P1, P2, P3."""
         self.plan([("F6", "F3", "todo")])
@@ -347,14 +351,15 @@ class PackTest(unittest.TestCase):
         self.yes({**touch(F3=["a.py"], F4=["a.py"], F5=["c.py"]), "F6": {"files": ["b.py"], "opens_agents": True}})
         for k, row in (("P1", "F3, F4"), ("P2", "F5"), ("P3", "F6")):
             self.assertRegex((self.dir / "docs/ROADMAP.md").read_text(encoding="utf-8"), rf"\| {k} \| [^|]+ \| {row} \| O próximo \|")
-        both = self.ask("P1,P2")["next"]
-        self.assertEqual(both, {"call": "/pack P3", "packs": ["P3 🎵 Nome de F6"]})
-        self.assertEqual(self.ask("P1")["next"]["call"], "/pack P2", "a step of the one in series only")
-        self.state("F3", "F4")
-        self.assertEqual(self.ask("P2")["next"]["call"], "/pack P3", "what is built is skipped")
-        self.assertEqual(self.ask("P3")["next"]["call"], "/pack P2", "what was left behind comes back")
+        self.assertEqual(self.coming(), "/pack [P1, P2]", "the marked one, before anything runs")
+        self.ask("P1"), self.state("F3", "F4")
+        self.assertEqual(self.coming(), "/pack P2", "a step of the one in series only")
+        self.ask("P2"), self.state("F5")
+        self.assertEqual(self.coming(), "/pack P3")
+        self.state("F6"), self.state("F5", to="todo")
+        self.assertEqual(self.coming(), "/pack P2", "what was left behind comes back")
         self.state("F5")
-        self.assertIsNone(self.ask("P3")["next"])
+        self.assertNotIn("/pack", self.coming())
 
     def test_a_step_half_built_goes_on_with_what_is_left_of_it(self):
         self.plan([("F6", "F3", "todo")])
@@ -368,11 +373,12 @@ class PackTest(unittest.TestCase):
             with self.subTest(first):
                 self.again(), self.plan([("F6", "", "todo"), ("F7", "", "todo")])
                 with (self.dir / "docs" / "CHECKLIST.md").open("a") as f:
-                    f.write("| F4 | the fourth | | todo | |\n")
+                    f.write("| F4 | the fourth | | todo | |\n| F5 | the fifth | | todo | |\n")
                 self.yes(touch(**{f"F{n}": [f"{n}.py"] for n in range(3, 8)}))
                 self.ask(first)
                 self.state("F3", "F4")
-                self.assertEqual(self.ask("P3")["next"]["call"], then)
+                self.ask("P3"), self.state("F5")
+                self.assertEqual(self.coming(), then)
 
     def test_a_whole_pipeline_is_refused_by_its_letter_with_the_step_to_begin_by(self):
         self.yes(self.ALL)
@@ -399,7 +405,7 @@ class PackTest(unittest.TestCase):
             with self.subTest(wrong):
                 file.write_text(json.dumps({name: {**{k: v for k, v in kept.items() if k != "pipelines"}, **({"pipelines": wrong} if wrong else {})}}), encoding="utf-8")
                 said = self.ask("P1")
-                self.assertEqual((said["run"], said["next"]), ("/feature [F3, F4] --delegate", None))
+                self.assertEqual((said["run"], self.coming()), ("/feature [F3, F4] --delegate", "/pack P1"), "the first that is free")
 
         for text in ("", "{", "[3]", '{"o proximo": 3}', None):
             with self.subTest(text):
@@ -434,7 +440,7 @@ class PackTest(unittest.TestCase):
                 path.write_text(plan)
 
     def test_bare_it_lists_what_is_open_in_the_order_of_the_plan(self):
-        said = json.loads(self.run_flow("--pack"))
+        said = json.loads(self.run_flow("--pack", "new"))
         self.assertEqual([c["id"] for c in said["candidates"]], ["F3", "F4", "F5"], "F2 is built")
         self.assertEqual(said["candidates"][0]["words"], "the third")
 
@@ -507,7 +513,7 @@ class PackTest(unittest.TestCase):
     def test_what_another_session_is_building_is_out_and_so_is_what_depends_on_it(self):
         path = self.dir / "docs" / "CHECKLIST.md"
         path.write_text(path.read_text().replace("| F3 | the third | | todo | |", "| F3 | the third | | doing | |\n| F4 | the fourth | F3 | todo | |"))
-        said = {c["id"]: c for c in json.loads(self.run_flow("--pack"))["candidates"]}
+        said = {c["id"]: c for c in json.loads(self.run_flow("--pack", "new"))["candidates"]}
         self.assertTrue(said["F3"]["held"])
         self.assertIn("F3", said["F4"]["held"])
         out = self.screen(touch(F5=["b.py"]))
@@ -528,7 +534,7 @@ class PackTest(unittest.TestCase):
 
     def test_what_is_held_takes_no_place_among_the_next_twelve(self):
         self.plan([("F10", "", "doing"), *((f"F{n}", "F10", "todo") for n in range(11, 30)), ("F30", "", "todo")])
-        said = json.loads(self.run_flow("--pack"))["candidates"]
+        said = json.loads(self.run_flow("--pack", "new"))["candidates"]
         self.assertIn("F30", [c["id"] for c in said if not c["held"]])
         out = self.screen(touch(**{c["id"]: ["a.py"] for c in said if not c["held"]}))
         self.assertLessEqual(out.count("⏸️"), 7)
@@ -540,7 +546,7 @@ class VilaTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             test_example.build_vila(root)
-            said = {c["id"]: c for c in json.loads(test_example.run(root, "app", ["--pack"]))["candidates"]}
+            said = {c["id"]: c for c in json.loads(test_example.run(root, "app", ["--pack", "new"]))["candidates"]}
             refused = test_example.run(root, "app", ["--pack", "P4"])
         self.assertTrue(said["T2"]["held"], "underway")
         self.assertNotIn("F7", said, "an open release took it")

@@ -14,8 +14,8 @@ branch is at when it closes, and its row in the Releases table starts with that 
 
 ## Bare: where it stands
 
-`FLOW --sync`, then `FLOW`. For the named release (or the first open one): its packs and features by
-state, what is in `dev`, what is still `todo` or `doing`, whether the hand test of the current dev
+`FLOW --sync`, then `FLOW`. For the named release (or the first open one): `FLOW --pack "<release>"`, pasted as it prints (the
+table of `/pack`), then what is in `dev`, what is still `todo` or `doing`, whether the hand test of the current dev
 version is recorded, and what waits for the author. End with `FLOW --next`.
 
 ## --plan

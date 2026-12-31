@@ -1,0 +1,7 @@
+### 📋 A feira no bolso · 1 of 1 pack done · 2 of 2 features
+
+| | Pack | What you get | Built | Waits for |
+|---|---|---|:-:|---|
+| ✅ done | No bolso (P3) | guardar a lista no aparelho; abrir a lista sem internet | 2/2 |  |
+
+Also open: Contas divididas.

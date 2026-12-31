@@ -165,7 +165,7 @@ class SplitTest(unittest.TestCase):
         self.assertIn("(F7): espera F9\n", out)
         road = self.dir / "docs" / "ROADMAP.md"
         road.write_text(road.read_text().replace("| Second | P2 | open |\n", ""))  # with a release open, F3 is of its packs
-        waits = {c["id"]: c["waits"] for c in json.loads(self.run_flow("--pack"))["candidates"]}
+        waits = {c["id"]: c["waits"] for c in json.loads(self.run_flow("--pack", "new"))["candidates"]}
         self.assertEqual(waits["F6"], ["F3"], "and the same in /pack")
 
     def test_max_is_of_one_call_and_goes_on_to_the_feature(self):

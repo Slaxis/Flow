@@ -46,6 +46,12 @@ def drop(p) -> None:
     (p.home / FILE).unlink(missing_ok=True)
 
 
+def drop_old(p) -> None:
+    """The table of the plan was shown, with each id beside its name: the numbers of a proposal of before mean nothing more."""
+    if "packs" in _last(p):
+        drop(p)
+
+
 def other_meaning(p, now, asked: list[str]) -> str | None:
     """An id that a proposal showed and that is not that pack in the plan: one still waiting for the yes, or a number of a
     proposal of before the packs were of the plan. What the author read is said by its name, and never runs as another."""

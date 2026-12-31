@@ -1,21 +1,27 @@
 ---
 name: pack
-description: Cut the next release of a Flow project in packs, a few features that go together, each with an id, a name and a story, and say how to run them - in series by one agent, or at the same time. Bare it only proposes and builds nothing; /pack yes writes the proposal in the plan, as the packs of the next release; with an id (/pack P1, or /pack [P1, P3]) it runs that pack, by /feature. Use when the user runs /pack or /pack P1, or asks, in any language, how to group the next features, what can run in parallel, for a batch to hand to an agent, or to run a pack just proposed.
-argument-hint: "[yes | P1 | [P1, P3]] [--delegate | --subagents] [the flags of /feature]"
+description: Cut the next release of a Flow project in packs, a few features that go together, each with an id, a name and a story, and say how to run them - in series by one agent, or at the same time. Bare it shows the table of the open release, a line for each pack, or proposes the cut when no release has one, and builds nothing; /pack yes writes the proposal in the plan, as the packs of the next release; with an id (/pack P1, or /pack [P1, P3]) it runs that pack, by /feature. Use when the user runs /pack or /pack P1, or asks, in any language, which packs the release has and which comes next, how to group the next features, what can run in parallel, for a batch to hand to an agent, or to run a pack just proposed.
+argument-hint: "[new | yes | P1 | [P1, P3]] [--delegate | --subagents] [the flags of /feature]"
 ---
 
-# /pack [yes | P1 | [P1, P3]] [--delegate | --subagents]
+# /pack [new | yes | P1 | [P1, P3]] [--delegate | --subagents]
 
 Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then the project's `.claude/flow.md`. The author wants one yes for a
 few features in place of one for each (F213). Same interface as `/feature`: with ids it builds them; bare, `/feature` takes the
 next one and `/pack` organizes. A pack is a row of the roadmap, and `P1` is that row only (decision 0030): the packs of a release stay
 as they are until it closes. `FLOW` is `python "${CLAUDE_SKILL_DIR}/../flow/scripts/flow.py"`.
 
-## Bare: propose
+## Bare: the table of the release
+
+**`FLOW --pack`** prints the table of the open release (F232): a line for each pack, with its state, what the author gets, how much is
+built, what it waits for, and what to type next on the last line. Paste it as it prints and stop: the table is of the script, never drawn by hand.
+It printed JSON (`candidates`) → no release has packs yet: propose, below, and step 1 is done.
+
+## `new`, or no release cut: propose
 
 It builds nothing, writes nothing in the plan, and never starts what it proposes.
 
-1. **`FLOW --pack`:** the next features that no open release took, in the order of the plan, with the words of each and what it waits for. `held` →
+1. **`FLOW --pack new`:** the next features that no open release took, in the order of the plan, with the words of each and what it waits for. `held` →
    it is out already: do not read for it. None → say so, `FLOW --next`, stop.
 2. **Read the code, lightly:** for each of the others, which files of the project it will have to change. Search for the
    names its words use and open what they point to; a file that will be created counts, by the path it will have. Tests
@@ -72,9 +78,9 @@ the second call again, with the change.
 2. Say in one line what starts, by the names of `packs`, and invoke the skill `/feature` with the text of `run`, as if the author had typed it. Its split (`FLOW --split`)
    reads `split`, given here, instead of reading the code again for the files; null → nobody foresaw them, and `/feature` reads.
    What the review finds enters the rows of the features: the cut stays as it is.
-3. **The next step** (F228). Keep `next` in the log of the batch. The report ends with its `call` and the names of its `packs`, in place of the
-   next command `/feature` would give, and it is not run: the author tests and types it. `next` is null → say that the pipeline is over,
-   and end as `/feature` does. A feature of this pack that was not built → say it before the command: what waits for it will be refused.
+3. **The report ends with the table** (F232): `FLOW --pack`, run after the plan is updated and pasted as it prints, in place of the next command
+   `/feature` would give. Its line is done and the next one is marked, by the pipeline the author follows (F228); it is not run: the author
+   tests and types it. A pack of no open release → end as `/feature` does.
 
 ## Always
 

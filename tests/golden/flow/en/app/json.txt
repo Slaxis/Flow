@@ -208,7 +208,7 @@
    "release": "Contas divididas"
   },
   "P5": {
-   "name": "Arrumação",
+   "name": "Arrumação ([D] \"um comando só\")",
    "features": [
     "T2"
    ],

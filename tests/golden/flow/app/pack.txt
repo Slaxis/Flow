@@ -1,18 +1,9 @@
-{
- "candidates": [
-  {
-   "id": "T2",
-   "name": "o build do aparelho num comando",
-   "words": "o build do aparelho num comando",
-   "waits": [],
-   "held": "já está sendo construída"
-  },
-  {
-   "id": "F9",
-   "name": "uma ideia solta, ainda fora de todo pack",
-   "words": "uma ideia solta, ainda fora de todo pack",
-   "waits": [],
-   "held": null
-  }
- ]
-}
+### 📋 Contas divididas · 0 de 1 pack pronto · 1 de 3 features
+
+| | Pack | O que você ganha | Feito | Espera |
+|---|---|---|:-:|---|
+| ⏳ esperando | ➗ Dividir (P4) | cada um sabe quanto pagar, sem sobrar centavo | 1/3 | R2 (lib); R3 (lib) |
+
+Também aberto: A feira no bolso.
+
+👉 o plano antes de construir: `/flow yes` constrói, `/flow <o que mudar>` ajusta o plano.

@@ -1,3 +1,7 @@
-{
- "candidates": []
-}
+### 📋 Moedas · 0 of 1 pack done · 2 of 3 features
+
+| | Pack | What you get | Built | Waits for |
+|---|---|---|:-:|---|
+| ▶️ next | **Moedas** (P3) | o tipo moeda; converter entre moedas; arredondar para o centavo de baixo | 2/3 |  |
+
+👉 `/pack P3`

@@ -29,8 +29,7 @@ def run(p, now, typed: str, requests: dict, flags: dict[str, bool], effort: str 
     _follow(p, now, packs)
     alone = {i for b in packs for i in b["cut"]["alone"]}
     entries = {i: {"files": foreseen[i], **({"opens_agents": True} if i in alone else {})} for i in ids if i in foreseen}
-    after = next_step(now, forecast.of(p, packs[0]["release"]), {b["id"] for b in packs})
-    return {"packs": [called(b) for b in packs], "next": {"call": call(after), "packs": [called(b) for b in after]} if after else None, "run": _command(ids, form, flags, effort, high),
+    return {"packs": [called(b) for b in packs], "run": _command(ids, form, flags, effort, high),
             "split": {**entries, "one_writer": any(b["cut"]["one_writer"] for b in packs)} if len(entries) == len(ids) else None}
 
 
@@ -40,12 +39,11 @@ def _pack(p, now, k: str) -> dict:
     return {**known(now, k), "ids": left, "cut": cut, "alone": any(i in cut["alone"] for i in left), "release": release_of(now, k)}
 
 
-def next_step(now, cut: dict, typed: set[str] = frozenset(), letter: str | None = None) -> list[dict]:
-    """What comes after the packs typed: the first step still to build of the pipeline the author follows, and with none followed yet,
-    of the marked one, which is the first."""
+def next_step(now, cut: dict, letter: str | None = None) -> list[dict]:
+    """The first step still to build of the pipeline the author follows, and with none followed yet, of the marked one, which is the first."""
     lines = cut["pipelines"]
     steps = lines.get(letter or cut["follows"]) or next(iter(lines.values()), [])
-    left = (([k for k in step if k not in typed and k in now["all_packs"] and open_of(now, k)]) for step in steps)
+    left = (([k for k in step if k in now["all_packs"] and open_of(now, k)]) for step in steps)
     return [known(now, k) for k in next(filter(None, left), [])]
 
 
@@ -72,7 +70,7 @@ def _known(p, now, asked: list[str], requests: dict) -> list[str]:
 
 def _begin(p, now, cut: dict, letter: str, requests: dict) -> str:
     """The step a whole pipeline begins by, or why that step would be refused too."""
-    step = next_step(now, cut, letter=letter)
+    step = next_step(now, cut, letter)
     try:
         _ready(now, [_pack(p, now, b["id"]) for b in step], requests)
     except ValueError as e:

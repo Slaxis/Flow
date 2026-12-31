@@ -106,7 +106,7 @@ class CutOfAReleaseTest(Written):
         self.write({"F1": TODO, "F2": TODO, "F3": TODO}, packs=[("P7", "Velho", "F9", "0.1.0 Um")], releases=[("0.1.0 Um", "P7")])
         before, check = self.road.read_text(encoding="utf-8").splitlines(), self.check.read_bytes()
         said = self.accept({"F1": ["a"], "F2": ["a"], "F3": ["b"]})
-        self.assertIn("✅ No plano: P8, P9, do release **Barco**", said)
+        self.assertIn("✅ 2 packs no plano, do release **Barco**", said)
         self.assertEqual(said.strip().splitlines()[-1], "👉 `/pack [P8, P9]`")
         after = self.road.read_text(encoding="utf-8").splitlines()
         self.assertEqual([line for line in after if line and line in before], [line for line in before if line], "every line that was there, in its place")
@@ -127,7 +127,7 @@ class CutOfAReleaseTest(Written):
         self.road.write_text(self.road.read_text(encoding="utf-8").replace("o item F3", "o item F3 · 2026-12-30: um achado da revisão"), encoding="utf-8")
         self.check.write_text(self.check.read_text(encoding="utf-8") + "\n| Id | Achado |\n|---|---|\n| F3 | outra tabela com o mesmo id |\n", encoding="utf-8")
         self.assertEqual(self.packs(), packs)
-        self.assertEqual({**json.loads(self.flow("--pack", "P2")), "next": 0}, {**run, "next": 0})
+        self.assertEqual(json.loads(self.flow("--pack", "P2")), run)
         self.assertIn("já foi construído", self.flow("--pack", "P1", ok=False))
 
     def test_a_feature_leaves_the_pack_it_was_in_and_no_word_of_the_author_is_lost(self):
@@ -156,7 +156,7 @@ class CutOfAReleaseTest(Written):
 
     def test_a_release_that_has_its_packs_is_never_cut_again_and_its_features_are_of_no_other_cut(self):
         self.write({"F1": TODO, "F2": ("todo", "F1"), "F3": TODO}, packs=[("P1", "Um", "F1", "Barco")], releases=[("Barco", "P1")])
-        said = {c["id"]: c["held"] for c in json.loads(self.flow("--pack"))["candidates"]}
+        said = {c["id"]: c["held"] for c in json.loads(self.flow("--pack", "new"))["candidates"]}
         self.assertEqual(said, {"F2": "espera F1", "F3": None})
         blocks = json.loads(self.flow("--pack", "-", sent={"F3": {"files": ["a"]}}))["blocks"]
         told = [{**b, **dict.fromkeys(("icon", "name", "what", "first", "end", "test"), "x")} for b in blocks]

@@ -1,0 +1,18 @@
+{
+ "candidates": [
+  {
+   "id": "T2",
+   "name": "o build do aparelho num comando",
+   "words": "o build do aparelho num comando",
+   "waits": [],
+   "held": "underway already"
+  },
+  {
+   "id": "F9",
+   "name": "uma ideia solta, ainda fora de todo pack",
+   "words": "uma ideia solta, ainda fora de todo pack",
+   "waits": [],
+   "held": null
+  }
+ ]
+}

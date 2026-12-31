@@ -8,7 +8,9 @@ from pathlib import Path
 from project.project import Project
 
 FOLDER = Path(__file__).resolve().parents[3] / "canon" / "recipes"
-NAMED = re.compile(r"\brecipe:[ \t`*\"]*([\w-]+)", re.IGNORECASE)
+# A line of its own: `recipe: web`, or `recipe: web, size app`. Another use of the word (how subagents work, how it is built) is not this form.
+NAMED = re.compile(r"^[ \t>+-]*recipe:[ \t]*([\w-]+(?: [\w-]+)*)[ \t]*(?:,[ \t]*size\b|[.;(]|$)", re.IGNORECASE | re.MULTILINE)
+MARKS = re.compile(r"[`*\"]")  # what dresses the words of a line in markdown
 
 
 def known() -> list[str]:
@@ -18,5 +20,5 @@ def known() -> list[str]:
 def named(p: Project) -> str | None:
     """The one flow.md names (`recipe: web, size app`), `none` when it says that none fits; None when it says nothing."""
     path = p.cfg_path.parent / "flow.md"
-    found = NAMED.search(path.read_text(encoding="utf-8", errors="replace")) if path.is_file() else None
+    found = NAMED.search(MARKS.sub("", path.read_text(encoding="utf-8", errors="replace"))) if path.is_file() else None
     return found and found[1].lower()

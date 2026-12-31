@@ -169,7 +169,7 @@ class DoctorTest(Project):
         return out.stdout
 
     def test_the_doctor_names_the_recipe_of_the_project(self):
-        for flow in ("recipe: web, size app", "- **Recipe:** `web`"):
+        for flow in ("recipe: web, size app", "- **Recipe:** `web`", "- **Recipe**: web, size app", "* `recipe: web, size page`. The folders: a, b."):
             with self.subTest(flow):
                 self.assertIn("lead to the arrangement of a web app (`recipe: web`)", self.said(f"# T\n\n{flow}\n"))
         self.assertIn("um app web", self.said("recipe: web\n", code="pt"))
@@ -179,6 +179,16 @@ class DoctorTest(Project):
         self.assertIn("(today: a web app)", self.said("# T\n"))
         self.assertIn("the recipe `game`, which Flow does not have", self.said("recipe: game\n"))
         self.assertNotIn("🧩", self.said("recipe: none\n"))
+
+    def test_another_use_of_the_word_neither_names_a_recipe_nor_hides_the_one_of_the_project(self):
+        for other in ("- **`--subagents` recipe:** worktrees, one for each feature", "Subagents recipe: worktrees", "build recipe: npm",
+                      "## Subagents\n\nRecipe: worktrees, one for each feature."):
+            with self.subTest(other):
+                self.assertIn("(today: a web app)", self.said(f"# T\n\n{other}\n"))
+                self.assertIn("(`recipe: web`)", self.said(f"# T\n\n{other}\n\nrecipe: web, size app\n"))
+
+    def test_the_name_is_read_whole(self):
+        self.assertIn("the recipe `web scraper`, which Flow does not have", self.said("recipe: web scraper, size app\n"))
 
     def test_a_treatment_with_no_tangled_part_says_nothing_of_it(self):
         self.assertNotIn("🧩", self.said("recipe: web\n", {"dead_candidates": 40}))

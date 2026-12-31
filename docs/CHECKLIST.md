@@ -231,7 +231,7 @@
 | F232 | a tabela do release no `/pack` | F231 | todo | bare, one line for each pack of the open release, by the script; after a pack is built the same table comes back with its line done and the next one marked |
 | F233 | abrir um pack, e a tabela nos outros modos | F232 | todo | `--show` prints the graph and the story and builds nothing; `semi` and `auto` end each step with the same table |
 | F234 | o que varia no teste, e o que já foi testado | | dev | 0.20.26: `tests/test_cases.py`; the Vila names two things that vary and keeps three cases; 165 read calls over 11 projects with no list print the same as before; two hostile agents, 4 bugs of its own, fixed with their tests |
-| F235 | o dado que escolhe o caso de teste | F234 | todo | over recorded histories, a roll never repeats the last case while another is new, and reaches every pair in fewer tests than drawing blind; the same seed gives the same case |
+| F235 | o dado que escolhe o caso de teste | F234 | doing | over recorded histories, a roll never repeats the last case while another is new, and reaches every pair in fewer tests than drawing blind; the same seed gives the same case |
 | F236 | a receita de estrutura de cada tipo | | todo | the recipe of a web app, checked on a small wish built with it and without it: the canon and the energy of the second feature, side by side |
 | F237 | o projeto já nasce na estrutura do tipo | F236 | todo | a start in an empty folder leaves the first piece in layers, `layers.toml` with no violation, and the plan says it in everyday words |
 | F238 | o remédio usa a receita do tipo | F236 | todo | on a project with everything in few files, `/canon modularize` returns the items that lead to its recipe, in order |

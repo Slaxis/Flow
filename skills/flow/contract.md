@@ -102,7 +102,8 @@ instead of counting by hand.
 | `flow.py --split F1,F2 [--flags subagents,max]` | how a batch is shared out among agents (`/feature [ids] --subagents`), by the cut of `--pack`: how many, what each one builds, in which step and why; reads the files each feature touches from the standard input, as `--pack -`; `max` is the most parallel split; writes nothing |
 | `flow.py --note [-] [--json]` | the loose notes waiting for a triage (`/note`); with `-`, keeps one more, read word for word from the standard input. `--notes ... --loose <ids>` takes them off the list |
 | `flow.py --cases` | what varies in the hand test, as the project says in `.claude/flow-cases.json`, and which cases were already played (`/flow cases`) |
-| `flow.py --case VERSION` | keeps the cases played in the test of a version, read from the standard input as a JSON list; a name out of the file is refused, with nothing written |
+| `flow.py --case VERSION [--player] [--broke F1,F2]` | keeps the cases played in the test of a version, read from the standard input as a JSON list; `--player`, somebody else played them; `--broke`, the items that fix what broke in them; a name out of the file is refused, with nothing written |
+| `flow.py --roll [N] [--touched -]` | the case to play now and why (`/flow roll`); `N` gives the next ones; `--touched -` reads what the delivery touched, `{"character": ["Ana"]}`; writes nothing |
 | `flow.py --config [subagents,no-hostile]` | the flags that hold in this project and where each comes from; with flags, keeps them in `flow.json` (`/flow config`) |
 | `flow.py --config --remedy early\|standard\|late\|off` | keeps when the doctor speaks in this project; a word it does not know is refused by name, with nothing written |
 | `flow.py --preset NAME` | a `flow.json` to start from |
@@ -320,6 +321,13 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
 - **The case of a test** (F234): a project may say what varies in its hand test, in `.claude/flow-cases.json`: a name and its
   values, `{"character": ["Ana", "Rui"]}`. The file is the project's, in git, by hand or written by a tool of its own; Flow only
   reads it. `/test-notes` keeps the case played as a `kind: case` line of the ledger. With no file, nothing changes.
+- **The die** (F235): `flow.py --roll` says which case to play now, in a fixed order where only a tie is drawn: what broke and has its
+  fix in `dev`, what this version touched, a value the author never tested, a case never played, a pair never seen together, the one
+  tested longest ago, and the farthest from the author's last three. The author's goal is each value once; the pairs are a bonus, and
+  what players do is free: it counts for the pairs, never for the goal. **In a project with that file, the Test of a report**
+  (`/feature`, `/release`, and the stop for the hand test) opens with the two lines of the roll, as they print, run after the version moved, with
+  `--touched -` naming the values whose content the delivery changed (none → without it; never guess one). It says whom to play and
+  why, never a script of steps. The roll knows no impossible case: the author asks for another.
 
 - **The block of the turn** (F142): the report of a batch opens with the block `flow.py --ledger` prints, as it prints:
   the project and its step from one version to the next, seven rows always in the same order (📥 what was asked, 🔨 what changed, ⚡ what it cost,

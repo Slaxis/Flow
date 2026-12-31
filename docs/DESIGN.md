@@ -208,6 +208,8 @@ skills/flow/scripts/split.py  how a batch is shared out among agents (F200): the
 skills/flow/scripts/notes.py  the loose notes of /note, in a folder of the project that ignores itself
 skills/flow/scripts/cases.py  the case of a hand test (F234): what varies, read from a file of the project and never by running a command of
                              it, and the cases played, kept as `kind: case` lines of the ledger; the satisfaction ignores them
+skills/flow/scripts/die.py    the case to play now (F235): a fixed order over the cases kept, a draw only in a tie, the same for the
+                             same history; it writes nothing
 skills/flow/scripts/gitwatch.py  what git and gh prove, for flow.py: it knows nothing of the plan
 skills/flow/scripts/update.py  the hook that follows the releases of this repo (decision 0014); it knows no other
                              file of Flow

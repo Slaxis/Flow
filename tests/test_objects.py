@@ -61,6 +61,13 @@ class PrinciplesTest(ObjectsTest):
                     "tests/test_shop.py": TWO, "player.gd": "class_name Player\nclass Hand:\n\tvar x\nclass Foot:\n\tvar x\n"})
         self.assertEqual(self.found(), {})
 
+    def test_the_errors_of_a_base_with_another_name_are_errors(self):
+        self.write({"shop/errors.py": "class ShopFailure(Exception):\n    pass\n\n\nclass NoStock(ShopFailure):\n    pass\n\n\n"
+                                      "class SoldOut(NoStock):\n    pass\n",
+                    "shop/refusals.py": "class _Refusal(ValueError):\n    pass\n\n\nclass Late(_Refusal):\n    pass\n\n\nclass Early(_Refusal):\n    pass\n",
+                    "web/errors.ts": "export class Refused extends Error {}\nexport class NoCard extends Refused {}\n"})
+        self.assertEqual(self.found(), {})
+
     def test_an_error_beside_a_class_is_a_second_class(self):
         self.write({"shop/order.py": ONE + "\n\nclass OrderError(Exception):\n    pass\n"})
         self.assertEqual(self.found(), {"shop/order.py": ["Order", "OrderError"]})

@@ -28,9 +28,12 @@ def sharing(by, least, apart=lambda a, b: True):
 def many_classes(classes):
     """The classes of a file with more than one. A private one is a detail of the other, and the errors of a part may share
     one file, which is then their object."""
-    seen = [(name, bases) for name, bases in classes if not name.startswith("_")]
-    errors = all(AN_ERROR.search(" ".join([name, *bases])) for name, bases in seen)
-    return [name for name, _ in seen] if len(seen) > 1 and not errors else []
+    seen, errors = [name for name, _ in classes if not name.startswith("_")], set()
+    for name, bases in classes:  # a base comes before what descends from it
+        said = " ".join([name, *bases])
+        if AN_ERROR.search(said) or errors & set(re.findall(r"[\w$]+", said)):
+            errors.add(name)
+    return seen if len(seen) > 1 and not errors.issuperset(seen) else []
 
 
 def function_subjects(functions):

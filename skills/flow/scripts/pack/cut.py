@@ -16,10 +16,10 @@ from sources.lang import T, name as said_as, names
 
 def numbered(now: Plan, blocks: list[dict]) -> list[dict]:
     """Each block by the id it will have in the plan. The one that is already a pack of the roadmap, with the same features left, is
-    that pack: it keeps its id and its name. The others take the next free numbers."""
+    that pack: it keeps its id and its name, unless two rows write that id. The others take the next free numbers."""
     used = [int(k[1:]) for k in [*now["all_packs"], *(k for r in now.rows for k in r["packs"] if PACK.match(k))]]
     free, out = max(used, default=0) + 1, []
-    left = {frozenset(open_of(now, k)): k for k, v in now["all_packs"].items() if not v["release"]}
+    left = {frozenset(open_of(now, k)): k for k, v in now["all_packs"].items() if not v["release"] and k not in now.twice}
     for b in blocks:
         mine = left.get(frozenset(b["ids"]))
         out.append({**b, "id": mine or f"P{free}", "kept": bool(mine), **({"name": now["all_packs"][mine]["name"]} if mine else {})})
@@ -51,7 +51,7 @@ def accept(p, now: Plan, cut: dict) -> str:
         raise ValueError(f"{T('cut.gone', ids=', '.join(gone))}. {T('pack.again')}")
     if held := [i for i in ids if i in taken(now)]:
         raise ValueError(f"{T('cut.elsewhere', ids=', '.join(held))}. {T('pack.again')}")
-    if clash := [b["id"] for b in blocks if (b["id"] in now["all_packs"]) != b["kept"]]:
+    if clash := [b["id"] for b in blocks if (b["id"] in now["all_packs"]) != b["kept"] or b["id"] in now.twice]:
         raise ValueError(f"{T('cut.clash', ids=', '.join(clash))}. {T('pack.again')}")
     path = p.root / p.cfg.get("roadmap", DEFAULTS["roadmap"])
     with path.open(encoding="utf-8", newline="") as f:
@@ -110,19 +110,22 @@ def _take_out(page: Page, now: Plan, moved: dict[str, str]) -> tuple[dict[str, l
     packs = lambda h: h[:2] == ["Id", "Pack"] and "Features" in h
     came, gone = {}, set()
     closed = {k for r in now.rows if not is_open(r["name"]) for k in r["packs"]}
-    for k, v in now["all_packs"].items():
-        out = [f for f in v["features"] if f in moved]
+    for row in page.rows(packs):  # each row by itself: two may have one id
+        k, features = row["Id"], [f.strip() for f in row["Features"].split(",") if f.strip()]
+        out = [f for f in features if f in moved]
         if not out:
             continue
-        rest = [f for f in v["features"] if f not in moved]
-        stays = bool(rest) or k in closed or bool(v["release"] and not is_open(v["release"]))
+        rest = [f for f in features if f not in moved]
+        release = row.get("Release", "")
+        stays = bool(rest) or k in closed or bool(release and not is_open(release))
         if stays:
-            page.set(packs, lambda r, k=k: r["Id"] == k, "Features", ", ".join(rest))
+            page.set(packs, lambda r, was=row: r == was, "Features", ", ".join(rest))
         else:
-            page.drop(packs, lambda r, k=k: r["Id"] == k)
+            page.drop(packs, lambda r, was=row: r == was)
             gone.add(k)
         for to in dict.fromkeys(moved[f] for f in out):
-            came.setdefault(to, []).append(k if stays else f"{k} {v['name']}")
+            came.setdefault(to, []).append(k if stays else f"{k} {row['Pack']}")
+    gone -= {row["Id"] for row in page.rows(packs)}
     return came, gone
 
 

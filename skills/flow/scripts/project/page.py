@@ -53,8 +53,11 @@ class Page:
         return [row for _, row in self._rows(match)]
 
     def _rows(self, match) -> list[tuple[int, dict[str, str]]]:
-        named = lambda head, row: {**dict.fromkeys(head, ""), **dict(zip(head, row))}
-        return [(n, named(cells(self.lines[head]), cells(self.lines[n]))) for head, lines in self._tables(match) for n in lines]
+        return [(n, self._named(cells(self.lines[head]), cells(self.lines[n]))) for head, lines in self._tables(match) for n in lines]
+
+    @staticmethod
+    def _named(head: list[str], row: list[str]) -> dict[str, str]:
+        return {**dict.fromkeys(head, ""), **dict(zip(head, row))}
 
     def _end(self, match) -> int:
         """The line after the first table, where a row more goes."""
@@ -85,7 +88,7 @@ class Page:
         for head, lines in self._tables(match):
             at = cells(self.lines[head])
             for n in lines if column in at else []:
-                if who(dict(zip(at, cells(self.lines[n])))):
+                if who(self._named(at, cells(self.lines[n]))):
                     self.lines[n] = self._with(self.lines[n], at.index(column), len(at), value)
 
     @staticmethod

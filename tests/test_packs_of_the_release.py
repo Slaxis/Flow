@@ -218,6 +218,16 @@ class OnePackByIdTest(Written):
         self.write({"F1": TODO, "F2": TODO}, packs=[("P3", "Conta", "F1", ""), ("P3", "Som", "F2", "")])
         self.assertIn("duas linhas para P3", self.flow("--pack", "P3", ok=False))
 
+    def test_two_rows_with_one_id_are_neither_kept_by_the_cut_and_the_other_stays_as_it_was(self):
+        for state, held in ((("dev", ""), {}), (TODO, {"F1": {"hold": "qual?"}})):
+            with self.subTest(state):
+                self.write({"F1": state, "F2": TODO}, packs=[("P3", "Conta", "F1", ""), ("P3", "Som", "F2", "")])
+                self.accept({"F2": ["a"], **held})
+                text = self.road.read_text(encoding="utf-8")
+                self.assertIn("| P3 | Conta | F1 |  |", text)
+                self.assertIn("| P4 | Pack de F2 (de P3 Som) | F2 | Barco |", text)
+                self.assertNotIn("| P3 | Som", text)
+
     def test_a_proposal_nobody_can_read_is_none(self):
         self.write({"F1": TODO}, packs=[("P1", "Conta", "F1", "")])
         for kept in ({"packs": [3]}, {"blocks": 3, "release": "x"}, {"blocks": [{"id": 3}], "release": "x"}, [], 3, {"release": "Barco", "blocks": []}, self.OLD):

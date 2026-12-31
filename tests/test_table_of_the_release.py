@@ -110,6 +110,13 @@ class TableTest(Written):
         self.assertEqual(rows["P1"][4], "nome F2 (F2)")
         self.assertIn("O release cita packs que o plano não tem: P9.", out)
 
+    def test_a_pack_with_two_rows_says_so_and_is_never_the_next(self):
+        self.write({"F1": ("dev", ""), "F2": TODO, "F3": TODO}, [("P1", "Casco", "F2", "Barco"), ("P1", "Vela", "F1", "Barco"), ("P3", "Leme", "F3", "Barco")], [("Barco", "P1, P3")])
+        rows, last, _ = self.table()
+        self.assertEqual((rows["P1"][0], rows["P1"][4]), ("⏳ esperando", "duas linhas do roadmap têm este id: deixe uma"))
+        self.assertEqual(last, "👉 `/pack P3`")
+        self.assertTrue(json.loads(self.flow("--pack", "P3"))["run"])
+
     def test_two_packs_that_wait_for_each_other_have_no_next_line_and_run_together(self):
         self.write({"F1": ("todo", "F3"), "F2": TODO, "F3": ("todo", "F2")}, [("P1", "Um", "F1, F2", "Barco"), ("P2", "Dois", "F3", "Barco")], [("Barco", "P1, P2")])
         self.assertEqual(self.states(), {"P1": "esperando", "P2": "esperando"})

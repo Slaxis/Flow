@@ -112,7 +112,9 @@ def _ready(now, packs: list[dict], requests: dict) -> list[str]:
 
 
 def free(now, k: str, requests: dict) -> bool:
-    """Nothing keeps this pack from being built now."""
+    """Nothing keeps this pack from being built now. One id with two rows is no pack: nobody knows which."""
+    if k in now.twice:
+        return False
     ids = open_of(now, k)
     try:
         return bool(ids) and all(now["state"].get(i) != "doing" for i in ids) and not any(c["held"] for c in split.batch(now, ",".join(ids), requests))

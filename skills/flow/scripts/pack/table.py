@@ -36,9 +36,10 @@ def _line(now, k: str, release: dict, requests: dict) -> dict:
     mine = now.planned([f for f in now["all_packs"][k]["features"] if f in now["state"]])
     left = open_of(now, k)
     doing = any(now["state"].get(i) == "doing" for i in left)
-    state = "empty" if not now["all_packs"][k]["features"] else "done" if not left else "doing" if doing else "waiting"
+    twice = k in now.twice
+    state = "waiting" if twice else "empty" if not now["all_packs"][k]["features"] else "done" if not left else "doing" if doing else "waiting"
     return {**known(now, k), "name": plain_name(now["all_packs"][k]["name"]), "state": state, "built": len(mine) - sum(i in left for i in mine), "all": len(mine), "gets": _gets(now, k, mine),
-            "waits": _waits(now, left, release, requests) if state == "waiting" else []}
+            "waits": [T("table.twice")] if twice else _waits(now, left, release, requests) if state == "waiting" else []}
 
 
 def _gets(now, k: str, mine: list[str]) -> str:

@@ -6,7 +6,7 @@ from __future__ import annotations
 import datetime as dt
 
 from project.page import Page
-from project.plan import PACK, STORY, Plan, is_open, read_road
+from project.plan import PACK, STORY, Plan, is_closed, is_open, read_road
 from project.project import DEFAULTS
 from project.releases import folded, of_pack, taken
 from project.tables import column
@@ -109,15 +109,14 @@ def _take_out(page: Page, now: Plan, moved: dict[str, str]) -> tuple[dict[str, l
     version was: its row stays, even with none, and so does the row of the release."""
     packs = lambda h: h[:2] == ["Id", "Pack"] and "Features" in h
     came, gone = {}, set()
-    closed = {k for r in now.rows if not is_open(r["name"]) for k in r["packs"]}
+    closed = {k for r in now.rows if is_closed(r["name"]) for k in r["packs"]}
     for row in page.rows(packs):  # each row by itself: two may have one id
         k, features = row["Id"], [f.strip() for f in row["Features"].split(",") if f.strip()]
         out = [f for f in features if f in moved]
         if not out:
             continue
         rest = [f for f in features if f not in moved]
-        release = row.get("Release", "")
-        stays = bool(rest) or k in closed or bool(release and not is_open(release))
+        stays = bool(rest) or k in closed or is_closed(row.get("Release", ""))
         if stays:
             page.set(packs, lambda r, was=row: r == was, "Features", ", ".join(rest))
         else:

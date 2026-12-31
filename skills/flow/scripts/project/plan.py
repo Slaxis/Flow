@@ -137,7 +137,12 @@ def _open_packs(packs: dict, done: set) -> list[str]:
 
 def is_open(name: str) -> bool:
     """A release takes a number when it closes; `Later` is none."""
-    return not version(name.split(" ")[0]) and name.lower() not in {n.lower() for n in names("headers", "later")}
+    return not is_closed(name) and name.lower() not in {n.lower() for n in names("headers", "later")}
+
+
+def is_closed(name: str) -> bool:
+    """`Later` is neither open nor closed."""
+    return bool(version(name.split(" ")[0]))
 
 
 def _open_releases(releases: list[dict], packs: dict, state: dict) -> list[dict]:

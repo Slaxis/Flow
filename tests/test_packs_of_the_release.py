@@ -155,6 +155,12 @@ class CutOfAReleaseTest(Written):
         self.assertIn("| Barco | P2 |", text)
         self.assertEqual(self.packs()["P1"], {"name": "Um", "features": ["F2"], "release": ""})
 
+    def test_a_pack_for_later_left_with_none_goes_away_since_nothing_of_it_closed(self):
+        self.write({"F1": TODO, "F2": TODO}, packs=[("P1", "Ideias", "F1, F2", "Depois da 1.0")], releases=[("Depois da 1.0", "P1")])
+        self.accept({"F1": ["a"], "F2": ["b"]})
+        self.assertEqual({k: v["name"] for k, v in self.packs().items()}, {"P2": "Pack de F1 (de P1 Ideias)", "P3": "Pack de F2 (de P1 Ideias)"})
+        self.assertIn("| Depois da 1.0 | |", self.road.read_text(encoding="utf-8"))
+
     def test_a_block_that_is_already_a_pack_of_the_plan_keeps_its_id_and_its_name(self):
         self.write({"F1": TODO, "F2": TODO, "F3": ("dev", "")}, packs=[("P4", "Som bom ([D] \"assim\")", "F3, F2, F1", ""), ("P6", "Outro", "F3", "")])
         out = self.propose({"F1": ["a"], "F2": ["a"]})

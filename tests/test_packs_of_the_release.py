@@ -257,6 +257,32 @@ class RoadmapTest(Written):
                 self.assertIn("## Releases\n\n| Release | Packs | O que o autor vê |\n|---|---|---|\n| Barco | P1 |", self.road.read_text(encoding="utf-8"))
                 self.assertEqual(json.loads(self.flow("--pack", "P1"))["packs"], ["P1 🎵 Pack de F1"])
 
+    def add_table(self, before, *lines):
+        self.road.write_text(self.road.read_text(encoding="utf-8").replace(before, "## Abertos\n\n" + "\n".join(lines) + f"\n\n{before}"), encoding="utf-8")
+
+    def test_a_row_in_a_second_table_is_written_where_it_is(self):
+        done = {"F1": TODO, "F2": ("done", "")}, [("P1", "Um", "F2", "0.1.0 Velho")], [("0.1.0 Velho", "P1")]
+        self.write(*done)
+        self.add_table("## Packs", "| Release | Packs | O que o autor vê |", "|---|---|---|", "| Barco | — | planned · x |")
+        self.accept({"F1": ["a"]}, release=None)
+        self.assertEqual([line for line in self.road.read_text(encoding="utf-8").splitlines() if line.startswith("| Barco |")], ["| Barco | P2 | planned · x |"])
+        self.write(*done)
+        self.add_table("## Backlog", "| Id | Pack | Features | Release |", "|---|---|---|---|", "| P2 | Dois | F1 | |")
+        self.accept({"F1": ["a"]})
+        self.assertEqual(self.packs()["P2"], {"name": "Dois", "features": ["F1"], "release": "Barco"})
+
+    def test_what_would_not_read_back_is_not_written(self):
+        """A table of stories with a column less, and a release already written in two rows."""
+        for before, lines, more in (("## Backlog", ("| Pack | No fim |", "|---|---|"), {}),
+                                    ("## Packs", ("| Release | Packs |", "|---|---|", "| Barco | — |"), {"releases": [("Barco", "—")]})):
+            with self.subTest(before):
+                self.write({"F1": TODO}, **more)
+                self.add_table(before, *lines)
+                text = self.road.read_bytes()
+                self.propose({"F1": ["a"]})
+                self.assertIn("nada foi escrito", self.flow("--pack", "yes", ok=False))
+                self.assertEqual(self.road.read_bytes(), text)
+
     def test_whatever_the_plan_the_yes_leaves_each_feature_in_one_pack_and_every_item_as_it_was(self):
         rnd = random.Random(231)
         for round_ in range(150):

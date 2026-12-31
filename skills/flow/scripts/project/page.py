@@ -17,64 +17,81 @@ class Page:
     def text(self) -> str:
         return "".join(line + feed for line, feed in zip(self.lines, [*self.feeds, ""]))
 
-    def _find(self, match) -> tuple[int, int]:
-        """The line of the header of the first table that matches, and the one after its last row."""
-        n = 0
+    def _tables(self, match) -> list[tuple[int, list[int]]]:
+        """Each table that matches, as the plan reads them: the line of its header and the lines of its rows."""
+        out, n = [], 0
         while n < len(self.lines):
             end = n
             while end < len(self.lines) and self.lines[end].lstrip().startswith("|"):
                 end += 1
             if end > n and match(cells(self.lines[n])):
-                return n, end
+                out.append((n, [m for m in range(n + 1, end) if not self._rule(m)]))
             n = max(end, n) + 1
-        raise LookupError
+        return out
+
+    def _rule(self, n: int) -> bool:
+        """The line under a header."""
+        row = cells(self.lines[n])
+        return bool(row) and all(c and set(c) <= set("-: ") for c in row)
 
     def table(self, match, title: str, header: list[str], after=None):
         """The table, made when the page has none: under the one it comes `after`, or at the end."""
-        try:
-            self._find(match)
-        except LookupError:
+        if not self._tables(match):
             while not after and len(self.lines) > 1 and not self.lines[-1].strip():
                 del self.lines[-1], self.feeds[-1]
-            at = self._find(after)[1] if after else len(self.lines)
+            at = self._end(after) if after else len(self.lines)
             made = ["", f"## {title}", "", f"| {' | '.join(header)} |", "|" + "---|" * len(header)]
             for n, line in enumerate(made if self.lines[at:] else [*made, ""]):
                 self._insert(at + n, line)
         return match
 
     def head(self, match) -> list[str]:
-        return cells(self.lines[self._find(match)[0]])
+        return cells(self.lines[self._tables(match)[0][0]])
 
-    def rows(self, match) -> list[list[str]]:
-        head, end = self._find(match)
-        return [cells(line) for line in self.lines[head + 2:end]]
+    def rows(self, match) -> list[dict[str, str]]:
+        """The rows of every table of the kind, each by the names of its columns."""
+        return [row for _, row in self._rows(match)]
+
+    def _rows(self, match) -> list[tuple[int, dict[str, str]]]:
+        named = lambda head, row: {**dict.fromkeys(head, ""), **dict(zip(head, row))}
+        return [(n, named(cells(self.lines[head]), cells(self.lines[n]))) for head, lines in self._tables(match) for n in lines]
+
+    def _end(self, match) -> int:
+        """The line after the first table, where a row more goes."""
+        head, lines = self._tables(match)[0]
+        return max([head, *lines, *([head + 1] if head + 1 < len(self.lines) and self._rule(head + 1) else [])]) + 1
 
     def _insert(self, n: int, line: str) -> None:
         self.lines.insert(n, line)
         self.feeds.insert(min(n, len(self.feeds)), self.feed)
 
-    def _row(self, match, first: str) -> int | None:
-        head, end = self._find(match)
-        return next((n for n in range(head + 2, end) if cells(self.lines[n])[:1] == [first]), None)
-
-    def add(self, match, said: dict[str, str], after: str | None = None, top: bool = False) -> None:
-        """A row at the end of the table; `after` the row of that name; or at the `top`."""
-        head, end = self._find(match)
-        at = self._row(match, after) + 1 if after else head + 2 if top else end
+    def add(self, match, said: dict[str, str], after=None) -> None:
+        """A row at the end of the first table; with `after`, under the last row it is true of, or at the top."""
+        at = self._end(match)
+        if after:
+            under = [n for n, row in self._rows(match) if after(row)]
+            head = self._tables(match)[0][0]
+            at = under[-1] + 1 if under else head + 1 + self._rule(head + 1)
+        head = max(n for n, _ in self._tables(match) if n < at)
         self._insert(at, f"| {' | '.join(said.get(h, '') for h in cells(self.lines[head]))} |")
 
-    def drop(self, match, first: str) -> None:
-        n = self._row(match, first)
-        if n is not None:
-            del self.lines[n], self.feeds[min(n, len(self.feeds) - 1)]
+    def drop(self, match, who) -> None:
+        for n, row in reversed(self._rows(match)):
+            if who(row):
+                del self.lines[n], self.feeds[min(n, len(self.feeds) - 1)]
 
-    def set(self, match, first: str, column_: str, value: str) -> None:
-        """One cell of a row, the others as they were written; a row cut short gets the cells it lacks."""
-        n, at = self._row(match, first), self.head(match)
-        if n is None or column_ not in at:
-            return
-        parts = re.split(r"(?<!\\)\|", self.lines[n])
-        while len(parts) < len(at) + 2:
+    def set(self, match, who, column: str, value: str) -> None:
+        """One cell of the rows `who` is true of, the others as they were written; a row cut short gets the cells it lacks."""
+        for head, lines in self._tables(match):
+            at = cells(self.lines[head])
+            for n in lines if column in at else []:
+                if who(dict(zip(at, cells(self.lines[n])))):
+                    self.lines[n] = self._with(self.lines[n], at.index(column), len(at), value)
+
+    @staticmethod
+    def _with(line: str, at: int, wide: int, value: str) -> str:
+        parts = re.split(r"(?<!\\)\|", line)
+        while len(parts) < wide + 2:
             parts.insert(-1, " ")
-        parts[at.index(column_) + 1] = f" {value} " if value else " "
-        self.lines[n] = "|".join(parts)
+        parts[at + 1] = f" {value} " if value else " "
+        return "|".join(parts)

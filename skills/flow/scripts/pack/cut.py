@@ -66,11 +66,14 @@ def accept(p, now: Plan, cut: dict) -> str:
 
 def _check(p, now: Plan, name: str, blocks: list[dict], text: str) -> None:
     road = read_road(p, text)
-    row = next((r for r in road["releases"] if r["name"] == name), {"packs": []})
+    """What was written reads back as it was proposed: the packs, each with its release and its story, and one row for the release."""
+    rows = [r for r in road["releases"] if r["name"] == name]
+    said = lambda b: {key: _cell(b.get(key, "")) for key in STORY}
     held = [f for v in road["packs"].values() for f in v["features"]]
     before = [f for v in now["all_packs"].values() for f in v["features"]]
-    right = row["packs"] == [b["id"] for b in blocks] and list(road["items"].items()) == list(now["titles"].items()) \
-        and all(set(b["ids"]) <= set(road["packs"].get(b["id"], {"features": []})["features"]) for b in blocks) \
+    right = [r["packs"] for r in rows] == [[b["id"] for b in blocks]] and list(road["items"].items()) == list(now["titles"].items()) \
+        and all(road["stories"].get(b["id"]) == said(b) for b in blocks) \
+        and all((k := road["packs"].get(b["id"])) and set(b["ids"]) <= set(k["features"]) and k["release"] in ("", name) for b in blocks) \
         and all(held.count(i) == 1 for b in blocks for i in b["ids"]) and set(before) <= set(held)
     if not right:
         raise ValueError(T("cut.unreadable"))
@@ -87,17 +90,15 @@ def _write(page: Page, now: Plan, name: str, sees: str, blocks: list[dict]) -> N
     packs = page.table(lambda h: h[:2] == ["Id", "Pack"] and "Features" in h, "Packs", ["Id", "Pack", "Features", "Release"])
     for b in blocks:
         if b["kept"]:
-            page.set(packs, b["id"], "Release", name)
+            page.set(packs, lambda r, k=b["id"]: r["Id"] == k, "Release", name)
         else:
             origin = f" ({T('cut.from', packs='; '.join(came[b['id']]))})" if came.get(b["id"]) else ""
             page.add(packs, {"Id": b["id"], "Pack": _cell(b["name"]) + origin, "Features": ", ".join(b["ids"]), "Release": name})
     heads = ["Pack", *(said_as("headers", h) for h in STORY.values())]
     told = page.table(lambda h: h[:1] == ["Pack"] and column(h, *names("headers", "end")) is not None, T("cut.stories"), heads, after=packs)
     at = {key: page.head(told)[n] for key, h in STORY.items() if (n := column(page.head(told), *names("headers", h))) is not None}
-    for k in gone:
-        page.drop(told, k)
+    page.drop(told, lambda r: r["Pack"] in gone | {b["id"] for b in blocks})
     for b in blocks:
-        page.drop(told, b["id"])
         page.add(told, {"Pack": b["id"], **{at[key]: _cell(b.get(key, "")) for key in at}})
     _release(page, name, sees, [b["id"] for b in blocks], gone)
 
@@ -116,9 +117,9 @@ def _take_out(page: Page, now: Plan, moved: dict[str, str]) -> tuple[dict[str, l
         rest = [f for f in v["features"] if f not in moved]
         stays = bool(rest) or k in closed or bool(v["release"] and not is_open(v["release"]))
         if stays:
-            page.set(packs, k, "Features", ", ".join(rest))
+            page.set(packs, lambda r, k=k: r["Id"] == k, "Features", ", ".join(rest))
         else:
-            page.drop(packs, k)
+            page.drop(packs, lambda r, k=k: r["Id"] == k)
             gone.add(k)
         for to in dict.fromkeys(moved[f] for f in out):
             came.setdefault(to, []).append(k if stays else f"{k} {v['name']}")
@@ -129,10 +130,11 @@ def _release(page: Page, name: str, sees: str, ids: list[str], gone: set[str]) -
     match = page.table(lambda h: h[:2] == ["Release", "Packs"], "Releases", ["Release", "Packs", said_as("headers", "sees")])
     head = page.head(match)
     for row in page.rows(match):
-        if gone & set(left := [k.strip() for k in row[1].split(",")] if len(row) > 1 else []):
-            page.set(match, row[0], "Packs", ", ".join(k for k in left if k not in gone))
-    if name in [row[0] for row in page.rows(match)]:
-        return page.set(match, name, "Packs", ", ".join(ids))
-    last = [row[0] for row in page.rows(match) if row and is_open(row[0])]
+        if gone & set(left := [k.strip() for k in row["Packs"].split(",")]):
+            page.set(match, lambda r, was=row: r["Packs"] == was["Packs"], "Packs", ", ".join(k for k in left if k not in gone))
+    mine = lambda r: r["Release"] == name
+    if any(map(mine, page.rows(match))):
+        return page.set(match, mine, "Packs", ", ".join(ids))
     said = f"planned · {dt.date.today().isoformat()} · {sees}"
-    page.add(match, {"Release": name, "Packs": ", ".join(ids), **({head[2]: said} if len(head) > 2 else {})}, after=last[-1] if last else None, top=True)
+    page.add(match, {"Release": name, "Packs": ", ".join(ids), **({head[2]: said} if len(head) > 2 else {})},
+             after=lambda r: r["Release"] and is_open(r["Release"]))

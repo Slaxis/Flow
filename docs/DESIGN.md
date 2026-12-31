@@ -170,52 +170,66 @@ opens an agent says which one it is. They are still general agents, briefed in e
 ```
 skills/<skill>/SKILL.md      the skills, in English; reports in the language of the project
 skills/flow/lang/<code>.json the words Flow prints, one file per language (en, pt) with the same keys
-skills/flow/scripts/lang.py  gives a text by its key in the language of the project; it depends on nothing
 skills/flow/contract.md      what every skill reads first: sections 2 to 6 of this file, as rules
 skills/flow/scripts/flow.py  the commands, one for each option of the script, and nothing they decide (T101): a command is a
                              function cmd_* and a row of COMMANDS, whose order says which runs first
-skills/flow/scripts/settings.py  what a project keeps in flow.json: the preset, the flags, the effort, the remedy, the language
-skills/flow/scripts/steps.py  the next step, for --next and --auto: it asks the plan, the doctor and proof.py, and prints nothing itself
-skills/flow/scripts/proof.py  what proves a version: the hand tests of the author, and of who uses a library
-skills/flow/scripts/asks.py   the requests between the projects of a workspace, read from both plans
-skills/flow/scripts/screens.py  what the calls that only read print: the header, its details, the workspace, the plan of a release
-skills/flow/scripts/plan.py  what a project is: Project, Workspace and the Plan read from its files; it knows
-                             only gitwatch.py, and every other file may depend on it
-skills/flow/scripts/track.py  the track: the order the author left, the pointer of the release, the stretch up to it
-skills/flow/scripts/ledger.py  the file of the ledger: a line kept, the lines read back, the ones it cannot read
-skills/flow/scripts/satisfaction.py  what the hand tests say: the counts of a triage, the satisfaction, the quality of the instructions
-skills/flow/scripts/scoreboard.py  the line of a batch, the canon block and score, the quadrant
-skills/flow/scripts/doctor.py  the health of the canon across the releases (F166, decision 0022): the urgency and the level of each
+skills/flow/scripts/sources/ what Flow reads from outside itself: the words of each language, a file of one JSON per line, git
+  lang.py                    gives a text by its key in the language of the project; it depends on nothing
+  lines.py                   a file of one JSON per line (the ledger, the loose notes), read so that a damaged line loses no other
+  gitwatch.py                what git and gh prove, for flow.py: it knows nothing of the plan
+skills/flow/scripts/project/ what a Flow project is: its folder, its workspace, its plan, its track and its loose notes
+  project.py                 a project: its folder and flow.json, found from the current folder or by its name in a workspace
+  workspace.py               the folder above several projects, and their names; it opens none of them
+  plan.py                    the plan, read from the roadmap and the checklist, and the states written back
+  tables.py                  the markdown tables the plan is written in, and the column a header names
+  version.py                 the versions a text names
+  track.py                   the track: the order the author left, the pointer of the release, the stretch up to it
+  notes.py                   the loose notes of /note, in a folder of the project that ignores itself
+skills/flow/scripts/ledger/  the ledger of a project: the file, and what each batch in it really cost
+  ledger.py                  the file of the ledger: a line kept, the lines read back, the ones it cannot read
+  energy.py                  what a batch really cost, read from the sessions of the agent, for scoreboard.py; energy.json
+                             holds the weights
+skills/flow/scripts/health/  how a project is: what the hand tests say, the score of its canon, the doctor that reads it across the releases
+  satisfaction.py            what the hand tests say: the counts of a triage, the satisfaction, the quality of the instructions
+  scoreboard.py              the line of a batch, the canon block and score, the quadrant
+  doctor.py                  the health of the canon across the releases (F166, decision 0022): the urgency and the level of each
                              measure, the dossier, the episodes, the treatment, and the author's answer to its first remedy;
                              it knows nothing of the plan or of the modes: flow.py asks it what is due and does the rest
                              (F167, decision 0023: the alert of the header, the step before anything new, the close held);
                              the limits and the horizon it reads by are given by flow.py, from `remedy` of flow.json or
                              from the effort (F168, decision 0025); a measure in doubt, because the canon did not find
                              a file it reads links from, asks for no remedy (F186, decision 0028)
-skills/flow/scripts/turn.py   the block of a turn (F142): seven rows from the lines of the ledger, for the report of a batch
-skills/flow/scripts/history.py  each turn as state, action and reward (F192, decision 0027): the start --save keeps, the state after, and
+skills/flow/scripts/turn/    a batch as a turn: the block its report opens with, and every turn read back from the ledger
+  turn.py                    the block of a turn (F142): seven rows from the lines of the ledger, for the report of a batch
+  history.py                 each turn as state, action and reward (F192, decision 0027): the start --save keeps, the state after, and
                              the reward read from the hand test; it learns nothing
-skills/flow/scripts/rc.py     the rc of a library (P59): the tags `v<version>-rc<n>` the author cut, the verdict of who uses it
-skills/flow/scripts/energy.py  what a batch really cost, read from the sessions of the agent, for scoreboard.py; energy.json
-                             holds the weights
-skills/flow/engines.json     the blueprint: the five stations of a build and their four settings at low, medium and high (decision 0029)
-skills/flow/scripts/engines.py  reads it: the flags each effort turns on, and what each station runs in a call
-skills/flow/scripts/lines.py  a file of one JSON per line (the ledger, the loose notes), read so that a damaged line loses no other
-skills/flow/scripts/blocks.py  the blocks of /pack: which of the next features go together, and which may run at the same time
-skills/flow/scripts/packview.py  the screen of /pack: the name and the story the skill gave each block (F218), the graph and the pipelines (F219, F228)
-skills/flow/scripts/proposal.py  the last proposal of /pack (F223), in a folder of the project that ignores itself, and what /pack P1 runs (F224), and the next step of its pipeline (F228)
-skills/flow/scripts/split.py  how a batch is shared out among agents (F200): the cut of blocks.py, its cheapest and its most parallel form
-skills/flow/scripts/notes.py  the loose notes of /note, in a folder of the project that ignores itself
-skills/flow/scripts/cases.py  the case of a hand test (F234): what varies, read from a file of the project and never by running a command of
+skills/flow/scripts/case/    the case of a hand test: what varies, what was played, and the die that picks the next one
+  cases.py                   the case of a hand test (F234): what varies, read from a file of the project and never by running a command of
                              it, and the cases played, kept as `kind: case` lines of the ledger; the satisfaction ignores them
-skills/flow/scripts/die.py    the case to play now (F235): a fixed order over the cases kept, a draw only in a tie, the same for the
+  die.py                     the case to play now (F235): a fixed order over the cases kept, a draw only in a tie, the same for the
                              same history; it writes nothing
-skills/flow/scripts/gitwatch.py  what git and gh prove, for flow.py: it knows nothing of the plan
+skills/flow/scripts/pack/    the next features in packs: the cut, its screen, how it is shared out among agents, the last proposal
+  blocks.py                  the blocks of /pack: which of the next features go together, and which may run at the same time
+  packview.py                the screen of /pack: the name and the story the skill gave each block (F218), the graph and the pipelines (F219, F228)
+  proposal.py                the last proposal of /pack (F223), in a folder of the project that ignores itself, and what /pack P1 runs (F224), and the next step of its pipeline (F228)
+  split.py                   how a batch is shared out among agents (F200): the cut of blocks.py, its cheapest and its most parallel form
+skills/flow/scripts/release/ what a version owes others and what proves it: the rc of a library, the hand tests, the requests between projects
+  proof.py                   what proves a version: the hand tests of the author, and of who uses a library
+  asks.py                    the requests between the projects of a workspace, read from both plans
+  rc.py                      the rc of a library (P59): the tags `v<version>-rc<n>` the author cut, the verdict of who uses it
+skills/flow/scripts/step/    the next step: what each effort turns on, what the project keeps, and the step itself
+  settings.py                what a project keeps in flow.json: the preset, the flags, the effort, the remedy, the language
+  steps.py                   the next step, for --next and --auto: it asks the plan, the doctor and proof.py, and prints nothing itself
+  engines.py                 reads engines.json: the flags each effort turns on, and what each station runs in a call
+skills/flow/scripts/screen/  what the calls that only read print
+  screens.py                 what the calls that only read print: the header, its details, the workspace, the plan of a release
+skills/flow/engines.json     the blueprint: the five stations of a build and their four settings at low, medium and high (decision 0029)
 skills/flow/scripts/update.py  the hook that follows the releases of this repo (decision 0014); it knows no other
                              file of Flow
 skills/canon/scripts/canon_stats.py  the canon's command line, and the list of the machines it runs (below);
                              scoreboard.py runs it and reads its JSON, never imports it
 skills/canon/scripts/canon/  the canon's measures, a package (T87): the board, what reads a repo, the machines
+skills/canon/recipes/        how each kind of application is arranged, data the skills read (F236): web.md, a web app
 .flow/layers.toml            the one direction the scripts of Flow depend in; a test holds it
 install.ps1, install.sh      from GitHub, a clone in ~/.claude/flow; from a folder, links from ~/.claude/skills to
                              skills/ (or copies), and the hook of update.py
@@ -269,6 +283,53 @@ back is read by all it cost so far.
 40 characters; markdown colors no text, so what came in and out are 🟩 and 🟥; the review says fixed/found and the items
 that entered the plan; the light of the project names the most solid measure that moved, a worse one first.
 
+### A program is one package (T103)
+
+[D] 2026-12-29: the scripts of Flow follow the principles below. The ruler came first. The canon took each folder for a
+package, so a program written in folders by subject read as if its changes leaked: each feature touches several of them,
+and that is what they are for. [P] For the commits that cross, a file that runs and what it reaches by its imports, in its
+folder and below, are one package. The cycles, the stability and the layers are still read folder by folder: there the
+folders are what is measured. A repo that is one program reads 0%, and `history.programs` says why. The history also
+follows a file that moved, so a move does not empty the measures that read it.
+
+### The scripts of Flow in folders (T103)
+
+Each subject of the scripts is a folder, and `__init__.py` says it in one line. The folders depend in one direction, the order of
+`.flow/layers.toml`, where each one is a layer. The folder `project` knows only `sources`, and every other may depend on it;
+inside it, a workspace knows the names of its projects and opens none, so `Project` finds one by name and the two close no cycle.
+`flow.py` and `update.py` keep their place, with `canon_stats.py` and `targets.py`: the skills, the installers and the hook written in the `settings.json` of who installed Flow call them there. What
+Flow prints did not change: the goldens of the Vila are the same.
+
+### The principles of the tree (F239)
+
+[D] 2026-12-29 "você bate o olho na árvore de arquivos e entende a modularização, porque tá tudo escrito usando pastas como
+namespace e arquivos como os objetos finais"; "é muito mais fácil reforçar políticas de software continuamente, porque o
+agente é muito mais rápido pra ler e detectar do que o humano". The rule is in section 6 of the contract, which every
+builder carries; what it catches and what it leaves alone is under C4 of `principles.md`. The machine `objects` of the canon finds
+it, and `flow.py --ledger` prints it under the block of the turn, only for what the batch made: the canon is run with
+`--since` the commit the batch started from [P]. It holds no close, enters no score and is not kept in the ledger [P]. In a
+language of functions the file is the subject: it is named only when the names of its functions prove two, since a check that cries
+wolf is soon not read [P].
+
+### A recipe for each kind of application (F236)
+
+The principles of the tree say how a file is cut, and nothing of which folders there are. A recipe says it for one kind of
+application: the layers and who may import whom, the rule of the files, where the tests enter, and from what size each layer
+pays for itself. It is data in `skills/canon/recipes/`, one file for each kind, which the skills read: never a skill, and nothing a
+script reads. The first is `web.md`; a kind with no file has no recipe, and is not bent to fit one.
+
+The size is read in two times [P]. The wish gives the size expected at the end, and it chooses the folders from the start; what
+is already built says when an inner layer enters. The names come from the domain of the project (`lending`, not `services`). The
+direction becomes `.flow/layers.toml`, where the canon already holds it. `tests/test_recipes.py` builds the example of the
+recipe and measures it: no import against the order, no cycle, nothing for the principles of the tree to name. The sizes are
+ours, not measured yet.
+
+**The start picks the recipe (F237).** It asked what the project is (F136, F226) and said nothing of how its code would be
+arranged. Now the plan has one more line, 🧱, in everyday words, and it is not a question: who does not program could not answer
+it, and who does corrects the line. With the yes the rules go to `flow.md` and the direction to `.flow/layers.toml`, before the first
+piece, which `/feature` builds in them. No kind fits → no recipe, and the line says it. A repo that already has code gets none. The
+line is not one of the three the roadmap keeps as the author's decision: those say what was asked, and this is Flow's [P].
+
 ### The machines of the canon (T35)
 
 [D] 2026-12-24 "cada machine faz uma conta encadeada no pipeline escrevendo no board. cada machine declara o que escreve e
@@ -307,14 +368,14 @@ line, in one direction (`.flow/layers.toml` says it, and a test holds it):
 
 ```
 canon_stats.py            the command line; the list of the machines, in their order; analyze
-canon/machines/           the machines, one file per thing measured: reading, code, tests, history, report
+canon/machines/           the machines, one file per thing measured: reading, code, objects, tests, history, report
 canon/languages.py ids.py git.py what reads a repo through the files below
 canon/board.py            Machine, machine, pipeline, run_machines: it imports nothing of the canon
 canon/files.py stats.py graph.py python.py layers.py    one thing of a repo each
 ```
 
 `Machine` is one class, frozen: a name, what runs, what it reads, what it writes, its blocks. `@machine(...)` makes one
-of a function, so there are nineteen instances and no subclass: the machines differ in their data and in one function. A
+of a function, so there are twenty-one instances and no subclass: the machines differ in their data and in one function. A
 machine never sees the board: it is called with what it reads, so it cannot read what it did not declare. One that has to
 keep something between runs (the measure kept per file of T85, one measure over two blocks of F158) becomes a subclass, and
 the pipeline does not notice [P]. The list of the machines lives in `canon_stats.py` and `canon/__init__.py` imports
@@ -377,7 +438,7 @@ freelance/<project>/         a client project, with no level between; a workspac
   invés da ambição de single prompt [...] calibrar o nível de experiência do usuário, o tipo de projeto e o effort. daí
   com isso, produzir um plano". In a folder with no Flow, `/flow <a wish>`, `/flow init` and the guided first project are
   one start: three questions asked at once, each a choice among numbered options (do you program, what is it, how much
-  care), then the plan in three lines (🎯 Entendi, 🏄 Primeiro, ⏭️ Depois) and one yes. It changes the "um sim só" of
+  care), then the plan in four lines (🎯 Entendi, 🏄 Primeiro, ⏭️ Depois, 🧱 Como fica arrumado) and one yes. It changes the "um sim só" of
   T67: two stops, and nothing written before the yes. Each answer sets something: the words and the gear (`explain`,
   `mode`), a line of `flow.md` that shapes the first piece, and the `effort`, whose options say what they turn on
   ([D] "ele define o config inicial"; balanced keeps `verify`, [D] 2026-12-22). [D] "isso fica persistido na memória

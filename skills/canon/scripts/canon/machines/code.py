@@ -55,6 +55,23 @@ def package_measures(src_graph, sedges, info):
             "packages": packages}
 
 
+RUNS = {"main", "__main__"}  # the file a program starts at, when no `if __name__ == "__main__"` says it
+
+
+@machine("program_of", block=("code",))
+def programs(src_graph, sedges, py_meta):
+    """The program each file is of (T103): a file that runs, and what it reaches by its imports in its folder and below, are one
+    program, and its folders are the parts of it. A script that imports nothing gathers nothing."""
+    found = {}
+    for v in src_graph:
+        if os.path.splitext(os.path.basename(v))[0] not in RUNS and not (v in py_meta and py_meta[v]["has_main"]):
+            continue
+        home = package_of(v)
+        for w in {v} | {w for w in reach(v, sedges) if home == "." or w.startswith(home + "/")}:
+            found[w] = min(found.get(w, home), home, key=lambda d: (d != ".", len(d)))  # the program that holds the other
+    return {"program_of": found}
+
+
 @machine("layers", block=("code",))
 def layer_measures(root, layers_path, top, src_graph, sedges, pkgs, pedges):
     """The layers the author declared, and the imports that go against them; the levels the folders suggest."""

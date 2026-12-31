@@ -13,8 +13,8 @@ import test_example  # noqa: E402
 import test_flow  # noqa: E402
 from test_blocks import touch  # noqa: E402
 
-import blocks  # noqa: E402
-import split  # noqa: E402
+from pack import blocks  # noqa: E402
+from pack import split  # noqa: E402
 
 SKILLS = test_flow.SCRIPT.parents[2]
 

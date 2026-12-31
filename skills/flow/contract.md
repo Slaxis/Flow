@@ -88,7 +88,7 @@ instead of counting by hand.
 | `flow.py --auto [--go [plan\|remedy]] [--flags subagents,no-hostile]` | the next step of the automatic `/flow`, as JSON: `run` (the command, or null), `stop` (a 🔒 after it), `why`, `brief` (the release or `pack` about to start; `doctor` when a remedy is due), in `semi` `then` (what the author's yes, `--go`, runs; `--go plan` or `--go remedy` says the `kind` of the stop the yes was given to, and the other kind is then shown, never run: F168), `ignored` (flags that do not pass) |
 | `flow.py --brief RELEASE\|P1,P2` | the plan of a release or of packs before they are built: packs, features, states, dependencies |
 | `flow.py --sync [--fix]` | the states against git and the provider; `--fix` writes them |
-| `flow.py --ledger REV --ids A,B --model M --tests P/F/S [--hostile bugs=1,old=2,...] [--since S]` | one line of the ledger, with what the batch really cost; with the counts of its hostile reviews, and the `--effort` and `--flags` typed for it |
+| `flow.py --ledger REV --ids A,B --model M --tests P/F/S [--hostile bugs=1,old=2,...] [--since S]` | one line of the ledger, with what the batch really cost; with the counts of its hostile reviews, and the `--effort` and `--flags` typed for it. Under the block, each file and folder the batch left out of the principles of the tree (section 6), or nothing |
 | `flow.py --turns [--json]` | each batch of the ledger as state before, action, what was recommended, state after and reward, the reward read from the first hand test that had it; what a line lacks is said to be missing |
 | `flow.py --leap [ID] [--flags ...] [--effort X] [--go]` | the track: what is left up to the pointer of the release, and after it, and the command that builds it; with an id, moves the pointer there first (refused, with nothing written, when the id is closed, unknown or out of the track) |
 | `flow.py --engine [--effort X] [--high attack] [--flags ...] [--json]` | what each of the five stations of a build runs in this call (section 3): how many, what they see, the angle, how they join, and what is not built yet |
@@ -230,6 +230,11 @@ anything in the tracker; deploy to production.
 - One writer per checkout. Read-only work goes in a `git worktree`.
 - What the author wrote is law; the machine fills only what is blank. A change that bends a decision of
   the author stops that feature and goes back as a question.
+- **The tree shows the modules** (F239): whoever looks at the files understands how the code is divided. Folders are the
+  namespace, files are the objects: one class per file, the file named after it; the abstraction is left to the folders;
+  the errors of a part may share one file; in a language of functions the file is one subject, named after it. A
+  prefix that repeats in the names of a folder (`order_model`, `order_service`, `invoice_model`) is a folder not made. Tests are free of
+  it, and `flow.md` wins. What the change does not touch stays as it is: this is never a reason to move old code.
 - Ideas and old bugs found on the way go to the report as suggestions, never quietly into the code. What the hostile
   review confirms goes further: it enters the plan by itself, as items, and nobody is asked (F75).
 - Commit messages start with the ids (`A5: ...`, or the tags `flow.md` names), end with the attribution
@@ -335,6 +340,10 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   (🟢 🟡 🔴, ⚪ when there is nothing to compare). Never retell its numbers in prose below it: under it goes only what it
   cannot say (why the review did not run, the likely cause of a measure that got worse), one short line each. The rest of
   the report is lean too: short sentences, an icon where it replaces words.
+- **The principles of the tree** (F239): under the block, `--ledger` names with 🗂️ each file this batch left with more than one
+  class, or with functions of two subjects, and each folder it left mixing subjects; what was so before the batch is
+  not named, and a batch that keeps them prints nothing. The lines go in the report as they print, each with the smallest
+  fix as a suggestion (`S1`); one the author decided to keep is said so in `flow.md`, and is not suggested again.
 - **The canon block** (F32): when a release is composed, the canon reaches the author in one shape only, the block
   `flow.py --canon` prints: the ten measures from the
   most solid to the softest (●●●●● to ●○○○○, the table "Solidez e zonas" of the canon's

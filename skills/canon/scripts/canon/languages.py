@@ -36,7 +36,7 @@ SPEC_HINTS = ("spec/", "specs/", "requirements/", "features/", "docs/requirement
               "docs/decisions/")
 
 
-REGEXES = {"test_file", "test_case", "strings", "declare", "refer_path", "function", "branches", "pattern", "registered_by"}
+REGEXES = {"class", "test_file", "test_case", "strings", "declare", "refer_path", "function", "branches", "pattern", "registered_by"}
 
 
 def regexes(block):

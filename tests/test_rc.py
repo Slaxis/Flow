@@ -51,7 +51,7 @@ class Arcade(unittest.TestCase):
 
     def setUp(self):
         sys.path.insert(0, str(SCRIPT.parent))
-        import lang
+        from sources import lang
         lang.use("pt")  # these tests read the Portuguese of Flow (T80)
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self.tmp.name).resolve()

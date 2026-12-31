@@ -57,7 +57,7 @@ def sh(cwd, *args):
 class FlowTest(unittest.TestCase):
     def setUp(self):
         sys.path.insert(0, str(SCRIPT.parent))
-        import lang
+        from sources import lang
         lang.use("pt")  # these tests read the Portuguese of Flow (T80)
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self.tmp.name)
@@ -105,8 +105,8 @@ class FlowTest(unittest.TestCase):
                  "the whole file in UTF-16": (both.encode("utf-16"), [], [1, 2])}
         sys.path.insert(0, str(SCRIPT.parent))
         try:
-            from ledger import read_ledger
-            from plan import Project
+            from ledger.ledger import read_ledger
+            from project.project import Project
         finally:
             sys.path.pop(0)
         for name, (raw, versions, unread) in cases.items():
@@ -684,8 +684,8 @@ class FlowTest(unittest.TestCase):
     def test_every_stop_of_the_automatic_flow_has_its_plain_reason(self):
         sys.path.insert(0, str(SCRIPT.parent))
         self.addCleanup(sys.path.remove, str(SCRIPT.parent))
-        import steps as mod
-        kinds = set(re.findall(r'kind="(\w+)"', (SCRIPT.parent / "steps.py").read_text(encoding="utf-8")))
+        from step import steps as mod
+        kinds = set(re.findall(r'kind="(\w+)"', (SCRIPT.parent / "step" / "steps.py").read_text(encoding="utf-8")))
         self.assertEqual(kinds, set(mod.PLACE), "every step has its place in the cycle")
         self.assertEqual(set(mod.EXPLAIN), {"test", "retest", "plan", "publish", "empty", "remedy"})
 
@@ -791,7 +791,7 @@ class FlowTest(unittest.TestCase):
     def test_each_table_of_the_roadmap_has_one_reader(self):
         # T25: the readers are data, one per table; the first whose header matches reads it
         sys.path.insert(0, str(SCRIPT.parent))
-        import plan
+        from project import plan
         heads = {"items": ["Id", "Item", "Release"], "requests": ["Id", "Para", "Pedido", "Espera", "Estado"],
                  "packs": ["Id", "Pack", "Features", "Release"], "releases": ["Release", "Packs", "O que o autor vê"]}
         for name, h in heads.items():
@@ -811,7 +811,7 @@ class FlowTest(unittest.TestCase):
         # T31, T44: the provider has one door, gitwatch.gh, and the test stands in it; git runs for real
         sys.path.insert(0, str(SCRIPT.parent))
         import flow
-        import gitwatch
+        from sources import gitwatch
         from unittest import mock
         cfg = json.loads((self.dir / ".claude" / "flow.json").read_text())
         (self.dir / ".claude" / "flow.json").write_text(json.dumps({**cfg, "provider": "github"}))
@@ -826,13 +826,16 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(self.own_modules("lang.py"), set(), "the words depend on nothing")
 
     def test_the_plan_knows_only_git(self):
-        # T47: everything depends on plan.py, so it depends on nothing of Flow but the adapter of git
-        self.assertEqual(self.own_modules("plan.py"), {"gitwatch", "lang"})
+        # T47: everything depends on the folder project, so it depends on nothing of Flow but the adapter of git and the words
+        for script in (SCRIPT.parent / "project").glob("[a-z]*.py"):
+            self.assertLessEqual(self.own_modules(script.name) - {f.stem for f in script.parent.glob("*.py")}, {"gitwatch", "lang", "lines"}, script.name)
+        self.assertEqual(self.own_modules("workspace.py"), set(), "a workspace knows no project: Project.named finds one in it")
 
     def test_each_file_of_flow_knows_only_its_subject(self):
         # T101: what was taken out of flow.py and of scoreboard.py stays apart from what it does not need
-        for script in SCRIPT.parent.glob("*.py"):
-            self.assertNotIn("flow", self.own_modules(script.name), f"{script.name} imports the commands")
+        for script in SCRIPT.parent.rglob("*.py"):
+            if script.name != "__init__.py":
+                self.assertNotIn("flow", self.own_modules(script.name), f"{script.name} imports the commands")
         self.assertFalse(self.own_modules("satisfaction.py") & {"scoreboard", "doctor", "plan"}, "the satisfaction never reads the canon")
         self.assertFalse(self.own_modules("ledger.py") & {"scoreboard", "satisfaction", "plan"}, "the file knows no meaning")
         self.assertFalse(self.own_modules("settings.py") & {"steps", "screens", "proof"}, "a setting decides no step")
@@ -849,14 +852,36 @@ class FlowTest(unittest.TestCase):
         self.assertTrue(found["declared"])
         self.assertEqual(found["violation_list"], [])
         order, globs = canon.layers.load_layers(str(layers))
-        for script in SCRIPT.parent.glob("*.py"):
+        for script in SCRIPT.parent.rglob("*.py"):
             rel = script.relative_to(root).as_posix()
             self.assertIsNotNone(canon.layers.layer_of(rel, order, globs), f"{rel} has no layer")
+
+    def test_the_tree_of_the_scripts_says_the_subjects(self):
+        """T103: beside the commands and the hook, which keep their place because the installers, the skills and the settings of
+        who installed Flow call them there, every script is in the folder of its subject, and no folder closes a cycle."""
+        self.assertEqual(sorted(f.name for f in SCRIPT.parent.glob("*.py")), ["flow.py", "update.py"])
+        for folder in (d for d in SCRIPT.parent.iterdir() if d.is_dir() and d.name != "__pycache__"):
+            said = ast.get_docstring(ast.parse((folder / "__init__.py").read_text(encoding="utf-8")))
+            self.assertTrue(said, f"{folder.name} does not say its subject")
+        sys.path.insert(0, str(SCRIPT.parents[2] / "canon" / "scripts"))
+        import canon_stats
+        found = canon_stats.analyze(str(SCRIPT.parents[3]))
+        self.assertEqual((found["graph"]["package_cycles"], found["summary"]["module_cycles"]), ([], 0))
+        self.assertEqual((found["objects"]["files"], found["objects"]["folders"]), ([], []), "one class per file (F239)")
+
+    def test_the_commands_run_from_any_folder(self):
+        with tempfile.TemporaryDirectory() as elsewhere:
+            for script, args, says in ((SCRIPT, ["--preset", "indie"], '"preset": "indie"'), (SCRIPT.parent / "update.py", ["--help"], "--off"),
+                                       (SCRIPT.parents[2] / "hostile" / "scripts" / "targets.py", ["--help"], "--known")):
+                with self.subTest(script=script.name):
+                    out = subprocess.run([sys.executable, str(script), *args], cwd=elsewhere, capture_output=True, encoding="utf-8", errors="replace")
+                    self.assertIn(says, out.stdout, out.stderr)
 
     def test_the_plan_saved_is_the_plan_read(self):
         # T47: Plan is the dict --save keeps and --json prints, so --since compares the two key by key
         sys.path.insert(0, str(SCRIPT.parent))
-        from plan import Plan, Project
+        from project.plan import Plan
+        from project.project import Project
         now = Plan.load(Project.at(self.dir))
         self.run_flow("--save", "kept.json")
         kept = json.loads((self.dir / "kept.json").read_text(encoding="utf-8"))
@@ -869,7 +894,8 @@ class FlowTest(unittest.TestCase):
 
     def test_a_plan_of_a_revision_is_the_plan_of_that_commit(self):
         sys.path.insert(0, str(SCRIPT.parent))
-        from plan import Plan, Project
+        from project.plan import Plan
+        from project.project import Project
         p = Project.at(self.dir)
         committed = Plan.load(p)
         self.set_states(F2="built", F3="dev")
@@ -884,7 +910,7 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(self.own_modules("notes.py"), {"lang", "lines"})
         self.assertEqual(self.own_modules("lines.py"), set())
         self.assertEqual(self.own_modules("energy.py"), {"lang"})
-        self.assertLessEqual(self.own_modules("rc.py"), {"gitwatch", "plan", "ledger", "lang"})  # P59: under the commands
+        self.assertLessEqual(self.own_modules("rc.py"), {"gitwatch", "project", "ledger", "lang"})  # P59: under the commands
 
     def test_every_command_of_the_table_is_an_option(self):
         # T46: a name of the table that no option sets would never run, or would break every call
@@ -918,15 +944,18 @@ class FlowTest(unittest.TestCase):
         self.assertLessEqual(paths["main"], 10)
 
     def own_modules(self, script):
-        """What a script imports beyond the standard library."""
-        tree = ast.parse((SCRIPT.parent / script).read_text(encoding="utf-8"))
+        """The files of Flow a script imports, by their names; one in a folder is imported as `folder.file` or `from folder import file`."""
+        path = next(f for f in SCRIPT.parent.rglob("*.py") if f.name == script)
+        tree = ast.parse(path.read_text(encoding="utf-8"))
         names = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
-        names |= {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
-        return {n for n in names if n.split(".")[0] not in sys.stdlib_module_names}
+        for n in ast.walk(tree):
+            if isinstance(n, ast.ImportFrom):
+                names |= {f"{n.module}.{a.name}" for a in n.names} if (SCRIPT.parent / n.module).is_dir() else {n.module}
+        return {n.rpartition(".")[2] for n in names if n.split(".")[0] not in sys.stdlib_module_names}
 
     def test_gh_answers_the_prs_and_nothing_when_it_fails(self):
         sys.path.insert(0, str(SCRIPT.parent))
-        import gitwatch
+        from sources import gitwatch
         from unittest import mock
         for code, text, want in ((0, '[{"number": 7, "headRefName": "feature/F3-third"}]', 7), (0, "", []), (1, "", None)):
             with mock.patch.object(gitwatch.subprocess, "run",
@@ -1109,7 +1138,7 @@ class FlowTest(unittest.TestCase):
     def test_the_score_weighs_each_measure_by_its_solidity_and_counts_a_cycle_once(self):
         # F34: Q is the mean of the healths z, weighed by the solidity; a change under 0.01 is the same score
         sys.path.insert(0, str(SCRIPT.parent))
-        import scoreboard
+        from health import scoreboard
         clean = {"module_cycles": 0, "modules_in_cycles": 0, "propagation_cost": 0.05, "complexity_excess_over_10": 0,
                  "dead_candidates": 0, "reached_by_tests_ratio": 1.0, "file_excess_over_4k_tokens": 0,
                  "closure_tokens_median": 5000, "closure_tokens_p90": 10000}
@@ -1126,7 +1155,7 @@ class FlowTest(unittest.TestCase):
     def test_a_measure_added_since_the_release_before_is_no_trend_of_the_score(self):
         # T36: a release line written before a measure existed lacks it; the trend compares what both have
         sys.path.insert(0, str(SCRIPT.parent))
-        import scoreboard
+        from health import scoreboard
         before = {"module_cycles": 0, "propagation_cost": 0.05, "reached_by_tests_ratio": 1.0}
         now = {**before, "complexity_excess_over_10": 232}
         line = scoreboard._score_line(now, before)
@@ -1137,7 +1166,7 @@ class FlowTest(unittest.TestCase):
     def test_the_score_line_shows_the_two_numbers_it_compares(self):
         # F59: it read "84% · antes 85% · ▲ melhor": the trend over the common measures, the numbers over all
         sys.path.insert(0, str(SCRIPT.parent))
-        import scoreboard
+        from health import scoreboard
         before = {"module_cycles": 0, "propagation_cost": 0.20}
         now = {"module_cycles": 0, "propagation_cost": 0.10, "complexity_excess_over_10": 300}
         self.assertEqual(scoreboard._score_line(now, before), "nota do canon **100%** · antes 81% · ▲ melhor · "
@@ -1146,7 +1175,7 @@ class FlowTest(unittest.TestCase):
     def test_a_line_before_the_file_excess_is_no_trend(self):
         # F54: a release measured by the count of large files has no sum to compare with
         sys.path.insert(0, str(SCRIPT.parent))
-        import scoreboard
+        from health import scoreboard
         base = {"module_cycles": 0, "propagation_cost": 0.05}
         line = scoreboard._score_line({**base, "file_excess_over_4k_tokens": 18000}, {**base, "files_over_4k_tokens": 2})
         self.assertIn("· = · sem comparar: arquivos grandes", line)
@@ -1166,7 +1195,7 @@ class FlowTest(unittest.TestCase):
         ledger.write_text("".join(json.dumps({"kind": "notes", "version": "0.1.0", "notes": sum(f.values()), "fates": f,
                                               "conflicts": c}) + "\n" for f, c in triages), encoding="utf-8")
         sys.path.insert(0, str(SCRIPT.parent))
-        import satisfaction
+        from health import satisfaction
         return satisfaction
 
     def test_the_quality_belongs_to_the_repo_and_starts_low(self):
@@ -1232,8 +1261,8 @@ class FlowTest(unittest.TestCase):
     def test_each_quadrant_is_one_word_and_none_blames_the_author(self):
         """F91: "poe apenas um chip do quadrante com uma palavra resumida"."""
         sys.path.insert(0, str(SCRIPT.parent))
-        import lang
-        import scoreboard
+        from sources import lang
+        from health import scoreboard
         for code in lang.languages():
             lang.use(code)
             chips = [scoreboard.chip(key) for key in scoreboard.QUADRANTS.values()]
@@ -1247,8 +1276,8 @@ class FlowTest(unittest.TestCase):
     def test_the_legend_explains_every_chip(self):
         """F91: "o entendimento do que o quadrante representa é acionando o /flow e vendo a documentação"."""
         sys.path.insert(0, str(SCRIPT.parent))
-        import lang
-        import scoreboard
+        from sources import lang
+        from health import scoreboard
         legend = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")
         sheet = (SCRIPT.parents[3] / "flow-commands.html").read_text(encoding="utf-8")
         halves = {"pt": sheet[:sheet.index('<main class="en"')], "en": sheet[sheet.index('<main class="en"'):]}
@@ -1284,7 +1313,7 @@ class FlowTest(unittest.TestCase):
             said = json.loads((SCRIPT.parents[1] / "lang" / f"{code}.json").read_text(encoding="utf-8"))["texts"]
             self.assertFalse({"quadrant.reserve", "quadrant.brake"} & set(said))
         sys.path.insert(0, str(SCRIPT.parent))
-        import scoreboard
+        from health import scoreboard
         self.assertFalse(hasattr(scoreboard, "debt_streak"))
 
     # F166, decision 0022: the doctor. The canon of each release in the ledger, read as a dossier.
@@ -1525,7 +1554,7 @@ class FlowTest(unittest.TestCase):
 
     def test_the_canon_of_a_release_keeps_and_says_what_it_did_not_see(self):
         sys.path.insert(0, str(SCRIPT.parent))
-        import scoreboard
+        from health import scoreboard
         line = {"release": "R", "version": "0.1.0", "summary": self.CLEAN}
         self.assertNotIn("project.godot", "\n".join(scoreboard.canon_delta(line, None)))
         self.assertIn("project.godot", scoreboard.canon_delta({**line, "blind_spots": self.BLIND}, None)[-1])
@@ -1540,8 +1569,8 @@ class FlowTest(unittest.TestCase):
         self.assertIn("nenhum canon de release no ledger ainda", self.run_flow("--doctor"))
         self.assertEqual(self.run_flow("--doctor", "--json").strip(), "null")
         sys.path.insert(0, str(SCRIPT.parent))
-        import doctor
-        from plan import Project
+        from health import doctor
+        from project.project import Project
         self.assertEqual(doctor.level(Project.find(self.dir, None)), doctor.QUIET)
 
     # F167, decision 0023: the process calls the doctor. First, the author's answer to its first remedy.
@@ -1636,7 +1665,7 @@ class FlowTest(unittest.TestCase):
 
     def test_a_remedy_is_due_from_time_for_the_remedy_up_and_says_what_the_process_needs(self):
         """"a gente isola a lógica do processo do doctor": the process asks one thing, what is due."""
-        import doctor
+        from health import doctor
         self.assertIsNone(doctor.due(None), "no release measured")
         self.assertIsNone(doctor.due(self.visits({"complexity_excess_over_10": 175})), "a warning asks nothing")
         due = doctor.due(self.visits({}, {"complexity_excess_over_10": 250}, {"complexity_excess_over_10": 250}))
@@ -1795,10 +1824,10 @@ class FlowTest(unittest.TestCase):
     def test_the_doctor_knows_nothing_of_the_process(self):
         """"a gente isola a lógica do processo do doctor": it imports the texts, the ledger and the scoreboard, never the plan, the
         track or flow.py; and the old call of the remedy is gone."""
-        tree = ast.parse((SCRIPT.parent / "doctor.py").read_text(encoding="utf-8"))
+        tree = ast.parse((SCRIPT.parent / "health" / "doctor.py").read_text(encoding="utf-8"))
         imported = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)} | \
                    {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
-        self.assertEqual(imported, {"__future__", "math", "lang", "ledger", "scoreboard"})
+        self.assertEqual(imported, {"__future__", "math", "sources.lang", "ledger.ledger", "health.scoreboard"})
         out = subprocess.run([sys.executable, str(SCRIPT), "--remedy"], cwd=self.dir, capture_output=True, text=True)
         self.assertEqual(out.returncode, 2, "--remedy alone is no call: the doctor's treatment says the remedy, and "
                                             "the word of F168 goes with --config")
@@ -2122,7 +2151,7 @@ class FlowTest(unittest.TestCase):
         self.assertIn("`/flow config --remedy late`", text("README.md"))
         self.assertEqual((root / "flow-commands.html").read_text(encoding="utf-8").count("<code>--remedy late</code>"), 2)
         self.assertTrue((root / "docs" / "decisions" / "0025-when-the-doctor-speaks-is-the-projects-choice.md").is_file())
-        import doctor  # the words and the numbers the docs say are those of the script
+        from health import doctor  # the words and the numbers the docs say are those of the script
         self.assertEqual(doctor.SCHEDULES, {"early": (0.5, 1.5, 2.5), "standard": (1.0, 2.0, 3.0), "late": (1.5, 2.5, 3.5)})
 
     def test_a_no_at_a_warning_speaks_of_no_alert(self):
@@ -2164,7 +2193,7 @@ class FlowTest(unittest.TestCase):
 
     def test_the_canon_block_reads_its_numbers_as_people_write_them(self):
         sys.path.insert(0, str(SCRIPT.parent))
-        import scoreboard
+        from health import scoreboard
         self.assertEqual([scoreboard._measure(*x) for x in ((17950.0, "k"), (26390, "k"), (0.1875, "%"), (0.5, "%"),
                                                       (1.0, "%"), (22,), (None, "%"))],
                          ["18.0k", "26.4k", "19%", "50%", "100%", "22", "—"])
@@ -2172,8 +2201,8 @@ class FlowTest(unittest.TestCase):
     def test_the_block_reads_the_measures_of_principles_from_the_most_solid_to_the_softest(self):
         # F33: the zones and the solidity live in one table of the canon's principles; flow.py follows it.
         sys.path.insert(0, str(SCRIPT.parent))
-        import lang
-        import scoreboard
+        from sources import lang
+        from health import scoreboard
         text = (SCRIPT.parents[2] / "canon" / "references" / "principles.md").read_text(encoding="utf-8")
         table = text[text.index("## Solidity and zones of the measures"):]
         rows = [[c.strip() for c in l.split("|")[1:-1]] for l in table.splitlines() if re.match(r"\| \d+ \|", l)]
@@ -2205,7 +2234,7 @@ class FlowTest(unittest.TestCase):
     def test_the_measure_of_what_is_read_is_called_mass_as_in_the_theory(self):
         # F55: M_t is "massa" in the theory; the fields keep their names, so the ledger's series goes on
         sys.path.insert(0, str(SCRIPT.parent))
-        import lang
+        from sources import lang
         said = lambda code: tuple(lang.read(code)["texts"][f"measure.closure_tokens_{k}"] for k in ("median", "p90"))
         self.assertEqual(said("pt"), ("massa (mediana)", "massa (p90)"))
         self.assertEqual(said("en"), ("mass (median)", "mass (p90)"))
@@ -2216,8 +2245,8 @@ class FlowTest(unittest.TestCase):
     def test_the_bands_of_large_files(self):
         # F54: the sum past 4k tokens, in k: up to 5k 🟢, up to 30k 🟡, above it 🔴
         sys.path.insert(0, str(SCRIPT.parent))
-        import lang
-        import scoreboard
+        from sources import lang
+        from health import scoreboard
         field, _, good, unit, _, green, red = next(m for m in scoreboard.CANON_MEASURES if m[0] == "file_excess_over_4k_tokens")
         said = [lang.read(code)["texts"][f"measure.{field}"] for code in ("pt", "en")]
         self.assertEqual((said, unit), (["arquivos grandes", "large files"], "k"))
@@ -2249,7 +2278,7 @@ class FlowTest(unittest.TestCase):
         self.assertIn("|  | excesso de complexidade | 0 → 3 🟢 | ▲ pior |", again)
 
     def test_two_numbers_the_block_shows_the_same_are_the_same(self):
-        import scoreboard
+        from health import scoreboard
         prev = {"release": "A", "version": "0.1.0", "summary": {"closure_tokens_median": 18400, "closure_tokens_p90": 26900}}
         block = "\n".join(scoreboard.canon_block("B", "0.2.0", {"closure_tokens_median": 18420, "closure_tokens_p90": 26960}, prev))
         self.assertIn("| massa (mediana) | 18.4k → 18.4k 🟡 | = |", block, "F39")
@@ -2535,7 +2564,7 @@ class DocsTest(unittest.TestCase):
         page = (repo / "SECURITY.md").read_text(encoding="utf-8")
         calls = [f.relative_to(repo).as_posix() for f in self._runs_on_a_machine()
                  if self.NETWORK.get(f.suffix, self.NETWORK[""]).search(f.read_text(encoding="utf-8"))]
-        self.assertEqual(calls, ["skills/flow/scripts/gitwatch.py", "skills/flow/scripts/update.py", "install.sh",
+        self.assertEqual(calls, ["skills/flow/scripts/sources/gitwatch.py", "skills/flow/scripts/update.py", "install.sh",
                                  "install.ps1"], "a call to the network came or went: SECURITY.md says each one")
         for name in calls:
             self.assertTrue(f"`{name.rpartition('/')[2] if name.startswith('install') else name}`" in page,
@@ -2546,7 +2575,7 @@ class DocsTest(unittest.TestCase):
         page = (repo / "SECURITY.md").read_text(encoding="utf-8")
         reach = [f.relative_to(repo).as_posix() for f in self._runs_on_a_machine()
                  if self.HOME.search(f.read_text(encoding="utf-8"))]
-        self.assertIn("skills/flow/scripts/energy.py", reach, "the search no longer sees the reach it was written for")
+        self.assertIn("skills/flow/scripts/ledger/energy.py", reach, "the search no longer sees the reach it was written for")
         for name in reach:
             self.assertTrue(f"`{name}`" in page, f"{name} reaches into the home folder, and SECURITY.md does not say so")
         update = (SCRIPT.parent / "update.py").read_text(encoding="utf-8")
@@ -2661,7 +2690,7 @@ class DocsTest(unittest.TestCase):
     def test_every_skill_flow_sends_to_can_be_called(self):
         """The doctor sent to /canon, and its header kept Claude from calling it (F189). Only /f waits for the author."""
         skills = SCRIPT.parents[2]
-        said = "\n".join(p.read_text(encoding="utf-8") for p in SCRIPT.parent.glob("*.py"))
+        said = "\n".join(p.read_text(encoding="utf-8") for p in SCRIPT.parent.rglob("*.py"))
         sent = {p.parent.name for p in skills.glob("*/SKILL.md") if re.search(rf"/{p.parent.name}\b", said)} - {"f"}
         self.assertLessEqual({"canon", "feature", "roadmap"}, sent)
         for name in sent:
@@ -2864,8 +2893,8 @@ class DocsTest(unittest.TestCase):
 
     def test_the_theory_holds_the_measures_the_ladder_and_the_remedies_of_flow(self):
         sys.path.insert(0, str(SCRIPT.parent))
-        import lang
-        import scoreboard
+        from sources import lang
+        from health import scoreboard
         names = [lang.read("pt")["texts"][f"measure.{m[0]}"] for m in scoreboard.CANON_MEASURES]  # the theory is in Portuguese
         rows = re.findall(r"^\| (?:●+○*)? ?\| ([^|]+?) \| C\d \| ([^|]+?) \| ([^|]+?) \|", self.theory("O estado"), re.M)
         self.assertEqual([r[0] for r in rows], names, "the measures are the block's, from the most solid to the softest")
@@ -2958,7 +2987,7 @@ class DocsTest(unittest.TestCase):
     def test_the_solidity_of_a_measure_is_one_in_the_theory_the_principles_and_the_code(self):
         """T95: the weight of the propagation was a 4 the paper did not give; now the three places move together."""
         sys.path.insert(0, str(SCRIPT.parent))
-        import scoreboard
+        from health import scoreboard
         rules = (SCRIPT.parents[3] / "skills" / "canon" / "references" / "principles.md").read_text(encoding="utf-8")
         said = {f: (dots, int(w)) for dots, f, w in re.findall(r"^\| \d+ \| ([●○]{5}) \| [^|]+ \| `(\w+)` \| C\d \| (\d) \|", rules, re.M)}
         self.assertEqual(said, {m[0]: (m[4], m[4].count("●")) for m in scoreboard.CANON_MEASURES})
@@ -2971,10 +3000,10 @@ class DocsTest(unittest.TestCase):
     def test_the_numbers_of_the_theory_are_those_the_code_runs(self):
         """T95: the doctor took the place of the reserve and the brake (decision 0023), and the theory still had them."""
         sys.path.insert(0, str(SCRIPT.parent))
-        import doctor
-        import energy
-        import satisfaction
-        import scoreboard
+        from health import doctor
+        from ledger import energy
+        from health import satisfaction
+        from health import scoreboard
         br = lambda x: f"{x:g}".replace(".", ",")
         text, tex = self.theory("A matemática"), {int(n): t.replace("{,}", ",") for n, _, _, t in self.equations()}
         one, two, three = map(br, doctor.LIMITS)
@@ -2999,7 +3028,7 @@ class DocsTest(unittest.TestCase):
     def test_the_example_of_the_scoreboard_comes_from_its_data(self):
         """T94: the table is what the measures and the notes of the time give with the rules of today."""
         sys.path.insert(0, str(SCRIPT.parent))
-        import scoreboard
+        from health import scoreboard
         research = SCRIPT.parents[3] / "research"
         text = (research / "canon-theory-notas.md").read_text(encoding="utf-8")
         old = json.loads((research / "data" / "2026-12-16-placar-e-remedios.json").read_text(encoding="utf-8"))
@@ -3022,7 +3051,7 @@ class DocsTest(unittest.TestCase):
 
     def test_the_baseline_holds_every_measure_of_the_canon_and_no_path_of_the_machine(self):
         sys.path.insert(0, str(SCRIPT.parent))
-        import scoreboard
+        from health import scoreboard
         data = SCRIPT.parents[3] / "research" / "data"
         files = sorted(data.glob("*-canon-baseline.json"))
         self.assertTrue(files)
@@ -3111,7 +3140,7 @@ class DocsTest(unittest.TestCase):
         """F203: a test with only questions pushed a real one out of the window, and S̄ went from 0.43 to 1.00."""
         sys.path.insert(0, str(SCRIPT.parent))
         try:
-            import satisfaction
+            from health import satisfaction
         finally:
             sys.path.pop(0)
         test = lambda v, a, c: {"kind": "notes", "version": v, "approve": a, "expand": 0, "correct": c}
@@ -3130,9 +3159,9 @@ class DocsTest(unittest.TestCase):
         page = (SCRIPT.parents[3] / "flow-controller.html").read_text(encoding="utf-8")
         sys.path.insert(0, str(SCRIPT.parent))
         try:
-            import doctor
-            import satisfaction
-            import scoreboard
+            from health import doctor
+            from health import satisfaction
+            from health import scoreboard
         finally:
             sys.path.pop(0)
         for tongue, last, measures in (("pt", "{} últimos testes", "{} medidas"), ("en", "last {} tests", "{} measures")):
@@ -3294,8 +3323,8 @@ class DocsTest(unittest.TestCase):
         start = self.start()
         plan, yes = start.index("2. **The plan,**"), start.index("3. **With the yes:**")
         shown = start[plan:yes]
-        lines = [shown.index(mark) for mark in ("🎯 Got it:", "🏄 First:", "⏭️ Later:", "Shall I set everything up in this folder and start?")]
-        self.assertEqual(lines, sorted(lines), "what was understood, what comes first, what waits, then the question")
+        lines = [shown.index(mark) for mark in ("🎯 Got it:", "🏄 First:", "⏭️ Later:", "🧱 How it is arranged:", "Shall I set everything up in this folder and start?")]
+        self.assertEqual(lines, sorted(lines), "what was understood, what comes first, what waits, how it is arranged, then the question")
         self.assertLess(start.index("1. **The three questions,**"), plan)
         self.assertIn("Nothing is written before that yes", start)
         self.assertIn("A vague wish is not interrogated: assume, and say what was assumed", " ".join(shown.split()))
@@ -3534,7 +3563,7 @@ class WorkspaceTest(unittest.TestCase):
 
     def setUp(self):
         sys.path.insert(0, str(SCRIPT.parent))
-        import lang
+        from sources import lang
         lang.use("pt")  # these tests read the Portuguese of Flow (T80)
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self.tmp.name)

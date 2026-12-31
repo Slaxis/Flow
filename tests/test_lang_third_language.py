@@ -13,8 +13,8 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "skills" / "flow" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
-import lang  # noqa: E402
-from plan import Project  # noqa: E402
+from sources import lang  # noqa: E402
+from project.project import Project  # noqa: E402
 
 SPANISH = {"state": "Estado", "proof": "Prueba", "depends": "Depende de", "to": "Para", "request": "Solicitud",
            "waits": "Espera", "pointer": "Puntero", "track": "Pista", "sees": "Lo que ve el autor", "what": "Qué",

@@ -40,8 +40,9 @@ call only: it is never kept. A refusal is relayed as it prints. Flow raises no s
 ## Part 1: the plan (gate G0)
 
 1. **Read before planning:** the code each item touches, the data that shares its numbers, the lines
-   of the doc of decisions that decide it. When a result matters, measure it with a short script, so the
-   plan carries numbers instead of guesses.
+   of the doc of decisions that decide it. When `flow.md` names a recipe (F237: `recipe: web`), read
+   `${CLAUDE_SKILL_DIR}/../canon/recipes/web.md` too, and say in **What changes** which of its folders each piece enters.
+   When a result matters, measure it with a short script, so the plan carries numbers instead of guesses.
 2. **Write the rule first,** in one or two lines, as the author would read it. If that is hard, the
    design is not ready: stop and talk.
 3. **Size it.** Estimate the lines with tests. A feature is one idea, whatever its lines. Only when
@@ -103,6 +104,11 @@ out; say so and point to `/pr`. The release closes, as always, with `/release --
    - seeded and deterministic: the same input and seed give the same output;
    - data, not branches: numbers, vocabulary and content live in data files; no code branches on the id
      of a piece of content;
+   - **the tree shows the modules** (F239; contract, section 6): one class per file, named after it, the folders as the
+     namespace. What this feature adds is born so; the close of the batch names what was not;
+   - **a project with a recipe is built in it** (F237), from the first piece: the folders and the direction are those of
+     `flow.md` and `.flow/layers.toml`. An inner layer enters only when the recipe says it pays for itself, and its line enters
+     both files in the same commit. No import goes against the order: the test of the layers is in the suite;
    - **the ladder** (F29), for each piece the machine fills, after reading the code it touches: stop at
      the first rung that holds. 1 does it need to exist? 2 is it already in this code? 3 does the
      language's standard library do it? 4 does the platform (the browser, the engine, the system)? 5 an
@@ -224,7 +230,8 @@ session → say so, and build here with `--dont-ask`.
     (the file of step 5: the line keeps the state before, what was recommended and the state after; a line is never edited later),
     with `--hostile bugs=<n>,old=<n>,known=<n>,hypotheses=<n>,questions=<n>,items=<n>,tokens=<n>` when the batch was
     reviewed (the sum of its features), and the `--effort`, the `--high` and the `--flags` the author typed for this batch (`--flags subagents,max` for the most parallel split).
-    Under its JSON line it prints **the block of the turn** (F142): the report opens with it, as it prints.
+    Under its JSON line it prints **the block of the turn** (F142): the report opens with it, as it prints, with the 🗂️ lines that come
+    after it, when there are any (F239).
 17. **The report,** for someone about to try it, in the author's language, 40 lines at most, in the
     template of `flow.md`. With no template:
 

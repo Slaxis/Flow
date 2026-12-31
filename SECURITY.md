@@ -24,7 +24,7 @@ command.
 |---|---|---|
 | by itself, once a day | `git ls-remote` and `git fetch`, of this repo | `skills/flow/scripts/update.py` |
 | when you install or update | `git clone` or `git pull`, of this repo | `install.sh`, `install.ps1` |
-| `--sync`, in a project whose provider is GitHub | `gh pr list`, of your own repo | `skills/flow/scripts/gitwatch.py` |
+| `--sync`, in a project whose provider is GitHub | `gh pr list`, of your own repo | `skills/flow/scripts/sources/gitwatch.py` |
 | `/pr`, or `/roadmap` on a tracker's item | the agent reads your PRs and tickets, with the tools you set up | the skills |
 | only with `--act`, typed by you | the agent pushes, opens or merges a PR, pushes a tag | the skills |
 
@@ -45,7 +45,7 @@ Outside your project:
 | `~/.claude/settings.json` | the one hook above; nothing else in it is touched |
 | `~/.claude/flow-update.json` | the day of the last check, whether you turned it off, the release it already told you of, the version it last saw, and the two versions of the last update, until the first command shows what changed |
 | `~/.claude/flow/` | the clone, when you installed by the one line of the README |
-| `~/.claude/projects/` | read only, by `skills/flow/scripts/energy.py`: the token counters, the model and the time of each answer of your sessions, never what was said. It tells what a batch cost, and stays on your machine |
+| `~/.claude/projects/` | read only, by `skills/flow/scripts/ledger/energy.py`: the token counters, the model and the time of each answer of your sessions, never what was said. It tells what a batch cost, and stays on your machine |
 
 ## Who can change what runs
 

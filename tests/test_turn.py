@@ -1,11 +1,11 @@
-"""skills/flow/scripts/turn.py (F142): the block the report of a batch opens with."""
+"""skills/flow/scripts/turn/turn.py (F142): the block the report of a batch opens with."""
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "flow" / "scripts"))
-import lang  # noqa: E402
-from turn import turn_block  # noqa: E402
+from sources import lang  # noqa: E402
+from turn.turn import turn_block  # noqa: E402
 
 CLEAN = {"module_cycles": 0, "propagation_cost": 0.05, "complexity_excess_over_10": 100}
 LINE = {"kind": "feature", "project": "🧺 Feira", "version": "0.2.0", "ids": ["F2"], "files": 3, "insertions": 40, "deletions": 5, "tests": "12/0/1",

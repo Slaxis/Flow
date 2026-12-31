@@ -355,6 +355,118 @@ class CanonTest(unittest.TestCase):
             git(self.root, "commit", "-qm", f"c{i}")
         self.assertEqual(self.run_canon(use_git=True)["summary"]["cross_package_commit_ratio"], 1.0)
 
+    def commit(self, i, *rels):
+        self.write({rel: f"{(self.root / rel).read_text(encoding='utf-8') if (self.root / rel).exists() else ''}# {i}\n" for rel in rels})
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", f"c{i}")
+
+    def a_program(self, entry):
+        git(self.root, "init", "-q")
+        git(self.root, "config", "user.email", "t@t")
+        git(self.root, "config", "user.name", "t")
+        self.write({"tool/run.py": entry, "tool/order/order.py": "from store.disk import keep\n", "tool/order/__init__.py": "",
+                    "tool/store/disk.py": "def keep():\n    pass\n", "tool/store/__init__.py": "", "other/one.py": "X = 1\n"})
+
+    def test_the_folders_of_one_program_are_one_package(self):
+        # T103: a file that runs and what it reaches below its folder are one program; the rest is still a package for each folder
+        self.a_program("from order import order\n\nif __name__ == '__main__':\n    order.keep()\n")
+        for i in range(8):
+            self.commit(i, "tool/order/order.py", "tool/store/disk.py")
+        for i in range(8, 11):
+            self.commit(i, "tool/order/order.py", "other/one.py")
+        h = self.run_canon(use_git=True)["history"]
+        self.assertEqual((h["cross_package_commit_ratio"], h["programs"]), (round(4 / 11, 2), ["tool"]))  # the first commit brought them all
+        self.assertEqual([c["same_package"] for c in h["cochange_code"] if c["b"] == "tool/store/disk.py"], [True])
+
+    def test_a_script_that_reaches_nothing_gathers_no_folder(self):
+        self.a_program("if __name__ == '__main__':\n    print(1)\n")
+        for i in range(10):
+            self.commit(i, "tool/order/order.py", "tool/store/disk.py")
+        h = self.run_canon(use_git=True)["history"]
+        self.assertEqual((h["cross_package_commit_ratio"], h["programs"]), (1.0, []))
+
+    def test_the_history_follows_a_file_that_moved(self):
+        git(self.root, "init", "-q")
+        git(self.root, "config", "user.email", "t@t")
+        git(self.root, "config", "user.name", "t")
+        self.write({"a/x.py": "".join(f"x{i} = {i}\n" for i in range(20)), "a/y.py": "".join(f"y{i} = {i}\n" for i in range(20))})
+        for i in range(3):
+            self.commit(i, "a/x.py", "a/y.py")
+        for old, new in (("a/x.py", "b/x.py"), ("b/x.py", "b/c/z.py")):  # twice, by the two ways git writes it
+            (self.root / new).parent.mkdir(parents=True, exist_ok=True)
+            git(self.root, "mv", old, new)
+            git(self.root, "commit", "-qm", "moved")
+        self.commit(9, "a/x.py")  # another file, under the name the first one had
+        h = self.run_canon(use_git=True)["history"]
+        self.assertEqual({s["file"]: s["changes"] for s in h["hotspots"]}, {"b/c/z.py": 5, "a/y.py": 3, "a/x.py": 1})
+        self.assertEqual([(c["a"], c["b"], c["co_changes"]) for c in h["cochange_code"]], [("a/y.py", "b/c/z.py", 3)])
+
+    def changes(self):
+        return {s["file"]: s["changes"] for s in self.run_canon(use_git=True)["history"]["hotspots"]}
+
+    def repo(self, **config):
+        git(self.root, "init", "-q", "-b", "main")
+        for key, value in {"user.email": "t@t", "user.name": "t", **config}.items():
+            git(self.root, "config", key, value)
+
+    def test_the_history_reads_the_same_whatever_the_git_of_the_machine_says_of_renames(self):
+        long = "".join(f"x{i} = {i}\n" for i in range(30))
+        for renames in ("copies", "false"):
+            with self.subTest(renames), tempfile.TemporaryDirectory() as tmp:
+                self.root = Path(tmp)
+                self.repo(**{"diff.renames": renames})
+                self.write({"a/x.py": long, "a/z.py": long.replace("x", "z")})
+                git(self.root, "add", "-A")
+                git(self.root, "commit", "-qm", "first")
+                self.write({"a/x.py": long + "more = 1\n", "b/y.py": long})
+                git(self.root, "mv", "a/z.py", "b/z.py")
+                git(self.root, "add", "-A")
+                git(self.root, "commit", "-qm", "a copy and a move")
+                self.assertEqual(self.changes(), {"a/x.py": 2, "b/y.py": 1, "b/z.py": 2})
+
+    def test_the_commits_of_a_branch_beside_a_move_count_in_the_file(self):
+        def commit(day, *args):
+            when = f"2026-01-{day:02d}T12:00:00+0000"
+            subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True,
+                           env={**os.environ, "GIT_AUTHOR_DATE": when, "GIT_COMMITTER_DATE": when})
+
+        def save(day, files):
+            self.write(files)
+            git(self.root, "add", "-A")
+            commit(day, "commit", "-qm", f"day {day}")
+
+        long = "".join(f"x{i} = {i}\n" for i in range(30))
+        self.repo()
+        save(1, {"a/x.py": long})
+        git(self.root, "branch", "feature")
+        (self.root / "b").mkdir()
+        git(self.root, "mv", "a/x.py", "b/x.py")
+        commit(2, "commit", "-qm", "moved")
+        git(self.root, "checkout", "-q", "feature")
+        save(3, {"a/x.py": long + "day3 = 3\n"})
+        save(4, {"a/x.py": long + "day3 = 3\nday4 = 4\n"})
+        git(self.root, "checkout", "-q", "main")
+        commit(5, "merge", "-q", "--no-edit", "feature")
+        self.assertEqual(self.changes(), {"b/x.py": 4}, "created, moved, and changed twice in the branch")
+        git(self.root, "checkout", "-q", "-b", "other", "main")
+        save(6, {"c/y.py": long.replace("x", "y")})
+        git(self.root, "checkout", "-q", "main")
+        save(7, {"c/y.py": "first = 1\n"})
+        git(self.root, "mv", "c/y.py", "c/z.py")
+        commit(8, "commit", "-qm", "moved")
+        commit(9, "merge", "-q", "--no-edit", "other")
+        self.assertEqual(self.changes(), {"b/x.py": 4, "c/z.py": 2, "c/y.py": 1}, "another file, born in the branch with the old name")
+
+    def test_a_name_with_braces_or_an_accent_has_its_history(self):
+        self.repo()
+        for i in range(3):
+            self.write({f: "".join(f"x{n} = {n}\n" for n in range(30)) + f"last = {i}\n" for f in ("{{app.repo}}/x.py", "ação.py")})
+            git(self.root, "add", "-A")
+            git(self.root, "commit", "-qm", "c")
+        git(self.root, "mv", "{{app.repo}}", "{{app.slug}}")
+        git(self.root, "commit", "-qm", "moved")
+        self.assertEqual(self.changes(), {"{{app.slug}}/x.py": 4, "ação.py": 3})
+
     def test_a_script_a_test_runs_by_its_path_is_reached_and_research_is_no_product(self):
         self.write({"scripts/build.py": "import os\n", "core.py": "X = 1\n",
                     "research/baseline.py": "import os\n",
@@ -671,8 +783,8 @@ class MachinesTest(unittest.TestCase):
             ["sizes", "python_graph", "language_graphs", "duplicated_code"],
             ["whole_graph", "size_section"],
             ["source_graph", "function_measures"],
-            ["module_measures", "package_measures", "test_reach", "history"],
-            ["layer_measures", "test_measures", "dead_code", "graph_section"],
+            ["module_measures", "package_measures", "programs", "test_reach", "objects"],
+            ["layer_measures", "test_measures", "dead_code", "history", "graph_section"],
             ["summarize"],
             ["report"],
         ])

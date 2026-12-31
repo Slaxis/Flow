@@ -556,7 +556,8 @@
     "tokens": 0
    }
   ],
-  "last": "2026-01-01"
+  "last": "2026-01-01",
+  "programs": []
  },
  "layers": {
   "declared": true,
@@ -601,6 +602,11 @@
    }
   ],
   "violations": 3
+ },
+ "objects": {
+  "files": [],
+  "folders": [],
+  "since": null
  },
  "schema": "canon-stats/0.1",
  "size": {

@@ -139,6 +139,11 @@ class TableTest(Written):
                    [("Barco", "P1"), ("Barco", "P2, P3")], "auto")
         self.assertEqual((self.table()[1], json.loads(self.flow("--auto"))["ids"]), ("👉 `/pack P3`", ["F3"]))
 
+    def test_an_id_in_lower_case_in_the_row_of_the_release_is_the_pack(self):
+        self.write({"F1": ("dev", ""), "F2": TODO}, [("P1", "Casco", "F1", "Barco"), ("P2", "Vela", "F2", "Barco")], [("Barco", "P1, p2")])
+        rows, last, _ = self.table()
+        self.assertEqual((list(rows), last), (["P1", "P2"], "👉 `/pack P2`"))
+
     def test_two_packs_that_wait_for_each_other_have_no_next_line_and_run_together(self):
         self.write({"F1": ("todo", "F3"), "F2": TODO, "F3": ("todo", "F2")}, [("P1", "Um", "F1, F2", "Barco"), ("P2", "Dois", "F3", "Barco")], [("Barco", "P1, P2")])
         self.assertEqual(self.states(), {"P1": "esperando", "P2": "esperando"})

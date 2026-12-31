@@ -132,7 +132,7 @@ def _release(page: Page, name: str, sees: str, ids: list[str], gone: set[str]) -
     match = page.table(lambda h: h[:2] == ["Release", "Packs"], "Releases", ["Release", "Packs", said_as("headers", "sees")])
     head = page.head(match)
     for row in page.rows(match):
-        if gone & set(left := [k.strip() for k in row["Packs"].split(",")]):
+        if gone & set(left := [k.strip().upper() for k in row["Packs"].split(",")]):
             page.set(match, lambda r, was=row: r["Packs"] == was["Packs"], "Packs", ", ".join(k for k in left if k not in gone))
     mine = lambda r: r["Release"] == name
     if any(map(mine, page.rows(match))):

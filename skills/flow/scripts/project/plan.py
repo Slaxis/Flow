@@ -59,7 +59,7 @@ def _read_packs(p: Project, header: list[str], rows: list[list[str]], road: dict
 def _read_releases(p: Project, header: list[str], rows: list[list[str]], road: dict) -> None:
     for r in rows:
         if r and r[0]:
-            ps = [x.strip() for x in r[1].split(",") if x.strip()] if len(r) > 1 else []
+            ps = [x.upper() if PACK.match(x.upper()) else x for x in map(str.strip, r[1].split(",")) if x] if len(r) > 1 else []
             road["releases"].append({"name": r[0], "packs": ps, "sees": r[2] if len(r) > 2 else ""})
 
 

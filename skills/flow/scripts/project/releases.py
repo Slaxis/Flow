@@ -22,6 +22,11 @@ def named(now: Plan, name: str) -> dict | None:
     return next((r for r in open_rows(now) if folded(r["name"]) == folded(name)), None)
 
 
+def of_pack(now: Plan, k: str) -> set[str]:
+    """The releases a pack is of: the one its row says, and those whose row names it."""
+    return {now["all_packs"][k]["release"], *(r["name"] for r in now.rows if k in r["packs"])} - {""}
+
+
 def uncut(now: Plan) -> dict | None:
     """The open release that has a name and no pack yet: the next cut is its own."""
     return next((r for r in open_rows(now) if not r["packs"]), None)

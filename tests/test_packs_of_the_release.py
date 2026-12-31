@@ -147,6 +147,14 @@ class CutOfAReleaseTest(Written):
         self.assertEqual(self.packs()["P1"], {"name": "Só", "features": [], "release": "0.1.0 Um"})
         self.assertEqual([self.packs()[k]["name"] for k in ("P3", "P4")], ["Pack de F1 (de P1)", "Pack de F3 (de P2)"])
 
+    def test_a_pack_that_only_the_row_of_a_closed_release_names_is_of_it(self):
+        self.write({"F1": TODO, "F2": ("dev", "")}, packs=[("P1", "Um", "F1, F2", "")], releases=[("0.1.0 Velho", "P1")])
+        self.accept({"F1": ["a"]})
+        text = self.road.read_text(encoding="utf-8")
+        self.assertIn("| 0.1.0 Velho | P1 |", text)
+        self.assertIn("| Barco | P2 |", text)
+        self.assertEqual(self.packs()["P1"], {"name": "Um", "features": ["F2"], "release": ""})
+
     def test_a_block_that_is_already_a_pack_of_the_plan_keeps_its_id_and_its_name(self):
         self.write({"F1": TODO, "F2": TODO, "F3": ("dev", "")}, packs=[("P4", "Som bom ([D] \"assim\")", "F3, F2, F1", ""), ("P6", "Outro", "F3", "")])
         out = self.propose({"F1": ["a"], "F2": ["a"]})

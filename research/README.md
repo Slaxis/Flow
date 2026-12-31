@@ -14,6 +14,9 @@ o que ela diz dos tipos de decisão dentro da complexidade e do remédio de cada
 que chamam agentes (a base da decisão 0024, a equipe do Flow). Medido sobre ela:
 [`data/2026-12-29-agentes-com-nome.md`](data/2026-12-29-agentes-com-nome.md), o modelo e a carga em que um agente com nome roda.
 
+Medido com o plano escrito antes: [`data/2026-12-31-receita-do-app-web.md`](data/2026-12-31-receita-do-app-web.md), a receita do app web contra
+os princípios da árvore sozinhos. Num app pequeno, as duas primeiras features custaram mais com a receita.
+
 ## Pergunta
 
 [D] 2026-12-13 · **Um canon melhor barateia a mudança?**

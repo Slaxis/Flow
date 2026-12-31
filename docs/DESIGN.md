@@ -330,7 +330,8 @@ The size is read in two times [P]. The wish gives the size expected at the end, 
 is already built says when an inner layer enters. The names come from the domain of the project (`lending`, not `services`). The
 direction becomes `.flow/layers.toml`, where the canon already holds it. `tests/test_recipes.py` builds the example of the
 recipe and measures it: no import against the order, no cycle, nothing for the principles of the tree to name. The sizes are
-ours, not measured yet.
+ours. The size app was measured once (T107, `research/data/2026-12-31-receita-do-app-web.md`): against the principles of the tree alone, the
+recipe made the first two features of a small app dearer, not cheaper. The recipe says so; what to change in it waits for the author.
 
 **The start picks the recipe (F237).** It asked what the project is (F136, F226) and said nothing of how its code would be
 arranged. Now the plan has one more line, 🧱, in everyday words, and it is not a question: who does not program could not answer

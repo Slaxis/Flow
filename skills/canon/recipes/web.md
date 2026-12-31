@@ -4,8 +4,11 @@
 keeps things. **It does not fit** a site with no server, a command line, a game, a pipeline of data or a library: they have
 no recipe yet, so say it and go on with the principles of the tree alone (contract, section 6).
 
-What it buys: the second feature touches the folder of its subject, and not the file where everything is. The layers and the
-sizes below are ours [P], from web apps that were born in few files and had to be split; they are to be corrected with data.
+What it buys: the rules are tested without the web or the disk, no import goes against the order, and who opens the folder sees the parts.
+**What it costs, measured** once at the size **app** (T107): six small apps from one wish, three with this recipe and three with the principles of the
+tree alone. The recipe took some 50% more energy in the first feature and 36% more in the second, which crossed the layers and touched
+21 to 27 files instead of 7 to 11; all six did what was asked. Whether it pays later, in a large app or after many changes, was not measured, and neither
+were the sizes page and system. The layers and the sizes below are ours [P], from web apps that were born in few files and had to be split.
 
 ## 1. The size, read in two times
 

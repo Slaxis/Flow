@@ -70,16 +70,21 @@ class Die:
         rng.shuffle(cases)
         return sorted(cases, key=self._rank, reverse=True)
 
+    def _called(self, part: tuple[str, str]) -> str:
+        """The value, with the thing it belongs to when two things share it."""
+        a, v = part
+        return f"{v} ({a})" if sum(v in values for values in self.varies.values()) > 1 else v
+
     def why(self, case: dict[str, str]) -> str:
         back = next((t for t in self.back if _within(t.case, case)), None)
         if back:
             return T("die.back", version=back.version.lstrip("vV"), ids=", ".join(back.broke))
         for found, key in ((self.touched & case.items(), "die.touched"), (self.new_values(case), "die.value")):
             if found:
-                return T(key, values=", ".join(v for a, v in case.items() if (a, v) in found))
+                return T(key, values=", ".join(self._called(part) for part in case.items() if part in found))
         pair = next((p for p in combinations(case.items(), 2) if p not in self.met), None)
         if pair:
-            return T("die.pair", one=pair[0][1], other=pair[1][1])
+            return T("die.pair", one=self._called(pair[0]), other=self._called(pair[1]))
         played = self.last.get(tuple(case.items()))
         return T("die.old", version=played[1].lstrip("vV")) if played else T("die.whole")
 

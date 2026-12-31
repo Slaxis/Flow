@@ -104,6 +104,10 @@ class DieTest(unittest.TestCase):
             self.assertGreater(len(order), 100)
             self.assertEqual(order[0], dict.fromkeys(varies, "c" if tests is two else "a"))
 
+    def test_a_value_two_things_share_is_said_with_its_thing(self):
+        die = Die({"ataca": ["Ana", "Rui"], "defende": ["Ana", "Rui"]}, [Test("0.1.0", {"ataca": "Rui", "defende": "Ana"})], "0.2.0", {}, {})
+        self.assertIn("Ana (ataca)", die.why({"ataca": "Ana", "defende": "Rui"}))
+
 
 class RollTest(unittest.TestCase):
     """The command, as the skills call it."""

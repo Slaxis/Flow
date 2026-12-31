@@ -94,6 +94,15 @@ class DieTest(unittest.TestCase):
             tests.append(Test("0.1.0", case))
         self.assertEqual(tests[0].case["x3"], "7")
 
+    def test_with_too_many_cases_the_next_rolls_are_still_other_cases(self):
+        varies = {f"x{n}": ["a", "b", "c"] for n in range(8)}
+        two = [Test("0.1.0", dict.fromkeys(varies, v)) for v in "ab"]  # one value left of each thing
+        broke = [Test("0.1.0", dict.fromkeys(varies, "a"), broke=("F1",))]
+        for tests in (two, broke):
+            order = self.roll(varies, tests, state={"F1": "dev"})
+            self.assertGreater(len(order), 100)
+            self.assertEqual(order[0], dict.fromkeys(varies, "c" if tests is two else "a"))
+
 
 class RollTest(unittest.TestCase):
     """The command, as the skills call it."""

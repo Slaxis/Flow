@@ -13,7 +13,7 @@ from lang import T
 
 FIXED_IN = ("dev", "done")  # the states of an item whose fix the author can already try
 WHOLE = 5000  # with more cases than this they are drawn, not listed
-DRAWN = 1500
+DRAWN = 500  # of each way of drawing
 NEAR = (4, 2, 1)  # how much each of the last three tests of the author weighs in the distance
 
 
@@ -59,11 +59,12 @@ class Die:
         pools = {a: [v for v in values if (a, v) in self.touched] or [v for v in values if (a, v) not in self.seen] or values
                  for a, values in self.varies.items()}
         parts = [t.case for t in self.back] or [{}]
-        drawn = [{a: rng.choice(pool) for a, pool in pools.items()} | parts[k % len(parts)] for k in range(DRAWN)]
+        ways = [(pools, parts), (self.varies, parts), (self.varies, [{}])]  # the best, and then others for the next rolls
+        drawn = [{a: rng.choice(pool) for a, pool in way.items()} | fixed[k % len(fixed)] for way, fixed in ways for k in range(DRAWN)]
         return list({tuple(c.items()): c for c in drawn}.values())
 
     def order(self) -> list[dict[str, str]]:
-        """Every case, the one worth the most first."""
+        """Every case, or those drawn when they are too many, the one worth the most first."""
         rng = random.Random(self.seed)
         cases = self._cases(rng)
         rng.shuffle(cases)

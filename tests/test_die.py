@@ -171,21 +171,21 @@ class RollTest(unittest.TestCase):
 
     def test_what_broke_and_left_the_list_holds_nothing(self):
         self.varies({"Personagem": ["Ana", "Rui", "Bia"]})
-        self.call("--case", "0.0.1", "--broke", "F1", sent=b'[{"Personagem": "Ana"}]')
+        self.call("--case", "0.0.1", "--broke", "F3", sent=b'[{"Personagem": "Ana"}]')
         self.varies({"Personagem": ["Rui", "Bia"]})
         self.play({"Personagem": "Rui"}, {"Personagem": "Bia"}, version="0.0.1")
-        self.ready("F1", "dev")
+        self.ready("F3", "dev")
         self.assertIn("pode parar aqui", self.roll_lines())
 
     def test_a_case_played_with_the_fix_keeps_which_items_were_ready(self):
-        self.call("--case", "0.0.1", "--broke", "F1", sent=b'[{"Personagem": "Ana"}]')
+        self.call("--case", "0.0.1", "--broke", "F3", sent=b'[{"Personagem": "Ana"}]')
         again = lambda: (self.play({"Personagem": "Ana", "Profissão": "ferreiro"}), json.loads(self.ledger.splitlines()[-1]))[1]
-        self.ready("F1", "todo")
+        self.ready("F3", "todo")
         self.assertNotIn("fixed", again())
-        self.ready("F1", "dev")
-        self.assertIn("(F1)", self.roll_lines())
-        self.assertEqual(again()["fixed"], ["F1"])
-        self.assertNotIn("(F1)", self.roll_lines())
+        self.ready("F3", "dev")
+        self.assertIn("(F3)", self.roll_lines())
+        self.assertEqual(again()["fixed"], ["F3"])
+        self.assertNotIn("(F3)", self.roll_lines())
 
     def test_only_the_first_roll_says_that_everything_was_seen(self):
         self.varies({"Personagem": ["Ana", "Rui"]})

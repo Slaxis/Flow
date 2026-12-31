@@ -1,4 +1,4 @@
-"""skills/flow/scripts/lang.py (T80, F47): the words Flow prints live in one file per language, with the same keys."""
+"""skills/flow/scripts/sources/lang.py (T80, F47): the words Flow prints live in one file per language, with the same keys."""
 import ast
 import json
 import os
@@ -12,8 +12,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "skills" / "flow" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
-import lang  # noqa: E402
-from plan import Project  # noqa: E402
+from sources import lang  # noqa: E402
+from project.plan import Project  # noqa: E402
 
 BLANK = re.compile(r"\{(\w+)\}")
 PORTUGUESE = re.compile(r"[áàâãéêíóôõúç]|\b(não|você|está|são|ainda|feitas|nenhum|nenhuma|projeto|pedido|trilha|ponteiro)\b", re.I)
@@ -58,7 +58,7 @@ class LanguagesTest(unittest.TestCase):
 
     def test_every_text_the_scripts_ask_for_is_in_the_files(self):
         asked = set()
-        for path in SCRIPTS.glob("*.py"):
+        for path in SCRIPTS.rglob("*.py"):
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
                 if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "T" and node.args \
                         and isinstance(node.args[0], ast.Constant):
@@ -70,7 +70,7 @@ class LanguagesTest(unittest.TestCase):
     def test_no_text_for_the_author_lives_in_the_scripts(self):
         """T80: the scripts hold no text of a language: what the author reads comes from the files, by its key."""
         found = []
-        for path in sorted(SCRIPTS.glob("*.py")):
+        for path in sorted(SCRIPTS.rglob("*.py")):
             tree = ast.parse(path.read_text(encoding="utf-8"))
             docs = {id(n.body[0].value) for n in ast.walk(tree)
                     if isinstance(n, (ast.Module, ast.FunctionDef, ast.ClassDef)) and n.body

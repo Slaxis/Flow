@@ -107,7 +107,7 @@ class CasesTest(unittest.TestCase):
 
     def test_flow_never_runs_what_the_file_says(self):
         # decision of 2026-12-29: the project writes the list, Flow only reads it
-        source = (test_flow.SCRIPT.parent / "cases.py").read_text(encoding="utf-8")
+        source = (test_flow.SCRIPT.parent / "case" / "cases.py").read_text(encoding="utf-8")
         for word in ("subprocess", "os.system", "eval(", "exec("):
             self.assertNotIn(word, source)
 

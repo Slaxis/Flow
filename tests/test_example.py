@@ -251,7 +251,7 @@ class ExampleTest(unittest.TestCase):
         the language of the project. Each text of the Portuguese file, cut at its blanks, is looked for in what the
         same commands print in English."""
         sys.path.insert(0, str(SCRIPT.parent))
-        import lang
+        from sources import lang
         pt, en = lang.read("pt"), lang.read("en")
         pieces = lambda text: [w.strip() for w in re.split(r"\{\w+\}", text)]
         english = {w for text in en["texts"].values() for w in pieces(text)}

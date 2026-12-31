@@ -16,8 +16,8 @@ import test_flow  # noqa: E402
 
 SKILLS = test_flow.SCRIPT.parents[2]
 sys.path.insert(0, str(test_flow.SCRIPT.parent))
-import blocks  # noqa: E402
-import packview  # noqa: E402
+from pack import blocks  # noqa: E402
+from pack import packview  # noqa: E402
 
 
 def touch(**files):

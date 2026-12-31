@@ -128,33 +128,43 @@ To install from a folder of your own, clone the repo there and run its `install.
 skills/<skill>/SKILL.md       the skills
 skills/flow/contract.md       the rules every skill reads first
 skills/flow/scripts/flow.py   the commands: what each option of the script runs
-skills/flow/scripts/settings.py what a project keeps: the preset, the flags, the effort, the remedy, the language
-skills/flow/scripts/steps.py   the next step, for --next and for --auto
-skills/flow/scripts/proof.py   what proves a version: the hand tests that let a release close
-skills/flow/scripts/asks.py    what the projects of a workspace ask of one another
-skills/flow/scripts/screens.py  the header, its details, the workspace, the plan of a release
-skills/flow/scripts/plan.py   what a project is: its folder, its workspace, its plan
-skills/flow/scripts/track.py   the order of the features, and the pointer of the release on it
-skills/flow/scripts/ledger.py  the file of the ledger: a line kept, the lines read back
-skills/flow/scripts/satisfaction.py   what the hand tests say: the satisfaction, the quality of the instructions
-skills/flow/scripts/scoreboard.py   the line of a batch, the canon's block and score, the quadrant
-skills/flow/scripts/doctor.py   the health of the canon across the releases: the dossier, the episodes of alert, the treatment
-skills/flow/scripts/turn.py     the block a report opens with: what a batch asked, changed, cost and left
-skills/flow/scripts/history.py  each batch as state, action and reward, read back from the ledger
-skills/flow/scripts/rc.py       the rc of a library, read from its tags: who uses it, where each stands, what its test said
-skills/flow/scripts/energy.py   what a batch really cost, in tokens, read from the sessions on this machine
+skills/flow/scripts/sources/  what Flow reads from outside itself: the words of each language, a file of one JSON per line, git
+  lines.py                    a file of one JSON per line, read so that a damaged line loses no other
+  gitwatch.py                 what git and gh prove of the plan, for --sync
+skills/flow/scripts/project/  what a Flow project is: its folder, its workspace, its plan, its track and its loose notes
+  plan.py                     what a project is: its folder, its workspace, its plan
+  track.py                    the order of the features, and the pointer of the release on it
+  notes.py                    the loose notes of /note
+skills/flow/scripts/ledger/   the ledger of a project: the file, and what each batch in it really cost
+  ledger.py                   the file of the ledger: a line kept, the lines read back
+  energy.py                   what a batch really cost, in tokens, read from the sessions on this machine
+skills/flow/scripts/health/   how a project is: what the hand tests say, the score of its canon, the doctor that reads it across the releases
+  satisfaction.py             what the hand tests say: the satisfaction, the quality of the instructions
+  scoreboard.py               the line of a batch, the canon's block and score, the quadrant
+  doctor.py                   the health of the canon across the releases: the dossier, the episodes of alert, the treatment
+skills/flow/scripts/turn/     a batch as a turn: the block its report opens with, and every turn read back from the ledger
+  turn.py                     the block a report opens with: what a batch asked, changed, cost and left
+  history.py                  each batch as state, action and reward, read back from the ledger
+skills/flow/scripts/case/     the case of a hand test: what varies, what was played, and the die that picks the next one
+  cases.py                    what varies in the hand test, and which cases were already played
+  die.py                      which case to play now, and why
+skills/flow/scripts/pack/     the next features in packs: the cut, its screen, how it is shared out among agents, the last proposal
+  blocks.py                   the blocks of /pack: what goes together, and what may run at the same time
+  packview.py                 the screen of /pack: the graph, the name and the story of each pack, the pipelines
+  proposal.py                 the last proposal of /pack, and the command of /pack P1
+  split.py                    how a batch is shared out among agents: the cheapest split, or the most parallel one
+skills/flow/scripts/release/  what a version owes others and what proves it: the rc of a library, the hand tests, the requests between projects
+  proof.py                    what proves a version: the hand tests that let a release close
+  asks.py                     what the projects of a workspace ask of one another
+  rc.py                       the rc of a library, read from its tags: who uses it, where each stands, what its test said
+skills/flow/scripts/step/     the next step: what each effort turns on, what the project keeps, and the step itself
+  settings.py                 what a project keeps: the preset, the flags, the effort, the remedy, the language
+  steps.py                    the next step, for --next and for --auto
+  engines.py                  reads engines.json: what each station runs in a call
+skills/flow/scripts/screen/   what the calls that only read print
+  screens.py                  the header, its details, the workspace, the plan of a release
 skills/flow/energy.json       how much each kind of token weighs
 skills/flow/engines.json      the stations of a build and what each effort puts in them
-skills/flow/scripts/engines.py   reads it: what each station runs in a call
-skills/flow/scripts/lines.py   a file of one JSON per line, read so that a damaged line loses no other
-skills/flow/scripts/blocks.py   the blocks of /pack: what goes together, and what may run at the same time
-skills/flow/scripts/packview.py the screen of /pack: the graph, the name and the story of each pack, the pipelines
-skills/flow/scripts/proposal.py the last proposal of /pack, and the command of /pack P1
-skills/flow/scripts/split.py    how a batch is shared out among agents: the cheapest split, or the most parallel one
-skills/flow/scripts/notes.py   the loose notes of /note
-skills/flow/scripts/cases.py   what varies in the hand test, and which cases were already played
-skills/flow/scripts/die.py     which case to play now, and why
-skills/flow/scripts/gitwatch.py   what git and gh prove of the plan, for --sync
 skills/flow/scripts/update.py   the daily check for a new release, run by a hook
 skills/hostile/angles.md      the angles of the hostile review
 skills/hostile/research.md    how a research is attacked: the proofs, the two angles, the verdict

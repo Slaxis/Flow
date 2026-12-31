@@ -27,7 +27,7 @@ def said(minutes_ago, i, out=100, read=0, write=0, w5=0, fresh=0, model="claude-
 class EnergyTest(unittest.TestCase):
     def setUp(self):
         sys.path.insert(0, str(SCRIPT.parent))
-        import lang
+        from sources import lang
         lang.use("pt")  # these tests read the Portuguese of Flow (T80)
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -88,7 +88,7 @@ class EnergyTest(unittest.TestCase):
 
     def test_the_name_of_a_model_finds_its_weight_with_a_date_or_a_provider_around_it(self):
         sys.path.insert(0, str(SCRIPT.parent))
-        import energy
+        from ledger import energy
         read = lambda model: energy.energy({model: {"in": 0, "w5": 0, "w1h": 0, "read": 1000, "out": 0}})
         for model, weight in (("claude-opus-5-6", 50), ("claude-sonnet-5-6", 50), ("claude-opus-5-6[1m]", 50),
                               ("us.anthropic.claude-opus-5-5-v1:0", 50), ("claude-fable-5-2", 25), ("claude-opus-5", 100),
@@ -174,8 +174,8 @@ class EnergyTest(unittest.TestCase):
 
     def test_the_answer_that_calls_the_ledger_counts_in_one_line_only(self):
         sys.path.insert(0, str(SCRIPT.parent))
-        import scoreboard
-        from plan import Project
+        from health import scoreboard
+        from project.plan import Project
         called = (NOW - dt.timedelta(minutes=10)).replace(microsecond=700_000)
 
         def line(at):

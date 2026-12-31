@@ -10,8 +10,8 @@ import test_flow  # noqa: E402
 
 FLOW = test_flow.SCRIPT.parents[1]
 sys.path.insert(0, str(test_flow.SCRIPT.parent))
-import engines  # noqa: E402
-import lang  # noqa: E402
+from step import engines  # noqa: E402
+from sources import lang  # noqa: E402
 
 LEVELS = ("low", "medium", "high")
 OFF_ON = lambda hostile, verify, subagents: {"hostile": hostile, "verify": verify, "subagents": subagents}

@@ -12,8 +12,8 @@ import test_cases  # noqa: E402
 import test_flow  # noqa: E402
 
 sys.path.insert(0, str(test_flow.SCRIPT.parent))
-from cases import Test  # noqa: E402
-from die import Die  # noqa: E402
+from case.cases import Test  # noqa: E402
+from case.die import Die  # noqa: E402
 
 THREE = {"Personagem": ["Ana", "Rui", "Bia"], "Profissão": ["ferreiro", "médica", "padeiro"]}
 

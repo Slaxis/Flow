@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_flow  # noqa: E402
 
 sys.path.insert(0, str(test_flow.SCRIPT.parent))
-import history  # noqa: E402
+from turn import history  # noqa: E402
 
 SKILLS = test_flow.SCRIPT.parents[2]
 CANON = {"module_cycles": 0, "propagation_cost": 0.05, "complexity_excess_over_10": 50}

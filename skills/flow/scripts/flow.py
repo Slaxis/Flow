@@ -122,32 +122,32 @@ import json
 import sys
 from pathlib import Path
 
-import engines
-import history
-import proposal
-import split
-from asks import ASKED, asked_of, inbox, own_requests, request_lines, request_table, waited_on
-from blocks import answers, candidates, form_of, propose
-from cases import case_table, keep_cases, said
-from die import FIXED_IN, roll_lines
-from doctor import ANSWERS, DUE, answer, screen
-from energy import energy_line, energy_table, per_feature, short
-from engines import EFFORTS
-from gitwatch import git, observe
-from lang import T, languages, use, read as words_of
-from ledger import REVIEWED, ledger_lines
-from notes import keep_note, named as named_notes, note_table, take, waiting
-from packview import blank, pipelines, told, view
-from plan import DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, versions_in, write_states
-from rc import proof, proof_lines, verdict_lines, verdicts
-from satisfaction import counts, hand_test, instruction_quality, notes_line, parse_notes, quality_line, satisfaction, satisfaction_line
-from scoreboard import CANON_MEASURES, canon, canon_delta, ledger, quadrant_table, quadrants
-from screens import briefing, details, doctor_lines, header, prepare_auto, repo_warning, top, warnings, workspace_table
-from settings import (DELEGATE, EVERY_MODE, KEPT_FLAGS, PASS_FLAGS, PRESETS, RELEASE, REMEDY_WORDS, TYPED_ONLY, effort_of, flag_words,
+from step import engines
+from turn import history
+from pack import proposal
+from pack import split
+from release.asks import ASKED, asked_of, inbox, own_requests, request_lines, request_table, waited_on
+from pack.blocks import answers, candidates, form_of, propose
+from case.cases import case_table, keep_cases, said
+from case.die import FIXED_IN, roll_lines
+from health.doctor import ANSWERS, DUE, answer, screen
+from ledger.energy import energy_line, energy_table, per_feature, short
+from step.engines import EFFORTS
+from sources.gitwatch import git, observe
+from sources.lang import T, languages, use, read as words_of
+from ledger.ledger import REVIEWED, ledger_lines
+from project.notes import keep_note, named as named_notes, note_table, take, waiting
+from pack.packview import blank, pipelines, told, view
+from project.plan import DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, versions_in, write_states
+from release.rc import proof, proof_lines, verdict_lines, verdicts
+from health.satisfaction import counts, hand_test, instruction_quality, notes_line, parse_notes, quality_line, satisfaction, satisfaction_line
+from health.scoreboard import CANON_MEASURES, canon, canon_delta, ledger, quadrant_table, quadrants
+from screen.screens import briefing, details, doctor_lines, header, prepare_auto, repo_warning, top, warnings, workspace_table
+from step.settings import (DELEGATE, EVERY_MODE, KEPT_FLAGS, PASS_FLAGS, PRESETS, RELEASE, REMEDY_WORDS, TYPED_ONLY, effort_of, flag_words,
                       flags_on, flags_table, keep_flags, keep_member, preset, refused, remedy_of, remedy_said, remedy_to_keep)
-from steps import auto_step, examined, next_line, suggest
-from track import move_pointer, pointer, refusal, stretch, track_table
-from turn import object_lines, turn_block
+from step.steps import auto_step, examined, next_line, suggest
+from project.track import move_pointer, pointer, refusal, stretch, track_table
+from turn.turn import object_lines, turn_block
 
 HERE = Path(__file__).resolve().parent
 

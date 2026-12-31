@@ -75,7 +75,7 @@ class NoteTest(unittest.TestCase):
 
     def test_the_folder_ignores_itself_before_the_first_note_is_in_it(self):
         sys.path.insert(0, str(test_flow.SCRIPT.parent))
-        import notes
+        from project import notes
         seen = []
         real = notes.append_line
         with mock.patch.object(notes, "append_line", lambda path, line: (real(path, line), seen.append(self.git("status", "--porcelain", "-uall")))):

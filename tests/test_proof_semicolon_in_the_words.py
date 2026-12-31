@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_flow  # noqa: E402
 
 sys.path.insert(0, str(test_flow.SCRIPT.parent))
-from plan import versions_proved  # noqa: E402
+from project.plan import versions_proved  # noqa: E402
 
 HEAD = "# Checklist\n\n| Id | Feature | Depende de | Estado | Prova |\n|---|---|---|---|---|\n"
 DEV = "| F2 | x | | dev | |\n| F3 | x | | dev | |\n| F4 | x | | dev | |\n"

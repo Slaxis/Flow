@@ -82,8 +82,8 @@ def before(files, was):
 def made_after(root, since, languages, files, folders):
     """What is left of the two lists without what was already so at that commit, there under another name too."""
     was = at_revision(root, since, [f for its, _ in folders.values() for f in its] + [f for f, *_ in files])
-    then = {f: len(of_file(f, text_at(root, since, was[f]), languages)[1]) if was[f] else 0 for f, *_ in files}
-    return ([(f, kind, names) for f, kind, names in files if then[f] < len(names)],
+    then = {f: of_file(f, text_at(root, since, was[f]), languages) if was[f] else (None, []) for f, *_ in files}
+    return ([(f, kind, names) for f, kind, names in files if then[f][0] != kind or len(then[f][1]) < len(names)],
             {d: (its, names) for d, (its, names) in folders.items() if before(its, was) < len(names)})
 
 

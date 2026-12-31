@@ -96,6 +96,12 @@ class SinceTest(ObjectsTest):
         self.assertEqual(self.found("--since", base), made)
         self.assertEqual(self.found("--since", "HEAD"), {})
 
+    def test_two_subjects_of_functions_were_not_two_classes(self):
+        self.write({"shop/store.py": functions(*[f"{v}_{s}" for s in ("order", "user") for v in ("create", "update", "delete")])})
+        base = self.commit()
+        self.write({"shop/store.py": TWO})
+        self.assertEqual(self.found("--since", base), {"shop/store.py": ["Order", "Invoice"]}, "as many names, of another kind")
+
     def test_what_only_moved_was_not_made(self):
         names = [f"{s}_{r}.py" for s in ("order", "invoice") for r in ("model", "service")]
         self.write({"shop/sales.py": TWO, **{f"shop/{n}": f"X = '{n}'\n" for n in names}})

@@ -55,6 +55,12 @@ class ShowTest(Written):
         self.check.write_text(self.check.read_text(encoding="utf-8").replace("nome F1", "Exportar (PDF)").replace("nome F2", "Exportar (CSV)"), encoding="utf-8")
         self.assertIn("⬜ Exportar (PDF) (F1)\n⬜ Exportar (CSV) (F2)", self.show("P1"))
 
+    def test_a_bar_in_a_name_comes_without_the_escape_of_its_table(self):
+        self.write({"F1": TODO}, [("P1", "Casco", "F1", "Barco")], [("Barco", "P1")])
+        self.check.write_text(self.check.read_text(encoding="utf-8").replace("nome F1", r"Modo claro\|escuro"), encoding="utf-8")
+        self.assertIn("⬜ Modo claro|escuro (F1)", self.show("P1"))
+        self.assertIn(r"Modo claro\|escuro", self.flow("--pack"), "in the table it stays")
+
     def test_a_circle_of_dependencies_opens(self):
         self.write({"F1": ("todo", "F2"), "F2": ("todo", "F1")}, [("P1", "Um", "F1, F2", "")])
         self.assertIn("⬜ nome F1 (F1) ──► ⬜ nome F2 (F2)", self.show("P1"))

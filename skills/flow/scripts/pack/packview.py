@@ -94,8 +94,9 @@ def _marked(ways: dict, way: str | None) -> dict:
 
 
 def graph(blocks: list[dict], label=None) -> list[str]:
-    """The blocks by their names, each arrow drawn once: `──►` needs the one before ready, `┄┄►` only touches its files."""
-    name, left, out = {b["n"]: (label or called)(b) for b in blocks}, arrows(blocks), []
+    """The blocks by their names, each arrow drawn once: `──►` needs the one before ready, `┄┄►` only touches its files.
+    It goes in a block of code, where a bar escaped for a table would show its escape."""
+    name, left, out = {b["n"]: (label or called)(b).replace("\\|", "|") for b in blocks}, arrows(blocks), []
     alone = set(name) - {n for pair in left for n in pair}
     while left:
         at = min(left)[0]

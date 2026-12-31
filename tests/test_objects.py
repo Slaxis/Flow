@@ -72,6 +72,12 @@ class PrinciplesTest(ObjectsTest):
         self.write({"shop/order.py": ONE + "\n\nclass OrderError(Exception):\n    pass\n"})
         self.assertEqual(self.found(), {"shop/order.py": ["Order", "OrderError"]})
 
+    def test_a_class_in_a_comment_or_in_a_string_is_no_class(self):
+        self.write({"web/cart.ts": "// don't\nexport class Cart {\n}\n\n/*\nexport class OldCart {\n}\n*/\n",
+                    "web/page.js": "const url = 'http://a/*'\nclass Page {\n}\nconst code = `\nclass Shown {\n}\n\\`${url}\n`\n",
+                    "web/both.js": "/* one's */\nclass One {\n}\nconst it = \"it's `\"\nclass Two {\n}\n"})
+        self.assertEqual(self.found(), {"web/both.js": ["One", "Two"]})
+
     def test_a_file_of_functions_has_one_subject(self):
         crud = [f"{v}_{s}" for s in ("order", "user") for v in ("create", "update", "delete")]
         self.write({"shop/store.py": functions(*crud), "shop/order.py": functions(*crud[:3], "total"),

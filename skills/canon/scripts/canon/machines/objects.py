@@ -6,7 +6,7 @@ from collections import defaultdict
 
 from . import machine
 from ..git import at_revision, files_at, text_at
-from ..languages import classify, lang_of
+from ..languages import classify, lang_of, strip_code
 from ..python import py_analyze
 
 AN_ERROR = re.compile(r"(Error|Exception|Warning)\b")
@@ -69,8 +69,8 @@ def of_file(rel, text, languages, meta=None):
         if top["classes"]:
             return "classes", many_classes(top["classes"])
         return "subjects", function_subjects(top["functions"])
-    pattern = (lang_of(rel, languages) or {}).get("class")
-    return "classes", many_classes([(n, [rest]) for n, rest in re.findall(pattern, text)] if pattern else [])
+    lang = lang_of(rel, languages) or {}
+    return "classes", many_classes([(n, [rest]) for n, rest in re.findall(lang["class"], strip_code(text, lang))] if "class" in lang else [])
 
 
 def before(folder, files, was, then, now):

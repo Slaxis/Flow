@@ -1,7 +1,6 @@
 """What the history of git says: how often each file changes, and which change together."""
 import datetime
 import os
-import re
 import subprocess
 from collections import Counter
 
@@ -70,28 +69,24 @@ def text_at(root, rev, path):
     return subprocess.run(["git", "-C", root, "show", f"{rev}:./{path}"], capture_output=True).stdout.decode("utf-8", "replace")
 
 
-def moved(path):
-    """What `git log --numstat` writes of a rename, `src/{old => new}/x.py` or `x.py => y.py`: the two paths."""
-    old, new = (re.sub(r"\{([^}]*) => ([^}]*)\}", side, path) for side in (r"\1", r"\2"))
-    if " => " in old:
-        old, new = path.split(" => ", 1)
-    return old.replace("//", "/"), new.replace("//", "/")
-
-
 def read_log(text):
-    """The commits, the newest first, each file under the name it has today: the history follows a file that moved."""
+    """The commits, the newest first, each file under the name it has today: the history follows a file that moved. The text is of
+    `git log --numstat -z`: the names as they are, and those of a rename apart, after an entry with none."""
     commits, now, before = [], {}, {}  # now: a name of the past -> the one of today; before: the renames of the commit being read
-    for line in text.splitlines():
-        if line.startswith("@@"):
+    parts = iter(text.split("\0"))
+    for part in parts:
+        part = part.lstrip("\n")
+        if part.startswith("@@"):
             now.update(before)  # from here on, the commits are older than these renames
             before = {}
-            commits.append({"ts": int(line.split()[1]), "files": []})
-        elif commits and len(parts := line.split("\t")) == 3:
-            old, new = moved(parts[2])
+            commits.append({"ts": int(part.split()[1]), "files": []})
+        elif part:
+            added, taken, new = part.split("\t", 2)
+            old, new = (new, new) if new else (next(parts), next(parts))
             today = now.get(new, new)
             if old != new:
                 before[old] = today
-            commits[-1]["files"].append((today, sum(int(n) for n in parts[:2] if n.isdigit())))
+            commits[-1]["files"].append((today, sum(int(n) for n in (added, taken) if n.isdigit())))
     return commits
 
 
@@ -104,7 +99,7 @@ def git_history(root, files, top, code=None, program_of=None):
     if head.returncode != 0:
         return {"available": True, "commits": 0}
     try:
-        r = subprocess.run(["git", "-C", root, "log", "--no-merges", "-M", "--numstat", "--format=@@%H %ct"],
+        r = subprocess.run(["git", "-C", root, "log", "--no-merges", "-M", "--numstat", "-z", "--format=@@%H %ct"],
                            capture_output=True, check=True)
     except (OSError, subprocess.CalledProcessError) as e:
         return {"available": False, "reason": f"git log failed: {e}"}

@@ -400,8 +400,6 @@ class CanonTest(unittest.TestCase):
         h = self.run_canon(use_git=True)["history"]
         self.assertEqual({s["file"]: s["changes"] for s in h["hotspots"]}, {"b/c/z.py": 5, "a/y.py": 3, "a/x.py": 1})
         self.assertEqual([(c["a"], c["b"], c["co_changes"]) for c in h["cochange_code"]], [("a/y.py", "b/c/z.py", 3)])
-        self.assertEqual([canon.git.moved(p) for p in ("a/{ => b}/x.py", "a/{b => }/x.py", "x.py => y.py", "a/x.py")],
-                         [("a/x.py", "a/b/x.py"), ("a/b/x.py", "a/x.py"), ("x.py", "y.py"), ("a/x.py", "a/x.py")])
 
     def changes(self):
         return {s["file"]: s["changes"] for s in self.run_canon(use_git=True)["history"]["hotspots"]}
@@ -425,6 +423,16 @@ class CanonTest(unittest.TestCase):
                 git(self.root, "add", "-A")
                 git(self.root, "commit", "-qm", "a copy and a move")
                 self.assertEqual(self.changes(), {"a/x.py": 2, "b/y.py": 1, "b/z.py": 2})
+
+    def test_a_name_with_braces_or_an_accent_has_its_history(self):
+        self.repo()
+        for i in range(3):
+            self.write({f: "".join(f"x{n} = {n}\n" for n in range(30)) + f"last = {i}\n" for f in ("{{app.repo}}/x.py", "ação.py")})
+            git(self.root, "add", "-A")
+            git(self.root, "commit", "-qm", "c")
+        git(self.root, "mv", "{{app.repo}}", "{{app.slug}}")
+        git(self.root, "commit", "-qm", "moved")
+        self.assertEqual(self.changes(), {"{{app.slug}}/x.py": 4, "ação.py": 3})
 
     def test_a_script_a_test_runs_by_its_path_is_reached_and_research_is_no_product(self):
         self.write({"scripts/build.py": "import os\n", "core.py": "X = 1\n",

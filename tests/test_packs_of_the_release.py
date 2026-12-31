@@ -138,6 +138,15 @@ class CutOfAReleaseTest(Written):
         self.assertEqual({k: v["features"] for k, v in packs.items()}, {"P1": ["F5"], "P3": ["F4"], "P4": ["F1", "F2"], "P5": ["F3"]})
         self.assertEqual(packs["P4"]["name"], 'Pack de F1 (de P1; P2 Som ([D] "quero som"))')
 
+    def test_the_rows_of_a_closed_release_stay_when_a_feature_it_left_behind_is_cut_again(self):
+        """Seen in a real plan: dozens of features still open in packs of releases already closed."""
+        self.write({"F1": TODO, "F2": ("dev", ""), "F3": TODO}, packs=[("P1", "Só", "F1", "0.1.0 Um"), ("P2", "Dois", "F2, F3", "0.1.0 Um")],
+                   releases=[("0.1.0 Um", "P1, P2")])
+        self.accept({"F1": ["a"], "F3": ["b"]})
+        self.assertIn("| 0.1.0 Um | P1, P2 | planned · x |", self.road.read_text(encoding="utf-8"))
+        self.assertEqual(self.packs()["P1"], {"name": "Só", "features": [], "release": "0.1.0 Um"})
+        self.assertEqual([self.packs()[k]["name"] for k in ("P3", "P4")], ["Pack de F1 (de P1)", "Pack de F3 (de P2)"])
+
     def test_a_block_that_is_already_a_pack_of_the_plan_keeps_its_id_and_its_name(self):
         self.write({"F1": TODO, "F2": TODO, "F3": ("dev", "")}, packs=[("P4", "Som bom ([D] \"assim\")", "F3, F2, F1", ""), ("P6", "Outro", "F3", "")])
         out = self.propose({"F1": ["a"], "F2": ["a"]})

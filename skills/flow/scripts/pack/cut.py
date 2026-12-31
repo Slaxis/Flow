@@ -104,21 +104,24 @@ def _write(page: Page, now: Plan, name: str, sees: str, blocks: list[dict]) -> N
 
 def _take_out(page: Page, now: Plan, moved: dict[str, str]) -> tuple[dict[str, list[str]], set[str]]:
     """Takes the features that change pack out of the rows they were in. A row left with none goes away, and what it was called
-    stays in the name of the pack that took its features: the words may be the author's."""
+    stays in the name of the pack that took its features: the words may be the author's. A pack of a closed release is what that
+    version was: its row stays, even with none, and so does the row of the release."""
     packs = lambda h: h[:2] == ["Id", "Pack"] and "Features" in h
     came, gone = {}, set()
+    closed = {k for r in now.rows if not is_open(r["name"]) for k in r["packs"]}
     for k, v in now["all_packs"].items():
         out = [f for f in v["features"] if f in moved]
         if not out:
             continue
         rest = [f for f in v["features"] if f not in moved]
-        if rest:
+        stays = bool(rest) or k in closed or bool(v["release"] and not is_open(v["release"]))
+        if stays:
             page.set(packs, k, "Features", ", ".join(rest))
         else:
             page.drop(packs, k)
             gone.add(k)
         for to in dict.fromkeys(moved[f] for f in out):
-            came.setdefault(to, []).append(k if rest else f"{k} {v['name']}")
+            came.setdefault(to, []).append(k if stays else f"{k} {v['name']}")
     return came, gone
 
 

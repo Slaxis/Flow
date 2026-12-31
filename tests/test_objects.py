@@ -85,6 +85,12 @@ class PrinciplesTest(ObjectsTest):
                     "shop/linked.py": functions(*crud[:5]) + "\n\ndef delete_user(x):\n    return delete_order(x)\n"})
         self.assertEqual(self.found(), {"shop/store.py": ["order", "user"]})
 
+    def test_an_old_name_kept_beside_the_new_one_hides_no_call(self):
+        crud = [f"{v}_{s}" for s in ("order", "user") for v in ("create", "update", "delete") if (v, s) != ("create", "user")]
+        self.write({"shop/store.py": functions(*crud) + "\n\ndef create_user(x):\n    return create_order(x)\n"
+                                                        "\n\ndef createOrder(x):\n    return create_order(x)\n"})
+        self.assertEqual(self.found(), {})
+
     def test_a_folder_that_repeats_a_prefix_mixes_subjects(self):
         self.write({f"shop/{s}_{r}.py": "X = 1\n" for s in ("order", "invoice") for r in ("model", "service")})
         self.write({f"web/{s}.{r}.ts": "export const x = 1\n" for s in ("cart", "login") for r in ("page", "state")})

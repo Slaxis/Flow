@@ -43,14 +43,14 @@ def many_classes(classes):
 def function_subjects(functions):
     """In a file of functions, which has no class to name it, the subjects its functions are of: the same verbs over two
     things that never call each other."""
-    by = defaultdict(dict)
+    by = defaultdict(lambda: defaultdict(set))
     for name in functions:
         verb, *thing = words(name) or ("",)
         if thing and not name.startswith("_"):
-            by[tuple(thing)][verb] = name
+            by[tuple(thing)][verb].add(name)  # create_order, and createOrder kept beside it
 
     def apart(a, b):
-        one, other = set(by[a].values()), set(by[b].values())
+        one, other = set().union(*by[a].values()), set().union(*by[b].values())
         return not (set().union(*(functions[f] for f in one)) & other or set().union(*(functions[f] for f in other)) & one)
     return sharing(by, SAME_VERBS, apart)
 

@@ -53,19 +53,29 @@ plan, one yes. Nothing is written before that yes.
      deal more". Written after
      the yes: `flow.py --config --effort low`; `flow.py --config verify`, the effort left at its default (`medium`
      alone turns no verifier on: the start keeps the flag); `flow.py --config --effort high`.
-2. **The plan,** three lines and one question, in their language (the words below as `flow.py --words --language
-   <code>` gives them: `report.got_it`, `first`, `later`, `start`):
+2. **The plan,** four lines and one question, in their language (the words below as `flow.py --words --language
+   <code>` gives them: `report.got_it`, `first`, `later`, `arranged`, `start`):
 
    ```text
    🎯 Got it: <what they asked, in one line of everyday words>
    🏄 First: <the first piece they will be able to try>
    ⏭️ Later: <what waits for the next rounds>
+   🧱 How it is arranged: <the parts it is born in, by the words of the wish, and what that buys them>
 
    Shall I set everything up in this folder and start?
    ```
 
    A vague wish is not interrogated: assume, and say what was assumed in "Got it". Text instead of a yes corrects the
    lines: show them again.
+
+   **How it is arranged** (F237) comes from a recipe, picked by what the project is, never asked. Look in
+   `${CLAUDE_SKILL_DIR}/../canon/recipes/` for the one whose **It fits** holds for the wish and the solution chosen (today there is
+   `web.md`, a web app), read it, and take the size expected at the end from the wish, as its first section says. The line says it in everyday
+   words, with no name of the recipe, of a technology or of a file: "the rules of lending, what is kept and the screens, each in its
+   own place, so a new screen never touches the rules".
+   - No recipe fits → none is used, and none is bent to fit. The line says so: "there is no ready arrangement for this kind
+     of project yet; each thing gets a file of its own, and the parts appear as it grows".
+   - A repo that already has code gets neither the line nor a recipe: how it is arranged stays as it is.
 3. **With the yes:** section 5 with no other question, `indie` and what the answers set; `git init` when there is no
    repo. `language` is the one the person wrote the wish in, when Flow has a file for it (`flow.py --words` lists
    them), else `en`: it goes in `flow.json`, and the tables of the plan are written with its headers. What the repo shows wins over `indie`: other people's commits or a tracker → say so and ask who else works
@@ -74,6 +84,11 @@ plan, one yes. Nothing is written before that yes.
    named after "First", and `/roadmap` then fills that pack with the first features of the wish, never another one.
    Nobody is asked about what the folder does not show yet (how to test, how to build): `flow.md` says it is not set,
    for the first feature to set.
+   **The recipe is written before the first piece,** so that the piece is born in it. In `flow.md`, where things live: the
+   recipe and the size (`recipe: web, size app`), the folders by the words of this project, who may import whom, the rule of the
+   files and where the tests enter. In `.flow/layers.toml`, which stays in git: the block of the recipe, with these names and
+   only the folders this size is born with; `/canon` holds the direction by it. With no recipe, `flow.md` says that none fits and
+   there is no `layers.toml`.
 4. Then section 0 with the wish, never asked again.
 
 **The answers are of this project.** They are kept in its `.claude/flow.json` and `.claude/flow.md`, never in the
@@ -323,6 +338,7 @@ files the repo already keeps (in `.claude/` or `docs/`), and a workspace above. 
    live, ids and areas, how behavior is written, validation, version and build, commits, subagents,
    closing report). Fill what the repo shows; leave the rest as questions in the reply, not guesses in
    the file. A process file the repo already keeps in `.claude/` becomes `flow.md`, its content kept.
+   A new project also gets here the recipe the start picked, with its `.flow/layers.toml` (F237); a repo with code does not.
 3. **`docs/ROADMAP.md`** and **`docs/CHECKLIST.md`** when missing, with the tables the script reads, their headers in
    the project's language (`headers` of `flow.py --words`; in English they are):
    `| Release | Packs | What the author sees |`, `| Id | Pack | Features | Release |`,

@@ -3323,8 +3323,8 @@ class DocsTest(unittest.TestCase):
         start = self.start()
         plan, yes = start.index("2. **The plan,**"), start.index("3. **With the yes:**")
         shown = start[plan:yes]
-        lines = [shown.index(mark) for mark in ("🎯 Got it:", "🏄 First:", "⏭️ Later:", "Shall I set everything up in this folder and start?")]
-        self.assertEqual(lines, sorted(lines), "what was understood, what comes first, what waits, then the question")
+        lines = [shown.index(mark) for mark in ("🎯 Got it:", "🏄 First:", "⏭️ Later:", "🧱 How it is arranged:", "Shall I set everything up in this folder and start?")]
+        self.assertEqual(lines, sorted(lines), "what was understood, what comes first, what waits, how it is arranged, then the question")
         self.assertLess(start.index("1. **The three questions,**"), plan)
         self.assertIn("Nothing is written before that yes", start)
         self.assertIn("A vague wish is not interrogated: assume, and say what was assumed", " ".join(shown.split()))

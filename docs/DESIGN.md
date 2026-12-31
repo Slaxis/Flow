@@ -324,6 +324,12 @@ direction becomes `.flow/layers.toml`, where the canon already holds it. `tests/
 recipe and measures it: no import against the order, no cycle, nothing for the principles of the tree to name. The sizes are
 ours, not measured yet.
 
+**The start picks the recipe (F237).** It asked what the project is (F136, F226) and said nothing of how its code would be
+arranged. Now the plan has one more line, 🧱, in everyday words, and it is not a question: who does not program could not answer
+it, and who does corrects the line. With the yes the rules go to `flow.md` and the direction to `.flow/layers.toml`, before the first
+piece, which `/feature` builds in them. No kind fits → no recipe, and the line says it. A repo that already has code gets none. The
+line is not one of the three the roadmap keeps as the author's decision: those say what was asked, and this is Flow's [P].
+
 ### The machines of the canon (T35)
 
 [D] 2026-12-24 "cada machine faz uma conta encadeada no pipeline escrevendo no board. cada machine declara o que escreve e
@@ -432,7 +438,7 @@ freelance/<project>/         a client project, with no level between; a workspac
   invés da ambição de single prompt [...] calibrar o nível de experiência do usuário, o tipo de projeto e o effort. daí
   com isso, produzir um plano". In a folder with no Flow, `/flow <a wish>`, `/flow init` and the guided first project are
   one start: three questions asked at once, each a choice among numbered options (do you program, what is it, how much
-  care), then the plan in three lines (🎯 Entendi, 🏄 Primeiro, ⏭️ Depois) and one yes. It changes the "um sim só" of
+  care), then the plan in four lines (🎯 Entendi, 🏄 Primeiro, ⏭️ Depois, 🧱 Como fica arrumado) and one yes. It changes the "um sim só" of
   T67: two stops, and nothing written before the yes. Each answer sets something: the words and the gear (`explain`,
   `mode`), a line of `flow.md` that shapes the first piece, and the `effort`, whose options say what they turn on
   ([D] "ele define o config inicial"; balanced keeps `verify`, [D] 2026-12-22). [D] "isso fica persistido na memória

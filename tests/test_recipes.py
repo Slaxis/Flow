@@ -33,7 +33,7 @@ def block(kind):
     return re.search(rf"```{kind}\n(.*?)```", text, re.S).group(1)
 
 
-class RecipeTest(unittest.TestCase):
+class Project(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -45,6 +45,8 @@ class RecipeTest(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
 
+
+class RecipeTest(Project):
     def born(self, **changed):
         for rel in self.tree:
             name = "".join(w.title() for w in Path(rel).stem.split("_"))
@@ -96,6 +98,58 @@ class RecipeTest(unittest.TestCase):
             self.assertFalse(path.read_text(encoding="utf-8").startswith("---"), "a header would make it a skill")
         for doc in ("skills/canon/SKILL.md", "skills/canon/references/principles.md", "docs/DESIGN.md", "README.md"):
             self.assertIn("recipes/", (ROOT / doc).read_text(encoding="utf-8"), doc)
+
+
+class StartTest(Project):
+    """F237: the start picks the recipe, says it in one line of the plan, and the first piece is born in it."""
+
+    def start(self):
+        text = (ROOT / "skills" / "flow" / "SKILL.md").read_text(encoding="utf-8")
+        return " ".join(text[text.index("**No project here yet**"):text.index("**The answers are of this project.**")].split())
+
+    def test_the_plan_says_how_it_is_arranged_in_everyday_words_and_does_not_ask(self):
+        start = self.start()
+        for said in ("picked by what the project is, never asked", "whose **It fits** holds", "with no name of the recipe, of a technology or of a file",
+                     "take the size expected at the end from the wish"):
+            self.assertIn(said, start)
+        for named in re.findall(r"`(\w+\.md)`, a web app", start):
+            self.assertTrue((RECIPES / named).is_file(), named)
+        for code, line in (("en", "How it is arranged"), ("pt", "Como fica arrumado")):
+            words = json.loads((ROOT / "skills" / "flow" / "lang" / f"{code}.json").read_text(encoding="utf-8"))
+            self.assertEqual(words["report"]["arranged"], line)
+
+    def test_no_kind_fits_no_recipe_and_it_says_so(self):
+        for said in ("No recipe fits → none is used, and none is bent to fit. The line says so", "A repo that already has code gets neither",
+                     "With no recipe, `flow.md` says that none fits and there is no `layers.toml`"):
+            self.assertIn(said, self.start())
+
+    def test_the_recipe_is_written_before_the_first_piece_and_the_feature_reads_it(self):
+        start = self.start()
+        self.assertLess(start.index("The recipe is written before the first piece"), start.index("Then section 0 with the wish"))
+        self.assertIn("`recipe: web, size app`", start)
+        feature = (ROOT / "skills" / "feature" / "SKILL.md").read_text(encoding="utf-8")
+        for said in ("canon/recipes/web.md", "a project with a recipe is built in it", "in the same commit"):
+            self.assertIn(said, " ".join(feature.split()))
+
+    def test_a_first_piece_with_the_words_of_another_project_is_in_layers_with_no_violation(self):
+        """What the start leaves for a wish of another subject: the block of the recipe with its names, and only the folders of the size."""
+        def named(text):
+            return text.replace("toolshed", "bookclub").replace("lending", "voting").replace("lender", "ballot").replace("Lender", "Ballot")
+        flow = subprocess.run([sys.executable, str(ROOT / "skills" / "flow" / "scripts" / "flow.py"), "--preset", "indie"],
+                              capture_output=True, encoding="utf-8")
+        self.write(".claude/flow.json", flow.stdout)
+        kept = [line for line in named(block("toml")).splitlines() if not line.startswith("reminders")]
+        self.write(".flow/layers.toml", "\n".join(kept).replace('"reminders", ', "") + "\n")
+        for rel in [f for f in self.tree if f.endswith("__init__.py") and "reminders" not in f]:
+            self.write(named(rel), "")
+        for rel, text in APP.items():
+            self.write(named(rel), named(text))
+        out = subprocess.run([sys.executable, str(SCRIPTS / "canon_stats.py"), str(self.root)], capture_output=True, encoding="utf-8")
+        found = json.loads(out.stdout)
+        self.assertEqual((found["layers"]["violations"], found["graph"]["package_cycles"], found["objects"]["folders"]), (0, [], []))
+        self.assertGreater(found["graph"]["internal_edges"], 5)
+        self.assertNotIn("reminders", found["layers"]["files_per_layer"])
+        self.assertIn("voting", found["layers"]["files_per_layer"], "the layers have the names of the project")
 
 
 if __name__ == "__main__":

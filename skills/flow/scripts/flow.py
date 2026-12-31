@@ -129,7 +129,7 @@ import split
 from asks import ASKED, asked_of, inbox, own_requests, request_lines, request_table, waited_on
 from blocks import answers, candidates, form_of, propose
 from cases import case_table, keep_cases, said
-from die import roll_lines
+from die import FIXED_IN, roll_lines
 from doctor import ANSWERS, DUE, answer, screen
 from energy import energy_line, energy_table, per_feature, short
 from engines import EFFORTS
@@ -280,7 +280,8 @@ def cmd_case(args, now: Plan) -> None:
         lost = [i for i in broke if i not in now["state"]]
         if lost:
             raise ValueError(T("die.no_item", ids=", ".join(lost)))
-        found = keep_cases(now.project, ".".join(map(str, named.pop())), sys.stdin.buffer.read(), args.player, broke)
+        found = keep_cases(now.project, ".".join(map(str, named.pop())), sys.stdin.buffer.read(), args.player, broke,
+                           frozenset(i for i, s in now["state"].items() if s in FIXED_IN))
     except (ValueError, OSError) as e:
         sys.exit(f"flow: --case: {e}; {T('nothing_written')}")
     print("\n".join(f"🎲 {T('case.kept')}: {said(c)}" for c in found))

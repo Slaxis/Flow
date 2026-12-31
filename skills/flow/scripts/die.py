@@ -8,17 +8,13 @@ import random
 from itertools import combinations, product
 from math import prod
 
-from cases import Test, axes, matched, once, said, tests_kept
+from cases import Test, axes, matched, once, said, tests_kept, within
 from lang import T
 
 FIXED_IN = ("dev", "done")  # the states of an item whose fix the author can already try
 WHOLE = 5000  # with more cases than this they are drawn, not listed
 DRAWN = 500  # of each way of drawing
 NEAR = (4, 2, 1)  # how much each of the last three tests of the author weighs in the distance
-
-
-def _within(part: dict[str, str], case: dict[str, str]) -> bool:
-    return bool(part) and part.items() <= case.items()
 
 
 def _pairs(case: dict[str, str]) -> set:
@@ -37,7 +33,7 @@ class Die:
         now = {part for t in self.mine if t.version == version for part in t.case.items()}
         self.touched = {(a, v) for a, values in touched.items() for v in values} - now
         self.back = [t for k, t in enumerate(tests) if t.case and t.broke and all(state.get(i) in FIXED_IN for i in t.broke)
-                     and not any(not u.player and u.version != t.version and _within(t.case, u.case) for u in tests[k + 1:])]
+                     and not any(not u.player and within(t.case, u.case) and set(t.broke) <= set(u.fixed) for u in tests[k + 1:])]
         self.seed = json.dumps([varies, version, len(tests)], ensure_ascii=False)
 
     def new_values(self, case) -> list[tuple[str, str]]:
@@ -50,7 +46,7 @@ class Die:
     def _rank(self, case: dict[str, str]) -> tuple:
         played = self.last.get(tuple(case.items()))
         far = sum(w * sum(t.case.get(a) != v for a, v in case.items()) for w, t in zip(NEAR, reversed(self.mine)))
-        return (any(_within(t.case, case) for t in self.back), len(self.touched & case.items()), len(self.new_values(case)),
+        return (any(within(t.case, case) for t in self.back), len(self.touched & case.items()), len(self.new_values(case)),
                 played is None, len(_pairs(case) - self.met), -played[0] if played else 0, far)
 
     def _cases(self, rng: random.Random) -> list[dict[str, str]]:
@@ -76,7 +72,7 @@ class Die:
         return f"{v} ({a})" if sum(v in values for values in self.varies.values()) > 1 else v
 
     def why(self, case: dict[str, str]) -> str:
-        back = next((t for t in self.back if _within(t.case, case)), None)
+        back = next((t for t in self.back if within(t.case, case)), None)
         if back:
             return T("die.back", version=back.version.lstrip("vV"), ids=", ".join(back.broke))
         for found, key in ((self.touched & case.items(), "die.touched"), (self.new_values(case), "die.value")):

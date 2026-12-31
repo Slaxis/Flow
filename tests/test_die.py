@@ -71,7 +71,9 @@ class DieTest(unittest.TestCase):
         tests = [Test("0.1.0", broke, broke=("F1", "F2"))]
         self.assertNotEqual(self.roll(THREE, tests, state={"F1": "dev", "F2": "todo"})[0], broke)
         self.assertEqual(self.roll(THREE, tests, state={"F1": "dev", "F2": "done"})[0], broke)
-        tests.append(Test("0.2.0", broke))
+        tests.append(Test("0.2.0", broke, fixed=("F1",)))
+        self.assertEqual(self.roll(THREE, tests, state={"F1": "dev", "F2": "done"})[0], broke, "played before the whole fix was out")
+        tests.append(Test("0.2.0", broke, fixed=("F1", "F2")))
         self.assertNotEqual(self.roll(THREE, tests, state={"F1": "dev", "F2": "done"})[0], broke)
 
     def test_a_player_counts_for_the_pairs_and_never_for_the_goal_of_the_author(self):
@@ -124,6 +126,12 @@ class RollTest(unittest.TestCase):
         self.assertEqual(code, 0, text)
         return text.replace("\r\n", "\n")
 
+    def ready(self, item, state):
+        plan = self.dir / "docs" / "CHECKLIST.md"
+        was = plan.read_text(encoding="utf-8")
+        row = next(l for l in was.splitlines() if l.startswith(f"| {item} |"))
+        plan.write_text(was.replace(row, re.sub(r"\| (todo|doing|built|review|dev|done) \|", f"| {state} |", row)), encoding="utf-8")
+
     def test_a_roll_says_one_case_why_and_what_is_left_and_writes_nothing(self):
         out = self.roll_lines()
         self.assertRegex(out, r"^🎲 \*\*\w+ · \w+\*\* · você nunca testou \w+, \w+\n- 🎯 sua meta, cada valor uma vez: 0/3 Personagem · 0/3 Profissão")
@@ -166,9 +174,18 @@ class RollTest(unittest.TestCase):
         self.call("--case", "0.0.1", "--broke", "F1", sent=b'[{"Personagem": "Ana"}]')
         self.varies({"Personagem": ["Rui", "Bia"]})
         self.play({"Personagem": "Rui"}, {"Personagem": "Bia"}, version="0.0.1")
-        plan = self.dir / "docs" / "CHECKLIST.md"
-        plan.write_text(re.sub(r"(\| F1 \|.*?\|) (todo|doing) \|", r"\1 dev |", plan.read_text(encoding="utf-8")), encoding="utf-8")
+        self.ready("F1", "dev")
         self.assertIn("pode parar aqui", self.roll_lines())
+
+    def test_a_case_played_with_the_fix_keeps_which_items_were_ready(self):
+        self.call("--case", "0.0.1", "--broke", "F1", sent=b'[{"Personagem": "Ana"}]')
+        again = lambda: (self.play({"Personagem": "Ana", "Profissão": "ferreiro"}), json.loads(self.ledger.splitlines()[-1]))[1]
+        self.ready("F1", "todo")
+        self.assertNotIn("fixed", again())
+        self.ready("F1", "dev")
+        self.assertIn("(F1)", self.roll_lines())
+        self.assertEqual(again()["fixed"], ["F1"])
+        self.assertNotIn("(F1)", self.roll_lines())
 
     def test_a_project_that_says_nothing_is_told_how(self):
         (self.dir / ".claude" / "flow-cases.json").unlink()

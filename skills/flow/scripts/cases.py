@@ -23,6 +23,7 @@ class Test(NamedTuple):
     case: dict[str, str]
     player: bool = False
     broke: tuple[str, ...] = ()
+    fixed: tuple[str, ...] = ()  # the items, of what broke before in this case, that were ready when it was played
 
 
 def _name(x) -> str:
@@ -86,9 +87,10 @@ def matched(case, varies: dict[str, list[str]]) -> dict[str, str]:
     return {a: out[a] for a in varies if a in out}
 
 
-def keep_cases(p, version: str, raw: bytes, player: bool = False, broke: list[str] | None = None) -> list[dict[str, str]]:
+def keep_cases(p, version: str, raw: bytes, player: bool = False, broke: list[str] | None = None,
+               ready: frozenset[str] = frozenset()) -> list[dict[str, str]]:
     """The cases played in the test of a version, by the standard input: `[{"Character": "Ana"}, ...]`. All or none. `broke`
-    names the items that fix what went wrong in them: the die brings the case back when they are ready to try."""
+    names the items that fix what went wrong in them: the die brings the case back when they are `ready` to try, until it is played with them."""
     varies = axes(p)
     if not varies:
         raise ValueError(T("case.none"))
@@ -99,10 +101,21 @@ def keep_cases(p, version: str, raw: bytes, player: bool = False, broke: list[st
     if not isinstance(sent, list) or not sent:
         raise ValueError(T("case.sent"))
     found = [matched(c, varies) for c in sent]
+    before = tests_kept(p, varies)
     for case in found:
+        fixed = sorted({i for t in before if within(t.case, case) for i in t.broke} & ready)
         keep_line(p, {"at": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "project": p.title, "kind": "case",
-                      "version": version, "case": case, **({"by": "player"} if player else {}), **({"broke": broke} if broke else {})})
+                      "version": version, "case": case, **({"by": "player"} if player else {}), **({"broke": broke} if broke else {}),
+                      **({"fixed": fixed} if fixed else {})})
     return found
+
+
+def within(part: dict[str, str], case: dict[str, str]) -> bool:
+    return bool(part) and part.items() <= case.items()
+
+
+def _ids(x) -> tuple[str, ...]:
+    return tuple(map(str, x)) if isinstance(x, list) else ()
 
 
 def tests_kept(p, varies: dict[str, list[str]]) -> list[Test]:
@@ -115,7 +128,7 @@ def tests_kept(p, varies: dict[str, list[str]]) -> list[Test]:
             gone = any(a in varies and v not in varies[a] for a, v in was.items())
             broke = None if gone else l.get("broke")  # a case that can no longer be played has nothing to come back for
             out.append(Test(str(l.get("version", "?")), {a: was[a] for a in varies if was.get(a) in varies[a]}, l.get("by") == "player",
-                            tuple(map(str, broke)) if isinstance(broke, list) else ()))
+                            _ids(broke), _ids(l.get("fixed"))))
     return out
 
 

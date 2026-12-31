@@ -149,7 +149,8 @@ class RollTest(unittest.TestCase):
         self.assertEqual(self.ledger, before)
 
     def test_a_roll_asked_wrong_is_refused_with_no_traceback(self):
-        for args, sent in ((("0",), b""), (("-1",), b""), (("x",), b""), (("--touched", "-"), b"[]"), (("--touched", "-"), '{"Lua": ["cheia"]}'.encode()),
+        for args, sent in ((("0",), b""), (("-1",), b""), (("x",), b""), (("--touched", "-"), b"[]"),
+                           (("--touched", "-"), '{"Profissão": ["ferreiro"], "Profissão": ["médica"]}'.encode()), (("--touched", "-"), '{"Lua": ["cheia"]}'.encode()),
                            (("--touched", "ferreiro"), b"")):
             with self.subTest(args):
                 code, text = self.call("--roll", *args, sent=sent)

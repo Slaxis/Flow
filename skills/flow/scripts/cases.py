@@ -38,7 +38,7 @@ def _plain(v) -> bool:
     return isinstance(v, (str, int, float)) and not isinstance(v, bool) and bool(_name(v))
 
 
-def _once(pairs: list) -> dict:
+def once(pairs: list) -> dict:
     """An object of JSON whose names are each said once: json alone keeps the last one, in silence."""
     if len({k for k, _ in pairs}) != len(pairs):
         raise ValueError(f"{', '.join(k for k, _ in pairs)}: a name twice")
@@ -51,7 +51,7 @@ def axes(p) -> dict[str, list[str]]:
     if not path.is_file():
         return {}
     try:
-        found = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=_once)
+        found = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=once)
     except ValueError as e:  # not UTF-8, or not JSON
         raise ValueError(T("case.unread", path=FILE, why=e)) from None
     if not (isinstance(found, dict) and found and all(_name(k) and isinstance(v, list) and v and all(map(_plain, v)) for k, v in found.items())):
@@ -93,7 +93,7 @@ def keep_cases(p, version: str, raw: bytes, player: bool = False, broke: list[st
     if not varies:
         raise ValueError(T("case.none"))
     try:
-        sent = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=_once)
+        sent = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=once)
     except ValueError:
         raise ValueError(T("case.sent")) from None
     if not isinstance(sent, list) or not sent:

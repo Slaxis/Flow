@@ -8,7 +8,7 @@ import random
 from itertools import combinations, product
 from math import prod
 
-from cases import Test, axes, matched, said, tests_kept
+from cases import Test, axes, matched, once, said, tests_kept
 from lang import T
 
 FIXED_IN = ("dev", "done")  # the states of an item whose fix the author can already try
@@ -104,7 +104,7 @@ def _touched(raw: bytes, varies: dict[str, list[str]]) -> dict[str, list[str]]:
     if not raw.strip():
         return {}
     try:
-        sent = json.loads(raw.decode("utf-8-sig"))
+        sent = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=once)
     except ValueError:
         sent = None
     if not isinstance(sent, dict) or not all(isinstance(v, list) for v in sent.values()):

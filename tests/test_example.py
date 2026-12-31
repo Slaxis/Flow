@@ -25,9 +25,9 @@ STATES = ["todo", "doing", "built", "review", "dev", "done"]
 # The commands that only read, per folder of the example. The ones that write (--ledger, --canon, --notes,
 # --sync --fix) stay out: they would change the example itself.
 READS = [[], ["--json"], ["--next"], ["--auto"], ["--auto", "--go"], ["--top", "10"], ["--sync"],
-         ["--quadrant"], ["--doctor"], ["--prepare-auto"], ["--config"], ["--engine"], ["--energy"], ["--turns"], ["--leap"], ["--pack"], ["--cases"], ["--roll"], ["--roll", "2"]]
+         ["--quadrant"], ["--doctor"], ["--prepare-auto"], ["--config"], ["--engine"], ["--energy"], ["--turns"], ["--leap"], ["--pack"], ["--pack", "new"], ["--cases"], ["--roll"], ["--roll", "2"]]
 COMMANDS = {
-    "app": READS + [["--brief", "A feira no bolso"], ["--brief", "P4"], ["--requests"], ["--engine", "--effort", "low", "--high", "attack"]],
+    "app": READS + [["--brief", "A feira no bolso"], ["--brief", "P4"], ["--pack", "A feira no bolso"], ["--pack", "P4"], ["--pack", "P4", "--show"], ["--requests"], ["--engine", "--effort", "low", "--high", "attack"]],
     "lib": READS + [["--brief", "Moedas"], ["--inbox"]],
     ".": [["--workspace"], ["--project", "lib", "--next"]],
 }
@@ -73,6 +73,8 @@ def name_of(folder: str, args: list[str]) -> str:
     if "brief" in words:
         i = words.index("brief") + 1
         words[i] = "pack" if re.fullmatch(r"P\d+(,\s*P\d+)*", args[i]) else "release"
+    if args[:1] == ["--pack"] and args[1:] and args[1] != "new":
+        words[1:] = ["show"] if args[-1] == "--show" else ["run"] if re.fullmatch(r"P\d+", args[1]) else ["release"]
     if "top" in words:
         del words[words.index("top") + 1]
     where = "vila" if folder == "." else folder

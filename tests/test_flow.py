@@ -701,7 +701,7 @@ class FlowTest(unittest.TestCase):
             f.write("| T1 | teste na mão | | doing | 2026-12-14 · 0.2.0 · tudo ok |\n")
         self.assertIn("passo 5 de 5", self.auto()["where"])
 
-    def test_semi_does_not_stop_a_release_already_started(self):
+    def test_semi_does_not_stop_a_pack_already_started(self):
         self.direct()
         self.set_cfg(mode="semi")
         self.set_states(F2="dev", F3="todo", F4="todo")

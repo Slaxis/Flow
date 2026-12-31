@@ -1,0 +1,15 @@
+### ➗ Dividir (P4) · Contas divididas
+
+⏳ esperando · 1 de 3 features prontas · espera R2 (lib); R3 (lib)
+
+```
+✅ quem foi à feira (F6) ──► ⬜ dividir o total em partes iguais (F7)
+⬜ dividir o total em partes iguais (F7) ──► ⬜ arredondar a parte de cada um (F8)
+```
+
+- **O que é:** a conta da feira dividida entre quem foi
+- **Ordem:** começa por quem foi, depois divide e arredonda
+- **No fim:** cada um sabe quanto pagar, sem sobrar centavo
+- **🏄 Teste:** feche uma feira de 10 reais entre 3; a soma das partes dá 10
+
+👉 o plano antes de construir: `/flow yes` constrói, `/flow <o que mudar>` ajusta o plano.

@@ -1,34 +1,9 @@
-{
- "candidates": [
-  {
-   "id": "F7",
-   "name": "dividir o total em partes iguais",
-   "words": "dividir o total em partes iguais, com a `lib` nova (lib@v0.2.0)",
-   "waits": [],
-   "held": "waits for R2 (lib)"
-  },
-  {
-   "id": "F8",
-   "name": "arredondar a parte de cada um",
-   "words": "arredondar a parte de cada um",
-   "waits": [
-    "F7"
-   ],
-   "held": "waits for R3 (lib)"
-  },
-  {
-   "id": "T2",
-   "name": "o build do aparelho num comando",
-   "words": "o build do aparelho num comando",
-   "waits": [],
-   "held": "underway already"
-  },
-  {
-   "id": "F9",
-   "name": "uma ideia solta, ainda fora de todo pack",
-   "words": "uma ideia solta, ainda fora de todo pack",
-   "waits": [],
-   "held": null
-  }
- ]
-}
+### 📋 Contas divididas · 0 of 1 pack done · 1 of 3 features
+
+| | Pack | What you get | Built | Waits for |
+|---|---|---|:-:|---|
+| ⏳ waiting | ➗ Dividir (P4) | cada um sabe quanto pagar, sem sobrar centavo | 1/3 | R2 (lib); R3 (lib) |
+
+Also open: A feira no bolso.
+
+👉 the plan before building: `/flow yes` builds it, `/flow <what to change>` adjusts the plan.

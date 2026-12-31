@@ -9,9 +9,14 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --auto [--go [plan|remedy]] [--flags subagents,verify]   the next step of the automatic /flow, as JSON
     python flow.py --config [FLAGS]     the flags this project keeps on; with FLAGS (subagents,no-hostile), keep them
     python flow.py --brief RELEASE|P1,P2   the plan of a release or of packs before they are built
-    python flow.py --pack [-] [--flags delegate|subagents]   the next open features, as JSON; with -, reads the files each one
-                                        touches and prints the packs to run, one suggestion at the end
-    python flow.py --pack P1,P3 [--flags F] [--high S]   the /feature that builds those packs of the last proposal
+    python flow.py --pack               the table of the open release, a line for each pack, and the one to build next; with no
+                                        release cut, the same as --pack new
+    python flow.py --pack RELEASE       the same table, of that release, with no suggestion
+    python flow.py --pack new|- [--flags delegate|subagents]   the next features that no open release took, as JSON; with -, reads
+                                        the files each one touches and prints the packs to run, one suggestion at the end
+    python flow.py --pack P1 --show     one pack opened: the graph of its features and its story; builds nothing
+    python flow.py --pack yes           writes the proposal in the roadmap: the packs of the next release
+    python flow.py --pack P1,P3 [--flags F] [--high S]   the /feature that builds those packs of the plan
     python flow.py --split F1,F2 [--flags subagents,max]   how a batch is shared out among agents, from the files each feature
                                         touches (the JSON of --pack -); max is the most parallel split
     python flow.py --sync [--fix]       compare the states with git and the provider; --fix writes them
@@ -124,22 +129,29 @@ from pathlib import Path
 
 from step import engines
 from turn import history
+from pack import cut as cuts
+from pack import forecast
 from pack import proposal
+from pack import run as running
 from pack import split
+from pack import table as tables
+from pack.show import show
 from release.asks import ASKED, asked_of, inbox, own_requests, request_lines, request_table, waited_on
 from pack.blocks import answers, candidates, form_of, propose
 from case.cases import case_table, keep_cases, said
 from case.die import FIXED_IN, roll_lines
-from health.doctor import ANSWERS, DUE, answer, screen
+from health.doctor import ANSWERS, DUE, answer, screen, shape_line
 from ledger.energy import energy_line, energy_table, per_feature, short
 from step.engines import EFFORTS
 from sources.gitwatch import git, observe
 from sources.lang import T, languages, use, read as words_of
 from ledger.ledger import REVIEWED, ledger_lines
 from project.notes import keep_note, named as named_notes, note_table, take, waiting
-from pack.packview import blank, pipelines, told, view
+from pack.packview import blank, lettered, pipelines, told, view
 from project.plan import Plan, STATES, write_states
+from project import recipe
 from project.project import DEFAULTS, Project
+from project.releases import WORDS, named as named_release, uncut
 from project.version import versions_in
 from project.workspace import WORKSPACE, Workspace
 from release.rc import proof, proof_lines, verdict_lines, verdicts
@@ -329,25 +341,59 @@ def cmd_split(args, now: Plan) -> None:
 
 
 def cmd_pack(args, now: Plan) -> None:
-    p = now.project
-    found = candidates(now, waited_on(now))
-    if not args.pack:
-        return _json({"candidates": found}, 1)
+    p, release = now.project, running.current(now)
+    args.pack = args.pack.lower() if args.pack.lower() in WORDS else args.pack
+    if not args.pack and release:
+        proposal.drop_old(p)
+        return print("\n".join(table_of(now, release, suggest=True)))
+    if args.pack not in WORDS and (named := named_release(now, args.pack)):
+        return print("\n".join(table_of(now, named)))
     try:
+        if args.pack == "yes":
+            return print("\n".join(accepted(now)))
+        if args.show and args.pack not in ("", "new", "-"):
+            screen, then = show(p, now, args.pack, waited_on(now))
+            return print("\n".join([*screen, "", then or next_line(now)]))
+        if args.pack not in ("", "new", "-"):
+            return _json(running.run(p, now, args.pack, waited_on(now), flag_words(args.flags), args.effort, args.high), 1)
+        found = candidates(now, waited_on(now))
         if args.pack != "-":
-            return _json(proposal.run(p, now, args.pack, waited_on(now), flag_words(args.flags), args.effort, args.high), 1)
+            return _json({"candidates": found}, 1)
         form = form_of(flag_words(args.flags))
         said, rest = answers(sys.stdin.buffer.read(), found, p.root)
         cut, held = propose(found, said)
+        named = uncut(now) or {"name": "", "sees": ""}
+        cut = cuts.numbered(now, cut, rest["release"] or named["name"])
         if cut and rest["blocks"] is None:
-            return _json({"blocks": blank(cut, found, said)}, 1)
-        cut = told(cut, rest["blocks"]) if cut else []
+            return _json({"release": named["name"], "sees": named["sees"], "blocks": blank(cut, found, said)}, 1)
+        if cut:
+            cut, rest["release"] = told(cut, rest["blocks"]), cuts.release_name(now, rest["release"] or named["name"])
         ways = pipelines(cut, form, rest) if cut else {}
         screen = view(f"{p.title} · v{now['version']}", cut, found, held, usual_energy(p, args.effort), form, rest, ways)
     except ValueError as e:
         sys.exit(f"flow: --pack: {e}")
-    proposal.keep(p, now, cut, said, bool(rest["one_writer"]), ways)
+    if cut:
+        proposal.keep(p, rest["release"], rest["sees"] or named["sees"], cut, said, bool(rest["one_writer"]), lettered(ways))
+    else:
+        proposal.drop(p)
     print("\n".join(screen))
+
+
+def accepted(now: Plan) -> list[str]:
+    """The author's yes to the cut proposed: the roadmap gets it, and the forecast of its files stays on this machine."""
+    p = now.project
+    said = proposal.waiting(p)
+    release = cuts.accept(p, now, said)
+    forecast.keep(p, release, **{k: said.get(k) for k in ("files", "alone", "one_writer", "pipelines")}, follows=None)
+    proposal.drop(p)
+    now = Plan.load(p)
+    return [T("cut.done", name=release, n=len(said["blocks"])), "", *table_of(now, named_release(now, release), suggest=True)]
+
+
+def table_of(now: Plan, release: dict, suggest: bool = False) -> list[str]:
+    """The table of a release; bare `/pack` ends it with what to type next, the only suggestion of the screen (F222)."""
+    rows = tables.lines(now.project, now, release, waited_on(now))
+    return tables.view(now, release, rows) + (["", tables.suggestion(rows) or next_line(now)] if suggest else [])
 
 
 def cmd_canon(args, now: Plan) -> None:
@@ -385,7 +431,7 @@ def cmd_doctor(args, now: Plan) -> None:
         return
     if args.json:
         return _json(found and {**found, "off": off}, 1)
-    print("\n".join(screen(p.title, found) + (["", _off_line(dose)] if off and found else [])))
+    print("\n".join(screen(p.title, found, shape_line(recipe.named(p), recipe.known())) + (["", _off_line(dose)] if off and found else [])))
 
 
 def cmd_quadrant(args, now: Plan) -> None:
@@ -687,7 +733,8 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--leap", nargs="?", const="", metavar="ID")
     ap.add_argument("--doctor", nargs="?", const="", choices=("", *ANSWERS), metavar="yes|no")
     ap.add_argument("--note", nargs="?", const="", metavar="-")
-    ap.add_argument("--pack", nargs="?", const="", metavar="-|P1,P2")
+    ap.add_argument("--pack", nargs="?", const="", metavar="RELEASE|new|-|yes|P1,P2")
+    ap.add_argument("--show", action="store_true")
     ap.add_argument("--split", metavar="IDS")
     ap.add_argument("--notes", metavar="VERSION")
     ap.add_argument("--case", metavar="VERSION")

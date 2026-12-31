@@ -17,7 +17,13 @@
 | P2 | Os preços | F3 | 0.2.0 Os preços |
 | P3 | No bolso | F4, F5 | A feira no bolso |
 | P4 | Dividir | F6, F7, F8 | Contas divididas |
-| P5 | Arrumação | T2 | |
+| P5 | Arrumação ([D] "um comando só") | T2 | |
+
+## A história de cada pack
+
+| Pack | Ícone | O que é | Ordem | No fim | Teste na mão |
+|---|---|---|---|---|---|
+| P4 | ➗ | a conta da feira dividida entre quem foi | começa por quem foi, depois divide e arredonda | cada um sabe quanto pagar, sem sobrar centavo | feche uma feira de 10 reais entre 3; a soma das partes dá 10 |
 
 ## Trilha
 

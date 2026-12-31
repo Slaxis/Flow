@@ -3,6 +3,7 @@ import json
 import os
 import random
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -78,7 +79,7 @@ class CutTest(unittest.TestCase):
             ids = [f"F{n}" for n in range(1, rnd.randint(2, 13))]
             deps = {i: set(rnd.sample(ids[:k], min(k, rnd.choice((0, 0, 1, 2))))) for k, i in enumerate(ids)}
             touches = {i: {"files": rnd.sample("abcdefghij", rnd.randint(1, 2)), "alone": rnd.random() < .1} for i in ids}
-            found = [{**b, "icon": "🎵", "name": f"bloco {b['n']} " + "x" * rnd.randint(0, 28)} for b in blocks.cut(ids, deps, touches, {})[0]]
+            found = [{**b, "id": f"P{b['n']}", "icon": "🎵", "name": f"bloco {b['n']} " + "x" * rnd.randint(0, 28)} for b in blocks.cut(ids, deps, touches, {})[0]]
             drawn, seen, full = set(), set(), set()
             for line in packview.graph(found):
                 self.assertLessEqual(len(line), packview.WIDE)
@@ -107,7 +108,7 @@ class CutTest(unittest.TestCase):
     def test_the_full_arrow_is_a_need_and_the_dashed_one_only_a_file(self):
         found, _ = blocks.cut(["F1", "F2", "F3"], {"F1": set(), "F2": {"F1"}, "F3": set()},
                               {"F1": {"files": ["a"], "alone": True}, "F2": {"files": ["b"], "alone": True}, "F3": {"files": ["b"]}}, {})
-        self.assertEqual(packview.graph([{**b, "icon": "🎵", "name": b["ids"][0]} for b in found]), ["P1 🎵 F1 ──► P2 🎵 F2 ┄┄► P3 🎵 F3"])
+        self.assertEqual(packview.graph([{**b, "id": f"P{b['n']}", "icon": "🎵", "name": b["ids"][0]} for b in found]), ["P1 🎵 F1 ──► P2 🎵 F2 ┄┄► P3 🎵 F3"])
 
     def before(self, pairs, n):
         out = {}
@@ -118,7 +119,20 @@ class CutTest(unittest.TestCase):
 
 
 class PackTest(unittest.TestCase):
-    setUp, tearDown, run_flow = test_flow.FlowTest.setUp, test_flow.FlowTest.tearDown, test_flow.FlowTest.run_flow
+    tearDown, run_flow = test_flow.FlowTest.tearDown, test_flow.FlowTest.run_flow
+
+    def setUp(self):
+        """The throwaway project with no pack and no release yet: the first cut takes P1."""
+        test_flow.FlowTest.setUp(self)
+        road = self.dir / "docs" / "ROADMAP.md"
+        road.write_text("".join(line for line in road.read_text().splitlines(True) if not re.match(r"\| (P\d|Second|0\.1\.0)", line)))
+        self.blank = {path: path.read_text() for path in (road, self.dir / "docs" / "CHECKLIST.md")}
+
+    def again(self):
+        """The plan as it was before any cut."""
+        for path, text in self.blank.items():
+            path.write_text(text)
+        shutil.rmtree(self.dir / ".claude/flow-packs", ignore_errors=True)
 
     def pack(self, touches, *flags, ok=True):
         raw = touches if isinstance(touches, str) else json.dumps(touches)
@@ -141,7 +155,13 @@ class PackTest(unittest.TestCase):
             return first
         told = [{**b, "icon": "🎵", "name": "Nome de " + b["ids"][0], "what": "o que é " + b["ids"][0], "first": "a ordem dela",
                  "end": "o fim de " + b["ids"][0], "test": "o teste de " + b["ids"][0]} for b in json.loads(first)["blocks"]]
-        return self.pack({**touches, "blocks": told}, *flags)
+        return self.pack({**touches, "blocks": told, "release": "O próximo", "sees": "o que ele traz"}, *flags)
+
+    def yes(self, touches, *flags):
+        """The screen, and the author's yes to it."""
+        out = self.screen(touches, *flags)
+        self.accepted = self.ask("yes")
+        return out
 
     def test_a_block_is_told_by_its_name_its_order_what_it_waits_for_and_where_it_ends(self):
         self.plan([("F6", "F3", "todo"), ("F7", "", "todo"), ("F8", "", "todo")])
@@ -187,12 +207,14 @@ class PackTest(unittest.TestCase):
 
     def test_every_command_it_prints_runs(self):
         for flags in ((), ("--flags", "delegate"), ("--flags", "subagents")):
-            for asked in set(re.findall(r"`/pack ([^`]+)`", self.screen(self.ALL, *flags))):
+            self.again()
+            for asked in set(re.findall(r"`/pack ([^`]+)`", self.yes(self.ALL, *flags))) - {"yes"}:
                 with self.subTest(asked):
                     self.assertRegex(self.ask(asked)["run"], r"^/feature (F\d+|\[F\d+(, F\d+)+\]) --(delegate|subagents --dont-ask)$")
 
     def test_a_block_with_no_story_is_refused_and_so_is_a_name_that_names_two(self):
         cut = [{**b, "icon": "🎵", "name": f"n{k}", "what": "w", "first": "f", "end": "e", "test": "t"} for k, b in enumerate(self.cut(self.ALL))]
+        self.ALL = {**self.ALL, "release": "R"}
         self.assertIn("n0", self.pack({**self.ALL, "blocks": cut}))
         for field in ("icon", "name", "what", "first", "end", "test"):
             for blank in ("  ", 3):
@@ -210,29 +232,32 @@ class PackTest(unittest.TestCase):
         """`/pack P1`: the command it runs, or the refusal."""
         out = subprocess.run([sys.executable, str(test_flow.SCRIPT), "--pack", typed, *flags], cwd=self.dir, capture_output=True)
         self.assertNotIn("Traceback", out.stderr.decode("utf-8"))
-        return json.loads(out.stdout) if out.returncode == 0 else out.stderr.decode("utf-8")
+        said = out.stdout.decode("utf-8")
+        return out.stderr.decode("utf-8") if out.returncode else json.loads(said) if said.startswith("{") else said
 
     def test_one_suggestion_only_the_end_repeats_the_first_step_of_the_one_marked(self):
         """F222: seen in a game, the table marked three at once and the last line gave one."""
         free = touch(F3=["a.py"], F4=["b.py"], F5=["c.py"])
         for way, end in ((None, "`/pack [P1, P2, P3]`"), ("delegate", "`/pack P1` · cabe num dia")):
             with self.subTest(way):
+                self.again()
                 out = self.screen({**free, **({"recommend": way, "because": "cabe num dia"} if way else {})}).replace("\r", "").rstrip()
-                self.assertEqual(out.splitlines()[-1], f"👉 {end}")
+                call, _, why = end.partition(" · ")
+                self.assertEqual(out.splitlines()[-1], f"👉 `/pack yes` escreve estes packs no plano; depois, {call} constrói" + (f" · {why}" if why else ""))
                 marked = next(l for l in out.splitlines() if "✅" in l)
                 self.assertIn(end.split(" · ")[0], marked)
                 self.assertEqual((out.count("👉"), out.count("✅"), out.count("/feature")), (1, 1, 0))
         typed = self.screen({**free, "recommend": "subagents", "because": "tudo livre"}, "--flags", "delegate")
-        self.assertTrue(typed.rstrip().endswith("👉 `/pack P1`"), "the reason of another pipeline stays out")
+        self.assertTrue(typed.rstrip().endswith("depois, `/pack P1` constrói"), "the reason of another pipeline stays out")
         self.assertIn("mixed", self.refused({**free, "recommend": "mixed"}))
 
     def refused(self, touches):
         told = [{**b, "icon": "i", "name": f"n{k}", "what": "w", "first": "f", "end": "e", "test": "t"} for k, b in enumerate(self.cut(touches))]
-        return self.pack({**touches, "blocks": told}, ok=False)
+        return self.pack({**touches, "blocks": told, "release": "R"}, ok=False)
 
     def test_a_pack_runs_by_its_id_with_the_interface_of_feature(self):
-        self.assertIn("rode `/pack`", self.ask("P1"), "nothing proposed yet")
-        self.screen(self.ALL)
+        self.assertIn("nenhum pack aberto no plano: rode `/pack`", self.ask("P1"), "nothing proposed yet")
+        self.yes(self.ALL)
         for typed, flags, run in (
                 ("P1", (), "/feature [F3, F4] --delegate"), ("p2", (), "/feature F5 --delegate"),
                 ("[P2, P1]", (), "/feature [F3, F4, F5] --subagents --dont-ask"),
@@ -255,20 +280,21 @@ class PackTest(unittest.TestCase):
 
     def test_packs_that_cannot_run_together_are_refused_and_in_series_they_run(self):
         self.plan([("F6", "F3", "todo"), ("F7", "", "todo"), ("F8", "", "todo")])
-        self.screen(touch(**{f"F{n}": ["a.py"] for n in range(3, 9)}))
+        self.yes(touch(**{f"F{n}": ["a.py"] for n in range(3, 9)}))
         said = self.ask("P1,P2")
         self.assertIn("P2 🎵 Nome de F7 vem depois de P1", said)
         self.assertIn("`/pack P1`", said)
         self.assertIn("`/pack [P1, P2] --delegate`", said)
         self.assertEqual(self.ask("P1,P2", "--flags", "delegate")["run"], "/feature [F3, F4, F5, F6, F7, F8] --delegate")
         self.assertIn("--delegate", self.ask("P2")["run"], "only the same file: the order is a preference")
-        self.screen({**touch(F3=["a.py"], F4=["b.py"], F5=["c.py"], F6=["a.py"], F7=["d.py"], F8=["e.py"]), "one_writer": True})
+        self.again(), self.plan([("F6", "F3", "todo"), ("F7", "", "todo"), ("F8", "", "todo")])
+        self.yes({**touch(F3=["a.py"], F4=["b.py"], F5=["c.py"], F6=["a.py"], F7=["d.py"], F8=["e.py"]), "one_writer": True})
         self.assertIn("um escritor só", self.ask("P1,P2"))
 
     def test_the_pack_to_run_first_is_one_still_to_build(self):
         """Found by the hostile review: with P1 built and P2 missing, it said to run P1 first."""
         self.plan([("F6", "", "todo"), ("F7", "", "todo"), ("F8", "F3, F4", "todo")])
-        self.screen(touch(F3=["a.py"], F4=["b.py"], F5=["b.py"], F6=["b.py"], F7=["b.py"], F8=["c.py"]))
+        self.yes(touch(F3=["a.py"], F4=["b.py"], F5=["b.py"], F6=["b.py"], F7=["b.py"], F8=["c.py"]))
         path = self.dir / "docs" / "CHECKLIST.md"
         path.write_text(path.read_text().replace("| F3 | the third | | todo |", "| F3 | the third | | dev |"))
         said = self.ask("P3")
@@ -279,14 +305,14 @@ class PackTest(unittest.TestCase):
         """Found by the hostile review: `/pack P1` ran the older one, with a feature that now waits for the author."""
         self.screen(self.ALL)
         self.pack({i: {"hold": "qual formato?"} for i in ("F3", "F4", "F5")})
-        self.assertIn("Nada pronto", self.ask("P1"))
+        self.assertIn("nenhuma proposta espera o seu sim", self.ask("yes"))
 
     def test_a_refusal_never_names_a_pack_that_would_be_refused_too(self):
         """Found by the hostile review: with P1 underway, the pack that waits for it said to run P1."""
         self.plan([("F6", "F3", "todo")])
         with (self.dir / "docs" / "CHECKLIST.md").open("a") as f:
             f.write("| F4 | the fourth | | todo | |\n")
-        self.screen({**touch(F3=["a.py"], F4=["a.py"], F5=["c.py"]), "F6": {"files": ["b.py"], "opens_agents": True}})
+        self.yes({**touch(F3=["a.py"], F4=["a.py"], F5=["c.py"]), "F6": {"files": ["b.py"], "opens_agents": True}})
         path = self.dir / "docs" / "CHECKLIST.md"
         kept, last = path.read_text(), next(w for w in ("P1", "P2", "P3") if "F6" in str(self.ask(w)))
         self.assertIn("`/pack P1`", self.ask(last))
@@ -297,7 +323,7 @@ class PackTest(unittest.TestCase):
                 path.write_text(now)
                 said = self.ask(last)
                 self.assertIn("F6: espera F3", said)
-                self.assertNotIn("`/pack", said)
+                self.assertEqual("`/pack P1`" in said, state == "dev", "with F4 built, what is left of P1 still runs")
 
     def state(self, *ids, to="dev"):
         path = self.dir / "docs" / "CHECKLIST.md"
@@ -313,44 +339,49 @@ class PackTest(unittest.TestCase):
         self.assertIn(said, self.screen(self.ALL, "--flags", "delegate"))
         self.assertNotIn(said, self.screen(self.ALL, "--flags", "subagents"), "one step: nothing comes after it")
 
+    def coming(self):
+        """What the table of the release ends with."""
+        return self.run_flow("--pack").rstrip().splitlines()[-1].removeprefix("👉 ").strip("`")
+
     def test_each_step_names_the_next_of_its_pipeline_and_the_last_names_none(self):
         """F228: P1 and P2 free, P3 after P1. A is [P1, P2] then P3; the one in series is P1, P2, P3."""
         self.plan([("F6", "F3", "todo")])
         with (self.dir / "docs" / "CHECKLIST.md").open("a") as f:
             f.write("| F4 | the fourth | | todo | |\n| F5 | the fifth | | todo | |\n")
-        self.screen({**touch(F3=["a.py"], F4=["a.py"], F5=["c.py"]), "F6": {"files": ["b.py"], "opens_agents": True}})
-        packs = json.loads((self.dir / ".claude/flow-packs/last.json").read_text(encoding="utf-8"))["packs"]
-        self.assertEqual([b["ids"] for b in packs], [["F3", "F4"], ["F5"], ["F6"]])
-        both = self.ask("P1,P2")["next"]
-        self.assertEqual(both, {"call": "/pack P3", "packs": ["P3 🎵 Nome de F6"]})
-        self.assertEqual(self.ask("P1")["next"]["call"], "/pack P2", "a step of the one in series only")
-        self.state("F3", "F4")
-        self.assertEqual(self.ask("P2")["next"]["call"], "/pack P3", "what is built is skipped")
-        self.assertEqual(self.ask("P3")["next"]["call"], "/pack P2", "what was left behind comes back")
+        self.yes({**touch(F3=["a.py"], F4=["a.py"], F5=["c.py"]), "F6": {"files": ["b.py"], "opens_agents": True}})
+        for k, row in (("P1", "F3, F4"), ("P2", "F5"), ("P3", "F6")):
+            self.assertRegex((self.dir / "docs/ROADMAP.md").read_text(encoding="utf-8"), rf"\| {k} \| [^|]+ \| {row} \| O próximo \|")
+        self.assertEqual(self.coming(), "/pack [P1, P2]", "the marked one, before anything runs")
+        self.ask("P1"), self.state("F3", "F4")
+        self.assertEqual(self.coming(), "/pack P2", "a step of the one in series only")
+        self.ask("P2"), self.state("F5")
+        self.assertEqual(self.coming(), "/pack P3")
+        self.state("F6"), self.state("F5", to="todo")
+        self.assertEqual(self.coming(), "/pack P2", "what was left behind comes back")
         self.state("F5")
-        self.assertIsNone(self.ask("P3")["next"])
+        self.assertNotIn("/pack", self.coming())
 
     def test_a_step_half_built_goes_on_with_what_is_left_of_it(self):
         self.plan([("F6", "F3", "todo")])
-        self.screen({**touch(F3=["a.py"], F4=["b.py"], F5=["c.py"]), "F6": {"files": ["d.py"], "opens_agents": True}})
+        self.yes({**touch(F3=["a.py"], F4=["b.py"], F5=["c.py"]), "F6": {"files": ["d.py"], "opens_agents": True}})
         self.state("F3")
         self.assertIn("`/pack [P2, P3]`", self.ask("A"))
 
     def test_what_is_left_of_a_step_goes_on_in_the_pipeline_the_author_follows(self):
         """Found by the hostile review: with P1 and P2 built, P3 is what is left of A and also a step of the one in series."""
-        self.plan([("F6", "", "todo"), ("F7", "", "todo")])
-        with (self.dir / "docs" / "CHECKLIST.md").open("a") as f:
-            f.write("| F4 | the fourth | | todo | |\n")
         for first, then in (("P1,P2,P3", "/pack [P4, P5]"), ("P1", "/pack P4")):
             with self.subTest(first):
-                self.screen(touch(**{f"F{n}": [f"{n}.py"] for n in range(3, 8)}))
+                self.again(), self.plan([("F6", "", "todo"), ("F7", "", "todo")])
+                with (self.dir / "docs" / "CHECKLIST.md").open("a") as f:
+                    f.write("| F4 | the fourth | | todo | |\n| F5 | the fifth | | todo | |\n")
+                self.yes(touch(**{f"F{n}": [f"{n}.py"] for n in range(3, 8)}))
                 self.ask(first)
                 self.state("F3", "F4")
-                self.assertEqual(self.ask("P3")["next"]["call"], then)
-                self.state("F3", "F4", to="todo")
+                self.ask("P3"), self.state("F5")
+                self.assertEqual(self.coming(), then)
 
     def test_a_whole_pipeline_is_refused_by_its_letter_with_the_step_to_begin_by(self):
-        self.screen(self.ALL)
+        self.yes(self.ALL)
         for typed in ("A", "a", "[A]", "A,P1"):
             with self.subTest(typed):
                 self.assertIn("comece por `/pack [P1, P2]`", self.ask(typed))
@@ -358,31 +389,33 @@ class PackTest(unittest.TestCase):
         self.assertIn("P1, P2", self.ask("Z"))
 
     def test_a_whole_pipeline_never_begins_by_a_step_that_would_be_refused(self):
-        """Found by the hostile review: with P1 underway, or changed, `/pack A` said to begin by it."""
-        self.screen(self.ALL)
-        road = self.dir / "docs" / "ROADMAP.md"
-        words = road.read_text()
+        """Found by the hostile review: with P1 underway, `/pack A` said to begin by it."""
+        self.yes(self.ALL)
         self.state("F3", to="doing")
-        self.assertIn("F3: já está sendo construída", self.ask("A"))
-        self.state("F3", to="todo")
-        road.write_text(words.replace("the third", "the third, in blue"))
         for letter in "AB":
             said = self.ask(letter)
-            self.assertIn("mudou desde a proposta: F3", said)
+            self.assertIn("F3: já está sendo construída", said)
             self.assertNotIn("comece", said)
 
-    def test_a_proposal_kept_with_no_pipelines_still_runs(self):
-        self.screen(self.ALL)
-        file = self.dir / ".claude/flow-packs/last.json"
-        kept = json.loads(file.read_text(encoding="utf-8"))
+    def test_a_cut_with_its_forecast_lost_or_damaged_still_runs(self):
+        self.yes(self.ALL)
+        file = self.dir / ".claude/flow-packs/cuts.json"
+        name, kept = next(iter(json.loads(file.read_text(encoding="utf-8")).items()))
         for wrong in (None, 3, [3], [{"id": "A", "steps": [["x"]]}], [{"id": "A", "steps": [[9]]}]):
             with self.subTest(wrong):
-                file.write_text(json.dumps({**{k: v for k, v in kept.items() if k != "pipelines"}, **({"pipelines": wrong} if wrong else {})}), encoding="utf-8")
+                file.write_text(json.dumps({name: {**{k: v for k, v in kept.items() if k != "pipelines"}, **({"pipelines": wrong} if wrong else {})}}), encoding="utf-8")
                 said = self.ask("P1")
-                self.assertEqual((said["run"], said["next"]), ("/feature [F3, F4] --delegate", None))
+                self.assertEqual((said["run"], self.coming()), ("/feature [F3, F4] --delegate", "/pack P1"), "the first that is free")
+
+        for text in ("", "{", "[3]", '{"o proximo": 3}', None):
+            with self.subTest(text):
+                file.write_text(text, encoding="utf-8") if text is not None else file.unlink()
+                said = self.ask("P1")
+                self.assertEqual((said["run"], said["split"]), ("/feature [F3, F4] --delegate", None), "the files are read again")
+        self.assertEqual(self.ask("P1,P2")["run"], "/feature [F3, F4, F5] --delegate", "nobody read the files: one agent, in series")
 
     def test_a_pack_that_opens_agents_is_built_by_the_session(self):
-        self.screen({**self.ALL, "F3": {"files": ["c.py"], "opens_agents": True}})
+        self.yes({**self.ALL, "F3": {"files": ["c.py"], "opens_agents": True}})
         self.assertEqual(self.ask("P1")["run"], "/feature F3 --dont-ask")
         for typed, flags in (("P1", ("--flags", "delegate")), ("P1,P2", ())):
             with self.subTest(typed):
@@ -390,30 +423,24 @@ class PackTest(unittest.TestCase):
 
     def test_a_pack_that_no_longer_holds_is_refused_with_the_reason(self):
         self.plan([("F6", "F3", "todo"), *((f"F{n}", "", "todo") for n in (7, 8, 9))])
-        self.screen({**touch(F4=["a.py"], F5=["a.py"], F6=["b.py"], F7=["a.py"], F8=["c.py"], F9=["d.py"]),
+        self.yes({**touch(F4=["a.py"], F5=["a.py"], F6=["b.py"], F7=["a.py"], F8=["c.py"], F9=["d.py"]),
                      "F3": {"files": ["e.py"], "opens_agents": True}})
-        path, road = self.dir / "docs" / "CHECKLIST.md", self.dir / "docs" / "ROADMAP.md"
-        packs = json.loads((self.dir / ".claude/flow-packs/last.json").read_text(encoding="utf-8"))["packs"]
-        where = {i: f"P{b['n']}" for b in packs for i in b["ids"]}
+        path = self.dir / "docs" / "CHECKLIST.md"
+        rows = re.findall(r"^\| (P\d+) \| [^|]+ \| ([^|]+) \|", (self.dir / "docs/ROADMAP.md").read_text(encoding="utf-8"), re.M)
+        where = {i: k for k, ids in rows for i in ids.split(", ")}
         self.assertNotEqual(where["F6"], where["F3"])
         said = self.ask(where["F6"])
         self.assertIn("F6: espera F3", said)
         self.assertIn(f"`/pack {where['F3']}`", said)
-        plan, words = path.read_text(), road.read_text()
-        for name, file, old, new, reason in (
-                ("built", path, "| F3 | the third | | todo |", "| F3 | the third | | dev |", "F3 (dev)"),
-                ("underway", path, "| F3 | the third | | todo |", "| F3 | the third | | doing |", "já está sendo construída"),
-                ("changed", road, "the third", "the third, in blue", "mudou desde a proposta: F3"),
-                ("another proof", path, "| F3 | the third | | todo | |", "| F3 | the third | | todo | exports a PDF |", "mudou desde a proposta: F3")):
+        plan = path.read_text()
+        for name, new, reason in (("built", "dev", "já foi construído"), ("underway", "doing", "já está sendo construída")):
             with self.subTest(name):
-                file.write_text(file.read_text().replace(old, new))
+                path.write_text(plan.replace("| F3 | the third | | todo |", f"| F3 | the third | | {new} |"))
                 self.assertIn(reason, self.ask(where["F3"]))
-                path.write_text(plan), road.write_text(words)
-        (self.dir / ".claude/flow-packs/last.json").write_text('{"packs": [3]}')
-        self.assertIn("nenhuma proposta", self.ask("P1"))
+                path.write_text(plan)
 
     def test_bare_it_lists_what_is_open_in_the_order_of_the_plan(self):
-        said = json.loads(self.run_flow("--pack"))
+        said = json.loads(self.run_flow("--pack", "new"))
         self.assertEqual([c["id"] for c in said["candidates"]], ["F3", "F4", "F5"], "F2 is built")
         self.assertEqual(said["candidates"][0]["words"], "the third")
 
@@ -424,17 +451,18 @@ class PackTest(unittest.TestCase):
         self.assertIn("`/pack P1` → `/pack P2`", out)
         self.assertEqual(subprocess.run(["git", "status", "--porcelain", "-uall"], cwd=self.dir, capture_output=True).stdout, before)
 
-    def test_delegate_gives_one_block_and_subagents_the_ones_that_run_at_once(self):
+    def test_a_form_typed_chooses_the_pipeline_and_every_pack_is_shown_since_the_yes_writes_them_all(self):
+        ends = lambda out, call: self.assertTrue(out.rstrip().endswith(f"depois, `{call}` constrói"), out)
         one = self.screen(self.ALL, "--flags", "delegate")
-        self.assertNotIn("F5", one)
-        self.assertTrue(one.rstrip().endswith("👉 `/pack P1`"))
-        many = self.screen(self.ALL, "--flags", "subagents")
-        self.assertTrue(many.rstrip().endswith("👉 `/pack [P1, P2]`"))
+        self.assertIn("**Features:** F5", one)
+        self.assertNotIn("Ao mesmo tempo", one)
+        ends(one, "/pack P1")
+        ends(self.screen(self.ALL, "--flags", "subagents"), "/pack [P1, P2]")
         alone = self.screen(touch(F3=["a.py"], F4=["a.py"], F5=["a.py"]), "--flags", "subagents")
-        self.assertTrue(alone.rstrip().endswith("👉 `/pack P1`"), "nothing runs at once: in series")
+        ends(alone, "/pack P1")
         self.assertIn("Nada pode rodar", alone)
         writer = self.screen({**self.ALL, "one_writer": True}, "--flags", "subagents")
-        self.assertTrue(writer.rstrip().endswith("👉 `/pack P1`"))
+        ends(writer, "/pack P1")
         self.assertIn("um escritor só", writer)
         self.assertIn("uma das duas", self.pack(self.ALL, "--flags", "delegate,subagents", ok=False))
 
@@ -485,7 +513,7 @@ class PackTest(unittest.TestCase):
     def test_what_another_session_is_building_is_out_and_so_is_what_depends_on_it(self):
         path = self.dir / "docs" / "CHECKLIST.md"
         path.write_text(path.read_text().replace("| F3 | the third | | todo | |", "| F3 | the third | | doing | |\n| F4 | the fourth | F3 | todo | |"))
-        said = {c["id"]: c for c in json.loads(self.run_flow("--pack"))["candidates"]}
+        said = {c["id"]: c for c in json.loads(self.run_flow("--pack", "new"))["candidates"]}
         self.assertTrue(said["F3"]["held"])
         self.assertIn("F3", said["F4"]["held"])
         out = self.screen(touch(F5=["b.py"]))
@@ -506,7 +534,7 @@ class PackTest(unittest.TestCase):
 
     def test_what_is_held_takes_no_place_among_the_next_twelve(self):
         self.plan([("F10", "", "doing"), *((f"F{n}", "F10", "todo") for n in range(11, 30)), ("F30", "", "todo")])
-        said = json.loads(self.run_flow("--pack"))["candidates"]
+        said = json.loads(self.run_flow("--pack", "new"))["candidates"]
         self.assertIn("F30", [c["id"] for c in said if not c["held"]])
         out = self.screen(touch(**{c["id"]: ["a.py"] for c in said if not c["held"]}))
         self.assertLessEqual(out.count("⏸️"), 7)
@@ -518,15 +546,17 @@ class VilaTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             test_example.build_vila(root)
-            said = {c["id"]: c for c in json.loads(test_example.run(root, "app", ["--pack"]))["candidates"]}
-        self.assertIn("R2", said["F7"]["held"])
+            said = {c["id"]: c for c in json.loads(test_example.run(root, "app", ["--pack", "new"]))["candidates"]}
+            refused = test_example.run(root, "app", ["--pack", "P4"])
         self.assertTrue(said["T2"]["held"], "underway")
+        self.assertNotIn("F7", said, "an open release took it")
+        self.assertIn("F7: espera R2 (lib)", refused)
 
 
 class SkillTest(unittest.TestCase):
     def test_the_skill_reads_the_code_lets_the_script_cut_and_builds_nothing(self):
         text = " ".join((SKILLS / "pack" / "SKILL.md").read_text(encoding="utf-8").split())
-        for said in ("--pack -", "builds nothing", "is the yes", "\"recommend\"", "`test`", "outside this conversation", "`--delegate`", "`--subagents`", "one test by hand",
+        for said in ("--pack -", "builds nothing", "is the yes", "\"recommend\"", "`test`", "`FLOW --pack yes`", "`--delegate`", "`--subagents`", "one test by hand",
                      "one writer", "one_writer", "opens_agents", "`name`", "`end`"):
             self.assertIn(said, text)
 

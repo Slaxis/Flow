@@ -31,7 +31,7 @@ When `$ARGUMENTS` is the name of a remedy (`modularize`, `simplify`, `test`, `pr
 review: apply the remedy in the current directory. The Portuguese names (`modularizar`, `simplificar`, `testar`,
 `apagar`) keep working and mean the same. The doctor (`flow.py --doctor`, `/flow doctor`) says which remedies
 fit after the canon of a release and in which order, and the author may call another. The recipe is in `remedies/<name>.md`, in the base directory of this
-skill. Measure as in step 0 (its command as written, alone in its call) and follow the recipe, with these five rules (the canon theory, "Os remédios"):
+skill; `modularize` starts from the recipe of this kind of project (`recipes/`), when one fits (F238). Measure as in step 0 (its command as written, alone in its call) and follow the recipe, with these five rules (the canon theory, "Os remédios"):
 
 1. **Confirm the diagnosis before treating.** Open the code the measure points to. When it does not confirm
    the problem, stop and say so: it is a finding about the ruler.

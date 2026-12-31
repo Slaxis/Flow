@@ -10,6 +10,7 @@ import unicodedata
 from pathlib import Path
 
 from sources.lang import T
+from project.releases import taken
 from project.track import in_order
 
 LOOK = 12     # how many of the next features that wait for nobody are looked at
@@ -17,10 +18,13 @@ MOST = 4      # features in a block: one hand test still covers it
 AT_ONCE = 3   # blocks at the same time: of eight batches in a row, two to four could (2026-12-28, eight projects)
 
 
-def asked_first(i: str, needs: list[str], requests: dict, stuck: set) -> str | None:
+def before(i: str, needs: list[str], requests: dict, stuck: set) -> list[str]:
     """What has to come before a feature: another project owes something, or what it waits for is stuck."""
-    asked = [f"{r} ({to})" for r, (to, ids) in requests.items() if r in needs or i in ids]
-    what = asked or [d for d in needs if d in stuck]
+    return [f"{r} ({to})" for r, (to, ids) in requests.items() if r in needs or i in ids] or [d for d in needs if d in stuck]
+
+
+def asked_first(i: str, needs: list[str], requests: dict, stuck: set) -> str | None:
+    what = before(i, needs, requests, stuck)
     return T("pack.waits", what=", ".join(what)) if what else None
 
 
@@ -30,11 +34,15 @@ def needs_of(now, i: str) -> list[str]:
 
 
 def candidates(now, requests: dict[str, str]) -> list[dict]:
-    """The next features in the order of the plan, with what each waits for. `requests`: the open ones, R<n> → project."""
-    out, stuck = [], set()
+    """The next features that no open release took, in the order of the plan, with what each waits for. `requests`: the open ones,
+    R<n> → project."""
+    out, stuck, theirs = [], set(), taken(now)
     for i in in_order(now, [*(now.get("track") or {"ids": []})["ids"], *now["features"]]):
-        if len(out) - len(stuck) == LOOK:
+        if sum(not c["held"] for c in out) == LOOK:
             break
+        if i in theirs:  # its release builds it first
+            stuck.add(i)
+            continue
         typed = needs_of(now, i)
         held = T("pack.underway") if now["state"][i] == "doing" else asked_first(i, typed, requests, stuck)
         if held:
@@ -49,7 +57,7 @@ def candidates(now, requests: dict[str, str]) -> list[dict]:
 
 def answers(raw: bytes, found: list[dict], root: Path) -> tuple[dict, dict]:
     """What the skill read of each candidate, `{"F1": {"files": [...]}, "F2": {"hold": "the question"}}`, and what is of
-    them all: `blocks`, their stories, once it has them, `one_writer`, and the way it recommends, `because` of what. `opens_agents` marks a feature an agent cannot build."""
+    them all: `blocks`, their stories, once it has them, `one_writer`, the way it recommends, `because` of what, and the `release` with what the author `sees` of it. `opens_agents` marks a feature an agent cannot build."""
     try:
         said = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=_once)
     except (json.JSONDecodeError, UnicodeDecodeError):
@@ -70,8 +78,8 @@ def answers(raw: bytes, found: list[dict], root: Path) -> tuple[dict, dict]:
 
 def _of_all(said: dict) -> dict:
     """What the answer says of the whole, taken out of it: what is left has the ids of features for keys."""
-    rest = {k: said.pop(k, None) for k in ("blocks", "one_writer", "recommend", "because")}
-    if not isinstance(rest["one_writer"], (bool, type(None))) or not all(isinstance(rest[k], (str, type(None))) for k in ("recommend", "because")):
+    rest = {k: said.pop(k, None) for k in ("blocks", "one_writer", "recommend", "because", "release", "sees")}
+    if not isinstance(rest["one_writer"], (bool, type(None))) or not all(isinstance(rest[k], (str, type(None))) for k in ("recommend", "because", "release", "sees")):
         raise ValueError(T("pack.no_json"))
     return rest
 

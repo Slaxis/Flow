@@ -51,7 +51,7 @@ version file, ids, the hand-test item, `ship` (`pr` or `direct`), `branches` (`i
 needs), `tracker` (`none`, `github`, `jira`), `origin` (what a new release is: `harvested` or `planned`),
 `uses` (checkouts of other projects, section 10), `provers` (in a library: the projects of the workspace whose
 hand test is the library's own, section 10), `ledger`, `mode` (`auto`: bare `/flow` runs the steps
-itself; `semi`: the same, after the author's yes on the plan of each release; `manual`, or no field: it
+itself; `semi`: the same, after the author's yes on the plan of each release and on each pack of it; `manual`, or no field: it
 shows where you are and you run each skill; decision 0009), `explain` (`plain` for someone who is not a
 developer: section 9; `short`, or no field, for one who is), `flags` (the flags kept on or off, section 3), `core` (the files
 where a mistake costs most: a feature that touches one gets two angles of the hostile review).
@@ -85,7 +85,7 @@ instead of counting by hand.
 | `flow.py --top 10` | the bar of the priority list |
 | `flow.py --next` | the one skill to run next (in `mode: auto`, what `/flow` will run) |
 | `flow.py --prepare-auto` | is the repo ready for `mode: auto`: each check as JSON, 🔴 blocks, ⚠️ weighs, ✅ ready (`/flow auto`) |
-| `flow.py --auto [--go [plan\|remedy]] [--flags subagents,no-hostile]` | the next step of the automatic `/flow`, as JSON: `run` (the command, or null), `stop` (a 🔒 after it), `why`, `brief` (the release or `pack` about to start; `doctor` when a remedy is due), in `semi` `then` (what the author's yes, `--go`, runs; `--go plan` or `--go remedy` says the `kind` of the stop the yes was given to, and the other kind is then shown, never run: F168), `ignored` (flags that do not pass) |
+| `flow.py --auto [--go [plan\|remedy]] [--flags subagents,no-hostile]` | the next step of the automatic `/flow`, as JSON: `run` (the command, or null), `stop` (a 🔒 after it), `why`, `brief` (the release, the id of its next pack, or `pack`, about to start; `doctor` when a remedy is due), `release` (whose table, `--pack RELEASE`, ends the step), in `semi` `then` (what the author's yes, `--go`, runs; `--go plan` or `--go remedy` says the `kind` of the stop the yes was given to, and the other kind is then shown, never run: F168), `ignored` (flags that do not pass) |
 | `flow.py --brief RELEASE\|P1,P2` | the plan of a release or of packs before they are built: packs, features, states, dependencies |
 | `flow.py --sync [--fix]` | the states against git and the provider; `--fix` writes them |
 | `flow.py --ledger REV --ids A,B --model M --tests P/F/S [--hostile bugs=1,old=2,...] [--since S]` | one line of the ledger, with what the batch really cost; with the counts of its hostile reviews, and the `--effort` and `--flags` typed for it. Under the block, each file and folder the batch left out of the principles of the tree (section 6), or nothing |
@@ -97,8 +97,11 @@ instead of counting by hand.
 | `flow.py --canon RELEASE` | the canon of a release: one `kind: canon` line of the ledger, and what changed since the one before |
 | `flow.py --quadrant` | the last releases in the quadrant: the score of each canon and where it went, against the author's satisfaction (the chips of `/flow`, section 4) |
 | `flow.py --notes VERSION --fates ... --kinds ... --conflicts N [--asked R7,R8] [--flags no-tips]` | the hand test of a version (`1.2.0` or `v1.2.0`; text that names no version, or more than one, is refused): one `kind: notes` line with the fates of its triage, the kind of each note that became work (`correction`, `expansion`, `hostile`) and the satisfaction `S = (a+x)/(a+x+c)`, which only a correction lowers (decision 0013), and how it moved since the test before Under it, the quality of the instructions of this repo (F21, decision 0016): `q ← q + α (y − q)`, from 0.3, `y` the share of the triage's notes with no noise (`already planned`, `merged`, a conflict), `α = n/(n+5)`; it belongs to the repo and names no one. `--asked` names the requests this triage opened: with them, the line gets the verdict of each library of `uses` that stands on an rc (`rcs`, section 10), printed as `🧪 lib `v1.2.0-rc2`: ok` or `pediu R7`; an id that is no open request of the plan is refused |
-| `flow.py --pack [-] [--flags delegate\|subagents]` | the next open features, as JSON (`/pack`); with `-`, reads from the standard input the files each one touches and gives the blocks back, their stories in blank; with the stories, prints the graph, the stories, the pipelines and the one suggestion, and keeps the proposal in `.claude/flow-packs/`, out of git |
-| `flow.py --pack P1,P3 [--flags F] [--effort X] [--high S]` | the `/feature` those packs of the last proposal run (F224), as JSON; refuses what was built, changed or waits since then; writes nothing |
+| `flow.py --pack [RELEASE]` | the table of a release (F232): a line for each pack, with its state, what the author gets, what is built and what it waits for; bare, of the open one, ending with what to type next. With no release cut, the same as `--pack new` |
+| `flow.py --pack new\|- [--flags delegate\|subagents]` | the next features that no open release took, as JSON; with `-`, reads from the standard input the files each one touches and gives the blocks back, their stories in blank; with the stories, prints the graph, the stories, the pipelines and the one suggestion, and keeps the proposal in `.claude/flow-packs/`, out of git |
+| `flow.py --pack P1 --show` | one pack opened (F233): the graph of its features, its story, what it waits for and what to type next; builds nothing |
+| `flow.py --pack yes` | writes the proposal in the roadmap: the packs, their stories and the row of the release (decision 0030); refused when the plan changed under it |
+| `flow.py --pack P1,P3 [--flags F] [--effort X] [--high S]` | the `/feature` that builds those packs of the plan (F224, F231), as JSON; refuses what is built, underway or waiting, and a number that was another pack in an old proposal; writes nothing in the plan |
 | `flow.py --split F1,F2 [--flags subagents,max]` | how a batch is shared out among agents (`/feature [ids] --subagents`), by the cut of `--pack`: how many, what each one builds, in which step and why; reads the files each feature touches from the standard input, as `--pack -`; `max` is the most parallel split; writes nothing |
 | `flow.py --note [-] [--json]` | the loose notes waiting for a triage (`/note`); with `-`, keeps one more, read word for word from the standard input. `--notes ... --loose <ids>` takes them off the list |
 | `flow.py --cases` | what varies in the hand test, as the project says in `.claude/flow-cases.json`, and which cases were already played (`/flow cases`) |
@@ -121,7 +124,7 @@ Two rules (decision 0009):
   the cycle diagram of `/flow`.
 - **Stopping for a yes** happens in a skill run alone and in `/flow --manual`. The automatic `/flow`
   (`mode: auto`) runs the skills with `--dont-ask`, one step after another, until a 🔒; `mode: semi`
-  also stops for a yes on the plan of each release and each round of fixes.
+  also stops for a yes on the plan of each release, on each pack of it and on each round of fixes.
 
 Bare (no flag), a skill runs one thing at a time, in the main session, no subagents; stops for a yes at
 every step; is read-only on the tracker and the provider; commits stay local. What would be an action

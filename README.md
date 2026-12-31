@@ -23,7 +23,7 @@ Lost among the commands? `flow-commands.html` (English and Portuguese) starts wi
 `/flow` are English words; what you write after them, in any language.
 
 **Three levels, one switch.** `/flow auto` (a new project's default): one iteration at a time, you only
-test. `/flow semi`: it stops for your yes on the plan of each release before building it. `/flow manual`:
+test. `/flow semi`: it stops for your yes on the plan of each release and on each pack before building it. `/flow manual`:
 it shows where you are and you run each skill. Move between them as the project moves: auto to prototype
 fast, semi and manual to work the details. `/flow doctor` shows the health of the code across the releases: the
 history of each measure and the smallest sequence of remedies. `/flow help` makes every stop say, in plain words, why it
@@ -58,7 +58,7 @@ your test; `/flow cases` shows which cases were already played, read from your n
   applies the first remedy). A no is kept and the alert goes on; at urgent a release closes only with your yes.
 - **The tree shows the modules.** Folders are the namespace, files are the objects: one class per file, named after it. Flow
   builds this way in every project, and when a batch closes a script names each file or folder that batch left otherwise. A new project of a kind Flow has a recipe for (today, a web app) is born in
-  its folders, and the plan of the start says in one line how it is arranged.
+  its folders, and the plan of the start says in one line how it is arranged; one that already grew is led there by the items of `/canon modularize`.
 - **🔒 Never without you.** Nothing is pushed, opened or written in your name without `--act`, and a
   release closes only after your hand test. A skill run alone stops for your yes; `--dont-ask`,
   `--release`, `--delegate`, `--subagents`, `--verify` and `--tracker` each open one thing. With `/feature [F1, F2]
@@ -88,7 +88,7 @@ your test; `/flow cases` shows which cases were already played, read from your n
 | see the plan | `/checklist` | a release, pack, feature or batch, read-only |
 | jot something down while it works | `/note` | keeps one loose note while Flow works, word for word, with no analysis; alone, it lists the ones waiting |
 | tell what you thought of the test | `/test-notes` | turns the notes of a hand test into the plan, with the loose ones `/note` kept |
-| group the next features into batches ready to run | `/pack` | reads which files each one touches and proposes packs, each with an id, a name, what it brings and what it waits for, with the graph of who waits for whom and the pipelines, the ways to run them all, with one suggested. Bare it builds nothing; `/pack P1` builds that pack only, `/pack [P1, P3]` two at once, with the flags of `/feature`, and the report ends with the next step |
+| group the next features into batches ready to run | `/pack` | reads which files each one touches and proposes the packs of the next release, each with an id, a name, what it brings and what it waits for, with the graph of who waits for whom and the pipelines, the ways to run them all, with one suggested. `/pack yes` writes them in the plan, where they stay the same until the release closes. From then on `/pack` shows the table of the release, a line for each pack: what is done, what comes next, what waits, and for what. It builds nothing; `/pack P1 --show` opens a line, with the graph of its features and its story; `/pack P1` builds that pack only, `/pack [P1, P3]` two at once, with the flags of `/feature`, and the report ends with the table updated |
 | build one feature, or a batch | `/feature` | plans, then builds, a feature or a batch; a feature that changes code goes through the hostile review before `dev`; `--delegate` gives the whole batch to one agent |
 | build everything up to a point | `/leap` | moves the pointer of the release to a feature and builds everything up to it, one by one or all at once by the mode, then asks for the hand test; alone, it shows the track, the order the features are built in |
 | open and follow PRs | `/pr` | opens, follows and merges the PRs into the integration branch |
@@ -136,6 +136,9 @@ skills/flow/scripts/project/  what a Flow project is: its folder, its workspace,
   project.py                  a project: its folder and its flow.json
   workspace.py                the folder above several projects, and their names
   plan.py                     the plan, read from the roadmap and the checklist
+  page.py                     a page of the plan, changed row by row
+  releases.py                 the open releases, and the features their packs took
+  recipe.py                   which ready arrangement its flow.md names
   tables.py                   the markdown tables of the plan
   version.py                  the versions a text names
   track.py                    the order of the features, and the pointer of the release on it
@@ -153,10 +156,15 @@ skills/flow/scripts/turn/     a batch as a turn: the block its report opens with
 skills/flow/scripts/case/     the case of a hand test: what varies, what was played, and the die that picks the next one
   cases.py                    what varies in the hand test, and which cases were already played
   die.py                      which case to play now, and why
-skills/flow/scripts/pack/     the next features in packs: the cut, its screen, how it is shared out among agents, the last proposal
+skills/flow/scripts/pack/     the next features in packs: the cut, its screen, the packs in the plan, what runs, how a batch is shared out among agents
   blocks.py                   the blocks of /pack: what goes together, and what may run at the same time
-  packview.py                 the screen of /pack: the graph, the name and the story of each pack, the pipelines
-  proposal.py                 the last proposal of /pack, and the command of /pack P1
+  table.py                    the table of a release: a line for each pack, and the one that comes next
+  show.py                     one pack opened: the graph of its features and its story
+  packview.py                 the screen of the cut: the graph, the name and the story of each pack, the pipelines
+  proposal.py                 the proposal of /pack while it waits for your yes
+  cut.py                      your yes: the packs written in the roadmap
+  forecast.py                 the files foreseen for each feature, kept on this machine
+  run.py                      the command of /pack P1
   split.py                    how a batch is shared out among agents: the cheapest split, or the most parallel one
 skills/flow/scripts/release/  what a version owes others and what proves it: the rc of a library, the hand tests, the requests between projects
   proof.py                    what proves a version: the hand tests that let a release close

@@ -1,7 +1,9 @@
 """The screen of `/pack`: each block by a name and a story (F218), the graph of who waits for whom and the pipelines, the
-ways to run them all (F219, F228), for the author to decide by, with one suggestion, at the end (F222). Each has an id, `P1`, `P2` (F223). The cut comes from `blocks.py`;
+ways to run them all (F219, F228), for the author to decide by, with one suggestion, at the end (F222). Each has the id it will have in the plan (F223, F231). The cut comes from `blocks.py`;
 the name and the story are written by the skill, which read the code, and come here with the block they are of."""
 from __future__ import annotations
+
+import re
 
 from pack.blocks import arrows, each_once, share, strategies
 from ledger.energy import short
@@ -16,11 +18,12 @@ STORY = ("icon", "name", "what", "first", "end", "test")
 def blank(blocks: list[dict], found: list[dict], said: dict) -> list[dict]:
     """The blocks as the cut left them, with the story still to write: what the skill fills and sends back."""
     named = {c["id"]: c for c in found}
-    return [{"ids": b["ids"], "after": b["after"], "why": _why(b, named, said), **dict.fromkeys(STORY, "")} for b in blocks]
+    return [{"ids": b["ids"], "after": b["after"], "why": _why(b, blocks, named, said), **dict.fromkeys(STORY, ""),
+             **({"name": short_name(b["name"])} if b["kept"] else {})} for b in blocks]
 
 
-def _why(b: dict, found: dict, said: dict) -> str:
-    tied = T("pack.tied", which=", ".join(f"P{n}" for n in b["after"])) if b["after"] else T("pack.alone")
+def _why(b: dict, blocks: list[dict], found: dict, said: dict) -> str:
+    tied = T("pack.tied", which=", ".join(blocks[n - 1]["id"] for n in b["after"])) if b["after"] else T("pack.alone")
     return inside(b, found, said) or tied
 
 
@@ -38,12 +41,12 @@ def told(blocks: list[dict], stories) -> list[dict]:
     if not well:
         raise ValueError(T("pack.no_story"))
     by = {tuple(map(str, s["ids"])): {k: _line(s.get(k)) for k in STORY} for s in stories}
-    out = [{**b, **by.get(tuple(b["ids"]), {})} for b in blocks]
+    out = [{**b, **by.get(tuple(b["ids"]), {}), **({"name": short_name(b["name"])} if b["kept"] else {})} for b in blocks]
     bare = ["[" + ", ".join(b["ids"]) + "]" for b in out if not all(b.get(k) for k in STORY)]
     if bare:
         raise ValueError(T("pack.unnamed", blocks=", ".join(bare), fields=", ".join(STORY)))
     names = [b["name"] for b in out]
-    wrong = [n for n in names if len(n) > NAME or names.count(n) > 1]
+    wrong = [b["name"] for b in out if not b["kept"] and (len(b["name"]) > NAME or names.count(b["name"]) > 1)]  # a kept one is named by the plan
     if wrong:
         raise ValueError(T("pack.bad_name", names=", ".join(dict.fromkeys(wrong)), most=NAME))
     return out
@@ -66,21 +69,21 @@ def lettered(ways: dict) -> dict[str, list[list[dict]]]:
 
 
 def view(title: str, blocks: list[dict], found: list[dict], held: dict, mean: float | None, form: str | None, rest: dict, ways: dict) -> list[str]:
-    """`form`: `delegate` shows the first pack, `subagents` the ones that run at once; None, the graph and every pipeline. The
-    end is the only place that says what to run (F222): the first step of the pipeline marked in the table."""
+    """Every pack is shown, since the yes writes them all; with a `form` typed, only its pipeline. The end is the only place that says
+    what to type (F222): the yes, and what runs after it, the first step of the pipeline marked in the table."""
     if not blocks:
         return [T("pack.title", title=title), "", T("pack.nothing"), *waiting_rows(held, found)]
     one_writer = bool(rest["one_writer"])
     way, steps = next(iter(ways.items()))
     if form:  # the author chose it: no reason for another
-        because, shown, table = "", steps[0], [] if form == way else _why_not(one_writer)
+        because, table = "", _compare({way: steps}, one_writer, len(blocks))[:-2] if form == way else _why_not(one_writer)
     else:
-        because, shown, table = _line(rest["because"]), blocks, _compare(ways, one_writer)
+        because, table = _line(rest["because"]), _compare(ways, one_writer, len(blocks))
     if any(len(s) > 1 for s in ([steps] if form else ways.values())):
         table = [*table, "", T("pack.one_step")]
-    return [T("pack.title", title=title), *([] if form else ["", "```", *graph(blocks), "```"]),
-            *(line for b in shown for line in _story(b, blocks, mean)), *waiting_rows(held, found), *table,
-            "", T("pack.forecast"), "", f"👉 `{call(steps[0])}`" + (f" · {because}" if because else "")]
+    return [T("pack.title", title=title), "", T("cut.for", name=rest["release"]), "", "```", *graph(blocks), "```",
+            *(line for b in blocks for line in _story(b, blocks, mean)), *waiting_rows(held, found), *table,
+            "", T("pack.forecast"), "", f"👉 `/pack yes` {T('cut.yes', call=call(steps[0]))}" + (f" · {because}" if because else "")]
 
 
 def _marked(ways: dict, way: str | None) -> dict:
@@ -90,9 +93,10 @@ def _marked(ways: dict, way: str | None) -> dict:
     return {way: ways[way], **ways} if way else ways
 
 
-def graph(blocks: list[dict]) -> list[str]:
-    """The blocks by their names, each arrow drawn once: `──►` needs the one before ready, `┄┄►` only touches its files."""
-    name, left, out = {b["n"]: called(b) for b in blocks}, arrows(blocks), []
+def graph(blocks: list[dict], label=None) -> list[str]:
+    """The blocks by their names, each arrow drawn once: `──►` needs the one before ready, `┄┄►` only touches its files.
+    It goes in a block of code, where a bar escaped for a table would show its escape."""
+    name, left, out = {b["n"]: (label or called)(b).replace("\\|", "|") for b in blocks}, arrows(blocks), []
     alone = set(name) - {n for pair in left for n in pair}
     while left:
         at = min(left)[0]
@@ -104,11 +108,11 @@ def graph(blocks: list[dict]) -> list[str]:
             line, bare, at = line + more, False, nxt[1]
             del left[nxt]
         out.append(line)
-    return out + [f"{name[n]}   ({T('pack.loose')})" for n in sorted(alone)]
+    return out + [name[n] if label else f"{name[n]}   ({T('pack.loose')})" for n in sorted(alone)]
 
 
-def _compare(ways: dict, one_writer: bool) -> list[str]:
-    everything = "mixed" not in ways  # nothing is left for later
+def _compare(ways: dict, one_writer: bool, packs: int) -> list[str]:
+    everything = sum(map(len, ways.get("subagents", []))) == packs  # nothing is left for later
     rows = [f"| {'**' * (not k)}{'ABC'[k]} · {T('pack.way.' + way)}{'** ✅' * (not k)} | {T('pack.when.' + ('at_once' if way == 'subagents' and everything else way))} "
             f"| {' → '.join(f'`{call(step)}`' for step in steps)} |" for k, (way, steps) in enumerate(ways.items())]
     return ["", T("pack.ways"), "|---|---|---|", *rows, *(_why_not(one_writer) if len(ways) == 1 else [])]
@@ -120,12 +124,31 @@ def _why_not(one_writer: bool) -> list[str]:
 
 def call(step: list[dict]) -> str:
     """What the author types to run a step."""
-    ids = [f"P{b['n']}" for b in step]
+    ids = [b["id"] for b in step]
     return f"/pack {ids[0] if len(ids) == 1 else '[' + ', '.join(ids) + ']'}"
 
 
 def called(b: dict) -> str:
-    return f"P{b['n']} {b['icon']} {b['name']}"
+    return " ".join(filter(None, (b["id"], b["icon"], b["name"])))
+
+
+def plain_name(name: str) -> str:
+    """The name of a pack of the plan as a screen says it: what is in brackets is where it came from, and stays in the roadmap."""
+    return re.sub(r"\s*\(.*", "", name).strip() or name
+
+
+def short_name(name: str) -> str:
+    """The same, where two of them and an arrow have to fit in a line."""
+    return clipped(plain_name(name))
+
+
+def clipped(name: str) -> str:
+    return name if len(name) <= NAME else name[:NAME - 1].rstrip("\\ ") + "…"
+
+
+def known(now, k: str) -> dict:
+    """A pack of the plan, as the screens call it."""
+    return {"id": k, "icon": now.stories.get(k, {}).get("icon", ""), "name": short_name(now["all_packs"][k]["name"])}
 
 
 def _story(b: dict, blocks: list[dict], mean: float | None) -> list[str]:

@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 from step import engines
-from pack import split
-from release.asks import ASKED, inbox
+from pack import split, table
+from release.asks import ASKED, inbox, waited_on
 from health.doctor import MARK, URGENT, due, exam, level
 from sources.lang import T, name as said_as
 from project.plan import Plan
 from project.project import Project
+from project.releases import open_rows, row_of
 from release.proof import closed_by, proof_wait, test_stage
 from step.settings import KEPT_FLAGS, PASS_FLAGS, flags_on, remedy_of
 from project.track import pointer, stretch
@@ -186,6 +187,12 @@ def _leap_step(now: Plan, one: bool = False) -> dict | None:
     return _step(None, True, T("leap.reached_test", id=to, v=now["version"]), kind="test")
 
 
+def _resumed(now: Plan, doing: list[str], why: str) -> dict:
+    """What is underway is finished first; a pack of an open release ends with the table of it, resumed or not."""
+    row = next(filter(None, (row_of(now, k) for k, v in now["all_packs"].items() if set(doing) & set(v["features"]))), None)
+    return {**_step(f"/feature [{', '.join(doing)}] --dont-ask", False, why, doing, kind="build"), **({"release": row["name"]} if row else {})}
+
+
 def _starts_new(now: Plan, step: dict) -> bool:
     """A request of another project comes before starting anything new, and after finishing what is underway."""
     return bool(step["ids"]) and not any(now["state"][i] == "doing" for i in step["ids"])
@@ -278,28 +285,36 @@ def _release_step(now: Plan, ready: list[dict], todo: list[str], doing: list[str
     if stage == "retest":
         return _step(None, True, T("auto.retest", v=v), kind="retest")
     if doing and not todo:  # nothing new starts: what is underway is all there is to build
-        return _step(f"/feature [{', '.join(doing)}] --dont-ask", False,
-                     T("auto.fix_doing", v=v, name=ready[0]["name"]), doing, kind="build")
+        return _resumed(now, doing, T("auto.fix_doing", v=v, name=ready[0]["name"]))
     return _step(f"/feature {T('auto.first_pack')} --dont-ask", False,
                  T("auto.fix_pack", v=v, name=ready[0]["name"]), brief="pack", kind="build")
 
 
-def _pack_step(now: dict, todo: list[str]) -> dict:
-    """One pack per call, in the release's order; the last pack left also composes the release."""
+def _pack_step(now: Plan, todo: list[str]) -> dict:
+    """One pack per call, the one the table of the release marks (F233); the last pack left also composes the release. `brief`
+    is what starts: the release, or the next line of its table. `release` is whose table the report shows."""
     for r in now["releases"]:
         left = [(k, [f for f in fs if f in todo]) for k, fs in r["packs"]]
         left = [(k, ids) for k, ids in left if ids]
         if not left:
             continue
-        k, ids = left[0]
+        k, ids = _marked(now, r, left)
         last = len(left) == 1
         fresh = all(now["state"].get(f, "todo") == "todo" for f in r["ids"])
         after = T("auto.packs_after", n=len(left) - 1)
-        return _step(f"/feature [{', '.join(ids)}] --dont-ask" + (" --release" if last else ""), False,
-                     T("auto.build_pack", pack=k, release=r["name"]) + (T("auto.and_compose") if last else after),
-                     ids, brief=r["name"] if fresh else None, kind="build")
+        starts = all(now["state"].get(f, "todo") == "todo" for f in dict(r["packs"])[k])
+        return {**_step(f"/feature [{', '.join(ids)}] --dont-ask" + (" --release" if last else ""), False,
+                        T("auto.build_pack", pack=k, release=r["name"]) + (T("auto.and_compose") if last else after),
+                        ids, brief=r["name"] if fresh else k if starts else None, kind="build"), "release": r["name"]}
     return _step(f"/feature {T('auto.first_pack')} --dont-ask --release", False, T("auto.build_first_pack"), brief="pack",
                  kind="build")
+
+
+def _marked(now: Plan, release: dict, left: list[tuple[str, list[str]]]) -> tuple[str, list[str]]:
+    """The pack the table marks as next, so what runs is what the author saw; with none marked, the first in the release's order."""
+    row = next((r for r in open_rows(now) if r["name"] == release["name"] and set(r["packs"]) & {k for k, _ in left}), None)
+    coming = [line["id"] for line in table.lines(now.project, now, row, waited_on(now)) if line["state"] == "next"] if row else []
+    return next(((k, ids) for k, ids in left if k in coming), left[0])
 
 
 def _auto_step(now: Plan, one: bool = False) -> dict:
@@ -320,8 +335,7 @@ def _auto_step(now: Plan, one: bool = False) -> dict:
     if ready:
         return _release_step(now, ready, todo, doing)
     if doing:
-        return _step(f"/feature [{', '.join(doing)}] --dont-ask", False, T("auto.finish_doing"), doing,
-                     kind="build")
+        return _resumed(now, doing, T("auto.finish_doing"))
     unfold = now.unfolding()
     if unfold:
         return _step(None, True, T("auto.unfold", packs=_packs(unfold[1]), release=unfold[0]), kind="empty")

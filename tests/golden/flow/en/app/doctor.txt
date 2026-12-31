@@ -35,6 +35,8 @@ Limits of this project: 💊 0.5 · ⚠️ 1.5 · 🛑 2.5 (the standard is 💊
 | 3 | `/canon prune` | dead code | 3 → 1 | ⚠️ now |
 | 4 | `/canon simplify` | complexity excess | 70 → stop getting worse | 💊 when you want |
 
+🧩 `/canon modularize` proposes the items that lead to the arrangement of a web app (`recipe: web`), one folder at a time.
+
 4 remedies, 3 for now · the target is the value at which the measure leaves the warning
 
 ✋ remedy 1 refused on 2026-11-21 · `/flow doctor yes` changes the answer

@@ -75,7 +75,8 @@ plan, one yes. Nothing is written before that yes.
    own place, so a new screen never touches the rules".
    - No recipe fits → none is used, and none is bent to fit. The line says so: "there is no ready arrangement for this kind
      of project yet; each thing gets a file of its own, and the parts appear as it grows".
-   - A repo that already has code gets neither the line nor a recipe: how it is arranged stays as it is.
+   - A repo that already has code gets neither the line nor a recipe: how it is arranged stays as it is, until
+     `/canon modularize` proposes the items that lead to one (F238).
 3. **With the yes:** section 5 with no other question, `indie` and what the answers set; `git init` when there is no
    repo. `language` is the one the person wrote the wish in, when Flow has a file for it (`flow.py --words` lists
    them), else `en`: it goes in `flow.json`, and the tables of the plan are written with its headers. What the repo shows wins over `indie`: other people's commits or a tracker → say so and ask who else works
@@ -85,10 +86,10 @@ plan, one yes. Nothing is written before that yes.
    Nobody is asked about what the folder does not show yet (how to test, how to build): `flow.md` says it is not set,
    for the first feature to set.
    **The recipe is written before the first piece,** so that the piece is born in it. In `flow.md`, where things live: the
-   recipe and the size (`recipe: web, size app`), the folders by the words of this project, who may import whom, the rule of the
+   recipe and the size in a line of its own (`recipe: web, size app`), the folders by the words of this project, who may import whom, the rule of the
    files and where the tests enter. In `.flow/layers.toml`, which stays in git: the block of the recipe, with these names and
-   only the folders this size is born with; `/canon` holds the direction by it. With no recipe, `flow.md` says that none fits and
-   there is no `layers.toml`.
+   only the folders this size is born with; `/canon` holds the direction by it. With no recipe, that line is `recipe: none`, in these
+   words, and there is no `layers.toml`.
 4. Then section 0 with the wish, never asked again.
 
 **The answers are of this project.** They are kept in its `.claude/flow.json` and `.claude/flow.md`, never in the
@@ -116,8 +117,8 @@ that stays on) is said when its piece comes, with what the author has to do.
 
 The author wants the result, not the process: run the skills yourself, taking every recommended answer,
 until the next step is theirs. `auto` is one iteration, the hand test and the build: it shows the plan
-of what it starts and goes on. `semi` stops for the author's yes on that plan, before each release and
-each round of fixes, and then builds it all.
+of what it starts and goes on. `semi` stops for the author's yes on that plan, before each release, each
+pack of it and each round of fixes. In both, a pack built ends with the same table of the release (F233).
 
 1. **What the author sent.** Text after `/flow` that reads as notes of a test ("I tested it", "I played it", what
    worked, what broke) → run `/test-notes <version>: <text>` first. Ideas, wishes, a direction → run
@@ -132,13 +133,15 @@ each round of fixes, and then builds it all.
    is in the command); `run` is `/feature <the pack of the 1st of the list> ...` (the words between `<>` come in the project's language) → make the priority list as
    `/roadmap` does and take the open features of the pack of its first item; `run` is `/flow doctor yes` → the
    doctor's first remedy, applied as section 4 says for a yes, with no question (F167). After each skill, run
-   `--auto` again. Stop when `stop` is true (after running its `run`, if any), or when a skill stops
+   `--auto` again. `release` set in the step → after its skill, `flow.py --pack "<release>"`, pasted as it prints: the table, with that
+   line done and the next one marked. Stop when `stop` is true (after running its `run`, if any), or when a skill stops
    (red tests, a conflict, a decision with no safe default): relay its question.
 3. **The plan before a build (F24).** `brief` is the name of the track (`track`; `trilha` in a Portuguese project) → a leap: `flow.py --brief <that name>`, and `/leap` says how it is
    built. `brief` set → show the plan of what is about to start before
    building: `flow.py --brief "<brief>"` for a release, `--brief <pack ids>` for the pack you took from
    the priority list (`brief: pack`), pasted as it prints, then one line of what the author will be
-   able to try. In `auto` go on; in `semi` it is the stop (`run` is null, `then` is what the yes runs):
+   able to try. `brief` is a pack id beside a `release` (`P4`) → the release was approved and this is its next line: the table just
+   pasted is the plan, or `flow.py --pack "<release>"` when nothing ran in this turn. In `auto` go on; in `semi` it is the stop (`run` is null, `then` is what the yes runs):
    end with `/flow yes` to build it and `/flow <what to change>` to change it. `brief` is `doctor` → a remedy is
    due: the screen of `flow.py --doctor`, pasted as it prints, in place of a plan. In `auto` go on; in `semi` it is
    the stop, which ends with `/flow yes` to apply the remedy and `/flow doctor no` to refuse it. With `run` null and
@@ -210,7 +213,7 @@ With no argument, show this table:
 | `/release` | `dev → done` | where the release stands; `--plan` composes one, `--close` checks the gate | `--plan`, `--close` |
 | `/test-notes <notes>` | notes → `todo` | triages the notes of your hand test; builds nothing | |
 | `/note [text]` | — | keeps one loose note while Flow works, word for word; bare, the ones waiting. `/test-notes` triages them | |
-| `/pack [P1]` | — bare; `todo → built` with an id | organizes the next features in packs, and the pipelines that run them all, with one suggestion; builds nothing. `/pack P1` runs that pack only, and ends with the next step | `--delegate`, `--subagents`, those of `/feature` |
+| `/pack [P1]` | — bare; `todo → built` with an id | the table of the open release, a line for each pack, and the one to build next. With none cut, or `/pack new`: the next release in packs, and the pipelines that run them all, with one suggestion; `/pack yes` writes them in the plan. `/pack P1` runs that pack only, and ends with the table updated | `--show` (opens it, builds nothing), `--delegate`, `--subagents`, those of `/feature` |
 | `/checklist [x]` | — | a release, pack, feature or batch, read-only | |
 | `/hostile [files, document or id]` | — | bare, sweeps the project and offers 5 attacks to choose from (`/hostile 1 4`); with files, a fresh agent (**the hostile reviewer**) tries to break up to 3 of them, and what it confirms enters the plan, prioritized; with a research, two agents look for what contradicts it | an angle of `angles.md` |
 | `/canon` | — | the engineering review of the repo | |

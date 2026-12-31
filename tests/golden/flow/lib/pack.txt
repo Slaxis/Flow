@@ -1,11 +1,7 @@
-{
- "candidates": [
-  {
-   "id": "F6",
-   "name": "arredondar para o centavo de baixo",
-   "words": "arredondar para o centavo de baixo (app:R3)",
-   "waits": [],
-   "held": null
-  }
- ]
-}
+### 📋 Moedas · 0 de 1 pack pronto · 2 de 3 features
+
+| | Pack | O que você ganha | Feito | Espera |
+|---|---|---|:-:|---|
+| ▶️ próximo | **Moedas** (P3) | o tipo moeda; converter entre moedas; arredondar para o centavo de baixo | 2/3 |  |
+
+👉 `/pack P3`

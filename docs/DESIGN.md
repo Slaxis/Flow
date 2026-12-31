@@ -117,7 +117,7 @@ says in everyday words why it exists, for an author who is not a developer: the 
 | `/release` | `dev → done` | `--plan` composes a release; `--close` checks the gate and prepares the PR to `main` |
 | `/test-notes` | notes → `todo` | triages the notes of a hand test into the plan; never builds |
 | `/note` | nothing | keeps a loose note, on this machine only, for the next `/test-notes`; bare, lists the ones waiting |
-| `/pack` | nothing bare; `todo → built` with an id | the next features cut into packs ready to run: what waits for each other or touches the same files goes together (F213). Each has an id (F223), a name and a story (F218); a graph and the pipelines, each a way to run them all with a letter of its own (F219, F228), help to choose, with one suggestion (F222); `/pack P1` runs that pack only, by `/feature` (F224), and names the next step |
+| `/pack` | nothing bare; `todo → built` with an id | the table of the open release, a line for each pack, drawn by the script and the same in every screen (F232); with none cut, or `/pack new`, the next release cut into packs ready to run, written in the roadmap with the author's yes, `/pack yes`, and the same until it closes (F231, decision 0030): what waits for each other or touches the same files goes together (F213). Each has an id, the one of the roadmap (F223), a name and a story (F218); a graph and the pipelines, each a way to run them all with a letter of its own (F219, F228), help to choose, with one suggestion (F222); `/pack P1` runs that pack only, by `/feature` (F224), and ends with the table, its line done and the next one marked; `/pack P1 --show` opens a line, its graph and its story, and builds nothing (F233). `semi` and `auto` end each pack with the same table |
 | `/checklist` | nothing | one release, pack, feature or batch, read-only |
 | `/hostile` | nothing | bare, it offers 5 attacks (`targets.py`: the core, the hotspots of the canon, what was already tried) and opens no agent; with files, a fresh agent gets up to 3 files, one angle and the findings still open there (`targets.py --known`, read from the plan), and tries to break them; the bugs (each with a red test) and the hypotheses enter the plan as items, with no question, and the design questions go in the report (decision 0012) |
 | `/canon` | nothing | the engineering review of a repo's canon |
@@ -181,6 +181,9 @@ skills/flow/scripts/project/ what a Flow project is: its folder, its workspace, 
   project.py                 a project: its folder and flow.json, found from the current folder or by its name in a workspace
   workspace.py               the folder above several projects, and their names; it opens none of them
   plan.py                    the plan, read from the roadmap and the checklist, and the states written back
+  page.py                    a page of the plan changed by the rows of its tables, every other line as it was written (F231)
+  releases.py                the open releases as they are written, and the features their packs took (F231)
+  recipe.py                  which recipe its flow.md names (F238), and which ones Flow has
   tables.py                  the markdown tables the plan is written in, and the column a header names
   version.py                 the versions a text names
   track.py                   the track: the order the author left, the pointer of the release, the stretch up to it
@@ -208,10 +211,15 @@ skills/flow/scripts/case/    the case of a hand test: what varies, what was play
                              it, and the cases played, kept as `kind: case` lines of the ledger; the satisfaction ignores them
   die.py                     the case to play now (F235): a fixed order over the cases kept, a draw only in a tie, the same for the
                              same history; it writes nothing
-skills/flow/scripts/pack/    the next features in packs: the cut, its screen, how it is shared out among agents, the last proposal
+skills/flow/scripts/pack/    the next features in packs: the cut, its screen, the packs in the plan, what runs, how a batch is shared out among agents
   blocks.py                  the blocks of /pack: which of the next features go together, and which may run at the same time
-  packview.py                the screen of /pack: the name and the story the skill gave each block (F218), the graph and the pipelines (F219, F228)
-  proposal.py                the last proposal of /pack (F223), in a folder of the project that ignores itself, and what /pack P1 runs (F224), and the next step of its pipeline (F228)
+  table.py                   the table of a release (F232): its packs, the state of each, what it waits for, and the one that comes next
+  show.py                    one pack opened (F233): the graph of its features, its story, what it waits for
+  packview.py                the screen of the cut: the name and the story the skill gave each block (F218), the graph and the pipelines (F219, F228)
+  proposal.py                the proposal that waits for the yes (F231), in a folder of the project that ignores itself, and the ids an old one showed
+  cut.py                     the yes: the ids of the packs, and their rows written in the roadmap (F231, decision 0030)
+  forecast.py                what the plan does not say of a cut: the files foreseen and the pipelines, on this machine only
+  run.py                     what /pack P1 runs, from its row of now (F224), and the next step of its pipeline (F228)
   split.py                   how a batch is shared out among agents (F200): the cut of blocks.py, its cheapest and its most parallel form
 skills/flow/scripts/release/ what a version owes others and what proves it: the rc of a library, the hand tests, the requests between projects
   proof.py                   what proves a version: the hand tests of the author, and of who uses a library
@@ -229,7 +237,7 @@ skills/flow/scripts/update.py  the hook that follows the releases of this repo (
 skills/canon/scripts/canon_stats.py  the canon's command line, and the list of the machines it runs (below);
                              scoreboard.py runs it and reads its JSON, never imports it
 skills/canon/scripts/canon/  the canon's measures, a package (T87): the board, what reads a repo, the machines
-skills/canon/recipes/        how each kind of application is arranged, data the skills read (F236): web.md, a web app
+skills/canon/recipes/        how each kind of application is arranged, data the skills read (F236): web.md, a web app; `modularize` leads a project that grew to it (F238)
 .flow/layers.toml            the one direction the scripts of Flow depend in; a test holds it
 install.ps1, install.sh      from GitHub, a clone in ~/.claude/flow; from a folder, links from ~/.claude/skills to
                              skills/ (or copies), and the hook of update.py
@@ -315,8 +323,8 @@ wolf is soon not read [P].
 
 The principles of the tree say how a file is cut, and nothing of which folders there are. A recipe says it for one kind of
 application: the layers and who may import whom, the rule of the files, where the tests enter, and from what size each layer
-pays for itself. It is data in `skills/canon/recipes/`, one file for each kind, which the skills read: never a skill, and nothing a
-script reads. The first is `web.md`; a kind with no file has no recipe, and is not bent to fit one.
+pays for itself. It is data in `skills/canon/recipes/`, one file for each kind, which the skills read: never a skill, and a
+script reads no more than its name. The first is `web.md`; a kind with no file has no recipe, and is not bent to fit one.
 
 The size is read in two times [P]. The wish gives the size expected at the end, and it chooses the folders from the start; what
 is already built says when an inner layer enters. The names come from the domain of the project (`lending`, not `services`). The
@@ -329,6 +337,14 @@ arranged. Now the plan has one more line, 🧱, in everyday words, and it is not
 it, and who does corrects the line. With the yes the rules go to `flow.md` and the direction to `.flow/layers.toml`, before the first
 piece, which `/feature` builds in them. No kind fits → no recipe, and the line says it. A repo that already has code gets none. The
 line is not one of the three the roadmap keeps as the author's decision: those say what was asked, and this is Flow's [P].
+
+**The remedy leads to the recipe (F238).** [D] 2026-12-29 "a caixa de ações recomendadas do flow tem essas ferramentas pra cada
+tipo de aplicação". `/canon modularize` used to start from no shape. It takes now the recipe `flow.md` names, or the one that fits
+what the repo is, and returns the items that lead there, one folder each, from the bottom of `order` up: the code still to move
+stays on top, so no step imports against the order. The other way around, the first folder closes a cycle with the file it came from;
+`tests/test_recipes.py` moves the example both ways and measures each step. The size is the one of today, not the one expected
+[P]: the project already says what it needs. No recipe fits → it works as before, and says so. The doctor's screen names where
+that remedy leads, and reads only the name in `flow.md`: what a repo is, the skill judges, not the script [P].
 
 ### The machines of the canon (T35)
 

@@ -229,6 +229,13 @@ class OnePackByIdTest(Written):
         self.old(self.OLD)
         self.assertEqual(json.loads(self.flow("--pack", "P3"))["packs"], ["P3 Conta"])
 
+    def test_a_pack_of_the_plan_partly_built_runs_while_a_proposal_that_keeps_it_waits(self):
+        for name in ("Som bom", 'Som bom ([D] "assim")', "Um nome comprido demais para caber numa linha da tela"):
+            with self.subTest(name):
+                self.write({"F1": TODO, "F2": ("dev", "")}, packs=[("P4", name, "F2, F1", "")])
+                self.assertIn("**P4 🎵 ", self.propose({"F1": ["a"]}))
+                self.assertEqual(json.loads(self.flow("--pack", "P4"))["run"], "/feature F1 --delegate")
+
     def test_an_id_the_plan_gave_to_another_pack_since_the_proposal_is_refused_and_so_is_the_yes(self):
         self.write({"F1": TODO, "F2": TODO})
         self.propose({"F1": ["a"], "F2": ["a"]})

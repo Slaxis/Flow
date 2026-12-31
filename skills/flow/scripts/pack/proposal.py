@@ -62,8 +62,8 @@ def other_meaning(p, now, asked: list[str]) -> str | None:
             continue
         k, was = b.get("id") or f"P{b.get('n')}", str(b.get("name") or "")
         mine = now["all_packs"].get(k)
-        if k not in asked or mine and set(b["ids"]) == set(mine["features"]):
-            continue
+        if k not in asked or mine and (set(b["ids"]) == set(mine["features"]) or b.get("kept") is True and set(b["ids"]) <= set(mine["features"])):
+            continue  # one the proposal kept is of the plan already, and shows what is left of it
         if not mine:
             return T("pack.not_yet", id=k, name=was) if "release" in kept else T("pack.old", id=k, was=was)
         if folded(was) != folded(mine["name"]):

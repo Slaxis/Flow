@@ -187,6 +187,12 @@ class RollTest(unittest.TestCase):
         self.assertEqual(again()["fixed"], ["F1"])
         self.assertNotIn("(F1)", self.roll_lines())
 
+    def test_only_the_first_roll_says_that_everything_was_seen(self):
+        self.varies({"Personagem": ["Ana", "Rui"]})
+        self.play({"Personagem": "Ana"}, {"Personagem": "Rui"}, version="0.0.1")
+        self.assertIn("tudo já foi visto", self.roll_lines())
+        self.assertIn("já testado, a última vez na v0.0.1", self.roll_lines("2"))
+
     def test_a_project_that_says_nothing_is_told_how(self):
         (self.dir / ".claude" / "flow-cases.json").unlink()
         self.assertIn("/flow cases", self.roll_lines())

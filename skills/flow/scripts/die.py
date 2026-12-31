@@ -71,7 +71,8 @@ class Die:
         a, v = part
         return f"{v} ({a})" if sum(v in values for values in self.varies.values()) > 1 else v
 
-    def why(self, case: dict[str, str]) -> str:
+    def why(self, case: dict[str, str], first: bool = True) -> str:
+        """The reason of a case; only the first of the order can speak for all the others."""
         back = next((t for t in self.back if within(t.case, case)), None)
         if back:
             return T("die.back", version=back.version.lstrip("vV"), ids=", ".join(back.broke))
@@ -82,7 +83,7 @@ class Die:
         if pair:
             return T("die.pair", one=self._called(pair[0]), other=self._called(pair[1]))
         played = self.last.get(tuple(case.items()))
-        return T("die.old", version=played[1].lstrip("vV")) if played else T("die.whole")
+        return T("die.old" if first else "die.again", version=played[1].lstrip("vV")) if played else T("die.whole")
 
 
 def roll_lines(p, version: str, state: dict[str, str], nth: int = 1, raw: bytes = b"") -> list[str]:
@@ -92,12 +93,13 @@ def roll_lines(p, version: str, state: dict[str, str], nth: int = 1, raw: bytes 
         return [f"🎲 {T('case.none')}"]
     die = Die(varies, tests_kept(p, varies), version, state, _touched(raw, varies))
     order = die.order()
-    case, missing = order[(nth - 1) % len(order)], die.missing()
+    turn, missing = (nth - 1) % len(order), die.missing()
+    case = order[turn]
     left = " · ".join(f"{len(varies[a]) - n}/{len(varies[a])} {a}" for a, n in missing.items())
     goal = T("die.goal", seen=left)
     if not (any(missing.values()) or die.back or die.touched):
         goal = T("die.enough")
-    return [f"🎲 **{said(case)}** · {die.why(case)}", f"- 🎯 {goal}"]
+    return [f"🎲 **{said(case)}** · {die.why(case, first=not turn)}", f"- 🎯 {goal}"]
 
 
 def _touched(raw: bytes, varies: dict[str, list[str]]) -> dict[str, list[str]]:

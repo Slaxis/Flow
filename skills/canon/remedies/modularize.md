@@ -51,7 +51,7 @@ With a recipe:
   the routes. What was not moved yet stays where it is, as the top layer, so nothing below ever imports it.
   From the top down, each folder would import the file it came from, and close a cycle.
 - **Each item takes out one folder,** with its tests and its line in `.flow/layers.toml`, and ends with `layer_violations` at 0
-  beside its own measure. The first one also writes the recipe and the size in `flow.md` (`recipe: web, size app`), so that `/feature`
+  beside its own measure. The first one also writes the recipe and the size in `flow.md`, in a line of its own (`recipe: web, size app`; `recipe: none` when none fits), so that `/feature`
   builds what is new in it.
 
 ## 4. The domain

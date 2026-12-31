@@ -178,7 +178,10 @@ class DoctorTest(Project):
         self.assertIn("(today: a web app)", self.said(None))
         self.assertIn("(today: a web app)", self.said("# T\n"))
         self.assertIn("the recipe `game`, which Flow does not have", self.said("recipe: game\n"))
-        self.assertNotIn("🧩", self.said("recipe: none\n"))
+        start = (ROOT / "skills" / "flow" / "SKILL.md").read_text(encoding="utf-8")
+        form = re.search(r"With no recipe, that line is `([^`]+)`", " ".join(start.split()))[1]
+        for flow in (form, f"- **{form}**", f"{form}. No ready arrangement fits a game."):
+            self.assertNotIn("🧩", self.said(f"# T\n\n{flow}\n"), "the form the start writes is the one the doctor reads")
 
     def test_another_use_of_the_word_neither_names_a_recipe_nor_hides_the_one_of_the_project(self):
         for other in ("- **`--subagents` recipe:** worktrees, one for each feature", "Subagents recipe: worktrees", "build recipe: npm",
@@ -219,7 +222,7 @@ class StartTest(Project):
 
     def test_no_kind_fits_no_recipe_and_it_says_so(self):
         for said in ("No recipe fits → none is used, and none is bent to fit. The line says so", "A repo that already has code gets neither",
-                     "With no recipe, `flow.md` says that none fits and there is no `layers.toml`"):
+                     "With no recipe, that line is `recipe: none`, in these words, and there is no `layers.toml`"):
             self.assertIn(said, self.start())
 
     def test_the_recipe_is_written_before_the_first_piece_and_the_feature_reads_it(self):

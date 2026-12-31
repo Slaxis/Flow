@@ -86,10 +86,10 @@ plan, one yes. Nothing is written before that yes.
    Nobody is asked about what the folder does not show yet (how to test, how to build): `flow.md` says it is not set,
    for the first feature to set.
    **The recipe is written before the first piece,** so that the piece is born in it. In `flow.md`, where things live: the
-   recipe and the size (`recipe: web, size app`), the folders by the words of this project, who may import whom, the rule of the
+   recipe and the size in a line of its own (`recipe: web, size app`), the folders by the words of this project, who may import whom, the rule of the
    files and where the tests enter. In `.flow/layers.toml`, which stays in git: the block of the recipe, with these names and
-   only the folders this size is born with; `/canon` holds the direction by it. With no recipe, `flow.md` says that none fits and
-   there is no `layers.toml`.
+   only the folders this size is born with; `/canon` holds the direction by it. With no recipe, that line is `recipe: none`, in these
+   words, and there is no `layers.toml`.
 4. Then section 0 with the wish, never asked again.
 
 **The answers are of this project.** They are kept in its `.claude/flow.json` and `.claude/flow.md`, never in the

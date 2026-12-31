@@ -14,6 +14,7 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --pack RELEASE       the same table, of that release, with no suggestion
     python flow.py --pack new|- [--flags delegate|subagents]   the next features that no open release took, as JSON; with -, reads
                                         the files each one touches and prints the packs to run, one suggestion at the end
+    python flow.py --pack P1 --show     one pack opened: the graph of its features and its story; builds nothing
     python flow.py --pack yes           writes the proposal in the roadmap: the packs of the next release
     python flow.py --pack P1,P3 [--flags F] [--high S]   the /feature that builds those packs of the plan
     python flow.py --split F1,F2 [--flags subagents,max]   how a batch is shared out among agents, from the files each feature
@@ -134,6 +135,7 @@ from pack import proposal
 from pack import run as running
 from pack import split
 from pack import table as tables
+from pack.show import show
 from release.asks import ASKED, asked_of, inbox, own_requests, request_lines, request_table, waited_on
 from pack.blocks import answers, candidates, form_of, propose
 from case.cases import case_table, keep_cases, said
@@ -348,6 +350,9 @@ def cmd_pack(args, now: Plan) -> None:
     try:
         if args.pack == "yes":
             return print("\n".join(accepted(now)))
+        if args.show and args.pack not in ("", "new", "-"):
+            screen, then = show(p, now, args.pack, waited_on(now))
+            return print("\n".join([*screen, "", then or next_line(now)]))
         if args.pack not in ("", "new", "-"):
             return _json(running.run(p, now, args.pack, waited_on(now), flag_words(args.flags), args.effort, args.high), 1)
         found = candidates(now, waited_on(now))
@@ -727,6 +732,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--doctor", nargs="?", const="", choices=("", *ANSWERS), metavar="yes|no")
     ap.add_argument("--note", nargs="?", const="", metavar="-")
     ap.add_argument("--pack", nargs="?", const="", metavar="RELEASE|new|-|yes|P1,P2")
+    ap.add_argument("--show", action="store_true")
     ap.add_argument("--split", metavar="IDS")
     ap.add_argument("--notes", metavar="VERSION")
     ap.add_argument("--case", metavar="VERSION")

@@ -30,6 +30,8 @@ just suggested to be refused.
 6. **No word of the author is lost** [P]. A feature leaves the pack it was in. A pack left with none leaves the roadmap, and its name,
    where the author's words may be, stays in the name of the pack that took its features. The rows
    of a closed release stay, even with no feature left.
+7. **Every mode shows the same table** (F232, F233). `auto` builds the line the table marks and goes on to the hand test; `semi` stops for the
+   yes on the next line, not only on the release (it adjusts decision 0009). A line already started asks for no second yes [P].
 
 The files each feature should touch, and the pipelines, are a forecast: they stay on the machine. Without them (another clone, a cut
 by hand) a pack runs all the same, and two typed together run in series by one agent, since nobody knows whether they

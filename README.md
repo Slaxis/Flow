@@ -23,7 +23,7 @@ Lost among the commands? `flow-commands.html` (English and Portuguese) starts wi
 `/flow` are English words; what you write after them, in any language.
 
 **Three levels, one switch.** `/flow auto` (a new project's default): one iteration at a time, you only
-test. `/flow semi`: it stops for your yes on the plan of each release before building it. `/flow manual`:
+test. `/flow semi`: it stops for your yes on the plan of each release and on each pack before building it. `/flow manual`:
 it shows where you are and you run each skill. Move between them as the project moves: auto to prototype
 fast, semi and manual to work the details. `/flow doctor` shows the health of the code across the releases: the
 history of each measure and the smallest sequence of remedies. `/flow help` makes every stop say, in plain words, why it
@@ -88,7 +88,7 @@ your test; `/flow cases` shows which cases were already played, read from your n
 | see the plan | `/checklist` | a release, pack, feature or batch, read-only |
 | jot something down while it works | `/note` | keeps one loose note while Flow works, word for word, with no analysis; alone, it lists the ones waiting |
 | tell what you thought of the test | `/test-notes` | turns the notes of a hand test into the plan, with the loose ones `/note` kept |
-| group the next features into batches ready to run | `/pack` | reads which files each one touches and proposes the packs of the next release, each with an id, a name, what it brings and what it waits for, with the graph of who waits for whom and the pipelines, the ways to run them all, with one suggested. `/pack yes` writes them in the plan, where they stay the same until the release closes. From then on `/pack` shows the table of the release, a line for each pack: what is done, what comes next, what waits, and for what. It builds nothing; `/pack P1` builds that pack only, `/pack [P1, P3]` two at once, with the flags of `/feature`, and the report ends with the table updated |
+| group the next features into batches ready to run | `/pack` | reads which files each one touches and proposes the packs of the next release, each with an id, a name, what it brings and what it waits for, with the graph of who waits for whom and the pipelines, the ways to run them all, with one suggested. `/pack yes` writes them in the plan, where they stay the same until the release closes. From then on `/pack` shows the table of the release, a line for each pack: what is done, what comes next, what waits, and for what. It builds nothing; `/pack P1 --show` opens a line, with the graph of its features and its story; `/pack P1` builds that pack only, `/pack [P1, P3]` two at once, with the flags of `/feature`, and the report ends with the table updated |
 | build one feature, or a batch | `/feature` | plans, then builds, a feature or a batch; a feature that changes code goes through the hostile review before `dev`; `--delegate` gives the whole batch to one agent |
 | build everything up to a point | `/leap` | moves the pointer of the release to a feature and builds everything up to it, one by one or all at once by the mode, then asks for the hand test; alone, it shows the track, the order the features are built in |
 | open and follow PRs | `/pr` | opens, follows and merges the PRs into the integration branch |
@@ -159,6 +159,7 @@ skills/flow/scripts/case/     the case of a hand test: what varies, what was pla
 skills/flow/scripts/pack/     the next features in packs: the cut, its screen, the packs in the plan, what runs, how a batch is shared out among agents
   blocks.py                   the blocks of /pack: what goes together, and what may run at the same time
   table.py                    the table of a release: a line for each pack, and the one that comes next
+  show.py                     one pack opened: the graph of its features and its story
   packview.py                 the screen of the cut: the graph, the name and the story of each pack, the pipelines
   proposal.py                 the proposal of /pack while it waits for your yes
   cut.py                      your yes: the packs written in the roadmap

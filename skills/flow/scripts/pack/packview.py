@@ -93,9 +93,9 @@ def _marked(ways: dict, way: str | None) -> dict:
     return {way: ways[way], **ways} if way else ways
 
 
-def graph(blocks: list[dict]) -> list[str]:
+def graph(blocks: list[dict], label=None) -> list[str]:
     """The blocks by their names, each arrow drawn once: `──►` needs the one before ready, `┄┄►` only touches its files."""
-    name, left, out = {b["n"]: called(b) for b in blocks}, arrows(blocks), []
+    name, left, out = {b["n"]: (label or called)(b) for b in blocks}, arrows(blocks), []
     alone = set(name) - {n for pair in left for n in pair}
     while left:
         at = min(left)[0]
@@ -107,7 +107,7 @@ def graph(blocks: list[dict]) -> list[str]:
             line, bare, at = line + more, False, nxt[1]
             del left[nxt]
         out.append(line)
-    return out + [f"{name[n]}   ({T('pack.loose')})" for n in sorted(alone)]
+    return out + [name[n] if label else f"{name[n]}   ({T('pack.loose')})" for n in sorted(alone)]
 
 
 def _compare(ways: dict, one_writer: bool) -> list[str]:

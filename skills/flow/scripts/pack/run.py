@@ -19,10 +19,7 @@ FORMS = ("delegate", "subagents", split.MAX)
 
 def run(p, now, typed: str, requests: dict, flags: dict[str, bool], effort: str | None, high: list[str]) -> dict:
     """The command of the packs typed, `P1` or `[P1, P3]`, and what the split of it reads, when the files were foreseen."""
-    asked = list(dict.fromkeys(w.upper() for w in re.findall(r"[^\s,\[\]]+", typed)))
-    if why := other_meaning(p, now, asked):
-        raise ValueError(f"{why}. {T('pack.again')}")
-    packs = [_pack(p, now, k) for k in _known(p, now, asked, requests)]
+    packs = [_pack(p, now, k) for k in typed_packs(p, now, typed, requests)]
     ids = _ready(now, packs, requests)
     foreseen = {i: files for b in packs for i, files in b["cut"]["files"].items()}
     form = _form(now, packs, flags, foreseen)
@@ -31,6 +28,14 @@ def run(p, now, typed: str, requests: dict, flags: dict[str, bool], effort: str 
     entries = {i: {"files": foreseen[i], **({"opens_agents": True} if i in alone else {})} for i in ids if i in foreseen}
     return {"packs": [called(b) for b in packs], "run": _command(ids, form, flags, effort, high),
             "split": {**entries, "one_writer": any(b["cut"]["one_writer"] for b in packs)} if len(entries) == len(ids) else None}
+
+
+def typed_packs(p, now, typed: str, requests: dict) -> list[str]:
+    """The packs the author typed. An id that meant another one in a proposal of before is refused, by name."""
+    asked = list(dict.fromkeys(w.upper() for w in re.findall(r"[^\s,\[\]]+", typed)))
+    if why := other_meaning(p, now, asked):
+        raise ValueError(f"{why}. {T('pack.again')}")
+    return _known(p, now, asked, requests)
 
 
 def _pack(p, now, k: str) -> dict:

@@ -1,7 +1,7 @@
 ---
 name: pack
-description: Cut the next release of a Flow project in packs, a few features that go together, each with an id, a name and a story, and say how to run them - in series by one agent, or at the same time. Bare it shows the table of the open release, a line for each pack, or proposes the cut when no release has one, and builds nothing; /pack yes writes the proposal in the plan, as the packs of the next release; with an id (/pack P1, or /pack [P1, P3]) it runs that pack, by /feature. Use when the user runs /pack or /pack P1, or asks, in any language, which packs the release has and which comes next, how to group the next features, what can run in parallel, for a batch to hand to an agent, or to run a pack just proposed.
-argument-hint: "[new | yes | P1 | [P1, P3]] [--delegate | --subagents] [the flags of /feature]"
+description: Cut the next release of a Flow project in packs, a few features that go together, each with an id, a name and a story, and say how to run them - in series by one agent, or at the same time. Bare it shows the table of the open release, a line for each pack, or proposes the cut when no release has one, and builds nothing; /pack yes writes the proposal in the plan, as the packs of the next release; with an id (/pack P1, or /pack [P1, P3]) it runs that pack, by /feature; /pack P1 --show opens it, the graph of its features and its story, and builds nothing. Use when the user runs /pack or /pack P1, or asks, in any language, which packs the release has and which comes next, how to group the next features, what can run in parallel, for a batch to hand to an agent, or to run a pack just proposed.
+argument-hint: "[new | yes | P1 | [P1, P3] | P1 --show] [--delegate | --subagents] [the flags of /feature]"
 ---
 
 # /pack [new | yes | P1 | [P1, P3]] [--delegate | --subagents]
@@ -67,6 +67,11 @@ It builds nothing, writes nothing in the plan, and never starts what it proposes
 `/pack yes`, or a yes in any words to the proposal on the screen → `FLOW --pack yes`. It writes the packs, their stories and the
 release in the roadmap, and nothing else; paste what it prints. Commit it as the project commits its plan. Text that changes the proposal →
 the second call again, with the change.
+
+## `P1 --show`: open a line
+
+`FLOW --pack P1 --show`, pasted as it prints (F233): the graph of its features, the story the plan has of it, what it waits for, what to
+type next. It builds nothing: stop there.
 
 ## With ids: run
 

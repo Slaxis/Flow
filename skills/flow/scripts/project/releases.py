@@ -23,8 +23,8 @@ def named(now: Plan, name: str) -> dict | None:
 
 
 def of_pack(now: Plan, k: str) -> set[str]:
-    """The releases a pack is of: the one its row says, and those whose row names it."""
-    return {now["all_packs"][k]["release"], *(r["name"] for r in now.rows if k in r["packs"])} - {""}
+    """The releases a pack is of: the one its row says, where a dash says none, and those whose row names it."""
+    return {now["all_packs"][k]["release"].strip("—- "), *(r["name"] for r in now.rows if k in r["packs"])} - {""}
 
 
 def uncut(now: Plan) -> dict | None:

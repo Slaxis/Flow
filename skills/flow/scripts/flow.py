@@ -361,7 +361,8 @@ def cmd_pack(args, now: Plan) -> None:
         form = form_of(flag_words(args.flags))
         said, rest = answers(sys.stdin.buffer.read(), found, p.root)
         cut, held = propose(found, said)
-        cut, named = cuts.numbered(now, cut), uncut(now) or {"name": "", "sees": ""}
+        named = uncut(now) or {"name": "", "sees": ""}
+        cut = cuts.numbered(now, cut, rest["release"] or named["name"])
         if cut and rest["blocks"] is None:
             return _json({"release": named["name"], "sees": named["sees"], "blocks": blank(cut, found, said)}, 1)
         if cut:

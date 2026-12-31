@@ -162,6 +162,16 @@ class CutOfAReleaseTest(Written):
         self.flow("--pack", "yes")
         self.assertEqual(self.packs()["P4"], {"name": 'Som bom ([D] "assim")', "features": ["F3", "F2", "F1"], "release": "Barco"})
 
+    def test_a_dash_in_its_release_is_none_and_the_release_being_cut_is_its_own(self):
+        for cell, more, release in (("—", {}, "Barco"), ("Barco", {"releases": [("Barco", "—")]}, None), ("Barco", {}, "Barco")):
+            with self.subTest(cell=cell, release=release):
+                self.write({"F1": TODO, "F2": TODO}, packs=[("P4", "Som bom", "F1, F2", cell)], **more)
+                self.accept({"F1": ["a"], "F2": ["a"]}, release=release)
+                self.assertEqual(self.packs(), {"P4": {"name": "Som bom", "features": ["F1", "F2"], "release": "Barco"}})
+        self.write({"F1": TODO}, packs=[("P4", "Som bom", "F1", "Lancha")])
+        self.accept({"F1": ["a"]})
+        self.assertEqual(self.packs()["P5"]["name"], "Pack de F1 (de P4 Som bom)", "one of another release is not")
+
     def test_a_release_that_has_its_packs_is_never_cut_again_and_its_features_are_of_no_other_cut(self):
         self.write({"F1": TODO, "F2": ("todo", "F1"), "F3": TODO}, packs=[("P1", "Um", "F1", "Barco")], releases=[("Barco", "P1")])
         said = {c["id"]: c["held"] for c in json.loads(self.flow("--pack", "new"))["candidates"]}

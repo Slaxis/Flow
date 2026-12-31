@@ -14,12 +14,12 @@ from project.track import BUILT
 from sources.lang import T, name as said_as, names
 
 
-def numbered(now: Plan, blocks: list[dict]) -> list[dict]:
+def numbered(now: Plan, blocks: list[dict], release: str = "") -> list[dict]:
     """Each block by the id it will have in the plan. The one that is already a pack of the roadmap, with the same features left, is
-    that pack: it keeps its id and its name, unless two rows write that id. The others take the next free numbers."""
+    that pack: it keeps its id and its name, unless two rows write that id or it is of another `release`. The others take the next free numbers."""
     used = [int(k[1:]) for k in [*now["all_packs"], *(k for r in now.rows for k in r["packs"] if PACK.match(k))]]
     free, out = max(used, default=0) + 1, []
-    left = {frozenset(open_of(now, k)): k for k in now["all_packs"] if not of_pack(now, k) and k not in now.twice}
+    left = {frozenset(open_of(now, k)): k for k in now["all_packs"] if of_pack(now, k) <= {release} and k not in now.twice}
     for b in blocks:
         mine = left.get(frozenset(b["ids"]))
         out.append({**b, "id": mine or f"P{free}", "kept": bool(mine), **({"name": now["all_packs"][mine]["name"]} if mine else {})})
@@ -51,7 +51,7 @@ def accept(p, now: Plan, cut: dict) -> str:
         raise ValueError(f"{T('cut.gone', ids=', '.join(gone))}. {T('pack.again')}")
     if held := [i for i in ids if i in taken(now)]:
         raise ValueError(f"{T('cut.elsewhere', ids=', '.join(held))}. {T('pack.again')}")
-    if clash := [b["id"] for b in blocks if (b["id"] in now["all_packs"]) != b["kept"] or b["id"] in now.twice or b["kept"] and of_pack(now, b["id"])]:
+    if clash := [b["id"] for b in blocks if (b["id"] in now["all_packs"]) != b["kept"] or b["id"] in now.twice or b["kept"] and not of_pack(now, b["id"]) <= {name}]:
         raise ValueError(f"{T('cut.clash', ids=', '.join(clash))}. {T('pack.again')}")
     path = p.root / p.cfg.get("roadmap", DEFAULTS["roadmap"])
     with path.open(encoding="utf-8", newline="") as f:

@@ -5,7 +5,9 @@ from __future__ import annotations
 from ledger.energy import moment
 from sources.lang import T
 from ledger.ledger import ledger_lines
-from project.plan import Plan, Project, version, versions_proved
+from project.plan import Plan
+from project.project import Project
+from project.version import version, versions_proved
 from release.rc import ASKED_FIX, MOVED_ON, NO_RC, PROVEN, prover_test
 from health.satisfaction import _vkey, to_correct
 

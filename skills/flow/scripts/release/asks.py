@@ -5,7 +5,9 @@ import re
 
 from sources.gitwatch import git
 from sources.lang import T
-from project.plan import Plan, Project, Workspace
+from project.plan import Plan
+from project.project import Project
+from project.workspace import Workspace
 from release.rc import holds, move_lines, proof, tally
 
 ASKED, ADOPTED, DELIVERED, IN_USE, LOST = "asked", "adopted", "delivered", "in use", "unknown"
@@ -26,7 +28,7 @@ def why_missing(ws: Workspace, name: str) -> str:
 def request_status(asker: Project, req: dict, cache: dict | None = None) -> dict:
     """Where a request stands, read from the plan of the project asked and from the asker's checkout."""
     out = {**req, "from": asker.name, "key": f"{asker.name}:{req['id']}", "status": LOST, "note": ""}
-    target = asker.ws.project(req["to"]) if asker.ws and asker.name else None
+    target = Project.named(asker.ws, req["to"]) if asker.ws and asker.name else None
     if target is None:
         out["note"] = why_missing(asker.ws, req["to"]) if asker.ws and asker.name else T("req.no_workspace")
         return out
@@ -66,7 +68,7 @@ def inbox(p: Project) -> list[dict]:
         return []
     out, cache = [], {}
     for name in p.ws.projects:
-        other = p.ws.project(name)
+        other = Project.named(p.ws, name)
         if other is None or other.home == p.home:
             continue
         theirs = cache.get(other.home) or cache.setdefault(other.home, Plan.load(other))

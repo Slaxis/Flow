@@ -9,7 +9,7 @@ from pathlib import Path
 
 from sources.gitwatch import git
 from sources.lang import T
-from project.plan import DEFAULTS
+from project.project import DEFAULTS, Project
 from ledger.ledger import ledger_lines
 
 RC = re.compile(r"v(\d+)\.(\d+)\.(\d+)-rc\.?(\d+)")
@@ -59,7 +59,7 @@ def verdicts(p, asked: dict[str, list[str]]) -> dict[str, dict]:
     fell on it, or the requests the triage opened for it (`asked`, by the name of the library)."""
     out = {}
     for name, path in p.uses.items():
-        lib = p.ws.project(name) if p.ws else None
+        lib = Project.named(p.ws, name) if p.ws else None
         at = rc_at(p.home / path, lib.root if lib else None)
         if at:
             mine = asked.get(name.lower(), [])
@@ -98,7 +98,7 @@ def users(lib) -> list[tuple]:
     """The projects of the workspace that check the library out, each with the folder of its checkout."""
     out = []
     for name in lib.ws.projects:
-        other = lib.ws.project(name)
+        other = Project.named(lib.ws, name)
         path = other and next((v for k, v in other.uses.items() if k.lower() == lib.name.lower()), None)
         if path and other.home != lib.home:
             out.append((other, other.home / path))
@@ -250,7 +250,7 @@ def move_lines(now) -> list[str]:
     p = now.project
     out = []
     for lib, items in moving(now).items():
-        other = p.ws.project(lib) if p.ws else None
+        other = Project.named(p.ws, lib) if p.ws else None
         new = newest(other.root if other else p.home / p.uses[lib])
         out += [T("rc.ahead", lib=lib, new=new, item=item, tag=tag)
                 for item, tag in items if new and _rank(tag) < _rank(new)]

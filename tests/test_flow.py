@@ -106,7 +106,7 @@ class FlowTest(unittest.TestCase):
         sys.path.insert(0, str(SCRIPT.parent))
         try:
             from ledger.ledger import read_ledger
-            from project.plan import Project
+            from project.project import Project
         finally:
             sys.path.pop(0)
         for name, (raw, versions, unread) in cases.items():
@@ -826,8 +826,10 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(self.own_modules("lang.py"), set(), "the words depend on nothing")
 
     def test_the_plan_knows_only_git(self):
-        # T47: everything depends on plan.py, so it depends on nothing of Flow but the adapter of git
-        self.assertEqual(self.own_modules("plan.py"), {"gitwatch", "lang"})
+        # T47: everything depends on the folder project, so it depends on nothing of Flow but the adapter of git and the words
+        for script in (SCRIPT.parent / "project").glob("[a-z]*.py"):
+            self.assertLessEqual(self.own_modules(script.name) - {f.stem for f in script.parent.glob("*.py")}, {"gitwatch", "lang", "lines"}, script.name)
+        self.assertEqual(self.own_modules("workspace.py"), set(), "a workspace knows no project: Project.named finds one in it")
 
     def test_each_file_of_flow_knows_only_its_subject(self):
         # T101: what was taken out of flow.py and of scoreboard.py stays apart from what it does not need
@@ -865,6 +867,7 @@ class FlowTest(unittest.TestCase):
         import canon_stats
         found = canon_stats.analyze(str(SCRIPT.parents[3]))
         self.assertEqual((found["graph"]["package_cycles"], found["summary"]["module_cycles"]), ([], 0))
+        self.assertEqual((found["objects"]["files"], found["objects"]["folders"]), ([], []), "one class per file (F239)")
 
     def test_the_commands_run_from_any_folder(self):
         with tempfile.TemporaryDirectory() as elsewhere:
@@ -877,7 +880,8 @@ class FlowTest(unittest.TestCase):
     def test_the_plan_saved_is_the_plan_read(self):
         # T47: Plan is the dict --save keeps and --json prints, so --since compares the two key by key
         sys.path.insert(0, str(SCRIPT.parent))
-        from project.plan import Plan, Project
+        from project.plan import Plan
+        from project.project import Project
         now = Plan.load(Project.at(self.dir))
         self.run_flow("--save", "kept.json")
         kept = json.loads((self.dir / "kept.json").read_text(encoding="utf-8"))
@@ -890,7 +894,8 @@ class FlowTest(unittest.TestCase):
 
     def test_a_plan_of_a_revision_is_the_plan_of_that_commit(self):
         sys.path.insert(0, str(SCRIPT.parent))
-        from project.plan import Plan, Project
+        from project.plan import Plan
+        from project.project import Project
         p = Project.at(self.dir)
         committed = Plan.load(p)
         self.set_states(F2="built", F3="dev")
@@ -905,7 +910,7 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(self.own_modules("notes.py"), {"lang", "lines"})
         self.assertEqual(self.own_modules("lines.py"), set())
         self.assertEqual(self.own_modules("energy.py"), {"lang"})
-        self.assertLessEqual(self.own_modules("rc.py"), {"gitwatch", "plan", "ledger", "lang"})  # P59: under the commands
+        self.assertLessEqual(self.own_modules("rc.py"), {"gitwatch", "project", "ledger", "lang"})  # P59: under the commands
 
     def test_every_command_of_the_table_is_an_option(self):
         # T46: a name of the table that no option sets would never run, or would break every call
@@ -1565,7 +1570,7 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(self.run_flow("--doctor", "--json").strip(), "null")
         sys.path.insert(0, str(SCRIPT.parent))
         from health import doctor
-        from project.plan import Project
+        from project.project import Project
         self.assertEqual(doctor.level(Project.find(self.dir, None)), doctor.QUIET)
 
     # F167, decision 0023: the process calls the doctor. First, the author's answer to its first remedy.

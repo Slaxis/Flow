@@ -178,8 +178,11 @@ skills/flow/scripts/sources/ what Flow reads from outside itself: the words of e
   lines.py                   a file of one JSON per line (the ledger, the loose notes), read so that a damaged line loses no other
   gitwatch.py                what git and gh prove, for flow.py: it knows nothing of the plan
 skills/flow/scripts/project/ what a Flow project is: its folder, its workspace, its plan, its track and its loose notes
-  plan.py                    what a project is: Project, Workspace and the Plan read from its files; it knows
-                             only gitwatch.py, and every other file may depend on it
+  project.py                 a project: its folder and flow.json, found from the current folder or by its name in a workspace
+  workspace.py               the folder above several projects, and their names; it opens none of them
+  plan.py                    the plan, read from the roadmap and the checklist, and the states written back
+  tables.py                  the markdown tables the plan is written in, and the column a header names
+  version.py                 the versions a text names
   track.py                   the track: the order the author left, the pointer of the release, the stretch up to it
   notes.py                   the loose notes of /note, in a folder of the project that ignores itself
 skills/flow/scripts/ledger/  the ledger of a project: the file, and what each batch in it really cost
@@ -291,8 +294,9 @@ follows a file that moved, so a move does not empty the measures that read it.
 ### The scripts of Flow in folders (T103)
 
 Each subject of the scripts is a folder, and `__init__.py` says it in one line. The folders depend in one direction, the order of
-`.flow/layers.toml`, where each one is a layer. `flow.py` and `update.py` keep their place, with `canon_stats.py` and
-`targets.py`: the skills, the installers and the hook written in the `settings.json` of who installed Flow call them there. What
+`.flow/layers.toml`, where each one is a layer. The folder `project` knows only `sources`, and every other may depend on it;
+inside it, a workspace knows the names of its projects and opens none, so `Project` finds one by name and the two close no cycle.
+`flow.py` and `update.py` keep their place, with `canon_stats.py` and `targets.py`: the skills, the installers and the hook written in the `settings.json` of who installed Flow call them there. What
 Flow prints did not change: the goldens of the Vila are the same.
 
 ### The principles of the tree (F239)

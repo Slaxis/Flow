@@ -132,7 +132,11 @@ skills/flow/scripts/sources/  what Flow reads from outside itself: the words of 
   lines.py                    a file of one JSON per line, read so that a damaged line loses no other
   gitwatch.py                 what git and gh prove of the plan, for --sync
 skills/flow/scripts/project/  what a Flow project is: its folder, its workspace, its plan, its track and its loose notes
-  plan.py                     what a project is: its folder, its workspace, its plan
+  project.py                  a project: its folder and its flow.json
+  workspace.py                the folder above several projects, and their names
+  plan.py                     the plan, read from the roadmap and the checklist
+  tables.py                   the markdown tables of the plan
+  version.py                  the versions a text names
   track.py                    the order of the features, and the pointer of the release on it
   notes.py                    the loose notes of /note
 skills/flow/scripts/ledger/   the ledger of a project: the file, and what each batch in it really cost

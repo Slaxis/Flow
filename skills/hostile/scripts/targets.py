@@ -22,7 +22,9 @@ from pathlib import Path
 
 SKILLS = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SKILLS / "flow" / "scripts"))
-from project.plan import Plan, Project, cells, state_column  # noqa: E402
+from project.plan import Plan  # noqa: E402
+from project.project import Project  # noqa: E402
+from project.tables import cells, state_column  # noqa: E402
 
 FOUND = ("bugs", "old", "known", "hypotheses", "questions", "tokens")
 # An item the review found says so in its row, or names its red test. One about the review itself comes too: no word

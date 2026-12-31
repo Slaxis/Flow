@@ -1,203 +1,22 @@
-"""What a Flow project is: its folder and flow.json, the workspace around it, and its plan, read from the roadmap
-and the checklist. Everything else of Flow depends on this file; it depends only on gitwatch.py and lang.py."""
+"""The plan of a project, read from the roadmap and the checklist, and the states written back."""
 from __future__ import annotations
 
-import json
 import re
-import sys
-from pathlib import Path
 
-from sources.gitwatch import git
-from sources.lang import FALLBACK, languages, names, written_in
+from project.project import DEFAULTS, Project
+from project.tables import cells, column, state_column, tables
+from project.version import project_version, version
+from sources.lang import names
 
-VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
-VERSION_NAMED = re.compile(r"(?<!\d)(?<!\d\.)" + VERSION.pattern + r"(?!\.?\d)")  # not a piece of 0.2.0.1
 PACK = re.compile(r"^P\d+$")
 STATES = ["todo", "doing", "built", "review", "dev", "done"]
-
-DEFAULTS = {"roadmap": "docs/ROADMAP.md", "checklist": "docs/CHECKLIST.md", "version": "VERSION"}
 REQUEST = re.compile(r"^R\d+$")
 ORIGIN = re.compile(r"(?<![\w-])([\w-]+):(R\d+)\b")
-WORKSPACE = "flow-workspace.json"
-
-
-# ---------------------------------------------------------------- the project
-
-class Workspace:
-    """The folder above several projects, and the names they call each other by."""
-
-    def __init__(self, folder: Path, cfg: dict):
-        self.home, self.cfg = folder, cfg
-        self.title = cfg.get("title", folder.name)
-        self.projects = {name: (folder / path).resolve() for name, path in cfg.get("projects", {}).items()}
-
-    @classmethod
-    def find(cls, start: Path) -> "Workspace | None":
-        for folder in [start, *start.parents]:
-            cfg = folder / ".claude" / WORKSPACE
-            if cfg.is_file():
-                return cls(folder, json.loads(cfg.read_text(encoding="utf-8")))
-        return None
-
-    def name_of(self, home: Path) -> str | None:
-        return next((n for n, path in self.projects.items() if path == home.resolve()), None)
-
-    def project(self, name: str) -> "Project | None":
-        path = next((v for n, v in self.projects.items() if n.lower() == name.lower()), None)
-        return Project.at(path, self) if path else None
-
-
-class Project:
-    def __init__(self, home: Path, cfg_path: Path, ws: Workspace | None = None):
-        self.home, self.cfg_path = home, cfg_path
-        self.cfg = c = json.loads(cfg_path.read_text(encoding="utf-8"))
-        self.ws = ws if ws is not None else Workspace.find(home)
-        self.name = self.ws.name_of(home) if self.ws else None
-        self.root = (self.home / c.get("root", ".")).resolve()
-        self.title = c.get("title", self.home.name)
-        self.item = re.compile(r"^[%s]\d+[a-z]?$" % re.escape(c.get("ids", "FT")))
-        self.hand = set(c.get("hand_proof", []))
-        # "auto": bare /flow runs the steps itself until a stop that is the author's; with no field, manual
-        # (decision 0009: the projects of before stay as they were; /flow init writes "auto" in a new one)
-        self.mode = c.get("mode", "manual")
-        self.branches = c.get("branches", {})
-        self.integration = self.branches.get("integration")
-        self.ship = c.get("ship", "pr" if self.integration else "direct")
-        self.limits = {k: int(v) for k, v in c.get("limits", {"built": 5, "review": 3}).items()}
-        self.provider = c.get("provider", "none")
-        self.uses = c.get("uses", {})
-        # the projects whose hand test is this library's own (F113), by their names in the workspace
-        named = c.get("provers", [])
-        self.provers = [n.lower() for n in named if isinstance(n, str)] if isinstance(named, list) else []
-
-    @property
-    def language(self) -> str:
-        """The language Flow prints in here (F47): `language` of flow.json; with none, the one the plan is written
-        in, by the headers of its tables; with no plan to tell it by, English."""
-        return self.language_from[0]
-
-    @property
-    def language_from(self) -> tuple[str, str]:
-        """The language, and where it comes from: `kept` in flow.json, the `plan`, or the `default`."""
-        named = self.cfg.get("language")
-        if isinstance(named, str) and named in languages():
-            return named, "kept"
-        headers = {c for key in ("checklist", "roadmap") for header, _ in tables(self.read(key)) for c in header}
-        found = written_in(headers)
-        return (found, "plan") if found else (FALLBACK, "default")
-
-    @classmethod
-    def at(cls, folder: Path, ws: Workspace | None = None) -> "Project | None":
-        cfg = folder / ".claude" / "flow.json"
-        return cls(folder, cfg, ws) if cfg.is_file() else None
-
-    @classmethod
-    def find(cls, start: Path, name: str | None = None) -> "Project":
-        """The project named, or the nearest one from `start` up, or the home of the workspace there."""
-        if name:
-            ws = Workspace.find(start)
-            if ws is None:
-                sys.exit(f"flow: --project {name} needs a .claude/{WORKSPACE} from here up")
-            found = ws.project(name)
-            if found is None:
-                sys.exit(f"flow: no project `{name}` with a flow.json in {ws.home} "
-                         f"(the workspace names: {', '.join(ws.projects) or 'none'})")
-            return found
-        for folder in [start, *start.parents]:
-            found = cls.at(folder)
-            if found:
-                return found
-            if (folder / ".claude" / WORKSPACE).is_file():
-                ws = Workspace.find(folder)
-                home = ws.project(ws.cfg["home"]) if ws.cfg.get("home") else None
-                if home:
-                    return home
-                sys.exit(f"flow: {folder} is a workspace with no project of its own; go into one, or name it "
-                         f"with --project ({', '.join(ws.projects) or 'none yet'}); --workspace lists them")
-        sys.exit("flow: no .claude/flow.json from here up; /flow explains how to start one")
-
-    def read(self, key: str, rev: str | None = None) -> str:
-        rel = self.cfg.get(key, DEFAULTS.get(key, key))
-        if rev is None:
-            path = self.root / rel
-            return path.read_text(encoding="utf-8") if path.is_file() else ""
-        if not self.cfg.get("git"):
-            sys.exit("flow: the docs of this project are not in git; use --save and --since FILE")
-        out = git(self.root, "show", f"{rev}:{rel}")
-        return out or ""
-
-
-# ---------------------------------------------------------------- reading the plan
-
-def cells(line: str) -> list[str]:
-    return [p.strip() for p in re.split(r"(?<!\\)\|", line.strip())[1:-1]]
-
-
-def tables(text: str) -> list[tuple[list[str], list[list[str]]]]:
-    found, header, rows = [], None, []
-    for line in text.splitlines() + [""]:
-        if line.lstrip().startswith("|"):
-            row = cells(line)
-            if header is None:
-                header = row
-            elif row and all(c and set(c) <= set("-: ") for c in row):
-                continue
-            else:
-                rows.append(row)
-        elif header is not None:
-            found.append((header, rows))
-            header, rows = None, []
-    return found
-
-
-def version(text: str) -> tuple[int, int, int] | None:
-    m = VERSION.search(text or "")
-    return (int(m[1]), int(m[2]), int(m[3])) if m else None
-
-
-def versions_in(text: str) -> set[tuple[int, int, int]]:
-    """Every version a text of the author names, with a `v` or not, also at the end of a sentence (F61)."""
-    return {tuple(map(int, m)) for m in VERSION_NAMED.findall(text or "")}
-
-
-STARTS_WITH_VERSION = re.compile(r"\W*v?" + VERSION.pattern + r"(?!\.?\d)")
-
-
-def versions_proved(proof: str) -> set[tuple[int, int, int]]:
-    """The versions the proof of the hand-test item proves. Its entries are separated by `;`, each one
-    `date · version · what was used · the author's words`: an entry proves the version it starts with, the one its
-    first or second field opens with, not one its words mention (F77). So a `;` inside the words proves nothing: what
-    follows it does not open with a version. A proof with no `·` at all is free text, read as a person writes it."""
-    proof = proof or ""
-    if "·" not in proof:
-        return versions_in(proof)
-    heads = (STARTS_WITH_VERSION.match(field) for entry in proof.split(";") for field in entry.split("·")[:2])
-    return {tuple(map(int, m.groups())) for m in heads if m}
-
-
-def project_version(text: str) -> str:
-    for pattern in (r'config/version\s*=\s*"([^"]+)"', r'(?m)^version\s*=\s*"([^"]+)"', r'"version"\s*:\s*"([^"]+)"'):
-        m = re.search(pattern, text)
-        if m and version(m[1]):
-            return ".".join(map(str, version(m[1])))
-    v = version(text)
-    return ".".join(map(str, v)) if v else "0.0.0"
 
 
 def _order(i: str) -> tuple[str, int, str]:
     m = re.match(r"([A-Z]+)(\d+)(.*)", i)
     return (m[1], int(m[2]), m[3]) if m else (i, 0, "")
-
-
-def state_column(header: list[str]) -> int | None:
-    for name in names("headers", "state"):
-        if name in header:
-            return header.index(name)
-    return None
-
-
-def column(header: list[str], *names: str) -> int | None:
-    return next((header.index(n) for n in names if n in header), None)
 
 
 def _read_items(p: Project, header: list[str], rows: list[list[str]], road: dict) -> None:

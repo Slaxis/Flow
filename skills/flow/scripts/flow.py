@@ -138,7 +138,10 @@ from sources.lang import T, languages, use, read as words_of
 from ledger.ledger import REVIEWED, ledger_lines
 from project.notes import keep_note, named as named_notes, note_table, take, waiting
 from pack.packview import blank, pipelines, told, view
-from project.plan import DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, versions_in, write_states
+from project.plan import Plan, STATES, write_states
+from project.project import DEFAULTS, Project
+from project.version import versions_in
+from project.workspace import WORKSPACE, Workspace
 from release.rc import proof, proof_lines, verdict_lines, verdicts
 from health.satisfaction import counts, hand_test, instruction_quality, notes_line, parse_notes, quality_line, satisfaction, satisfaction_line
 from health.scoreboard import CANON_MEASURES, canon, canon_delta, ledger, quadrant_table, quadrants
@@ -197,7 +200,7 @@ def cmd_words(args) -> None:
 def workspace_language(ws: Workspace) -> str | None:
     """The language a workspace is shown in: the one of its home, else of the first project it has."""
     home = ws.cfg.get("home")
-    return next((p.language for n in ([home] if home else []) + list(ws.projects) if (p := ws.project(n))), None)
+    return next((p.language for n in ([home] if home else []) + list(ws.projects) if (p := Project.named(ws, n))), None)
 
 
 def cmd_workspace(args) -> None:

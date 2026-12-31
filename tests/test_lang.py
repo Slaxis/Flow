@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "skills" / "flow" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 from sources import lang  # noqa: E402
-from project.plan import Project  # noqa: E402
+from project.project import Project  # noqa: E402
 
 BLANK = re.compile(r"\{(\w+)\}")
 PORTUGUESE = re.compile(r"[áàâãéêíóôõúç]|\b(não|você|está|são|ainda|feitas|nenhum|nenhuma|projeto|pedido|trilha|ponteiro)\b", re.I)

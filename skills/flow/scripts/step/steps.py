@@ -6,7 +6,8 @@ from pack import split
 from release.asks import ASKED, inbox
 from health.doctor import MARK, URGENT, due, exam, level
 from sources.lang import T, name as said_as
-from project.plan import Plan, Project
+from project.plan import Plan
+from project.project import Project
 from release.proof import closed_by, proof_wait, test_stage
 from step.settings import KEPT_FLAGS, PASS_FLAGS, flags_on, remedy_of
 from project.track import pointer, stretch

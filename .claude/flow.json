@@ -16,7 +16,7 @@
   "origin": "harvested",
   "branches": {"integration": "dev", "stable": "main", "feature": "feature/"},
   "limits": {"built": 5, "review": 3},
-  "core": ["skills/flow/scripts/flow.py", "skills/flow/scripts/project/plan.py", "skills/flow/scripts/health/scoreboard.py",
+  "core": ["skills/flow/scripts/flow.py", "skills/flow/scripts/project/plan.py", "skills/flow/scripts/project/project.py", "skills/flow/scripts/health/scoreboard.py",
            "skills/flow/scripts/ledger/ledger.py", "skills/flow/scripts/step/settings.py", "skills/flow/scripts/step/steps.py",
            "skills/flow/scripts/health/doctor.py", "skills/canon/scripts/canon_stats.py", "skills/canon/scripts/canon/board.py"],
   "uses": {},

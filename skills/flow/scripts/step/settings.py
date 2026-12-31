@@ -9,7 +9,7 @@ from pack import split
 from health.doctor import HORIZON, SCHEDULES, by_hand, said_limits
 from step.engines import BY_DEFAULT, EFFORTS
 from sources.lang import T, languages, read as words_of
-from project.plan import DEFAULTS, Project
+from project.project import DEFAULTS, Project
 
 # What differs between the ways of working. A preset only fills these fields of flow.json; a project
 # changes any of them afterwards.

@@ -10,7 +10,9 @@ from sources.gitwatch import git, observe
 from sources.lang import T, names
 from ledger.ledger import unread_line
 from project.notes import note_lines
-from project.plan import Plan, Project, STATES, Workspace, _order
+from project.plan import Plan, STATES, _order
+from project.project import Project
+from project.workspace import Workspace
 from release.rc import move_problems, proof, proof_lines, users
 from health.satisfaction import satisfaction, satisfaction_line
 from step.settings import CLOSES, GROWS, STILL, WRONG, flag_warnings, preset_drift
@@ -43,7 +45,7 @@ def workspace_table(ws: Workspace) -> list[str]:
                    + f" | {new or ''} | {count} | {nxt} |")
     out += [""] + reds if reds else []
     for name in ws.projects:  # under the table: the rc each library has in proof, and who proved it (F112)
-        pr = (p := ws.project(name)) and proof(p)
+        pr = (p := Project.named(ws, name)) and proof(p)
         out += [""] + proof_lines(pr) if pr else []
     return out
 

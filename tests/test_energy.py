@@ -175,7 +175,7 @@ class EnergyTest(unittest.TestCase):
     def test_the_answer_that_calls_the_ledger_counts_in_one_line_only(self):
         sys.path.insert(0, str(SCRIPT.parent))
         from health import scoreboard
-        from project.plan import Project
+        from project.project import Project
         called = (NOW - dt.timedelta(minutes=10)).replace(microsecond=700_000)
 
         def line(at):

@@ -14,7 +14,7 @@ from pack.blocks import form_of, needs_of
 from sources.lang import T
 from sources.lines import hide
 from pack.packview import call, called, lettered
-from project.plan import tables
+from project.tables import tables
 from project.track import BUILT
 
 FILE = ".claude/flow-packs/last.json"

@@ -72,9 +72,26 @@ Each module, class and function has one reason to change.
 - **Why here:** McCabe 1976 and the cohesion of Stevens et al. 1974; the link between complexity and defects is much
   studied, and is partly explained by size.
 - **Applies:** when there is code.
-- **Signs:** `functions.worst` (cyclomatic complexity > 10, McCabe 1976); `largest_classes`;
+- **Signs:** `functions.worst` (cyclomatic complexity > 10, McCabe 1976); `largest_classes`; `objects` (below);
   `utils/helpers/common` modules that become a dumping ground; `history.cochange_code` (code files that always
   change together; with `same_package: false`, a boundary in the wrong place). A judgment from the reading.
+
+**The principles of the tree** (F239). [D] 2026-12-29 · "você bate o olho na árvore de arquivos e entende a modularização,
+porque tá tudo escrito usando pastas como namespace e arquivos como os objetos finais". They hold for every kind of
+project: one class per file, the file named after the final object, the abstraction left to the folders. [P] `objects`
+in the JSON names what is out of them, and only where the names prove it. It is a check, not a measure: it has no zone and
+enters no score.
+
+| It names | When | It leaves alone |
+|---|---|---|
+| a file with two classes | two or more public classes at the top of one file (Python; JavaScript and TypeScript, by `class` of the language file) | private ones (`_Name`), nested ones, a file of errors only |
+| a file of functions with two subjects | no class in it, and the same three verbs over two things that never call each other (`create_`, `update_`, `delete_`, of `order` and of `user`; Python) | two verbs only (`from_`, `to_`), and what the names do not say |
+| a folder that mixes subjects | two prefixes with the same two endings (`order_model`, `order_service`, `invoice_model`, `invoice_service`), in any language with a graph | a folder that is one layer (`order`, `order_item`, `user`) |
+
+Tests are not looked at. In GDScript the engine already gives one class to each file, so only the folders are. Silence is no
+praise: a file may mix subjects under names that do not show it, and that is for the reading. Run on 2026-12-31 over the
+2,873 files of functions and 505 folders of an installed Python (its library and packages), the second row named 5 files and the
+third 7 folders. With `--since <commit>`, what was so at that commit is left out, also when it moved or changed name.
 
 ## C5. Limited context
 To change a part, the agent needs to read little beyond it.

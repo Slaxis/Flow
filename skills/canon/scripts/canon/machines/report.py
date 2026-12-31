@@ -82,7 +82,7 @@ def graph_section(py_files, lang_used, languages, no_graph, blind_spots, parse_e
 
 
 @machine("report")
-def report(root, summary, size, graph, layers, function_view, tests, dup, dead, hist, top):
+def report(root, summary, size, graph, layers, function_view, tests, dup, dead, objects, hist, top):
     """The whole report, in the order it is written."""
     return {"report": {
         "schema": SCHEMA,
@@ -98,5 +98,6 @@ def report(root, summary, size, graph, layers, function_view, tests, dup, dead, 
         "tests": tests,
         "duplication": dup,
         "dead_code_candidates": dead[:top],
+        "objects": objects,
         "history": hist,
     }}

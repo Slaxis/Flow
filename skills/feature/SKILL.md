@@ -103,6 +103,8 @@ out; say so and point to `/pr`. The release closes, as always, with `/release --
    - seeded and deterministic: the same input and seed give the same output;
    - data, not branches: numbers, vocabulary and content live in data files; no code branches on the id
      of a piece of content;
+   - **the tree shows the modules** (F239; contract, section 6): one class per file, named after it, the folders as the
+     namespace. What this feature adds is born so; the close of the batch names what was not;
    - **the ladder** (F29), for each piece the machine fills, after reading the code it touches: stop at
      the first rung that holds. 1 does it need to exist? 2 is it already in this code? 3 does the
      language's standard library do it? 4 does the platform (the browser, the engine, the system)? 5 an
@@ -224,7 +226,8 @@ session → say so, and build here with `--dont-ask`.
     (the file of step 5: the line keeps the state before, what was recommended and the state after; a line is never edited later),
     with `--hostile bugs=<n>,old=<n>,known=<n>,hypotheses=<n>,questions=<n>,items=<n>,tokens=<n>` when the batch was
     reviewed (the sum of its features), and the `--effort`, the `--high` and the `--flags` the author typed for this batch (`--flags subagents,max` for the most parallel split).
-    Under its JSON line it prints **the block of the turn** (F142): the report opens with it, as it prints.
+    Under its JSON line it prints **the block of the turn** (F142): the report opens with it, as it prints, with the 🗂️ lines that come
+    after it, when there are any (F239).
 17. **The report,** for someone about to try it, in the author's language, 40 lines at most, in the
     template of `flow.md`. With no template:
 

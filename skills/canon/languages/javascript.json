@@ -11,6 +11,7 @@
  ],
  "test_file": "\\.(test|spec)\\.[jt]sx?$",
  "test_case": "\\b(?:it|test)\\s*\\(",
+ "class": "(?m)^(?:export\\s+)?(?:default\\s+)?(?:abstract\\s+)?class\\s+([A-Za-z_$][\\w$]*)([^{;\\n]*)\\{",
  "refer_path": [
   "(?:import\\s+(?:[^'\"]*?\\s+from\\s+)?|export\\s+[^'\"]*?\\s+from\\s+|require\\(\\s*|import\\(\\s*)['\"]([^'\"]+)['\"]"
  ],

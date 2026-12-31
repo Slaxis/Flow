@@ -56,6 +56,8 @@ your test; `/flow cases` shows which cases were already played, read from your n
   says when a remedy is due; the remedy (`/canon <remedy>`) proposes items for the plan, as the notes of your
   test do. When one is due every report says so, and `/flow` asks before starting anything new (in `auto` it
   applies the first remedy). A no is kept and the alert goes on; at urgent a release closes only with your yes.
+- **The tree shows the modules.** Folders are the namespace, files are the objects: one class per file, named after it. Flow
+  builds this way in every project, and when a batch closes a script names each file or folder that batch left otherwise.
 - **🔒 Never without you.** Nothing is pushed, opened or written in your name without `--act`, and a
   release closes only after your hand test. A skill run alone stops for your yes; `--dont-ask`,
   `--release`, `--delegate`, `--subagents`, `--verify` and `--tracker` each open one thing. With `/feature [F1, F2]

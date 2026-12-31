@@ -1,8 +1,11 @@
 """Measures a repository as a canon (Flow). Standard library only; it does not run the repo's code.
 
 Usage:
-  python canon_stats.py [ROOT] [--layers FILE] [--out FILE.json] [--history FILE.jsonl] [--top N] [--no-git]
+  python canon_stats.py [ROOT] [--layers FILE] [--out FILE.json] [--history FILE.jsonl] [--top N] [--no-git] [--since REV]
   python canon_stats.py --pipeline      the machines that measure, in the order they run
+
+`--since REV` keeps in `objects` only what was made after that commit: a file with two classes, or a folder that mixes
+subjects, that was already so is not named.
 
 Output: JSON with size, dependency graph, layers, tests, duplication, dead code
 candidates and git history. Tokens are estimated (characters / 4).
@@ -25,20 +28,21 @@ if HERE not in sys.path:  # `python -P` and PYTHONSAFEPATH leave the folder of t
     sys.path.insert(0, HERE)
 
 from canon.board import run_machines, show_pipeline  # noqa: E402
-from canon.machines import code, history, reading, report, tests  # noqa: E402
+from canon.machines import code, history, objects, reading, report, tests  # noqa: E402
 
-GIVEN = ("root", "layers_path", "top", "use_git")  # what `analyze` puts on the board before any machine runs
+GIVEN = ("root", "layers_path", "top", "use_git", "since")  # what `analyze` puts on the board before any machine runs
 # Every machine of the canon. Inside a level of the pipeline the order is the order of this list.
 MACHINES = [
     reading.read_files, reading.sizes, reading.python_graph, reading.language_graphs, reading.whole_graph,
     reading.source_graph, code.module_measures, code.package_measures, code.layer_measures, tests.test_reach,
     tests.test_measures, code.dead_code, history.history, code.function_measures, code.duplicated_code,
+    objects.objects,
     report.summarize, report.size_section, report.graph_section, report.report]
 
 
-def analyze(root, layers_path=None, top=10, use_git=True):
+def analyze(root, layers_path=None, top=10, use_git=True, since=None):
     """The measures of a repo as a canon: the machines, run over one board in the order `pipeline` gives."""
-    given = dict(zip(GIVEN, (os.path.abspath(root), layers_path, top, use_git)))
+    given = dict(zip(GIVEN, (os.path.abspath(root), layers_path, top, use_git, since)))
     return run_machines(MACHINES, given)["report"]
 
 
@@ -83,13 +87,14 @@ def main(argv=None):
     p.add_argument("--history", help="appends one summary line to this .jsonl")
     p.add_argument("--top", type=int, default=10)
     p.add_argument("--no-git", action="store_true")
+    p.add_argument("--since", metavar="REV", help="names only the files and folders that left the principles after REV")
     p.add_argument("--pipeline", action="store_true", help="prints the machines in the order they run, and stops")
     a = p.parse_args(argv)
     if a.pipeline:
         print(show_pipeline(MACHINES, GIVEN))
         return 0
     layers = a.layers or os.path.join(a.root, ".flow", "layers.toml")
-    data = analyze(a.root, layers, a.top, not a.no_git)
+    data = analyze(a.root, layers, a.top, not a.no_git, a.since)
     text = json.dumps(data, ensure_ascii=False, indent=1, default=int)
     if a.out:
         os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)

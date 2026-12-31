@@ -1,0 +1,101 @@
+"""The machine of the principles of the tree (F239): folders are the namespace, files are the objects. It names the files
+that hold more than one object and the folders that mix subjects, and only where the names prove it: silence is no praise."""
+import os
+import re
+from collections import defaultdict
+
+from . import machine
+from ..git import at_revision, text_at
+from ..languages import lang_of
+from ..python import py_analyze
+
+AN_ERROR = re.compile(r"(Error|Exception|Warning)\b")
+SAME_VERBS = 3  # create, update and delete, of an order and of a user: with 2, to_x and from_x would do
+SAME_ROLES = 2  # order_model, order_service, invoice_model, invoice_service
+
+
+def words(name):
+    name = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name)
+    return tuple(w.lower() for w in re.split(r"[^A-Za-z0-9]+", name) if w)
+
+
+def sharing(by, least, apart=lambda a, b: True):
+    """The subjects that repeat among them at least so many verbs or roles."""
+    found = {s for a in by for b in by if a < b and len(by[a].keys() & by[b].keys()) >= least and apart(a, b) for s in (a, b)}
+    return ["_".join(s) for s in sorted(found)]
+
+
+def many_classes(classes):
+    """The classes of a file with more than one. A private one is a detail of the other, and the errors of a part may share
+    one file, which is then their object."""
+    seen = [(name, bases) for name, bases in classes if not name.startswith("_")]
+    errors = all(AN_ERROR.search(" ".join([name, *bases])) for name, bases in seen)
+    return [name for name, _ in seen] if len(seen) > 1 and not errors else []
+
+
+def function_subjects(functions):
+    """In a file of functions, which has no class to name it, the subjects its functions are of: the same verbs over two
+    things that never call each other."""
+    by = defaultdict(dict)
+    for name in functions:
+        verb, *thing = words(name) or ("",)
+        if thing and not name.startswith("_"):
+            by[tuple(thing)][verb] = name
+
+    def apart(a, b):
+        one, other = set(by[a].values()), set(by[b].values())
+        return not (set().union(*(functions[f] for f in one)) & other or set().union(*(functions[f] for f in other)) & one)
+    return sharing(by, SAME_VERBS, apart)
+
+
+def folder_subjects(files):
+    """The subjects written in the names of the files of one folder that should be folders in it."""
+    by = defaultdict(dict)
+    for f in files:
+        stem = os.path.splitext(os.path.basename(f))[0]
+        *thing, role = words(stem) or ("",)
+        if thing and not stem.startswith("_"):
+            by[tuple(thing)][role] = f
+    return sharing(by, SAME_ROLES)
+
+
+def of_file(rel, text, languages, meta=None):
+    """What says that a file holds more than one object, or nothing."""
+    if rel.endswith(".py"):
+        top = (meta or py_analyze(text) or {}).get("top", {"classes": [], "functions": {}})
+        if top["classes"]:
+            return "classes", many_classes(top["classes"])
+        return "subjects", function_subjects(top["functions"])
+    pattern = (lang_of(rel, languages) or {}).get("class")
+    return "classes", many_classes([(n, [rest]) for n, rest in re.findall(pattern, text)] if pattern else [])
+
+
+def before(files, was):
+    """How many subjects the folder of these files mixed before, under the name it had then."""
+    homes = defaultdict(list)
+    for f in files:
+        if was[f]:
+            homes[os.path.dirname(was[f])].append(was[f])
+    return max((len(folder_subjects(its)) for its in homes.values()), default=0)
+
+
+def made_after(root, since, languages, files, folders):
+    """What is left of the two lists without what was already so at that commit, there under another name too."""
+    was = at_revision(root, since, [f for its, _ in folders.values() for f in its] + [f for f, *_ in files])
+    then = {f: len(of_file(f, text_at(root, since, was[f]), languages)[1]) if was[f] else 0 for f, *_ in files}
+    return ([(f, kind, names) for f, kind, names in files if then[f] < len(names)],
+            {d: (its, names) for d, (its, names) in folders.items() if before(its, was) < len(names)})
+
+
+@machine("objects", block=("code",))
+def objects(root, since, languages, texts, py_meta, src_graph):
+    """The files with more than one object and the folders that mix subjects; with `since`, only the ones made after it (C4)."""
+    files = [found for f in src_graph if (found := (f, *of_file(f, texts[f], languages, py_meta.get(f))))[2]]
+    inside = defaultdict(list)
+    for f in src_graph:
+        inside[os.path.dirname(f) or "."].append(f)
+    folders = {d: (its, names) for d, its in sorted(inside.items()) if (names := folder_subjects(its))}
+    if since:
+        files, folders = made_after(root, since, languages, files, folders)
+    return {"objects": {"since": since, "files": [{"file": f, kind: names} for f, kind, names in files],
+                        "folders": [{"folder": d, "subjects": names} for d, (_, names) in folders.items()]}}

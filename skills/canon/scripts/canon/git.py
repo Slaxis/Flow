@@ -11,6 +11,23 @@ from .graph import package_of
 MIN_MULTI_COMMITS = 10
 
 
+def at_revision(root, rev, files):
+    """Each of these files as the revision had it: its path there, by a rename too, or None for one that is new."""
+    def git(*args):
+        r = subprocess.run(["git", "-C", root, *args], capture_output=True)
+        if r.returncode:
+            raise ValueError(f"git {args[0]} {rev}: " + r.stderr.decode("utf-8", "replace").strip())
+        return r.stdout.decode("utf-8", "replace").split("\0")
+    there = set(git("ls-tree", "-r", "--name-only", "-z", rev))
+    moves = git("diff", "--relative", "--name-status", "-M", "--diff-filter=R", "-z", rev)  # R100, the old path, the new one
+    was = dict(zip(moves[2::3], moves[1::3]))
+    return {f: was.get(f, f if f in there else None) for f in files}
+
+
+def text_at(root, rev, path):
+    return subprocess.run(["git", "-C", root, "show", f"{rev}:./{path}"], capture_output=True).stdout.decode("utf-8", "replace")
+
+
 def git_history(root, files, top, code=None):
     if not os.path.isdir(os.path.join(root, ".git")):
         return {"available": False, "reason": "not a git repository"}

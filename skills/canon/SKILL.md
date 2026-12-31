@@ -121,6 +121,9 @@ The numbers say where to look; the reading confirms. Reading priority:
 Use Grep to confirm cheap suspicions (does the domain import `requests`, `sqlalchemy`, `os.environ`?).
 Confirm each of the `dead_code_candidates` with Grep before reporting it.
 
+`objects` names the files with more than one class or subject and the folders that mix subjects (`principles.md`, C4): evidence
+for a finding when the region changes often, never a finding for each line.
+
 Each finding is a **cause** ("the domain layer depends on the database"), not a symptom ("3 layer violations").
 Report at most 7 findings, ordered by priority (`principles.md`, section Severity). Include the strengths
 that matter: the owner needs to know what to preserve.

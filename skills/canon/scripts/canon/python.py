@@ -48,6 +48,9 @@ def py_analyze(text):
     imports, funcs, classes = [], [], []
     tests = asserts = 0
     has_main = False
+    top = {"classes": [(n.name, [ast.unparse(b) for b in n.bases]) for n in tree.body if isinstance(n, ast.ClassDef)],
+           "functions": {n.name: {x.id for x in ast.walk(n) if isinstance(x, ast.Name)}
+                         for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}}
     for n in ast.walk(tree):
         if isinstance(n, ast.Import):
             imports += [(a.name, 0, None) for a in n.names]
@@ -71,7 +74,7 @@ def py_analyze(text):
             if "__name__" in src and "__main__" in src:
                 has_main = True
     return {"imports": imports, "funcs": funcs, "classes": classes, "tests": tests, "asserts": asserts,
-            "has_main": has_main}
+            "has_main": has_main, "top": top}
 
 
 def py_resolve(imp, importer_mod, is_pkg, index):

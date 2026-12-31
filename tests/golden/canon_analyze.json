@@ -602,6 +602,11 @@
   ],
   "violations": 3
  },
+ "objects": {
+  "files": [],
+  "folders": [],
+  "since": null
+ },
  "schema": "canon-stats/0.1",
  "size": {
   "by_kind": {

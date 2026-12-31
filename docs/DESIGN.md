@@ -269,6 +269,17 @@ back is read by all it cost so far.
 40 characters; markdown colors no text, so what came in and out are 🟩 and 🟥; the review says fixed/found and the items
 that entered the plan; the light of the project names the most solid measure that moved, a worse one first.
 
+### The principles of the tree (F239)
+
+[D] 2026-12-29 "você bate o olho na árvore de arquivos e entende a modularização, porque tá tudo escrito usando pastas como
+namespace e arquivos como os objetos finais"; "é muito mais fácil reforçar políticas de software continuamente, porque o
+agente é muito mais rápido pra ler e detectar do que o humano". The rule is in section 6 of the contract, which every
+builder carries; what it catches and what it leaves alone is under C4 of `principles.md`. The machine `objects` of the canon finds
+it, and `flow.py --ledger` prints it under the block of the turn, only for what the batch made: the canon is run with
+`--since` the commit the batch started from [P]. It holds no close, enters no score and is not kept in the ledger [P]. In a
+language of functions the file is the subject: it is named only when the names of its functions prove two, since a check that cries
+wolf is soon not read [P].
+
 ### The machines of the canon (T35)
 
 [D] 2026-12-24 "cada machine faz uma conta encadeada no pipeline escrevendo no board. cada machine declara o que escreve e
@@ -307,14 +318,14 @@ line, in one direction (`.flow/layers.toml` says it, and a test holds it):
 
 ```
 canon_stats.py            the command line; the list of the machines, in their order; analyze
-canon/machines/           the machines, one file per thing measured: reading, code, tests, history, report
+canon/machines/           the machines, one file per thing measured: reading, code, objects, tests, history, report
 canon/languages.py ids.py git.py what reads a repo through the files below
 canon/board.py            Machine, machine, pipeline, run_machines: it imports nothing of the canon
 canon/files.py stats.py graph.py python.py layers.py    one thing of a repo each
 ```
 
 `Machine` is one class, frozen: a name, what runs, what it reads, what it writes, its blocks. `@machine(...)` makes one
-of a function, so there are nineteen instances and no subclass: the machines differ in their data and in one function. A
+of a function, so there are twenty instances and no subclass: the machines differ in their data and in one function. A
 machine never sees the board: it is called with what it reads, so it cannot read what it did not declare. One that has to
 keep something between runs (the measure kept per file of T85, one measure over two blocks of F158) becomes a subclass, and
 the pipeline does not notice [P]. The list of the machines lives in `canon_stats.py` and `canon/__init__.py` imports

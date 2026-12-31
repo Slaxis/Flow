@@ -147,7 +147,7 @@ from settings import (DELEGATE, EVERY_MODE, KEPT_FLAGS, PASS_FLAGS, PRESETS, REL
                       flags_on, flags_table, keep_flags, keep_member, preset, refused, remedy_of, remedy_said, remedy_to_keep)
 from steps import auto_step, examined, next_line, suggest
 from track import move_pointer, pointer, refusal, stretch, track_table
-from turn import turn_block
+from turn import object_lines, turn_block
 
 HERE = Path(__file__).resolve().parent
 
@@ -418,9 +418,11 @@ def cmd_ledger(args, now: Plan) -> None:
     line = ledger(p, now, args.ledger, ids, args.model, args.tests, args.kind, found,
                   {"mode": p.mode, "effort": effort_of(p, args.effort), "flags": built_with(flags_on(p, typed, args.effort), typed),
                    "high": args.high, **turn})
-    why = line.pop("why", None)
+    why, objects = line.pop("why", None), line.pop("objects", {})
     print(json.dumps(line, ensure_ascii=False, default=int))
     print("\n" + ("\n".join(turn_block(line, before, now["names"], why)) if args.kind == "feature" else energy_line(line)))
+    if mixed := object_lines(objects):
+        print("\n" + "\n".join(mixed))
 
 
 def began(p: Project, now: Plan, start: str | None, ids: list[str]) -> dict:

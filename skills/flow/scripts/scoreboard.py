@@ -43,8 +43,8 @@ def ledger(p, now: dict, base: str, ids: list[str], model: str, tests: str, kind
     if hostile is not None:
         line["hostile"] = hostile
     if kind == "feature":
-        line["why"] = feature_canon(p, line)
-    keep_line(p, {k: v for k, v in line.items() if k != "why"})
+        line["why"], line["objects"] = feature_canon(p, line)  # for the screen of now, never kept
+    keep_line(p, {k: v for k, v in line.items() if k not in ("why", "objects")})
     return line
 
 
@@ -79,11 +79,12 @@ def measure_name(field: str) -> str:
     return T(f"measure.{field}")
 
 
-def measure_canon(p) -> dict:
+def measure_canon(p, since: str | None = None) -> dict:
     """canon_stats over the project's repo: ~1 s and no model tokens. It runs as a program and its JSON is all
-    the two share, never an import (T43). When it fails, the error is the last line it wrote."""
+    the two share, never an import (T43). When it fails, the error is the last line it wrote. `since`: where the batch
+    started, so that `objects` names only what it made (F239)."""
     script = HERE.parent.parent / "canon" / "scripts" / "canon_stats.py"
-    out = subprocess.run([sys.executable, str(script), str(p.root)], capture_output=True, encoding="utf-8",
+    out = subprocess.run([sys.executable, str(script), str(p.root), *(["--since", since] if since else [])], capture_output=True, encoding="utf-8",
                          errors="replace")
     if out.returncode:
         raise RuntimeError((out.stderr.strip().splitlines() or ["canon_stats failed"])[-1])
@@ -239,17 +240,18 @@ def canon_delta(line: dict, prev: dict | None) -> list[str]:
     return canon_block(line["release"], line["version"], line["summary"], prev) + ([""] + blind if blind else [])
 
 
-def feature_canon(p, line: dict) -> str | None:
+def feature_canon(p, line: dict) -> tuple[str | None, dict]:
     """The canon at the end of a batch (F32): measured now and kept in the batch's ledger line, for the block of the turn
-    (F142). A repo canon_stats cannot read: why, instead."""
+    (F142). A repo canon_stats cannot read: why, instead. And what the batch left out of the principles of the tree (F239)."""
     try:
-        summary = measure_canon(p)["summary"]
+        data = measure_canon(p, line["base"])
     except Exception as e:  # the canon never stops the batch: it is a measure, not a gate
-        return str(e) or type(e).__name__
+        return str(e) or type(e).__name__, {}
+    summary = data["summary"]
     line["canon"] = {m[0]: summary.get(m[0]) for m in CANON_MEASURES}
     for k in ("funcs_complexity_over_10", "files_over_4k_tokens"):  # the series before T36 and F54
         line["canon"][k] = summary.get(k)
-    return None
+    return None, data["objects"]
 
 
 # The quadrant of a release (F36): a portrait, which decides nothing: what a release in the debt asks for is said by

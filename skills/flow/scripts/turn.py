@@ -127,3 +127,13 @@ def turn_block(line: dict, before: list[dict], names: dict, why: str | None = No
     versions = f"v{was} → v{now}" if was != now else f"v{now}"
     return [f"| | | {f'{title} · ' if title else ''}{versions} | |", "|:-:|---|---|---|",
             *(f"| {' | '.join(r)} |" for r in rows)]
+
+
+def object_lines(found: dict) -> list[str]:
+    """The principles of the tree (F239), under the block: each file the batch left with more than one object, and each
+    folder it left mixing subjects. A batch that keeps them prints nothing."""
+    said = lambda names: ", ".join(f"`{n}`" for n in names)
+    out = [T("objects.classes", file=f["file"], n=len(f["classes"]), names=said(f["classes"])) if "classes" in f else
+           T("objects.subjects", file=f["file"], names=said(f["subjects"])) for f in found.get("files", [])]
+    return [f"- 🗂️ {line}" for line in
+            out + [T("objects.folder", folder=f["folder"], names=said(f["subjects"])) for f in found.get("folders", [])]]

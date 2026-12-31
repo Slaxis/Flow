@@ -229,6 +229,7 @@ skills/flow/scripts/update.py  the hook that follows the releases of this repo (
 skills/canon/scripts/canon_stats.py  the canon's command line, and the list of the machines it runs (below);
                              scoreboard.py runs it and reads its JSON, never imports it
 skills/canon/scripts/canon/  the canon's measures, a package (T87): the board, what reads a repo, the machines
+skills/canon/recipes/        how each kind of application is arranged, data the skills read (F236): web.md, a web app
 .flow/layers.toml            the one direction the scripts of Flow depend in; a test holds it
 install.ps1, install.sh      from GitHub, a clone in ~/.claude/flow; from a folder, links from ~/.claude/skills to
                              skills/ (or copies), and the hook of update.py
@@ -309,6 +310,19 @@ it, and `flow.py --ledger` prints it under the block of the turn, only for what 
 `--since` the commit the batch started from [P]. It holds no close, enters no score and is not kept in the ledger [P]. In a
 language of functions the file is the subject: it is named only when the names of its functions prove two, since a check that cries
 wolf is soon not read [P].
+
+### A recipe for each kind of application (F236)
+
+The principles of the tree say how a file is cut, and nothing of which folders there are. A recipe says it for one kind of
+application: the layers and who may import whom, the rule of the files, where the tests enter, and from what size each layer
+pays for itself. It is data in `skills/canon/recipes/`, one file for each kind, which the skills read: never a skill, and nothing a
+script reads. The first is `web.md`; a kind with no file has no recipe, and is not bent to fit one.
+
+The size is read in two times [P]. The wish gives the size expected at the end, and it chooses the folders from the start; what
+is already built says when an inner layer enters. The names come from the domain of the project (`lending`, not `services`). The
+direction becomes `.flow/layers.toml`, where the canon already holds it. `tests/test_recipes.py` builds the example of the
+recipe and measures it: no import against the order, no cycle, nothing for the principles of the tree to name. The sizes are
+ours, not measured yet.
 
 ### The machines of the canon (T35)
 

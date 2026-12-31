@@ -174,6 +174,7 @@ skills/hostile/angles.md      the angles of the hostile review
 skills/hostile/research.md    how a research is attacked: the proofs, the two angles, the verdict
 skills/hostile/scripts/targets.py   where an attack pays most, what was already attacked, and what is already known
 skills/canon/remedies/        the recipes of the four remedies the canon's scoreboard calls
+skills/canon/recipes/         how each kind of application is arranged: its layers, and when each one is worth it; today, a web app
 flow-cheat-sheet.html         the cheat sheet, one screen in English and Portuguese: a wish, the installation and the tips
 flow-commands.html            every command, one landscape page in English and Portuguese: the map of what you want and what to type, two examples, the words
 flow-controller.html          Flow as a controller, for the technical reader: the two loops and their equations, in English and Portuguese

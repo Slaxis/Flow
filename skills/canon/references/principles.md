@@ -50,6 +50,8 @@ The dependencies point in one direction only, and the layers, if there are any, 
   the programs read so. A feature crosses the layers of its program by design, and the direction between them is held by
   `layers.toml`. So a repo that is one program reads 0%. A file that moved keeps its history under the new name.
 - With no `layers.toml`, use `layers.inferred_package_levels` (Lakos's levelization) to propose one.
+- How the layers of a kind of application are usually cut, and from what size each one pays for itself, is in `../recipes/`
+  (F236; today `web.md`). The sizes there are ours: a repo below the size of a layer is not in debt for lacking it.
 
 ## C2. Efficient test net
 The tests describe behavior and reach what changes.

@@ -181,7 +181,8 @@ translated when the project's language is another. Format:
 
 <Order: first the safety net (versioning, tests where it will change), then structure, then cleanup.
 Step 1 fits in one session. If C1 applies and there is no `.flow/layers.toml`, propose its content from
-`layers.inferred_package_levels`.>
+`layers.inferred_package_levels`; when a recipe of `recipes/` fits the repo (today `web.md`, a web app), its order of the layers, with
+the names the repo already uses, is the target to compare with.>
 
 ## 5. Limits of this review
 <what the analysis does not cover: languages without a graph, dynamic imports, coverage not run, estimated

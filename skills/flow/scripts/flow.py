@@ -11,7 +11,8 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --brief RELEASE|P1,P2   the plan of a release or of packs before they are built
     python flow.py --pack [-] [--flags delegate|subagents]   the next open features, as JSON; with -, reads the files each one
                                         touches and prints the packs to run, one suggestion at the end
-    python flow.py --pack P1,P3 [--flags F] [--high S]   the /feature that builds those packs of the last proposal
+    python flow.py --pack yes           writes the proposal in the roadmap: the packs of the next release
+    python flow.py --pack P1,P3 [--flags F] [--high S]   the /feature that builds those packs of the plan
     python flow.py --split F1,F2 [--flags subagents,max]   how a batch is shared out among agents, from the files each feature
                                         touches (the JSON of --pack -); max is the most parallel split
     python flow.py --sync [--fix]       compare the states with git and the provider; --fix writes them
@@ -124,7 +125,10 @@ from pathlib import Path
 
 from step import engines
 from turn import history
+from pack import cut as cuts
+from pack import forecast
 from pack import proposal
+from pack import run as running
 from pack import split
 from release.asks import ASKED, asked_of, inbox, own_requests, request_lines, request_table, waited_on
 from pack.blocks import answers, candidates, form_of, propose
@@ -137,10 +141,11 @@ from sources.gitwatch import git, observe
 from sources.lang import T, languages, use, read as words_of
 from ledger.ledger import REVIEWED, ledger_lines
 from project.notes import keep_note, named as named_notes, note_table, take, waiting
-from pack.packview import blank, pipelines, told, view
+from pack.packview import blank, call, lettered, pipelines, told, view
 from project.plan import Plan, STATES, write_states
 from project import recipe
 from project.project import DEFAULTS, Project
+from project.releases import uncut
 from project.version import versions_in
 from project.workspace import WORKSPACE, Workspace
 from release.rc import proof, proof_lines, verdict_lines, verdicts
@@ -331,24 +336,43 @@ def cmd_split(args, now: Plan) -> None:
 
 def cmd_pack(args, now: Plan) -> None:
     p = now.project
-    found = candidates(now, waited_on(now))
-    if not args.pack:
-        return _json({"candidates": found}, 1)
     try:
-        if args.pack != "-":
-            return _json(proposal.run(p, now, args.pack, waited_on(now), flag_words(args.flags), args.effort, args.high), 1)
+        if args.pack == "yes":
+            return print("\n".join(accepted(now)))
+        if args.pack not in ("", "-"):
+            return _json(running.run(p, now, args.pack, waited_on(now), flag_words(args.flags), args.effort, args.high), 1)
+        found = candidates(now, waited_on(now))
+        if not args.pack:
+            return _json({"candidates": found}, 1)
         form = form_of(flag_words(args.flags))
         said, rest = answers(sys.stdin.buffer.read(), found, p.root)
         cut, held = propose(found, said)
+        cut, named = cuts.numbered(now, cut), uncut(now) or {"name": "", "sees": ""}
         if cut and rest["blocks"] is None:
-            return _json({"blocks": blank(cut, found, said)}, 1)
-        cut = told(cut, rest["blocks"]) if cut else []
+            return _json({"release": named["name"], "sees": named["sees"], "blocks": blank(cut, found, said)}, 1)
+        if cut:
+            cut, rest["release"] = told(cut, rest["blocks"]), cuts.release_name(now, rest["release"] or named["name"])
         ways = pipelines(cut, form, rest) if cut else {}
         screen = view(f"{p.title} · v{now['version']}", cut, found, held, usual_energy(p, args.effort), form, rest, ways)
     except ValueError as e:
         sys.exit(f"flow: --pack: {e}")
-    proposal.keep(p, now, cut, said, bool(rest["one_writer"]), ways)
+    if cut:
+        proposal.keep(p, rest["release"], rest["sees"] or named["sees"], cut, said, bool(rest["one_writer"]), lettered(ways))
+    else:
+        proposal.drop(p)
     print("\n".join(screen))
+
+
+def accepted(now: Plan) -> list[str]:
+    """The author's yes to the cut proposed: the roadmap gets it, and the forecast of its files stays on this machine."""
+    p = now.project
+    said = proposal.waiting(p)
+    release = cuts.accept(p, now, said)
+    forecast.keep(p, release, **{k: said.get(k) for k in ("files", "alone", "one_writer", "pipelines")}, follows=None)
+    proposal.drop(p)
+    now = Plan.load(p)
+    first = running.next_step(now, forecast.of(p, release))
+    return [T("cut.done", name=release, ids=", ".join(b["id"] for b in said["blocks"])), "", f"👉 `{call(first)}`"]
 
 
 def cmd_canon(args, now: Plan) -> None:
@@ -688,7 +712,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--leap", nargs="?", const="", metavar="ID")
     ap.add_argument("--doctor", nargs="?", const="", choices=("", *ANSWERS), metavar="yes|no")
     ap.add_argument("--note", nargs="?", const="", metavar="-")
-    ap.add_argument("--pack", nargs="?", const="", metavar="-|P1,P2")
+    ap.add_argument("--pack", nargs="?", const="", metavar="-|yes|P1,P2")
     ap.add_argument("--split", metavar="IDS")
     ap.add_argument("--notes", metavar="VERSION")
     ap.add_argument("--case", metavar="VERSION")

@@ -1,0 +1,160 @@
+"""`/pack P1`: the `/feature` that builds a pack of the plan (F224, F231). What runs is the row of the roadmap as it is now, so a
+finding written in a feature runs with it; what is built, underway or waiting is refused, with the reason."""
+from __future__ import annotations
+
+import re
+
+from pack import forecast, split
+from pack.blocks import form_of, needs_of, share
+from pack.cut import open_of
+from pack.packview import call, called, known
+from pack.proposal import other_meaning
+from project.plan import PACK
+from project.releases import open_rows
+from project.track import BUILT, in_order
+from sources.lang import T
+
+FORMS = ("delegate", "subagents", split.MAX)
+
+
+def run(p, now, typed: str, requests: dict, flags: dict[str, bool], effort: str | None, high: list[str]) -> dict:
+    """The command of the packs typed, `P1` or `[P1, P3]`, and what the split of it reads, when the files were foreseen."""
+    asked = list(dict.fromkeys(w.upper() for w in re.findall(r"[^\s,\[\]]+", typed)))
+    if why := other_meaning(p, now, asked):
+        raise ValueError(f"{why}. {T('pack.again')}")
+    packs = [_pack(p, now, k) for k in _known(p, now, asked, requests)]
+    ids = _ready(now, packs, requests)
+    foreseen = {i: files for b in packs for i, files in b["cut"]["files"].items()}
+    form = _form(now, packs, flags, foreseen)
+    _follow(p, now, packs)
+    alone = {i for b in packs for i in b["cut"]["alone"]}
+    entries = {i: {"files": foreseen[i], **({"opens_agents": True} if i in alone else {})} for i in ids if i in foreseen}
+    after = next_step(now, forecast.of(p, packs[0]["release"]), {b["id"] for b in packs})
+    return {"packs": [called(b) for b in packs], "next": {"call": call(after), "packs": [called(b) for b in after]} if after else None, "run": _command(ids, form, flags, effort, high),
+            "split": {**entries, "one_writer": any(b["cut"]["one_writer"] for b in packs)} if len(entries) == len(ids) else None}
+
+
+def _pack(p, now, k: str) -> dict:
+    """A pack of the plan, with the features left, and what was foreseen of its release."""
+    cut, left = forecast.of(p, release_of(now, k)), open_of(now, k)
+    return {**known(now, k), "ids": left, "cut": cut, "alone": any(i in cut["alone"] for i in left), "release": release_of(now, k)}
+
+
+def next_step(now, cut: dict, typed: set[str] = frozenset(), letter: str | None = None) -> list[dict]:
+    """What comes after the packs typed: the first step still to build of the pipeline the author follows, and with none followed yet,
+    of the marked one, which is the first."""
+    lines = cut["pipelines"]
+    steps = lines.get(letter or cut["follows"]) or next(iter(lines.values()), [])
+    left = (([k for k in step if k not in typed and k in now["all_packs"] and open_of(now, k)]) for step in steps)
+    return [known(now, k) for k in next(filter(None, left), [])]
+
+
+def release_of(now, k: str) -> str:
+    return next((r["name"] for r in open_rows(now) if k in r["packs"]), "")
+
+
+def _known(p, now, asked: list[str], requests: dict) -> list[str]:
+    """The packs typed, in the order of their release. An id with two rows in the plan means none of them."""
+    for cut in (forecast.of(p, r["name"]) for r in open_rows(now)):
+        if letter := next((k for k in asked if k in cut["pipelines"]), None):
+            raise ValueError(f"{T('pack.whole')}: {_begin(p, now, cut, letter, requests)}")
+    wrong = [k for k in asked if k not in now["all_packs"]]
+    if wrong or not asked:
+        near = [k for r in open_rows(now) for k in r["packs"] if open_of(now, k)] or now["packs"]
+        if not near:
+            raise ValueError(T("pack.no_pack"))
+        raise ValueError(T("pack.unknown", ids=", ".join(wrong) or "—", known=", ".join(near[:12]) or "—"))
+    if twice := [k for k in asked if k in now.twice]:
+        raise ValueError(T("pack.two_rows", ids=", ".join(twice)))
+    inside = [k for r in open_rows(now) for k in r["packs"]]
+    return sorted(asked, key=lambda k: inside.index(k) if k in inside else len(inside))
+
+
+def _begin(p, now, cut: dict, letter: str, requests: dict) -> str:
+    """The step a whole pipeline begins by, or why that step would be refused too."""
+    step = next_step(now, cut, letter=letter)
+    try:
+        _ready(now, [_pack(p, now, b["id"]) for b in step], requests)
+    except ValueError as e:
+        return str(e)
+    return T("pack.begin", call=call(step)) if step else T("pack.over")
+
+
+def _ready(now, packs: list[dict], requests: dict) -> list[str]:
+    """The features to build, each after what it waits for. Refuses what is built, has no feature, is underway, or waits."""
+    for b in packs:
+        if not now["all_packs"][b["id"]]["features"]:
+            raise ValueError(T("pack.empty", pack=called(b), id=b["id"]))
+        if not b["ids"]:
+            raise ValueError(T("pack.built", pack=called(b)))
+    ids = [i for b in packs for i in b["ids"]]
+    if doing := [i for i in ids if now["state"].get(i) == "doing"]:
+        raise ValueError(f"{', '.join(doing)}: {T('pack.underway')}")
+    found = split.batch(now, ",".join(ids), requests)
+    if held := [c for c in found if c["held"]]:
+        waited = {d for c in held for d in needs_of(now, c["id"]) if now["state"].get(d) not in BUILT} - set(ids)
+        first = next((k for r in open_rows(now) for k in r["packs"] if waited & set(open_of(now, k)) and free(now, k, requests)), None)
+        raise ValueError(". ".join(["; ".join(f"{c['id']}: {c['held']}" for c in held), *([T("pack.before", call=f"/pack {first}")] if first else [])]))
+    return [c["id"] for c in found]
+
+
+def free(now, k: str, requests: dict) -> bool:
+    """Nothing keeps this pack from being built now."""
+    ids = open_of(now, k)
+    try:
+        return bool(ids) and all(now["state"].get(i) != "doing" for i in ids) and not any(c["held"] for c in split.batch(now, ",".join(ids), requests))
+    except ValueError:  # a feature the backlog does not have
+        return False
+
+
+def _form(now, packs: list[dict], flags: dict[str, bool], foreseen: dict) -> str | None:
+    """How the packs are built: as typed; one alone, by one agent, or by the session when it opens agents; several, at the same
+    time when their files were foreseen and nothing ties them, by one agent in series when nobody read their files."""
+    typed, alone = form_of(flags), [b for b in packs if b["alone"]]
+    if typed == "delegate" and alone:
+        raise ValueError(T("pack.opens", which=", ".join(map(called, alone))))
+    if typed or False in (flags.get("delegate"), flags.get("subagents")):
+        return typed
+    if len(packs) == 1:
+        return None if alone else "delegate"
+    if any(i not in foreseen for b in packs for i in b["ids"]) and not alone:
+        return "delegate"
+    if why := _apart(now, packs, alone, foreseen):
+        series = "" if alone else " " + T("pack.or_series", call=f"{call(packs)} --delegate")
+        raise ValueError(f"{why}. {T('pack.before', call=call(packs[:1]))}{series}")
+    return "subagents"
+
+
+def _apart(now, packs: list[dict], alone: list[dict], foreseen: dict) -> str | None:
+    """What forbids these packs to run at the same time."""
+    if any(b["cut"]["one_writer"] for b in packs):
+        return T("pack.one_writer").rstrip(".")
+    if alone:
+        return T("pack.opens", which=", ".join(map(called, alone)))
+    tied = lambda i, j: i in needs_of(now, j) or j in needs_of(now, i) or bool(share(foreseen[i], foreseen[j]))
+    pair = next(((a, b) for n, b in enumerate(packs) for a in packs[:n] if any(tied(i, j) for i in a["ids"] for j in b["ids"])), None)
+    return pair and T("pack.not_together", second=called(pair[1]), first=called(pair[0]))
+
+
+def _follow(p, now, packs: list[dict]) -> None:
+    """Which pipeline the author follows, kept, since what is left of a step of one may be a step of another (F228)."""
+    cut, typed = packs[0]["cut"], {b["id"] for b in packs}
+    left = lambda step: {k for k in step if k in now["all_packs"] and open_of(now, k)}
+    mine = [letter for letter, steps in cut["pipelines"].items() if any(typed == left(step) for step in steps)]
+    if mine and cut["follows"] not in mine:
+        forecast.keep(p, packs[0]["release"], follows=mine[0])
+
+
+def _command(ids: list[str], form: str | None, flags: dict[str, bool], effort: str | None, high: list[str]) -> str:
+    """Typing the id is the yes: `/feature` does not stop at the plan, unless `--no-dont-ask` was typed."""
+    words = _built(form, flags) + [f"{'' if on else 'no-'}{f}" for f, on in flags.items() if f not in FORMS or (f, on) == ("subagents", False)]
+    words += [f"effort {effort}"] * bool(effort) + [f"high {name}" for name in high]
+    return f"/feature {ids[0] if len(ids) == 1 else '[' + ', '.join(ids) + ']'}" + "".join(f" --{w}" for w in words)
+
+
+def _built(form: str | None, flags: dict[str, bool]) -> list[str]:
+    """The flag of the form, and the yes, which `--delegate` already carries."""
+    if form == "delegate":
+        return [form]
+    most = f" {split.MAX}" if form and flags.get(split.MAX) else ""
+    return [f"{form}{most}"] * bool(form) + ["dont-ask"] * ("dont-ask" not in flags)

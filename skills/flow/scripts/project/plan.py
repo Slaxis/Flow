@@ -11,6 +11,7 @@ from sources.lang import names
 PACK = re.compile(r"^P\d+$")
 STATES = ["todo", "doing", "built", "review", "dev", "done"]
 REQUEST = re.compile(r"^R\d+$")
+STORY = {"icon": "icon", "what": "told", "first": "order", "end": "end", "test": "by_hand"}  # a field of a story → its column
 ORIGIN = re.compile(r"(?<![\w-])([\w-]+):(R\d+)\b")
 
 
@@ -48,6 +49,8 @@ def _read_packs(p: Project, header: list[str], rows: list[list[str]], road: dict
     rc = header.index("Release") if "Release" in header else None
     for r in rows:
         if r and PACK.match(r[0]):
+            if r[0] in road["packs"]:
+                road["twice"].append(r[0])
             feats = [x.strip() for x in r[fc].split(",") if x.strip()] if len(r) > fc else []
             rel = r[rc] if rc is not None and len(r) > rc else ""
             road["packs"][r[0]] = {"name": r[1] if len(r) > 1 else "", "features": feats, "release": rel}
@@ -58,6 +61,14 @@ def _read_releases(p: Project, header: list[str], rows: list[list[str]], road: d
         if r and r[0]:
             ps = [x.strip() for x in r[1].split(",") if x.strip()] if len(r) > 1 else []
             road["releases"].append({"name": r[0], "packs": ps, "sees": r[2] if len(r) > 2 else ""})
+
+
+def _read_stories(p: Project, header: list[str], rows: list[list[str]], road: dict) -> None:
+    """What each pack of a cut tells (F231): one row for each, by the names of the columns in any language."""
+    at = {key: column(header, *names("headers", said)) for key, said in STORY.items()}
+    for r in rows:
+        if r and PACK.match(r[0]):
+            road["stories"][r[0]] = {key: r[n] if n is not None and len(r) > n else "" for key, n in at.items()}
 
 
 def _read_track(p: Project, header: list[str], rows: list[list[str]], road: dict) -> None:
@@ -76,13 +87,15 @@ READERS = [
      and column(h, *names("headers", "request")) is not None, _read_requests),
     (lambda h: h[:2] == ["Id", "Pack"] and "Features" in h, _read_packs),
     (lambda h: h[:2] == ["Release", "Packs"], _read_releases),
+    (lambda h: h[:1] == ["Pack"] and column(h, *names("headers", "end")) is not None, _read_stories),
     (lambda h: len(h) > 1 and h[0] in names("headers", "pointer") and h[1] in names("headers", "track"), _read_track),
 ]
 
 
-def _read_roadmap(p: Project, rev: str | None) -> dict:
-    road = {"items": {}, "closed_in": {}, "origins": {}, "requests": [], "packs": {}, "releases": []}
-    for header, rows in tables(p.read("roadmap", rev)):
+def read_road(p: Project, text: str) -> dict:
+    """What a roadmap says, from its text."""
+    road = {"items": {}, "closed_in": {}, "origins": {}, "requests": [], "packs": {}, "releases": [], "stories": {}, "twice": []}
+    for header, rows in tables(text):
         reader = next((read for match, read in READERS if match(header)), None)
         if reader:
             reader(p, header, rows, road)
@@ -122,10 +135,15 @@ def _open_packs(packs: dict, done: set) -> list[str]:
                   key=lambda k: int(k[1:]))
 
 
+def is_open(name: str) -> bool:
+    """A release takes a number when it closes; `Later` is none."""
+    return not version(name.split(" ")[0]) and name.lower() not in {n.lower() for n in names("headers", "later")}
+
+
 def _open_releases(releases: list[dict], packs: dict, state: dict) -> list[dict]:
     out = []
     for r in releases:
-        if version(r["name"].split(" ")[0]) or r["name"].lower() in {n.lower() for n in names("headers", "later")}:
+        if not is_open(r["name"]):
             continue
         feats = [f for k in r["packs"] for f in packs.get(k, {}).get("features", [])]
         if feats:
@@ -158,14 +176,17 @@ class Plan(dict):
     def __init__(self, project: Project, content: dict):
         super().__init__(content)
         self.project = project
+        self.rows: list[dict] = []  # the releases as they are written, one with no pack yet included
+        self.stories: dict[str, dict] = {}  # what each pack of a cut tells
+        self.twice: list[str] = []  # the ids of pack that two rows write
 
     @classmethod
     def load(cls, project: Project, rev: str | None = None) -> "Plan":
         """At a revision, or in the working tree."""
-        road = _read_roadmap(project, rev)
+        road = read_road(project, project.read("roadmap", rev))
         states, proofs, names, deps = _read_checklist(project, rev)
         state = {i: "done" if i in road["closed_in"] else states.get(i, "todo") for i in road["items"]}
-        return cls(project, {
+        plan = cls(project, {
             "version": project_version(project.read("version", rev)),
             "state": dict(sorted(state.items(), key=lambda kv: _order(kv[0]))),
             **_lists(project, state, road["packs"]),
@@ -181,6 +202,8 @@ class Plan(dict):
             "listed": sorted(states, key=_order),
             **({"track": road["track"]} if "track" in road else {}),
         })
+        plan.rows, plan.stories, plan.twice = road["releases"], road["stories"], road["twice"]
+        return plan
 
     def piles(self) -> dict[str, list[str]]:
         out = {s: [] for s in STATES}

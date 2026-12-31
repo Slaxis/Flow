@@ -1,0 +1,135 @@
+"""The cut of a release, written in the plan with the author's yes (F231): each pack a row of the roadmap, with an id nobody else
+has, its story, and the row of the release. From then on the packs stay as they are until the release closes. It writes the roadmap
+and nothing else of the plan, and nothing at all when what it would write does not read back as proposed."""
+from __future__ import annotations
+
+import datetime as dt
+
+from project.page import Page
+from project.plan import PACK, STORY, Plan, is_open, read_road
+from project.project import DEFAULTS
+from project.releases import folded, taken
+from project.tables import column
+from project.track import BUILT
+from sources.lang import T, name as said_as, names
+
+
+def numbered(now: Plan, blocks: list[dict]) -> list[dict]:
+    """Each block by the id it will have in the plan. The one that is already a pack of the roadmap, with the same features left, is
+    that pack: it keeps its id and its name. The others take the next free numbers."""
+    used = [int(k[1:]) for k in [*now["all_packs"], *(k for r in now.rows for k in r["packs"] if PACK.match(k))]]
+    free, out = max(used, default=0) + 1, []
+    left = {frozenset(open_of(now, k)): k for k, v in now["all_packs"].items() if not v["release"]}
+    for b in blocks:
+        mine = left.get(frozenset(b["ids"]))
+        out.append({**b, "id": mine or f"P{free}", "kept": bool(mine), **({"name": now["all_packs"][mine]["name"]} if mine else {})})
+        free += not mine
+    return out
+
+
+def open_of(now: Plan, pack: str) -> list[str]:
+    """The features of a pack still to build, in the order of its row; the hand test is no work."""
+    return now.planned([f for f in now["all_packs"][pack]["features"] if now["state"].get(f, "todo") not in BUILT])
+
+
+def release_name(now: Plan, name: str) -> str:
+    """The name of the release a cut is for: refused when it reads as a closed one, or when that release took its packs already."""
+    name = _cell(name)
+    if not name or not is_open(name) or PACK.match(name):
+        raise ValueError(T("cut.bad_release", name=name or "—"))
+    mine = next((r for r in now.rows if folded(r["name"]) == folded(name)), None)
+    if mine and any(k in now["all_packs"] for k in mine["packs"]):
+        raise ValueError(T("cut.taken", name=mine["name"]))
+    return mine["name"] if mine else name
+
+
+def accept(p, now: Plan, cut: dict) -> str:
+    """Writes the proposal in the roadmap; the name of its release."""
+    name, blocks = release_name(now, cut["release"]), cut["blocks"]
+    ids = [i for b in blocks for i in b["ids"]]
+    if gone := [i for i in ids if i not in now["state"]]:
+        raise ValueError(f"{T('cut.gone', ids=', '.join(gone))}. {T('pack.again')}")
+    if held := [i for i in ids if i in taken(now)]:
+        raise ValueError(f"{T('cut.elsewhere', ids=', '.join(held))}. {T('pack.again')}")
+    if clash := [b["id"] for b in blocks if (b["id"] in now["all_packs"]) != b["kept"]]:
+        raise ValueError(f"{T('cut.clash', ids=', '.join(clash))}. {T('pack.again')}")
+    path = p.root / p.cfg.get("roadmap", DEFAULTS["roadmap"])
+    with path.open(encoding="utf-8", newline="") as f:
+        page = Page(f.read())
+    _write(page, now, name, _cell(cut.get("sees", "")), blocks)
+    text = page.text()
+    _check(p, now, name, blocks, text)
+    with path.open("w", encoding="utf-8", newline="") as f:
+        f.write(text)
+    return name
+
+
+def _check(p, now: Plan, name: str, blocks: list[dict], text: str) -> None:
+    road = read_road(p, text)
+    row = next((r for r in road["releases"] if r["name"] == name), {"packs": []})
+    held = [f for v in road["packs"].values() for f in v["features"]]
+    before = [f for v in now["all_packs"].values() for f in v["features"]]
+    right = row["packs"] == [b["id"] for b in blocks] and list(road["items"].items()) == list(now["titles"].items()) \
+        and all(set(b["ids"]) <= set(road["packs"].get(b["id"], {"features": []})["features"]) for b in blocks) \
+        and all(held.count(i) == 1 for b in blocks for i in b["ids"]) and set(before) <= set(held)
+    if not right:
+        raise ValueError(T("cut.unreadable"))
+
+
+def _cell(text) -> str:
+    """A text that fits in a cell of a table."""
+    return " ".join(str(text).replace("|", "/").split())
+
+
+def _write(page: Page, now: Plan, name: str, sees: str, blocks: list[dict]) -> None:
+    new = [b for b in blocks if not b["kept"]]
+    came, gone = _take_out(page, now, {i: b["id"] for b in new for i in b["ids"]})
+    packs = page.table(lambda h: h[:2] == ["Id", "Pack"] and "Features" in h, "Packs", ["Id", "Pack", "Features", "Release"])
+    for b in blocks:
+        if b["kept"]:
+            page.set(packs, b["id"], "Release", name)
+        else:
+            origin = f" ({T('cut.from', packs='; '.join(came[b['id']]))})" if came.get(b["id"]) else ""
+            page.add(packs, {"Id": b["id"], "Pack": _cell(b["name"]) + origin, "Features": ", ".join(b["ids"]), "Release": name})
+    heads = ["Pack", *(said_as("headers", h) for h in STORY.values())]
+    told = page.table(lambda h: h[:1] == ["Pack"] and column(h, *names("headers", "end")) is not None, T("cut.stories"), heads, after=packs)
+    at = {key: page.head(told)[n] for key, h in STORY.items() if (n := column(page.head(told), *names("headers", h))) is not None}
+    for k in gone:
+        page.drop(told, k)
+    for b in blocks:
+        page.drop(told, b["id"])
+        page.add(told, {"Pack": b["id"], **{at[key]: _cell(b.get(key, "")) for key in at}})
+    _release(page, name, sees, [b["id"] for b in blocks], gone)
+
+
+def _take_out(page: Page, now: Plan, moved: dict[str, str]) -> tuple[dict[str, list[str]], set[str]]:
+    """Takes the features that change pack out of the rows they were in. A row left with none goes away, and what it was called
+    stays in the name of the pack that took its features: the words may be the author's."""
+    packs = lambda h: h[:2] == ["Id", "Pack"] and "Features" in h
+    came, gone = {}, set()
+    for k, v in now["all_packs"].items():
+        out = [f for f in v["features"] if f in moved]
+        if not out:
+            continue
+        rest = [f for f in v["features"] if f not in moved]
+        if rest:
+            page.set(packs, k, "Features", ", ".join(rest))
+        else:
+            page.drop(packs, k)
+            gone.add(k)
+        for to in dict.fromkeys(moved[f] for f in out):
+            came.setdefault(to, []).append(k if rest else f"{k} {v['name']}")
+    return came, gone
+
+
+def _release(page: Page, name: str, sees: str, ids: list[str], gone: set[str]) -> None:
+    match = page.table(lambda h: h[:2] == ["Release", "Packs"], "Releases", ["Release", "Packs", said_as("headers", "sees")])
+    head = page.head(match)
+    for row in page.rows(match):
+        if gone & set(left := [k.strip() for k in row[1].split(",")] if len(row) > 1 else []):
+            page.set(match, row[0], "Packs", ", ".join(k for k in left if k not in gone))
+    if name in [row[0] for row in page.rows(match)]:
+        return page.set(match, name, "Packs", ", ".join(ids))
+    last = [row[0] for row in page.rows(match) if row and is_open(row[0])]
+    said = f"planned · {dt.date.today().isoformat()} · {sees}"
+    page.add(match, {"Release": name, "Packs": ", ".join(ids), **({head[2]: said} if len(head) > 2 else {})}, after=last[-1] if last else None, top=True)

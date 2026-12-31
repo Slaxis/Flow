@@ -163,6 +163,8 @@ class SplitTest(unittest.TestCase):
         why = next(r[3] for r in self.rows(out) if r[2] == "F6")
         self.assertRegex(why, r"^depois de F3: F6 espera F3 · os mesmos arquivos: \S*src/a\.py$")
         self.assertIn("(F7): espera F9\n", out)
+        road = self.dir / "docs" / "ROADMAP.md"
+        road.write_text(road.read_text().replace("| Second | P2 | open |\n", ""))  # with a release open, F3 is of its packs
         waits = {c["id"]: c["waits"] for c in json.loads(self.run_flow("--pack"))["candidates"]}
         self.assertEqual(waits["F6"], ["F3"], "and the same in /pack")
 

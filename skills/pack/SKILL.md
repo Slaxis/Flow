@@ -1,21 +1,21 @@
 ---
 name: pack
-description: Organize the next features of a Flow project in packs, a few that go together, each with an id, a name and a story, and say how to run them - in series by one agent, or at the same time. Bare it only proposes and builds nothing; with an id (/pack P1, or /pack [P1, P3]) it runs that pack, by /feature. Use when the user runs /pack or /pack P1, or asks, in any language, how to group the next features, what can run in parallel, for a batch to hand to an agent, or to run a pack just proposed.
-argument-hint: "[P1 | [P1, P3]] [--delegate | --subagents] [the flags of /feature]"
+description: Cut the next release of a Flow project in packs, a few features that go together, each with an id, a name and a story, and say how to run them - in series by one agent, or at the same time. Bare it only proposes and builds nothing; /pack yes writes the proposal in the plan, as the packs of the next release; with an id (/pack P1, or /pack [P1, P3]) it runs that pack, by /feature. Use when the user runs /pack or /pack P1, or asks, in any language, how to group the next features, what can run in parallel, for a batch to hand to an agent, or to run a pack just proposed.
+argument-hint: "[yes | P1 | [P1, P3]] [--delegate | --subagents] [the flags of /feature]"
 ---
 
-# /pack [P1 | [P1, P3]] [--delegate | --subagents]
+# /pack [yes | P1 | [P1, P3]] [--delegate | --subagents]
 
 Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then the project's `.claude/flow.md`. The author wants one yes for a
 few features in place of one for each (F213). Same interface as `/feature`: with ids it builds them; bare, `/feature` takes the
-next one and `/pack` organizes. The packs here, `P1`, `P2`, are of the last proposal, kept on this machine, out of git, until the next `/pack`; a pack
-of the roadmap is another thing, the features of one theme, and its `P1` is never meant in this skill. `FLOW` is `python "${CLAUDE_SKILL_DIR}/../flow/scripts/flow.py"`.
+next one and `/pack` organizes. A pack is a row of the roadmap, and `P1` is that row only (decision 0030): the packs of a release stay
+as they are until it closes. `FLOW` is `python "${CLAUDE_SKILL_DIR}/../flow/scripts/flow.py"`.
 
 ## Bare: propose
 
-It builds nothing, changes no file of the repo, and never starts what it proposes.
+It builds nothing, writes nothing in the plan, and never starts what it proposes.
 
-1. **`FLOW --pack`:** the next features, in the order of the plan, with the words of each and what it waits for. `held` →
+1. **`FLOW --pack`:** the next features that no open release took, in the order of the plan, with the words of each and what it waits for. `held` →
    it is out already: do not read for it. None → say so, `FLOW --next`, stop.
 2. **Read the code, lightly:** for each of the others, which files of the project it will have to change. Search for the
    names its words use and open what they point to; a file that will be created counts, by the path it will have. Tests
@@ -34,9 +34,11 @@ It builds nothing, changes no file of the repo, and never starts what it propose
 
    Without a flag typed, leave `--flags` out. A project whose `flow.md` says one writer → `"one_writer": true` beside the
    entries, in both calls: then nothing is proposed at the same time, and the screen says why. It gives the packs back (`blocks`), each with its story in blank and `why` its features
-   go together. A refusal says what is missing: complete it.
+   go together, and the `release` they are for. A refusal says what is missing: complete it.
 4. **Name each pack and tell its story** (F218), for someone who does not remember an id: the same call again, the same
-   entries plus `"blocks"`, the list it gave with each blank filled, in the language of the project:
+   entries plus `"blocks"`, the list it gave with each blank filled, in the language of the project, `"release"`, the name of the release (what
+   the author will see, no number; a name it gave back stays), and `"sees"`, one sentence of it. A `name` that came filled is of a pack
+   already in the plan:
 
    | Field | What it says |
    |---|---|
@@ -54,18 +56,23 @@ It builds nothing, changes no file of the repo, and never starts what it propose
    touches the same files), the stories, the pipelines, and the one suggestion, on the last line (F222). Write nothing after it, and no
    other recommendation before: two on one screen, and nobody knows which one holds.
 
+## `yes`: the cut goes into the plan
+
+`/pack yes`, or a yes in any words to the proposal on the screen → `FLOW --pack yes`. It writes the packs, their stories and the
+release in the roadmap, and nothing else; paste what it prints. Commit it as the project commits its plan. Text that changes the proposal →
+the second call again, with the change.
+
 ## With ids: run
 
 `/pack P1`, `/pack [P1, P3]`, and the flags of `/feature`. **Typing it is the yes** (F224): no question, no stop at the plan.
 
 1. `FLOW --pack P1,P3 --flags <the flags typed, by comma> --effort <level> --high <station>`, the last three only when typed. A flag typed wins
-   over the form proposed. A refusal (built, changed, waiting, two that cannot run together, no proposal, the letter of a whole pipeline) is relayed as it prints,
+   over the form proposed. A refusal (built, underway, waiting, not in the plan yet, two that cannot run together, a number that was another pack, the letter of a whole pipeline) is relayed as it prints,
    and nothing runs.
-2. **Check the name.** `packs` says which ones they are. When this conversation showed another proposal last, and the names are not
-   those (somebody ran `/pack` outside this conversation), say so, show the names and ask: here the yes was for something else.
-3. Say in one line what starts, by name, and invoke the skill `/feature` with the text of `run`, as if the author had typed it. Its split (`FLOW --split`)
-   reads `split`, given here, instead of reading the code again for the files.
-4. **The next step** (F228). Keep `next` in the log of the batch. The report ends with its `call` and the names of its `packs`, in place of the
+2. Say in one line what starts, by the names of `packs`, and invoke the skill `/feature` with the text of `run`, as if the author had typed it. Its split (`FLOW --split`)
+   reads `split`, given here, instead of reading the code again for the files; null → nobody foresaw them, and `/feature` reads.
+   What the review finds enters the rows of the features: the cut stays as it is.
+3. **The next step** (F228). Keep `next` in the log of the batch. The report ends with its `call` and the names of its `packs`, in place of the
    next command `/feature` would give, and it is not run: the author tests and types it. `next` is null → say that the pipeline is over,
    and end as `/feature` does. A feature of this pack that was not built → say it before the command: what waits for it will be refused.
 

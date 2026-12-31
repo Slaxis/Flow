@@ -103,6 +103,14 @@ class ModesTest(Written):
         self.boat("semi", F3=("dev", ""))
         self.assertEqual((self.step()["run"], self.step()["stop"]), ("/feature [F1] --dont-ask", False))
 
+    def test_a_pack_resumed_ends_with_the_table_too(self):
+        for mode in ("auto", "semi"):
+            self.boat(mode, F1=("doing", ""), F3=("doing", ""))
+            step = self.step()
+            self.assertEqual((step["ids"], step["stop"], step["release"]), (["F1", "F3"], False, "Barco"))
+        self.write({"F1": ("doing", "")}, [("P1", "Solto", "F1", "")], mode="auto")
+        self.assertNotIn("release", self.step(), "of no release, no table")
+
     def test_the_skill_ends_each_step_with_the_table(self):
         text = " ".join((SKILLS / "flow/SKILL.md").read_text(encoding="utf-8").split())
         self.assertIn('`release` set in the step → after its skill, `flow.py --pack "<release>"`, pasted as it prints', text)

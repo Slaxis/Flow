@@ -8,7 +8,7 @@ from health.doctor import MARK, URGENT, due, exam, level
 from sources.lang import T, name as said_as
 from project.plan import Plan
 from project.project import Project
-from project.releases import open_rows
+from project.releases import open_rows, row_of
 from release.proof import closed_by, proof_wait, test_stage
 from step.settings import KEPT_FLAGS, PASS_FLAGS, flags_on, remedy_of
 from project.track import pointer, stretch
@@ -187,6 +187,12 @@ def _leap_step(now: Plan, one: bool = False) -> dict | None:
     return _step(None, True, T("leap.reached_test", id=to, v=now["version"]), kind="test")
 
 
+def _resumed(now: Plan, doing: list[str], why: str) -> dict:
+    """What is underway is finished first; a pack of an open release ends with the table of it, resumed or not."""
+    row = next(filter(None, (row_of(now, k) for k, v in now["all_packs"].items() if set(doing) & set(v["features"]))), None)
+    return {**_step(f"/feature [{', '.join(doing)}] --dont-ask", False, why, doing, kind="build"), **({"release": row["name"]} if row else {})}
+
+
 def _starts_new(now: Plan, step: dict) -> bool:
     """A request of another project comes before starting anything new, and after finishing what is underway."""
     return bool(step["ids"]) and not any(now["state"][i] == "doing" for i in step["ids"])
@@ -279,8 +285,7 @@ def _release_step(now: Plan, ready: list[dict], todo: list[str], doing: list[str
     if stage == "retest":
         return _step(None, True, T("auto.retest", v=v), kind="retest")
     if doing and not todo:  # nothing new starts: what is underway is all there is to build
-        return _step(f"/feature [{', '.join(doing)}] --dont-ask", False,
-                     T("auto.fix_doing", v=v, name=ready[0]["name"]), doing, kind="build")
+        return _resumed(now, doing, T("auto.fix_doing", v=v, name=ready[0]["name"]))
     return _step(f"/feature {T('auto.first_pack')} --dont-ask", False,
                  T("auto.fix_pack", v=v, name=ready[0]["name"]), brief="pack", kind="build")
 
@@ -330,8 +335,7 @@ def _auto_step(now: Plan, one: bool = False) -> dict:
     if ready:
         return _release_step(now, ready, todo, doing)
     if doing:
-        return _step(f"/feature [{', '.join(doing)}] --dont-ask", False, T("auto.finish_doing"), doing,
-                     kind="build")
+        return _resumed(now, doing, T("auto.finish_doing"))
     unfold = now.unfolding()
     if unfold:
         return _step(None, True, T("auto.unfold", packs=_packs(unfold[1]), release=unfold[0]), kind="empty")

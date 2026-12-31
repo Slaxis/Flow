@@ -35,7 +35,7 @@ stopped and where you are in the cycle; `/flow help off` takes it out. `/flow co
 (`pt`). A new project starts in the language you write in. `/flow config --remedy late` makes the doctor speak later
 in that project (`early`, `standard`, `late`; with none it follows the effort), and `off` stops it from asking and
 from holding a close: the alert stays in every report. `/flow cases character: Ana, Rui; job: smith, doctor` says what varies in
-your test; `/flow cases` shows which cases you already played, read from your notes. `/flow roll` picks the one to play now and says why.
+your test; `/flow cases` shows which cases were already played, read from your notes. `/flow roll` picks the one to play now and says why.
 
 ## The cycle
 

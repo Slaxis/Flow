@@ -8,7 +8,7 @@ from health.doctor import MARK, URGENT, due, exam, level
 from sources.lang import T, name as said_as
 from project.plan import Plan
 from project.project import Project
-from project.releases import named
+from project.releases import open_rows
 from release.proof import closed_by, proof_wait, test_stage
 from step.settings import KEPT_FLAGS, PASS_FLAGS, flags_on, remedy_of
 from project.track import pointer, stretch
@@ -293,7 +293,7 @@ def _pack_step(now: Plan, todo: list[str]) -> dict:
         left = [(k, ids) for k, ids in left if ids]
         if not left:
             continue
-        k, ids = _marked(now, r["name"], left)
+        k, ids = _marked(now, r, left)
         last = len(left) == 1
         fresh = all(now["state"].get(f, "todo") == "todo" for f in r["ids"])
         after = T("auto.packs_after", n=len(left) - 1)
@@ -305,9 +305,9 @@ def _pack_step(now: Plan, todo: list[str]) -> dict:
                  kind="build")
 
 
-def _marked(now: Plan, release: str, left: list[tuple[str, list[str]]]) -> tuple[str, list[str]]:
+def _marked(now: Plan, release: dict, left: list[tuple[str, list[str]]]) -> tuple[str, list[str]]:
     """The pack the table marks as next, so what runs is what the author saw; with none marked, the first in the release's order."""
-    row = named(now, release)
+    row = next((r for r in open_rows(now) if r["name"] == release["name"] and set(r["packs"]) & {k for k, _ in left}), None)
     coming = [line["id"] for line in table.lines(now.project, now, row, waited_on(now)) if line["state"] == "next"] if row else []
     return next(((k, ids) for k, ids in left if k in coming), left[0])
 

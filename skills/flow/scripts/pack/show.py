@@ -5,8 +5,8 @@ from __future__ import annotations
 from pack import table
 from pack.blocks import needs_of
 from pack.packview import graph, plain_name, short_name
-from pack.run import free, release_of, typed_packs
-from project.releases import open_rows
+from pack.run import free, typed_packs
+from project.releases import row_of
 from project.track import BUILT
 from sources.lang import T
 
@@ -19,10 +19,10 @@ def show(p, now, typed: str, requests: dict) -> tuple[list[str], str | None]:
     if len(packs) != 1:
         raise ValueError(T("show.single"))
     k = packs[0]
-    release = release_of(now, k)
-    rows = table.lines(p, now, {"name": release, "packs": next((r["packs"] for r in open_rows(now) if r["name"] == release), [k])}, requests)
+    release = row_of(now, k) or {"name": "", "packs": [k]}
+    rows = table.lines(p, now, release, requests)
     row = next(r for r in rows if r["id"] == k)
-    return _view(now, k, row, release), _then(now, row, rows, requests)
+    return _view(now, k, row, release["name"]), _then(now, row, rows, requests)
 
 
 def _view(now, k: str, row: dict, release: str) -> list[str]:

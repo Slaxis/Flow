@@ -122,6 +122,23 @@ class TableTest(Written):
         self.assertIn("F9", self.flow("--pack", "P1", ok=False))
         self.assertEqual(self.table()[0]["P1"][4], "F9, que o backlog não tem")
 
+    def test_two_open_releases_of_one_name_are_two(self):
+        """The one typed as it is written wins; the other is named; a pack opens and builds from the table it is in."""
+        for first, second in (("Avó", "Avô"), ("Barco", "Barco")):
+            with self.subTest(second):
+                self.write({"F1": TODO, "F2": TODO}, [("P1", "Casco", "F1", first), ("P2", "Vela", "F2", second)], [(first, "P1"), (second, "P2")], "auto")
+                self.assertIn(f"Também aberto: {second}.", self.table()[2])
+                self.assertIn(f"Vela (P2) · {second}", self.flow("--pack", "P2", "--show"))
+                self.assertEqual(json.loads(self.flow("--auto"))["ids"], ["F1"])
+                if first != second:
+                    self.assertEqual((list(self.table("Avô")[0]), list(self.table("avó")[0]), list(self.table("AVO")[0])), (["P2"], ["P1"], ["P1"]))
+                    self.assertIn("| P2 |", self.flow("--brief", "Avô"))
+
+    def test_what_runs_is_the_line_marked_in_the_table_of_its_own_release(self):
+        self.write({"F1": ("done", ""), "F2": ("todo", "F3"), "F3": TODO}, [("P1", "Casco", "F1", "Barco"), ("P2", "Vela", "F2", "Barco"), ("P3", "Leme", "F3", "Barco")],
+                   [("Barco", "P1"), ("Barco", "P2, P3")], "auto")
+        self.assertEqual((self.table()[1], json.loads(self.flow("--auto"))["ids"]), ("👉 `/pack P3`", ["F3"]))
+
     def test_two_packs_that_wait_for_each_other_have_no_next_line_and_run_together(self):
         self.write({"F1": ("todo", "F3"), "F2": TODO, "F3": ("todo", "F2")}, [("P1", "Um", "F1, F2", "Barco"), ("P2", "Dois", "F3", "Barco")], [("Barco", "P1, P2")])
         self.assertEqual(self.states(), {"P1": "esperando", "P2": "esperando"})

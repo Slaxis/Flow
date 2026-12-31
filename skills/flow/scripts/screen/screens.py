@@ -12,7 +12,7 @@ from ledger.ledger import unread_line
 from project.notes import note_lines
 from project.plan import Plan, STATES, _order
 from project.project import Project
-from project.releases import folded
+from project.releases import by_name
 from project.workspace import Workspace
 from release.rc import move_problems, proof, proof_lines, users
 from health.satisfaction import satisfaction, satisfaction_line
@@ -155,7 +155,7 @@ def briefing(now: Plan, target: str) -> list[str]:
     """The plan of what a build is about to start (F24): a release by its name, or packs by their ids."""
     if target.strip().lower() in {n.lower() for n in names("headers", "track")} and pointer(now):
         return track_table(now)
-    rel = next((r for r in now["releases"] if folded(r["name"]) == folded(target)), None)
+    rel = by_name(now["releases"], target)
     if rel:
         title, sees, packs = rel["name"], rel["sees"], [k for k, _ in rel["packs"]]
     else:

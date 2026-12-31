@@ -8,7 +8,7 @@ import datetime as dt
 from project.page import Page
 from project.plan import PACK, STORY, Plan, is_closed, is_open, read_road
 from project.project import DEFAULTS
-from project.releases import LETTER, WORDS, folded, of_pack, taken
+from project.releases import LETTER, WORDS, by_name, folded, of_pack, taken
 from project.tables import column
 from project.track import BUILT
 from sources.lang import T, name as said_as, names
@@ -37,7 +37,7 @@ def release_name(now: Plan, name: str) -> str:
     name = _cell(name)
     if not name or not is_open(name) or folded(name) in WORDS or LETTER.fullmatch(name):
         raise ValueError(T("cut.bad_release", name=name or "—"))
-    mine = next((r for r in now.rows if folded(r["name"]) == folded(name)), None)
+    mine = by_name(now.rows, name)
     if mine and any(k in now["all_packs"] for k in mine["packs"]):
         raise ValueError(T("cut.taken", name=mine["name"]))
     return mine["name"] if mine else name

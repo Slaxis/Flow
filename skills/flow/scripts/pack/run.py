@@ -10,7 +10,7 @@ from pack.cut import open_of
 from pack.packview import call, called, known
 from pack.proposal import other_meaning
 from project.plan import PACK
-from project.releases import open_rows
+from project.releases import open_rows, row_of
 from project.track import BUILT, in_order
 from sources.lang import T
 
@@ -60,7 +60,7 @@ def current(now) -> dict | None:
 
 
 def release_of(now, k: str) -> str:
-    return next((r["name"] for r in open_rows(now) if k in r["packs"]), "")
+    return (row_of(now, k) or {"name": ""})["name"]
 
 
 def _known(p, now, asked: list[str], requests: dict) -> list[str]:

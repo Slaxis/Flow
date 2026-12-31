@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 
 from pack.proposal import FOLDER
-from project.releases import folded
 from sources.lines import hide
 
 FILE = f"{FOLDER}/cuts.json"
@@ -21,7 +20,7 @@ def _read(p) -> dict:
 
 def of(p, release: str) -> dict:
     """The forecast of a release: with none, or a damaged one, everything is blank."""
-    cut = _read(p).get(folded(release), {})
+    cut = _read(p).get(release, {})
     files, alone, lines = cut.get("files"), cut.get("alone"), cut.get("pipelines")
     try:
         steps = {line["id"]: [[str(k) for k in step] for step in line["steps"]] for line in lines or []}
@@ -34,6 +33,6 @@ def of(p, release: str) -> dict:
 
 def keep(p, release: str, **said) -> None:
     kept = _read(p)
-    kept[folded(release)] = {**kept.get(folded(release), {}), **said}
+    kept[release] = {**kept.get(release, {}), **said}
     hide(p.home / FOLDER)
     (p.home / FILE).write_text(json.dumps(kept, ensure_ascii=False, indent=1), encoding="utf-8")

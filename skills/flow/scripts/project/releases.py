@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from project.plan import Plan, is_open
+from project.plan import PACK, Plan, is_open
 
 WORDS = ("new", "yes")  # what `/pack` takes for itself, and no release is called by
 LETTER = re.compile(r"[A-C]|P\d+", re.IGNORECASE)  # a pipeline, or a pack
@@ -18,12 +18,23 @@ def folded(name: str) -> str:
 
 
 def open_rows(now: Plan) -> list[dict]:
-    """The open releases in the order of the roadmap, each with the packs of it that the plan has."""
-    return [{**r, "packs": [k for k in r["packs"] if k in now["all_packs"]]} for r in now.rows if is_open(r["name"])]
+    """The open releases in the order of the roadmap, each with the packs of it that the plan has, and the ones it `lost`."""
+    return [{**r, "packs": [k for k in r["packs"] if k in now["all_packs"]], "lost": [k for k in r["packs"] if PACK.match(k) and k not in now["all_packs"]]}
+            for r in now.rows if is_open(r["name"])]
+
+
+def by_name(rows: list[dict], name: str) -> dict | None:
+    """The one written as it was typed; with none, the first people would call so."""
+    return next((r for r in rows if r["name"] == name.strip()), None) or next((r for r in rows if folded(r["name"]) == folded(name)), None)
 
 
 def named(now: Plan, name: str) -> dict | None:
-    return next((r for r in open_rows(now) if folded(r["name"]) == folded(name)), None)
+    return by_name(open_rows(now), name)
+
+
+def row_of(now: Plan, k: str) -> dict | None:
+    """The open release that took this pack."""
+    return next((r for r in open_rows(now) if k in r["packs"]), None)
 
 
 def of_pack(now: Plan, k: str) -> set[str]:

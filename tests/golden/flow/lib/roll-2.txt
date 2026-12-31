@@ -1,0 +1,1 @@
+🎲 este projeto ainda não diz o que varia no teste: `/flow cases personagem: Ana, Rui; profissão: ferreiro, médica`

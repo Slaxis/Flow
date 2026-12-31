@@ -7,6 +7,7 @@ import json
 import unicodedata
 from itertools import combinations
 from math import prod
+from typing import NamedTuple
 
 from lang import T
 from ledger import keep_line, ledger_lines
@@ -14,6 +15,14 @@ from ledger import keep_line, ledger_lines
 FILE = ".claude/flow-cases.json"
 LAST = 5  # the cases the summary names
 WIDE, LONG = 8, 30  # a table with more columns or rows than this is no longer read at a glance: the summary takes its place
+
+
+class Test(NamedTuple):
+    """A case kept: who played it, and the items that fix what broke in it (F235)."""
+    version: str
+    case: dict[str, str]
+    player: bool = False
+    broke: tuple[str, ...] = ()
 
 
 def _name(x) -> str:
@@ -62,7 +71,7 @@ def _which(typed, known) -> str | None:
     return near[0] if len(near) == 1 else None
 
 
-def _read(case, varies: dict[str, list[str]]) -> dict[str, str]:
+def matched(case, varies: dict[str, list[str]]) -> dict[str, str]:
     if not isinstance(case, dict) or not case:
         raise ValueError(T("case.sent"))
     out: dict[str, str] = {}
@@ -77,8 +86,9 @@ def _read(case, varies: dict[str, list[str]]) -> dict[str, str]:
     return {a: out[a] for a in varies if a in out}
 
 
-def keep_cases(p, version: str, raw: bytes) -> list[dict[str, str]]:
-    """The cases played in the test of a version, by the standard input: `[{"Character": "Ana"}, ...]`. All or none."""
+def keep_cases(p, version: str, raw: bytes, player: bool = False, broke: list[str] | None = None) -> list[dict[str, str]]:
+    """The cases played in the test of a version, by the standard input: `[{"Character": "Ana"}, ...]`. All or none. `broke`
+    names the items that fix what went wrong in them: the die brings the case back when they are ready to try."""
     varies = axes(p)
     if not varies:
         raise ValueError(T("case.none"))
@@ -88,22 +98,28 @@ def keep_cases(p, version: str, raw: bytes) -> list[dict[str, str]]:
         raise ValueError(T("case.sent")) from None
     if not isinstance(sent, list) or not sent:
         raise ValueError(T("case.sent"))
-    found = [_read(c, varies) for c in sent]
+    found = [matched(c, varies) for c in sent]
     for case in found:
         keep_line(p, {"at": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "project": p.title, "kind": "case",
-                      "version": version, "case": case})
+                      "version": version, "case": case, **({"by": "player"} if player else {}), **({"broke": broke} if broke else {})})
     return found
 
 
-def played(p, varies: dict[str, list[str]]) -> list[tuple[str, dict[str, str]]]:
+def tests_kept(p, varies: dict[str, list[str]]) -> list[Test]:
     """Each case kept, the oldest first, with its version. What left the list leaves the case; a value written another
     way is another value, and starts new."""
     out = []
     for l in ledger_lines(p):
         if l.get("kind") == "case" and l.get("case"):
             was = l["case"]  # kept in the names of the file: nothing is forgiven here, or `avó` gone would count as `avô`
-            out.append((str(l.get("version", "?")), {a: was[a] for a in varies if was.get(a) in varies[a]}))
+            broke = l.get("broke")
+            out.append(Test(str(l.get("version", "?")), {a: was[a] for a in varies if was.get(a) in varies[a]}, l.get("by") == "player",
+                            tuple(map(str, broke)) if isinstance(broke, list) else ()))
     return out
+
+
+def played(p, varies: dict[str, list[str]]) -> list[tuple[str, dict[str, str]]]:
+    return [(t.version, t.case) for t in tests_kept(p, varies)]
 
 
 def said(case: dict[str, str]) -> str:

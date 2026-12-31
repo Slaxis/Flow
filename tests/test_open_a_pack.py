@@ -50,6 +50,11 @@ class ShowTest(Written):
         self.assertEqual(self.show("P2").rstrip().splitlines()[-1], "👉 `/roadmap unfold P2`")
         self.assertIn("### Solto (P3)\n", self.show("P3"))
 
+    def test_two_features_that_differ_only_in_the_brackets_are_told_apart(self):
+        self.write({"F1": TODO, "F2": TODO}, [("P1", "Exportar", "F1, F2", "Barco")], [("Barco", "P1")])
+        self.check.write_text(self.check.read_text(encoding="utf-8").replace("nome F1", "Exportar (PDF)").replace("nome F2", "Exportar (CSV)"), encoding="utf-8")
+        self.assertIn("⬜ Exportar (PDF) (F1)\n⬜ Exportar (CSV) (F2)", self.show("P1"))
+
     def test_a_circle_of_dependencies_opens(self):
         self.write({"F1": ("todo", "F2"), "F2": ("todo", "F1")}, [("P1", "Um", "F1, F2", "")])
         self.assertIn("⬜ nome F1 (F1) ──► ⬜ nome F2 (F2)", self.show("P1"))

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pack import table
 from pack.blocks import needs_of
-from pack.packview import graph, plain_name, short_name
+from pack.packview import clipped, graph, plain_name
 from pack.run import free, typed_packs
 from project.releases import row_of
 from project.track import BUILT
@@ -39,7 +39,7 @@ def _features(now, k: str) -> list[str]:
     """The features by their names, each with what is built and what it waits for inside the pack. An id the backlog lost is left out."""
     ids = _ordered(now, now.planned([i for i in now["all_packs"][k]["features"] if i in now["state"]]))
     after = {i: [n for n, d in enumerate(ids[:at], 1) if d in needs_of(now, i)] for at, i in enumerate(ids)}
-    return graph([{"n": n, "id": i, "after": after[i], "needs": after[i], "name": short_name(now["names"].get(i) or now["titles"].get(i, i)),
+    return graph([{"n": n, "id": i, "after": after[i], "needs": after[i], "name": clipped(now["names"].get(i) or now["titles"].get(i, i)),
                    "icon": "✅" if now["state"][i] in BUILT else "🔨" if now["state"][i] == "doing" else "⬜"} for n, i in enumerate(ids, 1)],
                  lambda b: f"{b['icon']} {b['name']} ({b['id']})")
 

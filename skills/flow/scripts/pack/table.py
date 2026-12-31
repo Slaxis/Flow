@@ -5,7 +5,7 @@ from __future__ import annotations
 from pack import forecast
 from pack.blocks import before, needs_of
 from pack.cut import open_of
-from pack.packview import NAME, call, known, plain_name
+from pack.packview import call, clipped, known, plain_name
 from pack.run import free, next_step
 from project.releases import open_rows
 from project.track import BUILT
@@ -55,8 +55,7 @@ def _some(names: list[str], by: str = "; ") -> str:
 
 def _name(now, i: str) -> str:
     """Its title in the checklist; one the checklist does not have yet, the start of its words."""
-    words = now["titles"].get(i, i)
-    return now["names"].get(i) or (words if len(words) <= NAME else words[:NAME - 1].rstrip("\\ ") + "…")
+    return now["names"].get(i) or clipped(now["titles"].get(i, i))
 
 
 def _waits(now, left: list[str], release: dict, requests: dict) -> list[str]:

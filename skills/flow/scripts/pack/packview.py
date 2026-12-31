@@ -138,8 +138,11 @@ def plain_name(name: str) -> str:
 
 def short_name(name: str) -> str:
     """The same, where two of them and an arrow have to fit in a line."""
-    plain = plain_name(name)
-    return plain if len(plain) <= NAME else plain[:NAME - 1].rstrip() + "…"
+    return clipped(plain_name(name))
+
+
+def clipped(name: str) -> str:
+    return name if len(name) <= NAME else name[:NAME - 1].rstrip("\\ ") + "…"
 
 
 def known(now, k: str) -> dict:

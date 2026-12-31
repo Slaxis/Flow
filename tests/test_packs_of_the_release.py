@@ -168,6 +168,12 @@ class CutOfAReleaseTest(Written):
         self.flow("--pack", "yes")
         self.assertEqual(self.packs()["P4"], {"name": 'Som bom ([D] "assim")', "features": ["F3", "F2", "F1"], "release": "Barco"})
 
+    def test_two_packs_of_the_plan_with_one_short_name_do_not_lock_the_proposal(self):
+        self.write({"F1": TODO, "F2": TODO, "F3": TODO}, [("P1", "Som (parte 1)", "F1", ""), ("P2", "Som (parte 2)", "F2", "")])
+        self.propose({"F1": ["a"], "F2": ["b"], "F3": {"hold": "qual?"}})
+        self.assertIn("2 packs", self.flow("--pack", "yes"))
+        self.assertEqual([self.packs()[k]["name"] for k in ("P1", "P2")], ["Som (parte 1)", "Som (parte 2)"])
+
     def test_a_dash_in_its_release_is_none_and_the_release_being_cut_is_its_own(self):
         for cell, more, release in (("—", {}, "Barco"), ("Barco", {"releases": [("Barco", "—")]}, None), ("Barco", {}, "Barco")):
             with self.subTest(cell=cell, release=release):

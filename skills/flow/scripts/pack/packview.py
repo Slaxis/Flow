@@ -46,7 +46,7 @@ def told(blocks: list[dict], stories) -> list[dict]:
     if bare:
         raise ValueError(T("pack.unnamed", blocks=", ".join(bare), fields=", ".join(STORY)))
     names = [b["name"] for b in out]
-    wrong = [n for n in names if len(n) > NAME or names.count(n) > 1]
+    wrong = [b["name"] for b in out if not b["kept"] and (len(b["name"]) > NAME or names.count(b["name"]) > 1)]  # a kept one is named by the plan
     if wrong:
         raise ValueError(T("pack.bad_name", names=", ".join(dict.fromkeys(wrong)), most=NAME))
     return out

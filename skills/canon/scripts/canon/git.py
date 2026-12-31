@@ -26,7 +26,7 @@ def files_at(root, rev):
 def at_revision(root, rev, files):
     """Each of these files as the revision had it: its path there, by a rename too, or None for one that is new."""
     there = set(files_at(root, rev))
-    moves = listed(root, "diff", "--relative", "--name-status", "-M", "--diff-filter=R", "-z", rev)  # R100, the old path, the new one
+    moves = listed(root, "diff", "--relative", "--name-status", "-M", "--diff-filter=R", "-z", rev, "--")  # R100, the old path, the new one
     was = dict(zip(moves[2::3], moves[1::3]))
     return {f: was.get(f, f if f in there else None) for f in files}
 

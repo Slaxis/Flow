@@ -160,6 +160,13 @@ class SinceTest(ObjectsTest):
         self.commit()
         self.assertEqual(self.found("--since", base), {"all/": ["invoice", "order"]})
 
+    def test_a_branch_with_the_name_of_a_folder_is_a_commit(self):
+        self.write({"shop/old.py": TWO, "docs/a.md": "a\n"})
+        self.commit()
+        self.git("branch", "docs")
+        self.write({"shop/new.py": TWO})
+        self.assertEqual(self.found("--since", "docs"), {"shop/new.py": ["Order", "Invoice"]})
+
     def test_a_commit_nobody_knows_is_said(self):
         self.write({"shop/sales.py": TWO})
         self.commit()

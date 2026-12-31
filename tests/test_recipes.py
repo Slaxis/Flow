@@ -100,6 +100,95 @@ class RecipeTest(Project):
             self.assertIn("recipes/", (ROOT / doc).read_text(encoding="utf-8"), doc)
 
 
+class GrownTest(Project):
+    """F238: a project with everything in one file is led to its recipe by the order of the layers, from the bottom up."""
+
+    def moved(self, layers):
+        """The app with these layers in their folders, and all the rest still in the file on top."""
+        for old in [p for p in self.root.rglob("*") if p.is_file()]:
+            old.unlink()
+        inside = lambda rel: any(rel.startswith(f"toolshed/{name}/") for name in layers)
+        rest = [rel for rel in APP if rel.startswith("toolshed/") and not inside(rel)]
+        module = lambda rel: rel.removesuffix(".py").replace("/", ".")
+        body, out = [], [rel for rel in APP if inside(rel)]
+        for rel in rest:
+            body += [line for line in APP[rel].splitlines() if not any(line.startswith(f"from {module(r)} ") for r in rest)]
+        self.write("toolshed/main.py", "\n".join(line for line in body if line != "from toolshed.api.routes import loans" or layers and "api" in layers) + "\n")
+        for rel in out:  # what it needs and was not moved is still in the file it came from
+            self.write(rel, re.sub(r"from ([\w.]+) import", lambda m: f"from {'toolshed.main' if m[1] in map(module, rest) else m[1]} import", APP[rel]))
+        for folder in {p for rel in out for p in Path(rel).parents if p != Path(".")}:
+            self.write(f"{folder.as_posix()}/__init__.py", "")
+        self.write("toolshed/__init__.py", "")
+        self.write(".flow/layers.toml", "order = " + json.dumps([*layers, "main"]) + "\n\n[layers]\n"
+                   + "".join(f'{name} = ["toolshed/{name}/**"]\n' for name in layers) + 'main = ["toolshed/main.py"]\n')
+        run = subprocess.run([sys.executable, str(SCRIPTS / "canon_stats.py"), str(self.root)], capture_output=True, encoding="utf-8")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        return json.loads(run.stdout)
+
+    def order(self):
+        self.write("layers.toml", block("toml"))
+        order, _ = layers.load_layers(str(self.root / "layers.toml"))
+        return [name for name in order if name != "main" and any(rel.startswith(f"toolshed/{name}/") for rel in APP)]
+
+    def test_each_folder_taken_out_from_the_bottom_up_leaves_no_import_against_the_order(self):
+        order = self.order()
+        self.assertEqual(order, ["domain", "settings", "storage", "lending", "container", "api"])
+        mixed = []
+        for n in range(len(order) + 1):
+            with self.subTest(order[:n]):
+                found = self.moved(order[:n])
+                self.assertEqual((found["layers"]["violations"], found["summary"]["module_cycles"], found["graph"]["package_cycles"]), (0, 0, []))
+                self.assertGreaterEqual(found["graph"]["internal_edges"], n, "the imports were read")
+                mixed.append(sum(f["file"].endswith("main.py") for f in found["objects"]["files"]))
+        self.assertEqual((mixed[0], mixed[-1]), (1, 0), "the file with everything is named at the start, and nothing at the end")
+
+    def test_from_the_top_down_the_first_folder_closes_a_cycle(self):
+        found = self.moved(["container"])
+        self.assertNotEqual(found["summary"]["module_cycles"], 0)
+
+    def test_the_remedy_starts_from_the_recipe_and_says_when_none_fits(self):
+        remedy = " ".join((ROOT / "skills" / "canon" / "remedies" / "modularize.md").read_text(encoding="utf-8").split())
+        self.assertLess(remedy.index("## 3. The shape"), remedy.index("## 4. The domain"))
+        for said in ("**everything in few files**: here the graph is quiet", "`../recipes/`", "`recipe: web`", "**It fits**", "none fits → say it in one line and go on with section 4", "from the bottom up",
+                     "has **today**", "Return the steps as small items for `/roadmap`, never as code"):
+            self.assertIn(said, remedy)
+        self.assertIn("starts from the recipe", (ROOT / "skills" / "canon" / "SKILL.md").read_text(encoding="utf-8"))
+
+
+class DoctorTest(Project):
+    """F238: the doctor names where the remedy of the tangled parts leads."""
+
+    def said(self, flow, measures=None, code="en"):
+        self.write(".claude/flow.json", json.dumps({"title": "T", "ids": "F", "language": code}))
+        if flow is not None:
+            self.write(".claude/flow.md", flow)
+        self.write(".claude/flow-ledger.jsonl", json.dumps({"kind": "canon", "release": "One", "version": "0.1.0", "summary": measures or {"module_cycles": 2}}) + "\n")
+        out = subprocess.run([sys.executable, str(ROOT / "skills" / "flow" / "scripts" / "flow.py"), "--doctor"], cwd=self.root,
+                             capture_output=True, encoding="utf-8")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        return out.stdout
+
+    def test_the_doctor_names_the_recipe_of_the_project(self):
+        for flow in ("recipe: web, size app", "- **Recipe:** `web`"):
+            with self.subTest(flow):
+                self.assertIn("lead to the arrangement of a web app (`recipe: web`)", self.said(f"# T\n\n{flow}\n"))
+        self.assertIn("um app web", self.said("recipe: web\n", code="pt"))
+
+    def test_with_none_named_it_says_which_ones_there_are_and_with_none_that_fits_nothing(self):
+        self.assertIn("(today: a web app)", self.said(None))
+        self.assertIn("(today: a web app)", self.said("# T\n"))
+        self.assertIn("the recipe `game`, which Flow does not have", self.said("recipe: game\n"))
+        self.assertNotIn("🧩", self.said("recipe: none\n"))
+
+    def test_a_treatment_with_no_tangled_part_says_nothing_of_it(self):
+        self.assertNotIn("🧩", self.said("recipe: web\n", {"dead_candidates": 40}))
+
+    def test_every_recipe_has_its_name_in_every_language(self):
+        for path in (ROOT / "skills" / "flow" / "lang").glob("*.json"):
+            texts = json.loads(path.read_text(encoding="utf-8"))["texts"]
+            self.assertEqual({f"recipe.{r.stem}" for r in RECIPES.glob("*.md")} - set(texts), set(), path.name)
+
+
 class StartTest(Project):
     """F237: the start picks the recipe, says it in one line of the plan, and the first piece is born in it."""
 

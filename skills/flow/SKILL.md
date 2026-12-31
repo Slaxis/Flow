@@ -75,7 +75,8 @@ plan, one yes. Nothing is written before that yes.
    own place, so a new screen never touches the rules".
    - No recipe fits → none is used, and none is bent to fit. The line says so: "there is no ready arrangement for this kind
      of project yet; each thing gets a file of its own, and the parts appear as it grows".
-   - A repo that already has code gets neither the line nor a recipe: how it is arranged stays as it is.
+   - A repo that already has code gets neither the line nor a recipe: how it is arranged stays as it is, until
+     `/canon modularize` proposes the items that lead to one (F238).
 3. **With the yes:** section 5 with no other question, `indie` and what the answers set; `git init` when there is no
    repo. `language` is the one the person wrote the wish in, when Flow has a file for it (`flow.py --words` lists
    them), else `en`: it goes in `flow.json`, and the tables of the plan are written with its headers. What the repo shows wins over `indie`: other people's commits or a tracker → say so and ask who else works

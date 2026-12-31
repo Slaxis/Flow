@@ -58,7 +58,7 @@ your test; `/flow cases` shows which cases were already played, read from your n
   applies the first remedy). A no is kept and the alert goes on; at urgent a release closes only with your yes.
 - **The tree shows the modules.** Folders are the namespace, files are the objects: one class per file, named after it. Flow
   builds this way in every project, and when a batch closes a script names each file or folder that batch left otherwise. A new project of a kind Flow has a recipe for (today, a web app) is born in
-  its folders, and the plan of the start says in one line how it is arranged.
+  its folders, and the plan of the start says in one line how it is arranged; one that already grew is led there by the items of `/canon modularize`.
 - **🔒 Never without you.** Nothing is pushed, opened or written in your name without `--act`, and a
   release closes only after your hand test. A skill run alone stops for your yes; `--dont-ask`,
   `--release`, `--delegate`, `--subagents`, `--verify` and `--tracker` each open one thing. With `/feature [F1, F2]
@@ -136,6 +136,7 @@ skills/flow/scripts/project/  what a Flow project is: its folder, its workspace,
   project.py                  a project: its folder and its flow.json
   workspace.py                the folder above several projects, and their names
   plan.py                     the plan, read from the roadmap and the checklist
+  recipe.py                   which ready arrangement its flow.md names
   tables.py                   the markdown tables of the plan
   version.py                  the versions a text names
   track.py                    the order of the features, and the pointer of the release on it

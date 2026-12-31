@@ -32,6 +32,7 @@ REMEDIES = {"module_cycles": "modularize", "modules_in_cycles": "modularize", "p
             "cross_package_commit_ratio": "modularize", "complexity_excess_over_10": "simplify",
             "reached_by_tests_ratio": "test", "file_excess_over_4k_tokens": "modularize",
             "dead_candidates": "prune", "closure_tokens_median": "modularize", "closure_tokens_p90": "modularize"}
+SHAPED = "modularize"  # the one that starts from the recipe of the project, when there is one (F238)
 SAFETY_NET = "reached_by_tests_ratio"  # red, testing what exists comes before any other remedy
 # F186: the measures that a link the canon did not see can only make look worse than they are. In doubt they ask for no
 # remedy; the others it can only hide, so an alert of theirs stands.
@@ -308,7 +309,17 @@ def _episodes(found: dict, start: int) -> list[str]:
     return [T("doctor.episodes"), "", *(lines or [T("doctor.no_episode")])]
 
 
-def _treatment(found: dict) -> list[str]:
+def shape_line(recipe: str | None, known: list[str]) -> str | None:
+    """Where the remedy of the tangled parts leads (F238): the recipe of this kind of project. None when the project said that none fits, or Flow has none."""
+    if recipe in known:
+        return T("doctor.recipe", kind=T(f"recipe.{recipe}"), name=recipe)
+    if recipe == "none" or not known:
+        return None
+    kinds = ", ".join(T(f"recipe.{r}") for r in known)
+    return T("doctor.recipe_unknown", name=recipe, kinds=kinds) if recipe else T("doctor.recipe_unsaid", kinds=kinds)
+
+
+def _treatment(found: dict, shape: str | None = None) -> list[str]:
     steps, versions = found["treatment"], found["versions"]
     if not steps:
         return [T("doctor.treatment"), "", T("doctor.no_treatment")]
@@ -319,6 +330,7 @@ def _treatment(found: dict) -> list[str]:
                           for m in step["measures"])
         when = f"{MARK[step['level']]} " + T("doctor.now" if step["level"] >= DUE else "doctor.optional")
         out.append(f"| {i} | `{step['command']}` | {', '.join(m['name'] for m in step['measures'])} | {goals} | {when} |")
+    out += ["", shape] if shape and any(step["remedy"] == SHAPED for step in steps) else []
     now = sum(step["level"] >= DUE for step in steps)
     out += ["", T("doctor.total", n=len(steps)) + T("doctor.total_now", n=now) + T("doctor.total_note")]
     last = found["answer"]
@@ -329,9 +341,9 @@ def _treatment(found: dict) -> list[str]:
     return out
 
 
-def screen(title: str, found: dict | None) -> list[str]:
+def screen(title: str, found: dict | None, shape: str | None = None) -> list[str]:
     """The doctor's screen: the verdict, the dossier (one line per measure in alert in the last releases, its distance
-    from green across them), the episodes and the treatment."""
+    from green across them), the episodes and the treatment, with the `shape` its remedy of the parts leads to."""
     if found is None:
         return [T("canon.none")]
     start = max(0, found["releases"] - WINDOW)
@@ -346,4 +358,4 @@ def screen(title: str, found: dict | None) -> list[str]:
         doubted = [r["name"] for r in found["rows"] if r["now"] and r["now"].get("doubt")]
         own += [*found["blind"], *([T("doctor.doubt", names=", ".join(doubted))] if doubted else []), ""]
     return [T("doctor.title", title=title, v=found["versions"][-1]), "", head, "", *own,
-            *_dossier(found, start), "", *_episodes(found, start), "", *_treatment(found)]
+            *_dossier(found, start), "", *_episodes(found, start), "", *_treatment(found, shape)]

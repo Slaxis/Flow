@@ -35,6 +35,8 @@ Limiares deste projeto: 💊 0.5 · ⚠️ 1.5 · 🛑 2.5 (o padrão é 💊 1 
 | 3 | `/canon apagar` | código morto | 3 → 1 | ⚠️ agora |
 | 4 | `/canon simplificar` | excesso de complexidade | 70 → parar de piorar | 💊 quando quiser |
 
+🧩 `/canon modularizar` propõe os itens que levam à arrumação de um app web (`recipe: web`), uma pasta por vez.
+
 4 remédios, 3 para agora · o alvo é o valor em que a medida sai do aviso
 
 ✋ remédio 1 recusado em 2026-11-21 · `/flow doctor yes` muda a resposta

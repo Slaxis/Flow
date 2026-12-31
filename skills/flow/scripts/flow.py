@@ -130,7 +130,7 @@ from release.asks import ASKED, asked_of, inbox, own_requests, request_lines, re
 from pack.blocks import answers, candidates, form_of, propose
 from case.cases import case_table, keep_cases, said
 from case.die import FIXED_IN, roll_lines
-from health.doctor import ANSWERS, DUE, answer, screen
+from health.doctor import ANSWERS, DUE, answer, screen, shape_line
 from ledger.energy import energy_line, energy_table, per_feature, short
 from step.engines import EFFORTS
 from sources.gitwatch import git, observe
@@ -139,6 +139,7 @@ from ledger.ledger import REVIEWED, ledger_lines
 from project.notes import keep_note, named as named_notes, note_table, take, waiting
 from pack.packview import blank, pipelines, told, view
 from project.plan import Plan, STATES, write_states
+from project import recipe
 from project.project import DEFAULTS, Project
 from project.version import versions_in
 from project.workspace import WORKSPACE, Workspace
@@ -385,7 +386,7 @@ def cmd_doctor(args, now: Plan) -> None:
         return
     if args.json:
         return _json(found and {**found, "off": off}, 1)
-    print("\n".join(screen(p.title, found) + (["", _off_line(dose)] if off and found else [])))
+    print("\n".join(screen(p.title, found, shape_line(recipe.named(p), recipe.known())) + (["", _off_line(dose)] if off and found else [])))
 
 
 def cmd_quadrant(args, now: Plan) -> None:

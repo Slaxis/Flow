@@ -498,6 +498,7 @@
   "table.title.one": "### 📋 {name} · {done} de {n} pack pronto · {built} de {all} features",
   "table.turn": "a vez dele",
   "table.twice": "duas linhas do roadmap têm este id: deixe uma",
+  "table.unknown": "{id}, que o backlog não tem",
   "table.waiting": "⏳ esperando",
   "top.line": "{done} feitas · +{n} com esta lista · faltam {left}",
   "top.none": "nada planejado",

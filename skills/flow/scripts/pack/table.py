@@ -65,8 +65,9 @@ def _waits(now, left: list[str], release: dict, requests: dict) -> list[str]:
     out = {i for i, s in now["state"].items() if s not in BUILT} - set(left)
     holds = {f: k for k in release["packs"] for f in now["all_packs"][k]["features"]}
     said = [w for i in left for w in before(i, needs_of(now, i), requests, out)]
+    lost = [T("table.unknown", id=i) for i in left if i not in now["state"]]
     called = [f"{known(now, holds[w])['name']} ({holds[w]})" if w in holds else f"{_name(now, w)} ({w})" if w in now["state"] else w for w in said]
-    return list(dict.fromkeys(called))
+    return list(dict.fromkeys(lost + called))
 
 
 def view(now, release: dict, rows: list[dict]) -> list[str]:

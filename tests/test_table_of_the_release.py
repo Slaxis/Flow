@@ -117,6 +117,11 @@ class TableTest(Written):
         self.assertEqual(last, "👉 `/pack P3`")
         self.assertTrue(json.loads(self.flow("--pack", "P3"))["run"])
 
+    def test_a_feature_the_backlog_does_not_have_is_what_the_pack_waits_for(self):
+        self.write({"F1": TODO}, [("P1", "Casco", "F1, F9", "Barco")], [("Barco", "P1")])
+        self.assertIn("F9", self.flow("--pack", "P1", ok=False))
+        self.assertEqual(self.table()[0]["P1"][4], "F9, que o backlog não tem")
+
     def test_two_packs_that_wait_for_each_other_have_no_next_line_and_run_together(self):
         self.write({"F1": ("todo", "F3"), "F2": TODO, "F3": ("todo", "F2")}, [("P1", "Um", "F1, F2", "Barco"), ("P2", "Dois", "F3", "Barco")], [("Barco", "P1, P2")])
         self.assertEqual(self.states(), {"P1": "esperando", "P2": "esperando"})

@@ -403,6 +403,29 @@ class CanonTest(unittest.TestCase):
         self.assertEqual([canon.git.moved(p) for p in ("a/{ => b}/x.py", "a/{b => }/x.py", "x.py => y.py", "a/x.py")],
                          [("a/x.py", "a/b/x.py"), ("a/b/x.py", "a/x.py"), ("x.py", "y.py"), ("a/x.py", "a/x.py")])
 
+    def changes(self):
+        return {s["file"]: s["changes"] for s in self.run_canon(use_git=True)["history"]["hotspots"]}
+
+    def repo(self, **config):
+        git(self.root, "init", "-q", "-b", "main")
+        for key, value in {"user.email": "t@t", "user.name": "t", **config}.items():
+            git(self.root, "config", key, value)
+
+    def test_the_history_reads_the_same_whatever_the_git_of_the_machine_says_of_renames(self):
+        long = "".join(f"x{i} = {i}\n" for i in range(30))
+        for renames in ("copies", "false"):
+            with self.subTest(renames), tempfile.TemporaryDirectory() as tmp:
+                self.root = Path(tmp)
+                self.repo(**{"diff.renames": renames})
+                self.write({"a/x.py": long, "a/z.py": long.replace("x", "z")})
+                git(self.root, "add", "-A")
+                git(self.root, "commit", "-qm", "first")
+                self.write({"a/x.py": long + "more = 1\n", "b/y.py": long})
+                git(self.root, "mv", "a/z.py", "b/z.py")
+                git(self.root, "add", "-A")
+                git(self.root, "commit", "-qm", "a copy and a move")
+                self.assertEqual(self.changes(), {"a/x.py": 2, "b/y.py": 1, "b/z.py": 2})
+
     def test_a_script_a_test_runs_by_its_path_is_reached_and_research_is_no_product(self):
         self.write({"scripts/build.py": "import os\n", "core.py": "X = 1\n",
                     "research/baseline.py": "import os\n",

@@ -104,7 +104,7 @@ def git_history(root, files, top, code=None, program_of=None):
     if head.returncode != 0:
         return {"available": True, "commits": 0}
     try:
-        r = subprocess.run(["git", "-C", root, "log", "--no-merges", "--numstat", "--format=@@%H %ct"],
+        r = subprocess.run(["git", "-C", root, "log", "--no-merges", "-M", "--numstat", "--format=@@%H %ct"],
                            capture_output=True, check=True)
     except (OSError, subprocess.CalledProcessError) as e:
         return {"available": False, "reason": f"git log failed: {e}"}

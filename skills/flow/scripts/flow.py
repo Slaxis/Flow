@@ -341,7 +341,7 @@ def cmd_split(args, now: Plan) -> None:
 
 
 def cmd_pack(args, now: Plan) -> None:
-    p, release = now.project, tables.current(now)
+    p, release = now.project, running.current(now)
     if not args.pack and release:
         proposal.drop_old(p)
         return print("\n".join(table_of(now, release, suggest=True)))

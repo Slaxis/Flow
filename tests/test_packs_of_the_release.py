@@ -289,6 +289,16 @@ class OnePackByIdTest(Written):
         self.set_state("F1", "dev")
         self.assertIn("tudo desse pipeline já foi construído", self.flow("--pack", "A", ok=False))
 
+    def test_the_letter_is_of_the_release_on_the_table(self):
+        self.write({"F1": TODO})
+        self.accept({"F1": ["a"]})
+        self.set_state("F1", "dev")
+        self.road.write_text(self.road.read_text(encoding="utf-8").rstrip("\n") + "\n| F2 | o item F2 |  |\n", encoding="utf-8")
+        self.check.write_text(self.check.read_text(encoding="utf-8") + "| F2 | nome F2 |  | todo |  |\n", encoding="utf-8")
+        self.accept({"F2": ["b"]}, release="Lancha")
+        self.assertIn("👉 `/pack P2`", self.flow("--pack"))
+        self.assertIn("comece por `/pack P2`", self.flow("--pack", "A", ok=False))
+
     def test_a_feature_that_left_the_plan_is_said_and_never_a_traceback(self):
         """F230: a pack that waited for one whose feature was gone stopped in a KeyError."""
         self.write({"F1": TODO, "F2": ("todo", "F9")}, packs=[("P1", "Um", "F9, F1", "Barco"), ("P2", "Dois", "F2", "Barco")], releases=[("Barco", "P1, P2")])

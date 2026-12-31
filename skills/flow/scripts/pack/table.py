@@ -15,16 +15,6 @@ from sources.lang import T
 MOST = 3  # names in a cell or a line; the rest is a number
 
 
-def current(now) -> dict | None:
-    """The release being built: the first open one with something left; with none, the first that has packs."""
-    rows = [r for r in open_rows(now) if r["packs"]]
-    return next((r for r in rows if any(_left(now, k) for k in r["packs"])), rows[0] if rows else None)
-
-
-def _left(now, k: str) -> bool:
-    return bool(open_of(now, k)) or not now["all_packs"][k]["features"]
-
-
 def lines(p, now, release: dict, requests: dict) -> list[dict]:
     """The packs in the order of the release, each with its state: `done`, `doing`, `next`, `waiting` or `empty`."""
     out = [_line(now, k, release, requests) for k in release["packs"]]

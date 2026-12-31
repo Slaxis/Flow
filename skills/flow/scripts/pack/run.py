@@ -52,13 +52,21 @@ def next_step(now, cut: dict, letter: str | None = None) -> list[dict]:
     return [known(now, k) for k in next(filter(None, left), [])]
 
 
+def current(now) -> dict | None:
+    """The release being built, whose table is on the screen: the first open one with something left; with none, the first that has packs."""
+    rows = [r for r in open_rows(now) if r["packs"]]
+    left = lambda k: open_of(now, k) or not now["all_packs"][k]["features"]
+    return next((r for r in rows if any(map(left, r["packs"]))), rows[0] if rows else None)
+
+
 def release_of(now, k: str) -> str:
     return next((r["name"] for r in open_rows(now) if k in r["packs"]), "")
 
 
 def _known(p, now, asked: list[str], requests: dict) -> list[str]:
     """The packs typed, in the order of their release. An id with two rows in the plan means none of them."""
-    for cut in (forecast.of(p, r["name"]) for r in open_rows(now)):
+    if building := current(now):
+        cut = forecast.of(p, building["name"])
         if letter := next((k for k in asked if k in cut["pipelines"]), None):
             raise ValueError(f"{T('pack.whole')}: {_begin(p, now, cut, letter, requests)}")
     wrong = [k for k in asked if k not in now["all_packs"]]

@@ -91,6 +91,13 @@ class PrinciplesTest(ObjectsTest):
         self.write({f"game/{s}_{r}.gd": "var x = 1\n" for s in ("enemy", "player") for r in ("idle", "walk")})
         self.assertEqual(self.found(), {"game/": ["enemy", "player"], "shop/": ["invoice", "order"], "web/": ["cart", "login"]})
 
+    def test_an_accent_is_a_letter_and_any_alphabet_is_read(self):
+        self.write({f"domain/{n}.py": "X = 1\n" for n in ("opção", "opções", "versão", "versões")})
+        self.write({f"loja/{s}_{r}.py": "X = 1\n" for s in ("promoção", "sessa\u0303o") for r in ("modelo", "tela")})
+        self.write({f"магазин/{s}{r}.py": "X = 1\n" for s in ("заказ", "счёт") for r in ("Модель", "Экран")})
+        self.write({f"dukan/{s}_{r}.py": "X = 1\n" for s in ("हिन्दी", "ऑर्डर") for r in ("model", "view")})
+        self.assertEqual(self.found(), {"dukan/": ["ऑर्डर", "हिन्दी"], "loja/": ["promoção", "sessão"], "магазин/": ["заказ", "счёт"]})
+
     def test_a_folder_that_is_one_layer_is_left_alone(self):
         self.write({f"domain/{n}.py": "X = 1\n" for n in ("order", "order_item", "order_status", "user", "user_role", "__init__")})
         self.assertEqual(self.found(), {})

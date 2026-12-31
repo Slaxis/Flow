@@ -2,6 +2,7 @@
 that hold more than one object and the folders that mix subjects, and only where the names prove it: silence is no praise."""
 import os
 import re
+import unicodedata
 from collections import defaultdict
 
 from . import machine
@@ -15,8 +16,11 @@ SAME_ROLES = 2  # order_model, order_service, invoice_model, invoice_service
 
 
 def words(name):
-    name = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name)
-    return tuple(w.lower() for w in re.split(r"[^A-Za-z0-9]+", name) if w)
+    """The words of a name, in any alphabet: a mark (an accent apart, a vowel of Hindi) is of the letter before it."""
+    name = unicodedata.normalize("NFC", name)
+    apart = [" " if not (c.isalnum() or unicodedata.category(c).startswith("M")) else
+             " " + c if c.isupper() and not before.isupper() else c for before, c in zip(" " + name, name)]
+    return tuple("".join(apart).lower().split())
 
 
 def sharing(by, least, apart=lambda a, b: True):

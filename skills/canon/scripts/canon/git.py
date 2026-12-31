@@ -28,7 +28,34 @@ def text_at(root, rev, path):
     return subprocess.run(["git", "-C", root, "show", f"{rev}:./{path}"], capture_output=True).stdout.decode("utf-8", "replace")
 
 
-def git_history(root, files, top, code=None):
+def moved(path):
+    """What `git log --numstat` writes of a rename, `src/{old => new}/x.py` or `x.py => y.py`: the two paths."""
+    old, new = (re.sub(r"\{([^}]*) => ([^}]*)\}", side, path) for side in (r"\1", r"\2"))
+    if " => " in old:
+        old, new = path.split(" => ", 1)
+    return old.replace("//", "/"), new.replace("//", "/")
+
+
+def read_log(text):
+    """The commits, the newest first, each file under the name it has today: the history follows a file that moved."""
+    commits, now, before = [], {}, {}  # now: a name of the past -> the one of today; before: the renames of the commit being read
+    for line in text.splitlines():
+        if line.startswith("@@"):
+            now.update(before)  # from here on, the commits are older than these renames
+            before = {}
+            commits.append({"ts": int(line.split()[1]), "files": []})
+        elif commits and len(parts := line.split("\t")) == 3:
+            old, new = moved(parts[2])
+            today = now.get(new, new)
+            if old != new:
+                before[old] = today
+            commits[-1]["files"].append((today, sum(int(n) for n in parts[:2] if n.isdigit())))
+    return commits
+
+
+def git_history(root, files, top, code=None, program_of=None):
+    """`program_of`: the folder of the program of a file, for the files of one; the folders of a program are one package (T103)."""
+    package = lambda f: (program_of or {}).get(f) or package_of(f)
     if not os.path.isdir(os.path.join(root, ".git")):
         return {"available": False, "reason": "not a git repository"}
     head = subprocess.run(["git", "-C", root, "rev-parse", "--verify", "-q", "HEAD"], capture_output=True)
@@ -39,22 +66,7 @@ def git_history(root, files, top, code=None):
                            capture_output=True, check=True)
     except (OSError, subprocess.CalledProcessError) as e:
         return {"available": False, "reason": f"git log failed: {e}"}
-    commits, cur = [], None
-    for line in r.stdout.decode("utf-8", "replace").splitlines():
-        if line.startswith("@@"):
-            h, ts = line[2:].split()
-            cur = {"ts": int(ts), "files": []}
-            commits.append(cur)
-        elif line.strip() and cur is not None:
-            parts = line.split("\t")
-            if len(parts) == 3:
-                path = parts[2]
-                if "=>" in path:  # a rename: it keeps the destination
-                    path = re.sub(r"\{[^}]*=> ([^}]*)\}", r"\1", path)
-                    path = path.split(" => ")[-1]
-                add = int(parts[0]) if parts[0].isdigit() else 0
-                rem = int(parts[1]) if parts[1].isdigit() else 0
-                cur["files"].append((path.replace("//", "/"), add + rem))
+    commits = read_log(r.stdout.decode("utf-8", "replace"))
     if not commits:
         return {"available": True, "commits": 0}
     fileset = set(files)
@@ -79,7 +91,7 @@ def git_history(root, files, top, code=None):
         if not 2 <= len(fs) <= 30:
             continue
         multi += 1
-        cross += len({package_of(f) for f in fs}) > 1
+        cross += len({package(f) for f in fs}) > 1
         for a in range(len(fs)):
             for b in range(a + 1, len(fs)):
                 pairs[(fs[a], fs[b])] += 1
@@ -88,14 +100,14 @@ def git_history(root, files, top, code=None):
         degree = n / min(changes[a], changes[b])
         if n >= 3 and degree >= 0.5:
             cochange.append({"a": a, "b": b, "co_changes": n, "degree": round(degree, 2),
-                             "same_package": package_of(a) == package_of(b)})
+                             "same_package": package(a) == package(b)})
     cochange.sort(key=lambda x: (-x["co_changes"], -x["degree"]))
     first, last = min(c["ts"] for c in commits), max(c["ts"] for c in commits)
     coupling = []
     for (a, b), n in co.items():
         if n >= 3:
             degree = n / min(changes[a], changes[b])
-            if degree >= 0.5 and package_of(a) != package_of(b):
+            if degree >= 0.5 and package(a) != package(b):
                 coupling.append({"a": a, "b": b, "co_changes": n, "degree": round(degree, 2)})
     coupling.sort(key=lambda x: (-x["co_changes"], -x["degree"]))
     return {
@@ -108,6 +120,7 @@ def git_history(root, files, top, code=None):
         "change_coupling_cross_package": coupling[:top],
         "code_commits_multi_file": multi,
         "cross_package_commit_ratio": round(cross / multi, 2) if multi >= MIN_MULTI_COMMITS else None,
+        "programs": sorted({p for f, p in (program_of or {}).items() if p != package_of(f)}),  # read as one package each
         "cochange_pairs": len(cochange),
         "cochange_code": cochange[:top],
     }

@@ -34,7 +34,7 @@ GIVEN = ("root", "layers_path", "top", "use_git", "since")  # what `analyze` put
 # Every machine of the canon. Inside a level of the pipeline the order is the order of this list.
 MACHINES = [
     reading.read_files, reading.sizes, reading.python_graph, reading.language_graphs, reading.whole_graph,
-    reading.source_graph, code.module_measures, code.package_measures, code.layer_measures, tests.test_reach,
+    reading.source_graph, code.module_measures, code.package_measures, code.layer_measures, code.programs, tests.test_reach,
     tests.test_measures, code.dead_code, history.history, code.function_measures, code.duplicated_code,
     objects.objects,
     report.summarize, report.size_section, report.graph_section, report.report]

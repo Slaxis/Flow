@@ -556,7 +556,8 @@
     "tokens": 0
    }
   ],
-  "last": "2026-01-01"
+  "last": "2026-01-01",
+  "programs": []
  },
  "layers": {
   "declared": true,

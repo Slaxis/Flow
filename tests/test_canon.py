@@ -355,6 +355,54 @@ class CanonTest(unittest.TestCase):
             git(self.root, "commit", "-qm", f"c{i}")
         self.assertEqual(self.run_canon(use_git=True)["summary"]["cross_package_commit_ratio"], 1.0)
 
+    def commit(self, i, *rels):
+        self.write({rel: f"{(self.root / rel).read_text(encoding='utf-8') if (self.root / rel).exists() else ''}# {i}\n" for rel in rels})
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", f"c{i}")
+
+    def a_program(self, entry):
+        git(self.root, "init", "-q")
+        git(self.root, "config", "user.email", "t@t")
+        git(self.root, "config", "user.name", "t")
+        self.write({"tool/run.py": entry, "tool/order/order.py": "from store.disk import keep\n", "tool/order/__init__.py": "",
+                    "tool/store/disk.py": "def keep():\n    pass\n", "tool/store/__init__.py": "", "other/one.py": "X = 1\n"})
+
+    def test_the_folders_of_one_program_are_one_package(self):
+        # T103: a file that runs and what it reaches below its folder are one program; the rest is still a package for each folder
+        self.a_program("from order import order\n\nif __name__ == '__main__':\n    order.keep()\n")
+        for i in range(8):
+            self.commit(i, "tool/order/order.py", "tool/store/disk.py")
+        for i in range(8, 11):
+            self.commit(i, "tool/order/order.py", "other/one.py")
+        h = self.run_canon(use_git=True)["history"]
+        self.assertEqual((h["cross_package_commit_ratio"], h["programs"]), (round(4 / 11, 2), ["tool"]))  # the first commit brought them all
+        self.assertEqual([c["same_package"] for c in h["cochange_code"] if c["b"] == "tool/store/disk.py"], [True])
+
+    def test_a_script_that_reaches_nothing_gathers_no_folder(self):
+        self.a_program("if __name__ == '__main__':\n    print(1)\n")
+        for i in range(10):
+            self.commit(i, "tool/order/order.py", "tool/store/disk.py")
+        h = self.run_canon(use_git=True)["history"]
+        self.assertEqual((h["cross_package_commit_ratio"], h["programs"]), (1.0, []))
+
+    def test_the_history_follows_a_file_that_moved(self):
+        git(self.root, "init", "-q")
+        git(self.root, "config", "user.email", "t@t")
+        git(self.root, "config", "user.name", "t")
+        self.write({"a/x.py": "".join(f"x{i} = {i}\n" for i in range(20)), "a/y.py": "".join(f"y{i} = {i}\n" for i in range(20))})
+        for i in range(3):
+            self.commit(i, "a/x.py", "a/y.py")
+        for old, new in (("a/x.py", "b/x.py"), ("b/x.py", "b/c/z.py")):  # twice, by the two ways git writes it
+            (self.root / new).parent.mkdir(parents=True, exist_ok=True)
+            git(self.root, "mv", old, new)
+            git(self.root, "commit", "-qm", "moved")
+        self.commit(9, "a/x.py")  # another file, under the name the first one had
+        h = self.run_canon(use_git=True)["history"]
+        self.assertEqual({s["file"]: s["changes"] for s in h["hotspots"]}, {"b/c/z.py": 5, "a/y.py": 3, "a/x.py": 1})
+        self.assertEqual([(c["a"], c["b"], c["co_changes"]) for c in h["cochange_code"]], [("a/y.py", "b/c/z.py", 3)])
+        self.assertEqual([canon.git.moved(p) for p in ("a/{ => b}/x.py", "a/{b => }/x.py", "x.py => y.py", "a/x.py")],
+                         [("a/x.py", "a/b/x.py"), ("a/b/x.py", "a/x.py"), ("x.py", "y.py"), ("a/x.py", "a/x.py")])
+
     def test_a_script_a_test_runs_by_its_path_is_reached_and_research_is_no_product(self):
         self.write({"scripts/build.py": "import os\n", "core.py": "X = 1\n",
                     "research/baseline.py": "import os\n",
@@ -671,8 +719,8 @@ class MachinesTest(unittest.TestCase):
             ["sizes", "python_graph", "language_graphs", "duplicated_code"],
             ["whole_graph", "size_section"],
             ["source_graph", "function_measures"],
-            ["module_measures", "package_measures", "test_reach", "history", "objects"],
-            ["layer_measures", "test_measures", "dead_code", "graph_section"],
+            ["module_measures", "package_measures", "programs", "test_reach", "objects"],
+            ["layer_measures", "test_measures", "dead_code", "history", "graph_section"],
             ["summarize"],
             ["report"],
         ])

@@ -45,7 +45,10 @@ The dependencies point in one direction only, and the layers, if there are any, 
   `propagation_cost` (the measure is of MacCormack et al., 2006; the bands of 0.10 and 0.30 are ours);
   the domain importing I/O or a framework (check with Grep); `cross_package_commit_ratio` (the fraction of the
   code commits with more than one file that cross packages: the coupling the history shows, in
-  any language, even with no graph).
+  any language, even with no graph). The folders of one program are one package here (T103): a file that runs (`main`, or
+  one with `if __name__ == "__main__"`) and what it reaches by its imports, in its folder and below; `history.programs` names
+  the programs read so. A feature crosses the layers of its program by design, and the direction between them is held by
+  `layers.toml`. So a repo that is one program reads 0%. A file that moved keeps its history under the new name.
 - With no `layers.toml`, use `layers.inferred_package_levels` (Lakos's levelization) to propose one.
 
 ## C2. Efficient test net

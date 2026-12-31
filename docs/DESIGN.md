@@ -269,6 +269,15 @@ back is read by all it cost so far.
 40 characters; markdown colors no text, so what came in and out are 🟩 and 🟥; the review says fixed/found and the items
 that entered the plan; the light of the project names the most solid measure that moved, a worse one first.
 
+### A program is one package (T103)
+
+[D] 2026-12-29: the scripts of Flow follow the principles below. The ruler came first. The canon took each folder for a
+package, so a program written in folders by subject read as if its changes leaked: each feature touches several of them,
+and that is what they are for. [P] For the commits that cross, a file that runs and what it reaches by its imports, in its
+folder and below, are one package. The cycles, the stability and the layers are still read folder by folder: there the
+folders are what is measured. A repo that is one program reads 0%, and `history.programs` says why. The history also
+follows a file that moved, so a move does not empty the measures that read it.
+
 ### The principles of the tree (F239)
 
 [D] 2026-12-29 "você bate o olho na árvore de arquivos e entende a modularização, porque tá tudo escrito usando pastas como
@@ -325,7 +334,7 @@ canon/files.py stats.py graph.py python.py layers.py    one thing of a repo each
 ```
 
 `Machine` is one class, frozen: a name, what runs, what it reads, what it writes, its blocks. `@machine(...)` makes one
-of a function, so there are twenty instances and no subclass: the machines differ in their data and in one function. A
+of a function, so there are twenty-one instances and no subclass: the machines differ in their data and in one function. A
 machine never sees the board: it is called with what it reads, so it cannot read what it did not declare. One that has to
 keep something between runs (the measure kept per file of T85, one measure over two blocks of F158) becomes a subclass, and
 the pipeline does not notice [P]. The list of the machines lives in `canon_stats.py` and `canon/__init__.py` imports

@@ -112,7 +112,8 @@ def tests_kept(p, varies: dict[str, list[str]]) -> list[Test]:
     for l in ledger_lines(p):
         if l.get("kind") == "case" and l.get("case"):
             was = l["case"]  # kept in the names of the file: nothing is forgiven here, or `avó` gone would count as `avô`
-            broke = l.get("broke")
+            gone = any(a in varies and v not in varies[a] for a, v in was.items())
+            broke = None if gone else l.get("broke")  # a case that can no longer be played has nothing to come back for
             out.append(Test(str(l.get("version", "?")), {a: was[a] for a in varies if was.get(a) in varies[a]}, l.get("by") == "player",
                             tuple(map(str, broke)) if isinstance(broke, list) else ()))
     return out

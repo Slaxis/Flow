@@ -36,7 +36,7 @@ class Die:
         self.last = {tuple(t.case.items()): (k, t.version) for k, t in enumerate(tests) if len(t.case) == len(varies)}
         now = {part for t in self.mine if t.version == version for part in t.case.items()}
         self.touched = {(a, v) for a, values in touched.items() for v in values} - now
-        self.back = [t for k, t in enumerate(tests) if t.broke and all(state.get(i) in FIXED_IN for i in t.broke)
+        self.back = [t for k, t in enumerate(tests) if t.case and t.broke and all(state.get(i) in FIXED_IN for i in t.broke)
                      and not any(not u.player and u.version != t.version and _within(t.case, u.case) for u in tests[k + 1:])]
         self.seed = json.dumps([varies, version, len(tests)], ensure_ascii=False)
 

@@ -2,6 +2,7 @@
 import itertools
 import json
 import random
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -154,6 +155,15 @@ class RollTest(unittest.TestCase):
                 code, text = self.call("--roll", *args, sent=sent)
                 self.assertNotEqual(code, 0, text)
                 self.assertNotIn("Traceback", text)
+
+    def test_what_broke_and_left_the_list_holds_nothing(self):
+        self.varies({"Personagem": ["Ana", "Rui", "Bia"]})
+        self.call("--case", "0.0.1", "--broke", "F1", sent=b'[{"Personagem": "Ana"}]')
+        self.varies({"Personagem": ["Rui", "Bia"]})
+        self.play({"Personagem": "Rui"}, {"Personagem": "Bia"}, version="0.0.1")
+        plan = self.dir / "docs" / "CHECKLIST.md"
+        plan.write_text(re.sub(r"(\| F1 \|.*?\|) (todo|doing) \|", r"\1 dev |", plan.read_text(encoding="utf-8")), encoding="utf-8")
+        self.assertIn("pode parar aqui", self.roll_lines())
 
     def test_a_project_that_says_nothing_is_told_how(self):
         (self.dir / ".claude" / "flow-cases.json").unlink()

@@ -5,8 +5,8 @@ import re
 from collections import defaultdict
 
 from . import machine
-from ..git import at_revision, text_at
-from ..languages import lang_of
+from ..git import at_revision, files_at, text_at
+from ..languages import classify, lang_of
 from ..python import py_analyze
 
 AN_ERROR = re.compile(r"(Error|Exception|Warning)\b")
@@ -70,32 +70,42 @@ def of_file(rel, text, languages, meta=None):
     return "classes", many_classes([(n, [rest]) for n, rest in re.findall(pattern, text)] if pattern else [])
 
 
-def before(files, was):
-    """How many subjects the folder of these files mixed before, under the name it had then."""
+def before(folder, files, was, then, now):
+    """How many subjects the folder of these files mixed before, under the name it had then. A folder that is still here, or that
+    left this name for another, is read whole, with the files that are gone; from any other, only the ones that came."""
     homes = defaultdict(list)
     for f in files:
         if was[f]:
             homes[os.path.dirname(was[f])].append(was[f])
+    for home in homes:
+        if home == folder or home not in now:
+            homes[home] = then[home]
     return max((len(folder_subjects(its)) for its in homes.values()), default=0)
 
 
-def made_after(root, since, languages, files, folders):
+def by_folder(files):
+    inside = defaultdict(list)
+    for f in files:
+        inside[os.path.dirname(f)].append(f)
+    return inside
+
+
+def made_after(root, since, languages, files, folders, now):
     """What is left of the two lists without what was already so at that commit, there under another name too."""
+    code = by_folder(f for f in files_at(root, since) if classify(f, languages) == "source" and (f.endswith(".py") or lang_of(f, languages)))
     was = at_revision(root, since, [f for its, _ in folders.values() for f in its] + [f for f, *_ in files])
     then = {f: of_file(f, text_at(root, since, was[f]), languages) if was[f] else (None, []) for f, *_ in files}
     return ([(f, kind, names) for f, kind, names in files if then[f][0] != kind or len(then[f][1]) < len(names)],
-            {d: (its, names) for d, (its, names) in folders.items() if before(its, was) < len(names)})
+            {d: (its, names) for d, (its, names) in folders.items() if before(d, its, was, code, now) < len(names)})
 
 
 @machine("objects", block=("code",))
 def objects(root, since, languages, texts, py_meta, src_graph):
     """The files with more than one object and the folders that mix subjects; with `since`, only the ones made after it (C4)."""
     files = [found for f in src_graph if (found := (f, *of_file(f, texts[f], languages, py_meta.get(f))))[2]]
-    inside = defaultdict(list)
-    for f in src_graph:
-        inside[os.path.dirname(f) or "."].append(f)
+    inside = by_folder(src_graph)
     folders = {d: (its, names) for d, its in sorted(inside.items()) if (names := folder_subjects(its))}
     if since:
-        files, folders = made_after(root, since, languages, files, folders)
+        files, folders = made_after(root, since, languages, files, folders, inside)
     return {"objects": {"since": since, "files": [{"file": f, kind: names} for f, kind, names in files],
-                        "folders": [{"folder": d, "subjects": names} for d, (_, names) in folders.items()]}}
+                        "folders": [{"folder": d or ".", "subjects": names} for d, (_, names) in folders.items()]}}

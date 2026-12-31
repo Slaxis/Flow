@@ -11,15 +11,22 @@ from .graph import package_of
 MIN_MULTI_COMMITS = 10
 
 
+def listed(root, *args):
+    """What a command of git with `-z` lists; one git refuses says why."""
+    r = subprocess.run(["git", "-C", root, *args], capture_output=True)
+    if r.returncode:
+        raise ValueError(f"git {' '.join(args)}: " + r.stderr.decode("utf-8", "replace").strip())
+    return [f for f in r.stdout.decode("utf-8", "replace").split("\0") if f]
+
+
+def files_at(root, rev):
+    return listed(root, "ls-tree", "-r", "--name-only", "-z", rev)
+
+
 def at_revision(root, rev, files):
     """Each of these files as the revision had it: its path there, by a rename too, or None for one that is new."""
-    def git(*args):
-        r = subprocess.run(["git", "-C", root, *args], capture_output=True)
-        if r.returncode:
-            raise ValueError(f"git {args[0]} {rev}: " + r.stderr.decode("utf-8", "replace").strip())
-        return r.stdout.decode("utf-8", "replace").split("\0")
-    there = set(git("ls-tree", "-r", "--name-only", "-z", rev))
-    moves = git("diff", "--relative", "--name-status", "-M", "--diff-filter=R", "-z", rev)  # R100, the old path, the new one
+    there = set(files_at(root, rev))
+    moves = listed(root, "diff", "--relative", "--name-status", "-M", "--diff-filter=R", "-z", rev)  # R100, the old path, the new one
     was = dict(zip(moves[2::3], moves[1::3]))
     return {f: was.get(f, f if f in there else None) for f in files}
 

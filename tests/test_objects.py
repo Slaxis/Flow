@@ -110,6 +110,27 @@ class SinceTest(ObjectsTest):
         self.commit()
         self.assertEqual(self.found("--since", base), {})
 
+    def test_a_folder_that_was_already_mixed_is_left_out_whatever_files_it_has_now(self):
+        self.write({f"shop/{s}_{r}.py": f"X = '{s} {r}'\n" for s in ("order", "invoice") for r in ("model", "service")})
+        base = self.commit()
+        for s in ("order", "invoice"):
+            (self.root / f"shop/{s}_service.py").unlink()
+            self.write({f"shop/{s}_api.py": functions(f"open_{s}", f"close_{s}")})
+        self.commit()
+        self.assertEqual(self.found("--since", base), {}, "the same two subjects, there before")
+        self.git("mv", "shop", "store")
+        self.commit()
+        self.assertEqual(self.found("--since", base), {}, "under another name too")
+
+    def test_a_clean_folder_is_not_excused_by_a_mixed_one_a_file_came_from(self):
+        self.write({f"shop/{s}_{r}.py": f"X = '{s} {r}'\n" for s in ("order", "invoice") for r in ("model", "service", "view")})
+        self.write({"web/cart_page.py": "X = 1\n"})
+        base = self.commit()
+        self.git("mv", "shop/order_view.py", "web/order_view.py")
+        self.write({"web/order_page.py": "X = 2\n", "web/cart_view.py": "X = 3\n"})
+        self.commit()
+        self.assertEqual(self.found("--since", base), {"web/": ["cart", "order"]})
+
     def test_files_gathered_in_one_folder_mix_it(self):
         self.write({f"{s}/{s}_{r}.py": f"X = '{s}{r}'\n" for s in ("order", "invoice") for r in ("model", "service")})
         base = self.commit()

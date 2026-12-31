@@ -1,8 +1,9 @@
 """What the history of git says: how often each file changes, and which change together."""
 import datetime
+import itertools
 import os
 import subprocess
-from collections import Counter
+from collections import Counter, defaultdict
 
 from .files import read_text
 from .graph import package_of
@@ -70,24 +71,61 @@ def text_at(root, rev, path):
 
 
 def read_log(text):
-    """The commits, the newest first, each file under the name it has today: the history follows a file that moved. The text is of
-    `git log --numstat -z`: the names as they are, and those of a rename apart, after an entry with none."""
-    commits, now, before = [], {}, {}  # now: a name of the past -> the one of today; before: the renames of the commit being read
+    """The commits of `git log --numstat -z`, the newest first: the names come as they are, and those of a rename apart, after
+    an entry with none."""
+    commits = []
     parts = iter(text.split("\0"))
     for part in parts:
         part = part.lstrip("\n")
         if part.startswith("@@"):
-            now.update(before)  # from here on, the commits are older than these renames
-            before = {}
-            commits.append({"ts": int(part.split()[1]), "files": []})
+            sha, ts, *parents = part[2:].split()
+            commits.append({"sha": sha, "ts": int(ts), "parents": parents, "files": [], "moves": {}})
         elif part:
-            added, taken, new = part.split("\t", 2)
-            old, new = (new, new) if new else (next(parts), next(parts))
-            today = now.get(new, new)
-            if old != new:
-                before[old] = today
-            commits[-1]["files"].append((today, sum(int(n) for n in (added, taken) if n.isdigit())))
+            added, taken, name = part.split("\t", 2)
+            if not name:
+                old, name = next(parts), next(parts)
+                commits[-1]["moves"][old] = name
+            commits[-1]["files"].append((name, sum(int(n) for n in (added, taken) if n.isdigit())))
     return commits
+
+
+def order_moves(commits):
+    """The commits that move files, by the name each one took, the oldest first; and in each commit, as bits of a number, the
+    ones it already has behind it (`past`, itself too) and the ones that came out of it (`after`)."""
+    by_sha, movers = {c["sha"]: c for c in commits}, defaultdict(list)
+    bits = (1 << n for n in itertools.count())
+    for c in reversed(commits):  # the parents before the children
+        c["bit"] = next(bits) if c["moves"] else 0
+        c["past"], c["after"] = c["bit"], 0
+        for p in c["parents"]:
+            c["past"] |= by_sha[p]["past"] if p in by_sha else 0
+        for old in c["moves"]:
+            movers[old].append(c)
+    for c in commits:
+        for p in c["parents"]:
+            if p in by_sha:
+                by_sha[p]["after"] |= c["after"] | c["bit"]
+    return movers
+
+
+def name_today(name, commit, movers, files):
+    """The name a file of a commit has now. A move made beside the commit, in a branch it did not see, takes it too, unless
+    there is a file with the old name today."""
+    at, passed = commit, commit["past"]
+    while True:
+        moves = [m for m in movers.get(name, ()) if not m["bit"] & passed]
+        ahead = [m for m in moves if m["bit"] & at["after"]]
+        if not ahead and (not moves or name in files):
+            return name
+        at = (ahead or moves)[0]
+        name, passed = at["moves"][name], passed | at["past"]
+
+
+def follow(commits, files):
+    """The commits that are no merge, each file under the name it has today: the history follows a file that moved."""
+    movers = order_moves(commits)
+    return [{"ts": c["ts"], "files": [(name_today(f, c, movers, files), n) for f, n in c["files"]]}
+            for c in commits if len(c["parents"]) < 2]
 
 
 def git_history(root, files, top, code=None, program_of=None):
@@ -99,14 +137,14 @@ def git_history(root, files, top, code=None, program_of=None):
     if head.returncode != 0:
         return {"available": True, "commits": 0}
     try:
-        r = subprocess.run(["git", "-C", root, "log", "--no-merges", "-M", "--numstat", "-z", "--format=@@%H %ct"],
+        r = subprocess.run(["git", "-C", root, "log", "--date-order", "-M", "--numstat", "-z", "--format=@@%H %ct %P"],
                            capture_output=True, check=True)
     except (OSError, subprocess.CalledProcessError) as e:
         return {"available": False, "reason": f"git log failed: {e}"}
-    commits = read_log(r.stdout.decode("utf-8", "replace"))
+    fileset = set(files)
+    commits = follow(read_log(r.stdout.decode("utf-8", "replace")), fileset)
     if not commits:
         return {"available": True, "commits": 0}
-    fileset = set(files)
     changes, churn = Counter(), Counter()
     co = Counter()
     for c in commits:

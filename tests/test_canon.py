@@ -424,6 +424,39 @@ class CanonTest(unittest.TestCase):
                 git(self.root, "commit", "-qm", "a copy and a move")
                 self.assertEqual(self.changes(), {"a/x.py": 2, "b/y.py": 1, "b/z.py": 2})
 
+    def test_the_commits_of_a_branch_beside_a_move_count_in_the_file(self):
+        def commit(day, *args):
+            when = f"2026-01-{day:02d}T12:00:00+0000"
+            subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True,
+                           env={**os.environ, "GIT_AUTHOR_DATE": when, "GIT_COMMITTER_DATE": when})
+
+        def save(day, files):
+            self.write(files)
+            git(self.root, "add", "-A")
+            commit(day, "commit", "-qm", f"day {day}")
+
+        long = "".join(f"x{i} = {i}\n" for i in range(30))
+        self.repo()
+        save(1, {"a/x.py": long})
+        git(self.root, "branch", "feature")
+        (self.root / "b").mkdir()
+        git(self.root, "mv", "a/x.py", "b/x.py")
+        commit(2, "commit", "-qm", "moved")
+        git(self.root, "checkout", "-q", "feature")
+        save(3, {"a/x.py": long + "day3 = 3\n"})
+        save(4, {"a/x.py": long + "day3 = 3\nday4 = 4\n"})
+        git(self.root, "checkout", "-q", "main")
+        commit(5, "merge", "-q", "--no-edit", "feature")
+        self.assertEqual(self.changes(), {"b/x.py": 4}, "created, moved, and changed twice in the branch")
+        git(self.root, "checkout", "-q", "-b", "other", "main")
+        save(6, {"c/y.py": long.replace("x", "y")})
+        git(self.root, "checkout", "-q", "main")
+        save(7, {"c/y.py": "first = 1\n"})
+        git(self.root, "mv", "c/y.py", "c/z.py")
+        commit(8, "commit", "-qm", "moved")
+        commit(9, "merge", "-q", "--no-edit", "other")
+        self.assertEqual(self.changes(), {"b/x.py": 4, "c/z.py": 2, "c/y.py": 1}, "another file, born in the branch with the old name")
+
     def test_a_name_with_braces_or_an_accent_has_its_history(self):
         self.repo()
         for i in range(3):

@@ -2,9 +2,13 @@
 of that row only: what a release took stays as it is until it closes."""
 from __future__ import annotations
 
+import re
 import unicodedata
 
 from project.plan import Plan, is_open
+
+WORDS = ("new", "yes")  # what `/pack` takes for itself, and no release is called by
+LETTER = re.compile(r"[A-C]|P\d+", re.IGNORECASE)  # a pipeline, or a pack
 
 
 def folded(name: str) -> str:

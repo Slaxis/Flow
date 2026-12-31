@@ -151,7 +151,7 @@ from pack.packview import blank, lettered, pipelines, told, view
 from project.plan import Plan, STATES, write_states
 from project import recipe
 from project.project import DEFAULTS, Project
-from project.releases import named as named_release, uncut
+from project.releases import WORDS, named as named_release, uncut
 from project.version import versions_in
 from project.workspace import WORKSPACE, Workspace
 from release.rc import proof, proof_lines, verdict_lines, verdicts
@@ -342,10 +342,11 @@ def cmd_split(args, now: Plan) -> None:
 
 def cmd_pack(args, now: Plan) -> None:
     p, release = now.project, running.current(now)
+    args.pack = args.pack.lower() if args.pack.lower() in WORDS else args.pack
     if not args.pack and release:
         proposal.drop_old(p)
         return print("\n".join(table_of(now, release, suggest=True)))
-    if named := named_release(now, args.pack):
+    if args.pack not in WORDS and (named := named_release(now, args.pack)):
         return print("\n".join(table_of(now, named)))
     try:
         if args.pack == "yes":

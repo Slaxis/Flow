@@ -8,7 +8,7 @@ import datetime as dt
 from project.page import Page
 from project.plan import PACK, STORY, Plan, is_closed, is_open, read_road
 from project.project import DEFAULTS
-from project.releases import folded, of_pack, taken
+from project.releases import LETTER, WORDS, folded, of_pack, taken
 from project.tables import column
 from project.track import BUILT
 from sources.lang import T, name as said_as, names
@@ -33,9 +33,9 @@ def open_of(now: Plan, pack: str) -> list[str]:
 
 
 def release_name(now: Plan, name: str) -> str:
-    """The name of the release a cut is for: refused when it reads as a closed one, or when that release took its packs already."""
+    """The name of the release a cut is for: refused when it reads as a closed one or as a word of the command, or when that release took its packs already."""
     name = _cell(name)
-    if not name or not is_open(name) or PACK.match(name):
+    if not name or not is_open(name) or folded(name) in WORDS or LETTER.fullmatch(name):
         raise ValueError(T("cut.bad_release", name=name or "—"))
     mine = next((r for r in now.rows if folded(r["name"]) == folded(name)), None)
     if mine and any(k in now["all_packs"] for k in mine["packs"]):

@@ -174,6 +174,16 @@ class CutOfAReleaseTest(Written):
         self.assertIn("2 packs", self.flow("--pack", "yes"))
         self.assertEqual([self.packs()[k]["name"] for k in ("P1", "P2")], ["Som (parte 1)", "Som (parte 2)"])
 
+    def test_a_word_of_the_command_names_no_release_and_stays_a_word(self):
+        self.write({"F1": TODO})
+        for name in ("New", "yes", "YES", "a", "C", "p9"):
+            with self.subTest(name):
+                with self.assertRaisesRegex(AssertionError, "precisa de um nome"):
+                    self.propose({"F1": ["a"]}, release=name)
+        self.write({"F1": TODO, "F2": TODO}, [("P1", "Um", "F2", "New")], [("New", "P1")])
+        for typed in ("new", "New"):
+            self.assertEqual([c["id"] for c in json.loads(self.flow("--pack", typed))["candidates"]], ["F1"], "a release somebody called so by hand hides no command")
+
     def test_a_dash_in_its_release_is_none_and_the_release_being_cut_is_its_own(self):
         for cell, more, release in (("—", {}, "Barco"), ("Barco", {"releases": [("Barco", "—")]}, None), ("Barco", {}, "Barco")):
             with self.subTest(cell=cell, release=release):

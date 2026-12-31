@@ -236,6 +236,7 @@ One line: what this batch brings.
 ## What changed
 - one fact per bullet, up to 6
 - **Not yet:** what is missing, with the id that will do it
+<with `.claude/flow-cases.json`, the two lines of `FLOW --roll` (contract, the die)>
 **Test:** 2 or 3 numbered steps, "do X; Y should happen"
 
 ## For who changes it

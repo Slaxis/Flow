@@ -69,6 +69,8 @@ Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then `${CLAUDE_SKILL_DIR}/
    ("I played Ana, the smith") → `flow.py --case <version> <<'END_OF_THE_CASES'`, then the list as JSON, `[{"character": "Ana", "job":
    "smith"}]`, one entry per case played, and `END_OF_THE_CASES`. The names are those of the file; a case said in part is kept in
    part; a refusal says the names there are: fix the entry when it is clear which one was meant. Never guess a case nobody said.
+   A case that broke something → a call of its own with `--broke <ids>`, the items step 8 wrote for it (or the open one it fell on): the
+   die brings it back when they are in `dev` (F235). A case somebody else played → a call of its own with `--player`.
    Nothing said → the report asks in one line, right before the priority list, "which case did you play?", with the names of what varies; it
    holds nothing, and the answer, in any later message, is kept by the same call.
 

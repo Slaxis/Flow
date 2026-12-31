@@ -5,6 +5,7 @@ lines between the version you had and the new one.
 
 | Version | Ids | What you see |
 |---|---|---|
+| 0.20.29 | F235 | `/flow roll` says which case to test now and why, once you say what varies (`/flow cases`): what broke and was fixed, what the version touched, who you never tested. It opens the Test of the reports, and tells you when you can stop. Cases your players tested are kept apart |
 | 0.20.28 | T104 | nothing to see: the script that builds the package no longer stops when a test writes a warning with an accent on Windows |
 | 0.20.27 | F244 | in a project opened by a link, or by the short name of a folder on Windows, `/pack` takes a file given by its whole path as of the project, and keeps together the features that touch it |
 | 0.20.26 | F234 | `/flow cases` shows which cases you already played by hand and which are new, once you say what varies in your test (`/flow cases character: Ana, Rui; job: smith, doctor`); `/test-notes` reads the case from your notes |

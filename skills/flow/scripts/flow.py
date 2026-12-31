@@ -33,6 +33,8 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --note [-]           the loose notes waiting; with -, keep one more, read from the standard input
     python flow.py --cases              what varies in the hand test (.claude/flow-cases.json) and which cases were already played
     python flow.py --case VERSION       keep the cases played in the test of a version, read from the standard input as JSON
+                                        [--player] a player's, not the author's; [--broke F1] the items that fix what broke
+    python flow.py --roll [N]           the case to play now, and why; N gives the next ones; [--touched -] what the delivery touched
     python flow.py --quadrant           the last 3 releases in the quadrant: the score, S̄, ρ
     python flow.py --engine [--effort X] [--high attack] [--flags ...]   what each of the five stations runs in this call: how
                                         many, what they see, the angle, how they join (engines.json); --high raises one
@@ -127,6 +129,7 @@ import split
 from asks import ASKED, asked_of, inbox, own_requests, request_lines, request_table, waited_on
 from blocks import answers, candidates, form_of, propose
 from cases import case_table, keep_cases, said
+from die import FIXED_IN, roll_lines
 from doctor import ANSWERS, DUE, answer, screen
 from energy import energy_line, energy_table, per_feature, short
 from engines import EFFORTS
@@ -273,7 +276,12 @@ def cmd_case(args, now: Plan) -> None:
     try:
         if len(named) != 1:
             raise ValueError(f"{args.case!r}: say the one version tested, as {now['version']}")
-        found = keep_cases(now.project, ".".join(map(str, named.pop())), sys.stdin.buffer.read())
+        broke = [i.strip() for i in args.broke.split(",") if i.strip()]
+        lost = [i for i in broke if i not in now["state"]]
+        if lost:
+            raise ValueError(T("die.no_item", ids=", ".join(lost)))
+        found = keep_cases(now.project, ".".join(map(str, named.pop())), sys.stdin.buffer.read(), args.player, broke,
+                           frozenset(i for i, s in now["state"].items() if s in FIXED_IN))
     except (ValueError, OSError) as e:
         sys.exit(f"flow: --case: {e}; {T('nothing_written')}")
     print("\n".join(f"🎲 {T('case.kept')}: {said(c)}" for c in found))
@@ -284,6 +292,18 @@ def cmd_cases(args, now: Plan) -> None:
         print("\n".join(case_table(now.project)))
     except (ValueError, OSError) as e:
         sys.exit(f"flow: --cases: {e}")
+
+
+def cmd_roll(args, now: Plan) -> None:
+    try:
+        if args.touched not in ("", "-"):
+            raise ValueError(T("die.sent"))
+        if not (args.roll.isdecimal() and int(args.roll)):
+            raise ValueError(T("die.nth"))
+        sent = sys.stdin.buffer.read() if args.touched else b""
+        print("\n".join(roll_lines(now.project, now["version"], now["state"], int(args.roll), sent)))
+    except (ValueError, OSError) as e:
+        sys.exit(f"flow: --roll: {e}")
 
 
 def usual_energy(p: Project, effort: str | None) -> float | None:
@@ -593,7 +613,7 @@ def cmd_header(args, now: Plan) -> None:
 # The option that calls each command. With more than one typed, the first of the table runs, so the order is
 # part of the behavior: --json comes after the commands that take it as their format.
 ANYWHERE = {"preset": cmd_preset, "workspace": cmd_workspace, "words": cmd_words}  # need no project
-COMMANDS = {"note": cmd_note, "case": cmd_case, "cases": cmd_cases, "pack": cmd_pack, "split": cmd_split, "inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
+COMMANDS = {"note": cmd_note, "case": cmd_case, "cases": cmd_cases, "roll": cmd_roll, "pack": cmd_pack, "split": cmd_split, "inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
             "doctor": cmd_doctor, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "energy": cmd_energy, "engine": cmd_engine, "turns": cmd_turns,
             "leap": cmd_leap, "sync": cmd_sync, "config": cmd_config,
             "json": cmd_json, "auto": cmd_auto, "brief": cmd_brief, "prepare_auto": cmd_prepare_auto, "next": cmd_next}
@@ -666,7 +686,11 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--split", metavar="IDS")
     ap.add_argument("--notes", metavar="VERSION")
     ap.add_argument("--case", metavar="VERSION")
+    ap.add_argument("--player", action="store_true")
+    ap.add_argument("--broke", default="", metavar="F1,F2")
     ap.add_argument("--cases", action="store_true")
+    ap.add_argument("--roll", nargs="?", const="1", metavar="N")
+    ap.add_argument("--touched", default="", metavar="-")
     ap.add_argument("--loose", default="", metavar="IDS")
     ap.add_argument("--fates", default="")
     ap.add_argument("--kinds", default="")

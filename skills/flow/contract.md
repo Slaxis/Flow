@@ -322,7 +322,7 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   values, `{"character": ["Ana", "Rui"]}`. The file is the project's, in git, by hand or written by a tool of its own; Flow only
   reads it. `/test-notes` keeps the case played as a `kind: case` line of the ledger. With no file, nothing changes.
 - **The die** (F235): `flow.py --roll` says which case to play now, in a fixed order where only a tie is drawn: what broke and has its
-  fix in `dev`, what this version touched, a value the author never tested, a case never played, a pair never seen together, the one
+  fix in `dev` (until the author plays it with that fix), what this version touched, a value the author never tested, a case never played, a pair never seen together, the one
   tested longest ago, and the farthest from the author's last three. The author's goal is each value once; the pairs are a bonus, and
   what players do is free: it counts for the pairs, never for the goal. **In a project with that file, the Test of a report**
   (`/feature`, `/release`, and the stop for the hand test) opens with the two lines of the roll, as they print, run after the version moved, with

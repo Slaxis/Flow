@@ -106,7 +106,7 @@ def keep_cases(p, version: str, raw: bytes, player: bool = False, broke: list[st
         fixed = sorted({i for t in before if within(t.case, case) for i in t.broke} & ready)
         keep_line(p, {"at": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "project": p.title, "kind": "case",
                       "version": version, "case": case, **({"by": "player"} if player else {}), **({"broke": broke} if broke else {}),
-                      **({"fixed": fixed} if fixed else {})})
+                      **({"tried": fixed} if fixed else {})})
     return found
 
 
@@ -128,7 +128,7 @@ def tests_kept(p, varies: dict[str, list[str]]) -> list[Test]:
             gone = any(a in varies and v not in varies[a] for a, v in was.items())
             broke = None if gone else l.get("broke")  # a case that can no longer be played has nothing to come back for
             out.append(Test(str(l.get("version", "?")), {a: was[a] for a in varies if was.get(a) in varies[a]}, l.get("by") == "player",
-                            _ids(broke), _ids(l.get("fixed"))))
+                            _ids(broke), _ids(l.get("tried"))))
     return out
 
 

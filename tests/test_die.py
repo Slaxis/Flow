@@ -181,10 +181,10 @@ class RollTest(unittest.TestCase):
         self.call("--case", "0.0.1", "--broke", "F3", sent=b'[{"Personagem": "Ana"}]')
         again = lambda: (self.play({"Personagem": "Ana", "Profissão": "ferreiro"}), json.loads(self.ledger.splitlines()[-1]))[1]
         self.ready("F3", "todo")
-        self.assertNotIn("fixed", again())
+        self.assertNotIn("tried", again())
         self.ready("F3", "dev")
         self.assertIn("(F3)", self.roll_lines())
-        self.assertEqual(again()["fixed"], ["F3"])
+        self.assertEqual(again()["tried"], ["F3"])
         self.assertNotIn("(F3)", self.roll_lines())
 
     def test_only_the_first_roll_says_that_everything_was_seen(self):

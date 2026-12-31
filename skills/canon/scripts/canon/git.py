@@ -5,6 +5,7 @@ import re
 import subprocess
 from collections import Counter
 
+from .files import read_text
 from .graph import package_of
 
 # Fewer commits with 2+ code files than this, and the ratio of cross commits says nothing (F40).
@@ -23,11 +24,45 @@ def files_at(root, rev):
     return listed(root, "ls-tree", "-r", "--name-only", "-z", rev)
 
 
+def renames(root, rev):
+    """What git says of the files since the revision: the path of before of each one it saw move, and the other paths that
+    are gone or were changed."""
+    out, was, left = iter(listed(root, "diff", "--relative", "--name-status", "-M", "--diff-filter=DMR", "-z", rev, "--")), {}, []
+    for status in out:  # R100, the old path, the new one; D or M, the path
+        path = next(out)
+        if status.startswith("R"):
+            was[next(out)] = path
+        else:
+            left.append(path)
+    return was, left
+
+
+def alike(one, other):
+    """How much of the larger of two texts is in the other, by their lines; git calls it a move from a half on."""
+    a, b = (Counter(line.strip() for line in text.splitlines() if line.strip()) for text in (one, other))
+    size = lambda lines: sum(len(line) * n for line, n in lines.items())
+    return size(a & b) / max(size(a), size(b), 1)
+
+
+def moved_by_hand(root, rev, new, left):
+    """The moves git does not see: of a file not added yet, or that left something in its old path (an import from the new
+    one). What was there is now in the new file, and no longer in the old; each path of before went to one place."""
+    today = lambda f: read_text(os.path.join(root, f)) or ""
+    gone = {p: text for p in left if (text := text_at(root, rev, p)) and alike(text, today(p)) < 0.5} if new else {}
+    pairs = sorted(((alike(gone[p], text), p, f) for f in new for text in [today(f)] for p in gone
+                    if os.path.splitext(p)[1] == os.path.splitext(f)[1]), reverse=True)
+    was = {}
+    for share, p, f in pairs:
+        if share >= 0.5 and f not in was and p not in was.values():
+            was[f] = p
+    return was
+
+
 def at_revision(root, rev, files):
     """Each of these files as the revision had it: its path there, by a rename too, or None for one that is new."""
     there = set(files_at(root, rev))
-    moves = listed(root, "diff", "--relative", "--name-status", "-M", "--diff-filter=R", "-z", rev, "--")  # R100, the old path, the new one
-    was = dict(zip(moves[2::3], moves[1::3]))
+    was, left = renames(root, rev)
+    was.update(moved_by_hand(root, rev, [f for f in dict.fromkeys(files) if f not in was and f not in there], left))
     return {f: was.get(f, f if f in there else None) for f in files}
 
 

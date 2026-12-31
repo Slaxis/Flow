@@ -136,6 +136,26 @@ class SinceTest(ObjectsTest):
         self.commit()
         self.assertEqual(self.found("--since", base), {})
 
+    def test_what_moved_and_left_an_import_or_was_not_added_was_not_made(self):
+        for how, left in (("moved, an import left at the old path", "from store.sales import Invoice, Order\n"), ("moved, not added", None)):
+            with self.subTest(how):
+                self.write({"shop/sales.py": TWO})
+                base = self.commit()
+                (self.root / "shop" / "sales.py").unlink()
+                self.write({"store/sales.py": TWO, **({"shop/sales.py": left} if left else {})})
+                self.assertEqual(self.found("--since", base), {})
+                if left:
+                    self.commit()
+                    self.assertEqual(self.found("--since", base), {}, "committed too")
+                (self.root / "store" / "sales.py").unlink()
+
+    def test_a_copy_of_a_file_that_is_still_there_was_made(self):
+        self.write({"shop/sales.py": TWO})
+        base = self.commit()
+        self.write({"shop/sales.py": TWO + "\n\nX = 1\n", "store/sales.py": TWO})
+        self.commit()
+        self.assertEqual(self.found("--since", base), {"store/sales.py": ["Order", "Invoice"]})
+
     def test_a_folder_that_was_already_mixed_is_left_out_whatever_files_it_has_now(self):
         self.write({f"shop/{s}_{r}.py": f"X = '{s} {r}'\n" for s in ("order", "invoice") for r in ("model", "service")})
         base = self.commit()

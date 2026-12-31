@@ -273,6 +273,15 @@ class OnePackByIdTest(Written):
                 self.assertIn("nenhuma proposta espera", self.flow("--pack", "yes", ok=False))
                 self.assertIn("P1 Conta", self.flow("--pack", "P1"))
 
+    def test_two_that_cannot_go_together_send_to_the_one_that_is_free(self):
+        self.write({"F1": TODO, "F2": TODO})
+        self.accept({"F1": ["a"], "F2": ["b"]})
+        self.check.write_text(self.check.read_text(encoding="utf-8").replace("| nome F1 |  |", "| nome F1 | F2 |"), encoding="utf-8")
+        said = self.flow("--pack", "P1,P2", ok=False)
+        self.assertIn("P1 🎵 Pack de F1 vem depois de P2 🎵 Pack de F2", said)
+        self.assertIn("Rode `/pack P2` antes", said)
+        self.assertTrue(json.loads(self.flow("--pack", "P2"))["run"])
+
     def test_a_feature_that_left_the_plan_is_said_and_never_a_traceback(self):
         """F230: a pack that waited for one whose feature was gone stopped in a KeyError."""
         self.write({"F1": TODO, "F2": ("todo", "F9")}, packs=[("P1", "Um", "F9, F1", "Barco"), ("P2", "Dois", "F2", "Barco")], releases=[("Barco", "P1, P2")])

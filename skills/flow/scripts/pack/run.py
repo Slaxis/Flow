@@ -22,7 +22,7 @@ def run(p, now, typed: str, requests: dict, flags: dict[str, bool], effort: str 
     packs = [_pack(p, now, k) for k in typed_packs(p, now, typed, requests)]
     ids = _ready(now, packs, requests)
     foreseen = {i: files for b in packs for i, files in b["cut"]["files"].items()}
-    form = _form(now, packs, flags, foreseen)
+    form = _form(now, packs, flags, foreseen, requests)
     _follow(p, now, packs)
     alone = {i for b in packs for i in b["cut"]["alone"]}
     entries = {i: {"files": foreseen[i], **({"opens_agents": True} if i in alone else {})} for i in ids if i in foreseen}
@@ -110,7 +110,7 @@ def free(now, k: str, requests: dict) -> bool:
         return False
 
 
-def _form(now, packs: list[dict], flags: dict[str, bool], foreseen: dict) -> str | None:
+def _form(now, packs: list[dict], flags: dict[str, bool], foreseen: dict, requests: dict) -> str | None:
     """How the packs are built: as typed; one alone, by one agent, or by the session when it opens agents; several, at the same
     time when their files were foreseen and nothing ties them, by one agent in series when nobody read their files."""
     typed, alone = form_of(flags), [b for b in packs if b["alone"]]
@@ -123,8 +123,9 @@ def _form(now, packs: list[dict], flags: dict[str, bool], foreseen: dict) -> str
     if any(i not in foreseen for b in packs for i in b["ids"]) and not alone:
         return "delegate"
     if why := _apart(now, packs, alone, foreseen):
-        series = "" if alone else " " + T("pack.or_series", call=f"{call(packs)} --delegate")
-        raise ValueError(f"{why}. {T('pack.before', call=call(packs[:1]))}{series}")
+        first = next((T("pack.before", call=call([b])) for b in packs if free(now, b["id"], requests)), None)
+        series = None if alone else T("pack.or_series", call=f"{call(packs)} --delegate")
+        raise ValueError(" ".join(filter(None, (f"{why}.", first, series))))
     return "subagents"
 
 
@@ -134,8 +135,10 @@ def _apart(now, packs: list[dict], alone: list[dict], foreseen: dict) -> str | N
         return T("pack.one_writer").rstrip(".")
     if alone:
         return T("pack.opens", which=", ".join(map(called, alone)))
-    tied = lambda i, j: i in needs_of(now, j) or j in needs_of(now, i) or bool(share(foreseen[i], foreseen[j]))
-    pair = next(((a, b) for n, b in enumerate(packs) for a in packs[:n] if any(tied(i, j) for i in a["ids"] for j in b["ids"])), None)
+    needs = lambda a, b: any(i in needs_of(now, j) for i in b["ids"] for j in a["ids"])
+    shares = lambda a, b: any(share(foreseen[i], foreseen[j]) for i in a["ids"] for j in b["ids"])
+    pairs = ((b, a) if needs(a, b) else (a, b) if needs(b, a) or shares(a, b) else None for n, b in enumerate(packs) for a in packs[:n])
+    pair = next(filter(None, pairs), None)
     return pair and T("pack.not_together", second=called(pair[1]), first=called(pair[0]))
 
 

@@ -76,9 +76,9 @@ def view(title: str, blocks: list[dict], found: list[dict], held: dict, mean: fl
     one_writer = bool(rest["one_writer"])
     way, steps = next(iter(ways.items()))
     if form:  # the author chose it: no reason for another
-        because, table = "", _compare({way: steps}, one_writer)[:-2] if form == way else _why_not(one_writer)
+        because, table = "", _compare({way: steps}, one_writer, len(blocks))[:-2] if form == way else _why_not(one_writer)
     else:
-        because, table = _line(rest["because"]), _compare(ways, one_writer)
+        because, table = _line(rest["because"]), _compare(ways, one_writer, len(blocks))
     if any(len(s) > 1 for s in ([steps] if form else ways.values())):
         table = [*table, "", T("pack.one_step")]
     return [T("pack.title", title=title), "", T("cut.for", name=rest["release"]), "", "```", *graph(blocks), "```",
@@ -110,8 +110,8 @@ def graph(blocks: list[dict], label=None) -> list[str]:
     return out + [name[n] if label else f"{name[n]}   ({T('pack.loose')})" for n in sorted(alone)]
 
 
-def _compare(ways: dict, one_writer: bool) -> list[str]:
-    everything = "mixed" not in ways  # nothing is left for later
+def _compare(ways: dict, one_writer: bool, packs: int) -> list[str]:
+    everything = sum(map(len, ways.get("subagents", []))) == packs  # nothing is left for later
     rows = [f"| {'**' * (not k)}{'ABC'[k]} · {T('pack.way.' + way)}{'** ✅' * (not k)} | {T('pack.when.' + ('at_once' if way == 'subagents' and everything else way))} "
             f"| {' → '.join(f'`{call(step)}`' for step in steps)} |" for k, (way, steps) in enumerate(ways.items())]
     return ["", T("pack.ways"), "|---|---|---|", *rows, *(_why_not(one_writer) if len(ways) == 1 else [])]

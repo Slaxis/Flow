@@ -68,13 +68,13 @@ class Written(unittest.TestCase):
         self.assertEqual(out.returncode == 0, ok, err)
         return (out.stdout.decode("utf-8") if ok else err).replace("\r\n", "\n")
 
-    def propose(self, files, release="Barco", **more):
+    def propose(self, files, release="Barco", flags=(), **more):
         """What the skill does: the cut, then a story for each pack."""
         files = {i: f if isinstance(f, dict) else {"files": f} for i, f in files.items()}
         first = json.loads(self.flow("--pack", "-", sent={**files, **more}))
         told = [{**b, "icon": "🎵", "name": b["name"] or "Pack de " + b["ids"][0], "what": "o que é", "first": "a ordem", "end": "o fim de " + b["ids"][0],
                  "test": "faça X | veja Y"} for b in first["blocks"]]
-        return self.flow("--pack", "-", sent={**files, **more, "release": release or first["release"], "sees": "o que muda", "blocks": told})
+        return self.flow("--pack", "-", *flags, sent={**files, **more, "release": release or first["release"], "sees": "o que muda", "blocks": told})
 
     def accept(self, *args, **more):
         self.propose(*args, **more)
@@ -183,6 +183,16 @@ class CutOfAReleaseTest(Written):
         self.write({"F1": TODO, "F2": TODO}, [("P1", "Um", "F2", "New")], [("New", "P1")])
         for typed in ("new", "New"):
             self.assertEqual([c["id"] for c in json.loads(self.flow("--pack", typed))["candidates"]], ["F1"], "a release somebody called so by hand hides no command")
+
+    def test_subagents_typed_with_packs_that_wait_does_not_say_that_all_goes_together(self):
+        rest, everything = "só o que já está livre; o resto fica para outro `/pack`", "tudo já está livre, vai junto"
+        self.write({"F1": TODO, "F2": TODO, "F3": ("todo", "F1"), "F4": ("todo", "F2"), "F5": ("todo", "F3, F4")})
+        files = {"F1": ["a"], "F2": ["b"], "F3": {"files": ["c"], "opens_agents": True}, "F4": ["d"], "F5": ["e"]}
+        for flags in ((), ("--flags", "subagents")):
+            out = self.propose(files, flags=flags)
+            self.assertEqual((rest in out, everything in out), (True, False), flags)
+        self.write({"F1": TODO, "F2": TODO})
+        self.assertIn(everything, self.propose({"F1": ["a"], "F2": ["b"]}, flags=("--flags", "subagents")))
 
     def test_a_dash_in_its_release_is_none_and_the_release_being_cut_is_its_own(self):
         for cell, more, release in (("—", {}, "Barco"), ("Barco", {"releases": [("Barco", "—")]}, None), ("Barco", {}, "Barco")):

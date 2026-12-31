@@ -102,7 +102,7 @@
 | T83 | `git_history` em três | T82 | todo | 35 → 10 paths or less in each of the three; the output identical; the next canon shows the excess 25 lower |
 | T84 | `lang_analyze` em três | | todo | 30 → 10 paths or less in each of the three; the tests of gdscript and javascript green; the next canon shows the excess 20 lower |
 | T101 | `flow.py` e `scoreboard.py` mais leves | | dev | 0.20.25: seven files taken out whole, each with one subject, and a test that holds what each may import; the excess of the large files 22.7k → 7.4k (target 17.4k), no cycle, the goldens untouched and 165 read calls over 11 projects identical before and after; two hostile agents, 4 bugs, all there before |
-| T103 | os scripts do Flow em pastas | T101, F239 | todo | the tree says the subjects by itself; no cycle between folders, the outputs identical, and the cross commits read without a false alarm |
+| T103 | os scripts do Flow em pastas | T101, F239 | doing | the tree says the subjects by itself; no cycle between folders, the outputs identical, and the cross commits read without a false alarm |
 | T85 | medir nunca é gargalo | T35 | todo | the canon of Flow measured in half the 0.75 s of 0.16.1, on the same machine, with the output identical; a second run with nothing changed reads the measures it kept |
 | F74 | uninstalling touches only the links of its own folder | | done | the red test of `.flow/hostile/2026-12-20/from-github/` passes in `tests/` ; 2026-12-21 · 0.13.2 · tests/test_uninstall_own_links.py (Windows here; `install.sh` runs in the CI); and one of its review: test_uninstall_moved_folder.py |
 | T52 | the license of the repo | | done | in dev (0.11.2): `LICENSE`, MIT, in the package too |
@@ -232,10 +232,10 @@
 | F233 | abrir um pack, e a tabela nos outros modos | F232 | todo | `--show` prints the graph and the story and builds nothing; `semi` and `auto` end each step with the same table |
 | F234 | o que varia no teste, e o que já foi testado | | dev | 0.20.26: `tests/test_cases.py`; the Vila names two things that vary and keeps three cases; 165 read calls over 11 projects with no list print the same as before; two hostile agents, 4 bugs of its own, fixed with their tests |
 | F235 | o dado que escolhe o caso de teste | F234 | dev | 0.20.29: `tests/test_die.py`: never a case again while another is new, every value in 5 tests of 5×5×4×3 and every pair in 26 (103 drawn blind), the same history gives the same case; two hostile agents, 6 bugs of its own, fixed with their tests |
-| F236 | a receita de estrutura de cada tipo | | todo | the recipe of a web app, checked on a small wish built with it and without it: the canon and the energy of the second feature, side by side |
-| F237 | o projeto já nasce na estrutura do tipo | F236 | todo | a start in an empty folder leaves the first piece in layers, `layers.toml` with no violation, and the plan says it in everyday words |
+| F236 | a receita de estrutura de cada tipo | | doing | the recipe of a web app, checked on a small wish built with it and without it: the canon and the energy of the second feature, side by side |
+| F237 | o projeto já nasce na estrutura do tipo | F236 | doing | a start in an empty folder leaves the first piece in layers, `layers.toml` with no violation, and the plan says it in everyday words |
 | F238 | o remédio usa a receita do tipo | F236 | todo | on a project with everything in few files, `/canon modularize` returns the items that lead to its recipe, in order |
-| F239 | os princípios OO, conferidos a cada lote | | todo | a file with two classes, or a folder that mixes subjects, is named at the end of the batch that made it; a project that keeps them sees nothing |
+| F239 | os princípios OO, conferidos a cada lote | | doing | a file with two classes, or a folder that mixes subjects, is named at the end of the batch that made it; a project that keeps them sees nothing |
 | F240 | o remédio espera o que está em obra | | todo | `.flow/hostile/2026-12-29/lighter/test_hostile_underway_outside_the_stretch.py` passes in `tests/` |
 | F241 | sem branch `dev`, o teste também é pedido | | todo | the two red tests of `.flow/hostile/2026-12-29/lighter/` on the hand test pass in `tests/` |
 | F242 | número entre aspas não derruba as notas | | todo | `.flow/hostile/2026-12-29/lighter/test_ledger_number_in_quotes_stops_the_hand_test.py` passes in `tests/` |

@@ -492,6 +492,7 @@
   "releases.later": "⏳ depois",
   "releases.loose": "{n} features a construir não estão em release nenhum.",
   "releases.loose.one": "{n} feature a construir não está em release nenhum.",
+  "releases.namesakes": "dois releases abertos têm o mesmo nome: {names}; nada foi escrito: dê outro nome a um deles",
   "releases.next": "▶️ próximo",
   "releases.no_id": "{n} releases abertos ainda sem id: `/release ids` os escreve no roadmap, uma vez só.",
   "releases.no_id.one": "{n} release aberto ainda sem id: `/release ids` o escreve no roadmap, uma vez só.",

@@ -92,7 +92,10 @@ def number(p, now) -> list[dict]:
         page = Page(f.read())
     was = read_road(p, page.text())
     releases, rows, done = lambda h: h[:2] == ["Release", "Packs"], [dict(r) for r in now.rows], []
+    names = [r["name"] for r in open_rows(now)]
     bare = [r["name"] for r in open_rows(now) if not r["id"]]
+    if same := sorted({n for n in bare if names.count(n) > 1}):
+        raise ValueError(T("releases.namesakes", names=", ".join(same)))
     if bare:
         page.widen(releases, "Id")
     for name in bare:

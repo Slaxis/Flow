@@ -10,6 +10,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from lang import T
+
 
 def git(cwd: Path, *args: str) -> str | None:
     run = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, encoding="utf-8")
@@ -29,11 +31,11 @@ def _github_prs(p) -> tuple[dict, set, list[str]]:
     if p.provider != "github":
         return {}, set(), []
     if not shutil.which("gh"):
-        return {}, set(), ["gh ausente: PRs não conferidos"]
+        return {}, set(), [T("git.no_gh")]
 
     open_ = gh(p.root, "--state", "open")
     merged = gh(p.root, "--state", "merged", "--base", p.integration)
-    notes = ["gh falhou: PRs não conferidos"] if open_ is None or merged is None else []
+    notes = [T("git.gh_failed")] if open_ is None or merged is None else []
     return {pr["headRefName"]: pr for pr in open_ or []}, {pr["headRefName"] for pr in merged or []}, notes
 
 
@@ -71,13 +73,13 @@ def observe(p, state: dict[str, str], order: list[str]) -> tuple[dict[str, str],
     written state of each feature, and `order` the states from first to last: a proof only moves one forward."""
     repo = p.root
     if git(repo, "rev-parse", "--git-dir") is None:
-        return {}, ["sem git: nada observado"]
+        return {}, [T("git.no_git")]
     if not p.integration:
-        return {}, ["sem branches.integration: só o estado escrito vale"]
+        return {}, [T("git.no_integration")]
     prefix = p.branches.get("feature", "feature/")
     integ = next((r for r in (f"origin/{p.integration}", p.integration)
                   if git(repo, "rev-parse", "--verify", "--quiet", r)), None)
-    notes = [] if integ else [f"branch `{p.integration}` não existe ainda"]
+    notes = [] if integ else [T("git.no_branch", branch=p.integration)]
     refs = (git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads", "refs/remotes") or "").splitlines()
     prs, merged_prs, gh_notes = _github_prs(p)
     notes += gh_notes
@@ -117,9 +119,9 @@ def keep_out_of_git(path: Path) -> str | None:
         with ignore.open("ab") as f:
             f.write(sep + b"# Flow's ledger: written after each batch, never committed" + eol + f"/{rel}".encode() + eol)
     except OSError as e:
-        print(f"⚠️ não consegui pôr o ledger no .gitignore: {e.strerror or e}", file=sys.stderr)
+        print(T("git.ledger_not_ignored", why=e.strerror or e), file=sys.stderr)
         return None
     if tracked:
-        print(f'⚠️ o ledger está no git: git rm --cached "{path.resolve().relative_to(top.resolve()).as_posix()}" o tira',
+        print(T("git.ledger_tracked", path=path.resolve().relative_to(top.resolve()).as_posix()),
               file=sys.stderr)
     return str(ignore)

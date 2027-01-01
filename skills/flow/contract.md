@@ -6,11 +6,12 @@ worker knows only what its brief says.
 ## 1. The model
 
 ```
-          /roadmap               /feature              /pr                 /release --close
- ideas ──────────► todo ──► doing ──────► built ──────────► review ──► dev ─────────────────► done
- a release ─unfold─┘                                                  │ the author tests the build
-       ▲                                                              │ of dev by hand (G4)
-       └──────────────────── /test-notes: notes become items ◄────────┘
+            /roadmap              /feature            /pr              /release --close
+ ideas ──────────────► todo ─► doing ─────► built ─────────► review ─► dev ─────────────► done
+ a release ──unfolds──┘                                                │ canon measured,   │
+        ▲                                                              │ tested by hand    ▼
+        ├──────────────── /test-notes: the notes become items ◄────────┘              /flow doctor
+        └──────────────── /canon <remedy>: the remedy becomes items ◄── a remedy is due ───┘
 ```
 
 - **release ⊃ pack ⊃ feature.** The feature is the only thing that is built: one idea, one branch;
@@ -19,6 +20,19 @@ worker knows only what its brief says.
   features; it closes when its whole scope is in `dev`, and anything missing is a cut that needs the
   owner's yes. `harvested`: it is whatever the author cuts from `dev`. One project may have both.
 - **A feature's release is optional** until the release is cut.
+- **Every release is measured, and the doctor says when a remedy is due.** The canon is the set of versioned
+  files that defines the system: requirement, code and tests. Its measures are taken when a release is composed
+  (`flow.py --canon`), before the author tests the build of `dev` by hand (G4), so the ones that got worse are
+  notes of that triage; a release never closes without them. `flow.py --doctor` (`/flow doctor`) reads them
+  across the releases and says the level (quiet, a warning, time for the remedy, urgent) and the smallest
+  sequence of remedies. A remedy (`/canon <remedy>`) proposes items, as the notes of a test do: neither builds,
+  both fill `todo`. **When a remedy is due the process calls the doctor** (F167, decision 0023): the header of
+  every reply says so, and before anything new starts the next step is `/flow doctor`. `auto` applies the first
+  remedy; `semi` and `manual` ask. The answer is kept (`flow.py --doctor yes|no`): a yes is silence until the next
+  release is measured, a no leaves the alert where it is. At urgent a release closes only with the author's
+  explicit yes. **When the doctor speaks is the project's choice** (F168, decision 0025): `/flow config --remedy
+  early|standard|late` keeps in `flow.json` the three urgencies its levels start at; with none, the effort says it.
+  `off` ends the question and the hold of the close, never the alert: the line stays in every header.
 - **A tracker** (Jira, GitHub issues), when the project has one, is the source of releases and packs and
   wins on what it owns: titles, points, status. Features live only in the repo.
 
@@ -71,15 +85,18 @@ instead of counting by hand.
 | `flow.py --top 10` | the bar of the priority list |
 | `flow.py --next` | the one skill to run next (in `mode: auto`, what `/flow` will run) |
 | `flow.py --prepare-auto` | is the repo ready for `mode: auto`: each check as JSON, 🔴 blocks, ⚠️ weighs, ✅ ready (`/flow auto`) |
-| `flow.py --auto [--go] [--flags subagents,no-hostile]` | the next step of the automatic `/flow`, as JSON: `run` (the command, or null), `stop` (a 🔒 after it), `why`, `brief` (the release or `pack` about to start), in `semi` `then` (what the author's yes, `--go`, runs), `ignored` (flags that do not pass) |
+| `flow.py --auto [--go [plan\|remedy]] [--flags subagents,no-hostile]` | the next step of the automatic `/flow`, as JSON: `run` (the command, or null), `stop` (a 🔒 after it), `why`, `brief` (the release or `pack` about to start; `doctor` when a remedy is due), in `semi` `then` (what the author's yes, `--go`, runs; `--go plan` or `--go remedy` says the `kind` of the stop the yes was given to, and the other kind is then shown, never run: F168), `ignored` (flags that do not pass) |
 | `flow.py --brief RELEASE\|P1,P2` | the plan of a release or of packs before they are built: packs, features, states, dependencies |
 | `flow.py --sync [--fix]` | the states against git and the provider; `--fix` writes them |
 | `flow.py --ledger REV --ids A,B --model M --tests P/F/S [--hostile bugs=1,old=2,...]` | one line of the ledger, with what the batch really cost; with the counts of its hostile reviews, and the `--effort` and `--flags` typed for it |
 | `flow.py --leap [ID] [--flags ...] [--effort X] [--go]` | the track: what is left up to the pointer of the release, and after it, and the command that builds it; with an id, moves the pointer there first (refused, with nothing written, when the id is closed, unknown or out of the track) |
 | `flow.py --energy` | the energy of a feature in this project, by mode × effort |
+| `flow.py --doctor [yes\|no]` | the health of the canon across the releases: its level (quiet, a warning, time for the remedy, urgent), the dossier of each measure, the episodes of alert and the smallest sequence of remedies (`/flow doctor`); with `yes` or `no`, keeps the author's answer to its first remedy, one `kind: remedy` line of the ledger |
 | `flow.py --canon RELEASE` | the canon of a release: one `kind: canon` line of the ledger, and what changed since the one before |
-| `flow.py --notes VERSION --fates ... --kinds ... --conflicts N [--asked R7,R8] [--flags no-tips]` | the hand test of a version (`1.2.0` or `v1.2.0`; text that names no version, or more than one, is refused): one `kind: notes` line with the fates of its triage, the kind of each note that became work (`correção`, `expansão`, `hostil`) and the satisfaction `S = (a+x)/(a+x+c)`, which only a correction lowers (decision 0013), and how it moved since the test before Under it, the quality of the instructions of this repo (F21, decision 0016): `q ← q + α (y − q)`, from 0.3, `y` the share of the triage's notes with no noise (`já estava`, `fundido`, a conflict), `α = n/(n+5)`; it belongs to the repo and names no one. `--asked` names the requests this triage opened: with them, the line gets the verdict of each library of `uses` that stands on an rc (`rcs`, section 10), printed as `🧪 lib `v1.2.0-rc2`: ok` or `pediu R7`; an id that is no open request of the plan is refused |
+| `flow.py --quadrant` | the last releases in the quadrant: the score of each canon and where it went, against the author's satisfaction (the chips of `/flow`, section 4) |
+| `flow.py --notes VERSION --fates ... --kinds ... --conflicts N [--asked R7,R8] [--flags no-tips]` | the hand test of a version (`1.2.0` or `v1.2.0`; text that names no version, or more than one, is refused): one `kind: notes` line with the fates of its triage, the kind of each note that became work (`correction`, `expansion`, `hostile`) and the satisfaction `S = (a+x)/(a+x+c)`, which only a correction lowers (decision 0013), and how it moved since the test before Under it, the quality of the instructions of this repo (F21, decision 0016): `q ← q + α (y − q)`, from 0.3, `y` the share of the triage's notes with no noise (`already planned`, `merged`, a conflict), `α = n/(n+5)`; it belongs to the repo and names no one. `--asked` names the requests this triage opened: with them, the line gets the verdict of each library of `uses` that stands on an rc (`rcs`, section 10), printed as `🧪 lib `v1.2.0-rc2`: ok` or `pediu R7`; an id that is no open request of the plan is refused |
 | `flow.py --config [subagents,no-hostile]` | the flags that hold in this project and where each comes from; with flags, keeps them in `flow.json` (`/flow config`) |
+| `flow.py --config --remedy early\|standard\|late\|off` | keeps when the doctor speaks in this project; a word it does not know is refused by name, with nothing written |
 | `flow.py --preset NAME` | a `flow.json` to start from |
 | `flow.py --workspace` | one row per project of the workspace; under the table, the rc each library has in proof (section 10) |
 | `flow.py --inbox` / `--requests` | what the other projects ask of this one, and the rc it has in proof, per project that uses it; what this one asked |
@@ -109,7 +126,7 @@ becomes a draft or a row the user applies.
 | `--verify` | an independent verifier (gate G2) | the builder's own checks only |
 | `--no-hostile` | a feature that changes code goes on without its hostile review (it is on by default) | gate G2h |
 | `--act` | push; open PRs; merge a PR the user names in the request; tag | local commits; PR text, branch and URL printed for the user |
-| `--tracker` | writes to the tracker: create, edit, transition the user's own items | read-only; changes listed under **Tracker (você aplica)** |
+| `--tracker` | writes to the tracker: create, edit, transition the user's own items | read-only; changes listed under **Tracker (you apply)** |
 
 **The flags a project keeps** (F53, decision 0012). `/flow config --subagents --no-hostile` keeps them in
 `flow.json`, in any mode, and a kept flag counts as typed by the author. A skill that takes flags runs
@@ -121,6 +138,16 @@ only), then what the project keeps, then the effort, then the default.
 angles on every feature that changes code (not only on `core`), and opens Flow's agents (the hostile ones, the
 verifier) with `effort: high`. `/flow config --effort low` keeps it in `flow.json`; `/flow --effort high` holds for
 one call. `--tips`, `--dont-ask`, the canon's measure and every 🔒 stay out of it.
+
+**The remedy** (F168, decision 0025) is when the doctor speaks: the three urgencies its levels start at (a warning,
+time for the remedy, urgent). `/flow config --remedy early` (0.5, 1.5, 2.5), `standard` (1, 2, 3) or `late` (1.5,
+2.5, 3.5) keeps the word in `flow.json`. With none, the effort says it: `low` is `late`, `medium` is `standard`,
+`high` is `early`. `off` changes no limit: the process asks nothing and holds no close, and the alert stays in every
+header, read as it was (typed over a word or numbers, `off` is kept beside their limits, as `"off": true`). Numbers of
+the project's own go in `flow.json` by hand, `"remedy": {"limits": [a, b, c], "horizon": n}`
+(three limits above zero, each above the one before; how many releases ahead the doctor looks, 2 when not said); a
+value Flow cannot read is a 🔴 warning, and the effort says it again. `flow.py --doctor` prints the limits it reads
+by when they are not the standard.
 
 | Flag | `auto` | `semi` | `manual` |
 |---|---|---|---|
@@ -223,7 +250,7 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
 | G2 verifier | before `built` | a fresh agent that gets the plan and the diff, not the builder's report, and tries to refute | with `--verify` |
 | G2h hostile review | the feature committed and green, before `built` (or the merge into `dev`) | a fresh agent that gets the files, one angle and what is already known of those files, never the plan, and tries to break them (`/hostile`) | yes, in a feature that changes code; off with `--no-hostile` |
 | G3 review | in `review` | the PR: CI, reviewers, or the user's merge | when `ship` is `pr` |
-| G4 hand test | from `dev` to `main` | the author, by hand: an approval and no correction left; an expansion goes to the next plan. In a library that names `provers`, the ok of each of them for its newest rc is that hand test (section 10) | yes |
+| G4 hand test | from `dev` to `main` | the author, by hand: an approval and no correction left; an expansion goes to the next plan. In a library that names `provers`, the ok of each of them for its newest rc is that hand test (section 10) At the doctor's urgent (🛑) the close also asks for the author's explicit yes, in every mode (F167), unless the project keeps `remedy: off` (F168) | yes |
 
 ## 9. Shared habits
 
@@ -231,10 +258,23 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   are marked `[P]`, the author's decisions `[D]` (or the marks `flow.md` names).
 - **Every reply that moves the plan** opens with the header of `flow.py` and closes with the priority
   list of `/roadmap`.
+- **After an update of Flow** the header opens with what changed (🆕, F134), once: it goes in the reply as it
+  prints, before anything else. Its rows come from the changelog, in English: in a project of another language, say
+  them in it.
 - **Questions** go numbered, the recommended answer first and in bold, so the author can answer
   "(1) ok (2) ok".
-- **Language:** skills, code, commits and docs a developer reads follow `flow.md` (English by default);
-  every report to the author is in the author's language.
+- **Language (T80, F47):** the skills are written in English, and so are their report templates, which are
+  forms. A project has one language: `language` in `flow.json` (a code with a file in `lang/` beside this one: `en`,
+  `pt`), written by the start and changed by `/flow config --language <code>`; with none, the language its plan is
+  written in; with no plan, English. `flow.py` prints in it, and every report to the author is written in it. The
+  fixed words of a report (its headings, the fates, the kinds, the chips, the headers of the plan's tables) come
+  from `flow.py --words`, as they are there, never translated by hand, so that two sessions say the same; the rest
+  is plain prose in that language. A name typed in another language of Flow is read too (`--fates "aprovou=1"` and
+  `"approved=1"` count the same). The plan stays as it is written, and what the author wrote stays in the author's
+  words: changing the language rewrites nothing. Before there is a project, the language is the one the person
+  writes in (`flow.py --words --language <code>`, which refuses a code with no file and names the ones there are;
+  for a language with none, `--language en` gives the words, and the prose goes in their language).
+  Code, commits and docs a developer reads follow `flow.md` (English by default).
 - **The ledger:** each batch that reaches `built` (or `dev`, with `ship: direct`) and each release that
   closes writes one line with `flow.py --ledger`, from the commit where the work started. Counters and
   ids only, never the text of a request. Its `cost` is read from the sessions of the agent on this machine (decision
@@ -243,7 +283,8 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   composed also writes its canon (`flow.py --canon`, `kind: canon`): the summary of `canon_stats`, the
   state `C_t` of the research; its measures that got worse are the canon's notes in the triage of that release. A
   batch measures it too, with no line of its own: `--ledger` keeps it in the batch's line. Each
-  `/test-notes` writes its satisfaction (`flow.py --notes`, `kind: notes`), the `S_t` of the research. It is never
+  `/test-notes` writes its satisfaction (`flow.py --notes`, `kind: notes`), the `S_t` of the research. The author's
+  answer to a remedy the doctor asked for is one more (`flow.py --doctor yes|no`, `kind: remedy`). It is never
   committed either: written after the commit it counts, it could never be in it, so `flow.py` keeps it
   in the `.gitignore` of the repo that holds it.
 
@@ -256,17 +297,17 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
 - **The canon block** (F32): when a release is composed, the canon reaches the author in one shape only, the block
   `flow.py --canon` prints: the ten measures from the
   most solid to the softest (●●●●● to ●○○○○, the table "Solidez e zonas" of the canon's
-  `principles.md`), before → now with the zone of now (🟢 🟡 🔴), and the trend since the last release's canon (▲ pior,
-  ▼ melhor, = igual), under one line with the score of the canon (F34: the healths of the measures,
+  `principles.md`), before → now with the zone of now (🟢 🟡 🔴), and the trend since the last release's canon (▲ worse,
+  ▼ better, = the same), under one line with the score of the canon (F34: the healths of the measures,
   weighed by their solidity, in %, with its trend; a change under 1 point is `=`). The score is read, never
   aimed at: no brief asks an agent to raise it. It goes in
   the report as it prints, right above the 🔒 line (or the next command), never cut, reordered or retold
   between the explanations. What the agent has to say about it comes after the block: one line per
-  measure that got worse (▲ pior), its likely cause, and nothing else.
+  measure that got worse (▲ worse), its likely cause, and nothing else.
 
 - **The instruction** (decision 0016): Flow cares for what it is asked as it cares for the canon. Every triage
   (`/test-notes`, `/roadmap`), in every mode, shows one instruction beside a sharper way of saying
-  it (**💡 Dica de instrução**, F92, F94), about the words, never the person; and its quality is the repo's (F21), never anyone's. Both are on until the project keeps
+  it (**💡 Instruction tip**, F92, F94), about the words, never the person; and its quality is the repo's (F21), never anyone's. Both are on until the project keeps
   `--no-tips` (F95: "pode ser q tenha algum pro que nao queira dicas"): then neither the 💡 section nor the 💬 line.
 
 - **`explain: plain`** (F17): the same skills, for someone who is not a developer. Every stop says, in one
@@ -274,7 +315,7 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   writes its own); and the first time a report uses a word of the process (feature, pack, release,
   branch, PR, dev and main, canon), it says what it is in a few words. Nothing else changes: the gates,
   the states and the commands are the same. Each step of the automatic `/flow` also says where it is in
-  the cycle (`where`: 📥 pedido → 🔨 faz → 👀 revisa → 🧪 você testa → 📤 pronto), so a first project
+  the cycle (`where`: 📥 request → 🔨 build → 👀 review → 🧪 you test → 📤 done), so a first project
   teaches the cycle by going round it (F18).
 
 ## 10. The workspace and the requests between projects
@@ -287,7 +328,7 @@ works on. `flow.py --workspace` shows them all at once, with each project's conf
 - **A session writes only in its own project.** It reads the others, and never edits their files: not
   their code, not their plan. This holds for a library checked out inside the project (`uses`).
 - **A request goes up as a row** of the asker's own roadmap, in the table
-  `| Id | Para | Pedido | Espera | Estado |`: `R` and the next free number, the name of the project asked,
+  `| Id | To | Request | Waits | State |`: `R` and the next free number, the name of the project asked,
   the author's words, the features that wait for it.
 - **The project asked adopts it** in its own roadmap (`/roadmap`, from `flow.py --inbox`): the request
   becomes an item whose row carries `<asker>:R<n>`, with the asker's words kept. It may also answer no:

@@ -26,13 +26,15 @@ user's language, without asking them to read anything:
    - Flow is installed (the version is in `skills/flow/VERSION`), and what was backed up, if anything.
    - If `/flow` does not show up in the `/` menu, type `/reload-skills` or open a new session.
    - Now go to a project of yours, a git repo, open Claude Code there and type **`/flow` and what you want**.
-     With one yes it prepares the project, builds the first piece and stops for your test. After testing, `/flow`
-     with what you felt.
-   - To choose how it works there first (alone, for a client, in a team, inside a company's process; automatic or
-     step by step): `/flow init`.
+     It asks three quick things (do you program, what is it, how much care), shows what it understood and, with
+     your yes, prepares the project, builds the first piece and stops for your test. After testing, `/flow` with
+     what you felt.
+   - The answers are kept in that project and may differ in the next one; `/flow config` changes them. With no wish
+     yet, `/flow init` asks the same.
    - Nothing is pushed or opened in your name unless you add `--act`.
    - Flow looks for a new release once a day, by the hook the installer added to `~/.claude/settings.json`, and
-     follows it by itself when this folder is a clone on `main` with no change of theirs. "pare de atualizar
+     follows it by itself when this folder is a clone on `main` with no change of theirs; the first `/flow` after an
+     update opens with what changed. "pare de atualizar
      sozinho" → `<python> ~/.claude/skills/flow/scripts/update.py --off` (`--on` brings it back).
    - `flow-cheat-sheet.html` in this folder is a wish, the installation and the three commands to get by, on one screen: offer to open it. Every command is in
      `flow-commands.html`: name it, no more.
@@ -54,8 +56,8 @@ user's language, without asking them to read anything:
      removed would stay.
 3. **Run the installer of this folder** (as in installing, step 3). It moves every link here.
 4. **Check it** as in installing, step 4.
-5. **Tell them:** the version before and after; the rows of `docs/CHANGES.md` after the old version, as
-   they are; `/reload-skills` or a new session; and, when the links moved, that the old folder can be
+5. **Tell them:** the version before and after; the rows of `docs/CHANGES.md` after the old version, said
+   in their language (the file is in English); `/reload-skills` or a new session; and, when the links moved, that the old folder can be
    deleted. The same version → "já está na última".
 
 When the user asks to uninstall: `install.ps1 -Uninstall` or `sh install.sh --uninstall` (the links that
@@ -83,7 +85,9 @@ Do not reassure beyond what the page says. A doubt the page does not answer goes
   workspace); a change to them on purpose is recorded again with `FLOW_REGOLD=1`. The example goes first: a
   change to what `flow.py` reads or prints changes the Vila in the same branch (`.claude/flow.md`).
 - The package: `python scripts/build.py`, which needs a clean tree and the local `.claude/scan-terms.txt`.
-- The skills are written in English; reports to the user are in the user's language.
+- The skills and everything in the package are written in English. What `flow.py` prints comes from
+  `skills/flow/lang/<code>.json`, one file per language with the same keys: a new text enters every file, and the
+  scripts hold no text for the author. Reports go in the language of the project.
 - `research/` is the author's research (in Portuguese): the question and the hypotheses are written
   before anything is measured; each finding points to its data in `research/data/`.
 - `skills/flow/contract.md` is what every skill reads first: a rule that changes there changes for all.

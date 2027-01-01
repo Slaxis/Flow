@@ -1,0 +1,40 @@
+### 🩺 Flow doctor · 🧺 Feira · v0.2.0
+
+🛑 **urgent** · 2 releases measured · in alert for 1 release
+
+Limits of this project: 💊 0.5 · ⚠️ 1.5 · 🛑 2.5 (the standard is 💊 1 · ⚠️ 2 · 🛑 3).
+
+**📋 Dossier**
+
+| Measure | Solidity | History | Now | Urgency | Level |
+|---|:-:|---|:-:|:-:|:-:|
+| cycles | ●●●●● | `▁█` | 1 🔴 | 5.00 | 🛑 |
+| propagation | ●●●●○ | `▂▄` | 18% 🟡 | 4.00 | 🛑 |
+| cross commits | ●●●○○ | `▃▄` | 35% 🟡 | 2.50 | 🛑 |
+| dead code | ●●○○○ | `▂▅` | 3 🟡 | 2.00 | ⚠️ |
+| test coverage | ●●○○○ | `▁█` | 55% 🔴 | 2.00 | ⚠️ |
+| complexity excess | ●●●○○ | `▁▂` | 70 🟡 | 0.72 | 💊 |
+| **score of the canon** | | `▂▅` | 48% | | |
+
+`0.1.0` → `0.2.0` · a tall bar is far from green · `·` was not measured · no alert in these releases: large files, mass (median), mass (p90)
+
+**📜 Episodes**
+
+- 🛑 cross commits · `0.2.0` (1 release) · **open**
+- 🛑 cycles · `0.2.0` (1 release) · **open**
+- 🛑 propagation · `0.2.0` (1 release) · **open**
+- ⚠️ dead code · `0.2.0` (1 release) · **open**
+- ⚠️ test coverage · `0.2.0` (1 release) · **open**
+
+**💊 Treatment** (the smallest sequence, one remedy per release)
+
+| # | Remedy | Treats | Now → target | When |
+|:-:|---|---|---|---|
+| 1 | `/canon test` | test coverage | 55% → 76% | 🛑 now |
+| 2 | `/canon modularize` | cycles, propagation, cross commits | 1 → 0; 18% → 12%; 35% → 24% | 🛑 now |
+| 3 | `/canon prune` | dead code | 3 → 1 | ⚠️ now |
+| 4 | `/canon simplify` | complexity excess | 70 → stop getting worse | 💊 when you want |
+
+4 remedies, 3 for now · the target is the value at which the measure leaves the warning
+
+✋ remedy 1 refused on 2026-11-21 · `/flow doctor yes` changes the answer

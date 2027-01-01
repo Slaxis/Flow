@@ -5,6 +5,14 @@ antes de medir; cada achado aponta para os dados de onde saiu. Decisão: `docs/d
 
 `[D]` é do autor; `[P]` é proposta do Claude, à espera de um sim, um corte ou outra versão.
 
+Para explicar o Flow a alguém sem matemática: [`pitch.md`](pitch.md), o Flow em palavras simples.
+
+Leituras ainda sem achado: [`data/2026-12-24-fases-dos-tres-blocos.md`](data/2026-12-24-fases-dos-tres-blocos.md), o que a
+literatura diz dos três blocos do canon ao longo da vida de um projeto (a base do T86); e
+[`data/2026-12-25-fontes-complexidade-fabrica-e-agentes.md`](data/2026-12-25-fontes-complexidade-fabrica-e-agentes.md),
+o que ela diz dos tipos de decisão dentro da complexidade e do remédio de cada forma, da fábrica escura e de agentes
+que chamam agentes (ainda sem item no plano).
+
 ## Pergunta
 
 [D] 2026-12-13 · **Um canon melhor barateia a mudança?**
@@ -61,6 +69,7 @@ Uma entrada por achado, a mais nova em cima.
 - Hipótese: nenhuma; orienta a ordem de construção dos remédios.
 - Dados: `data/2026-12-16-placar-e-remedios.md`, a linha de base `C_0` de 9 projetos (T8) passada pela
   conta do puxão. Seis pedem modularizar (cinco deles por ciclos), dois pedem simplificar, um pede apagar.
+- Correção de 2026-12-27 (T94): são cinco. O sexto e o que pede apagar estão no amarelo estável, que não se trata.
 - O que muda no Flow: o primeiro remédio a construir é modularizar (F42). E um ciclo conta duas vezes na
   nota ("ciclos" e "módulos em ciclo"): a teoria propõe contar as duas medidas como uma.
 

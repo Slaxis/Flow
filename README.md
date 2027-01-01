@@ -7,12 +7,12 @@ plan to release, for a developer working with a coding agent: alone, or with a t
 want and test what it built; Flow plans, builds, keeps the plan and asks for your test.
 
 **New here?** Open `flow-cheat-sheet.html` (one screen, in English and Portuguese): a wish, how to install, and the three commands to get by.
-Every command, with two examples, is in `flow-commands.html` (English and Portuguese). Testing it? `TESTING.md` says what to do and what to send back.
+Every command, with two examples, is in `flow-commands.html` (English and Portuguese). How it works inside, as two control loops with their equations, is in `flow-controller.html` (English and Portuguese). Testing it? `TESTING.md` says what to do and what to send back.
 
 ## Day to day
 
 ```
-/flow <ideas>              in a new project, one yes prepares it first; it plans, builds the first piece and stops for your test
+/flow <ideas>              in a new project it asks three things first, shows what it understood and waits for your yes; then it builds the first piece and stops for your test
 /flow init                 only to choose how the project works (alone, in a team, step by step)
 /flow yes                  approves the plan waiting for you (in semi); /f alone does the same
 /flow <what you felt>      after testing: your notes become the next items, and it goes on
@@ -25,24 +25,35 @@ Every command, with two examples, is in `flow-commands.html` (English and Portug
 **Three levels, one switch.** `/flow auto` (a new project's default): one iteration at a time, you only
 test. `/flow semi`: it stops for your yes on the plan of each release before building it. `/flow manual`:
 it shows where you are and you run each skill. Move between them as the project moves: auto to prototype
-fast, semi and manual to work the details. `/flow help` makes every stop say, in plain words, why it
+fast, semi and manual to work the details. `/flow doctor` shows the health of the code across the releases: the
+history of each measure and the smallest sequence of remedies. `/flow help` makes every stop say, in plain words, why it
 stopped and where you are in the cycle; `/flow help off` takes it out. `/flow config
 --subagents` keeps a flag on in the project, in any level; `/flow config` shows what is on. `/flow config
 --effort low` turns every extra off in one word (`high` turns them all on; `medium`, the default, is today's Flow).
+`/flow config --language pt` changes the language Flow prints in for that project: English (`en`) or Portuguese
+(`pt`). A new project starts in the language you write in. `/flow config --remedy late` makes the doctor speak later
+in that project (`early`, `standard`, `late`; with none it follows the effort), and `off` stops it from asking and
+from holding a close: the alert stays in every report.
 
 ## The cycle
 
 ```
             /roadmap              /feature            /pr              /release --close
  ideas ──────────────► todo ─► doing ─────► built ─────────► review ─► dev ─────────────► done
- a release ─unfold─┘                                                   │ the author tests the
-        ▲                                                              │ build of dev by hand
-        └──────────────── /test-notes: notes become items ◄────────────┘
+ a release ──unfolds──┘                                                │ canon measured,   │
+        ▲                                                              │ tested by hand    ▼
+        ├──────────────── /test-notes: the notes become items ◄────────┘              /flow doctor
+        └──────────────── /canon <remedy>: the remedy becomes items ◄── a remedy is due ───┘
 ```
 
 - **release ⊃ pack ⊃ feature.** A feature is one idea, one branch; PR-sized only where the project sets
   a size. A release is either planned from above (a tracker, a client) and unfolded, or harvested from
   what was built.
+- **Every release is measured.** When a release is composed, Flow measures its canon: the versioned files that
+  define the system (requirement, code and tests). `/flow doctor` reads those measures across the releases and
+  says when a remedy is due; the remedy (`/canon <remedy>`) proposes items for the plan, as the notes of your
+  test do. When one is due every report says so, and `/flow` asks before starting anything new (in `auto` it
+  applies the first remedy). A no is kept and the alert goes on; at urgent a release closes only with your yes.
 - **🔒 Never without you.** Nothing is pushed, opened or written in your name without `--act`, and a
   release closes only after your hand test. A skill run alone stops for your yes; `--dont-ask`,
   `--release`, `--subagents`, `--verify` and `--tracker` each open one thing.
@@ -72,7 +83,7 @@ stopped and where you are in the cycle; `/flow help off` takes it out. `/flow co
 | `/release` | plans and closes a release, after the hand test |
 | `/test-notes` | turns the notes of a hand test into the plan |
 | `/checklist` | a release, pack, feature or batch, read-only |
-| `/hostile` | alone, it sweeps the project and offers 5 attacks to choose from; with files, a fresh agent that did not write the code tries to break up to 3 of them, one angle at a time, skipping what it already found; a bug comes with a test that fails, and enters the plan by itself, prioritized |
+| `/hostile` | alone, it sweeps the project and offers 5 attacks to choose from; with files, a fresh agent that did not write the code tries to break up to 3 of them, one angle at a time, skipping what it already found; a bug comes with a test that fails, and enters the plan by itself, prioritized. With a research (`/hostile docs/research.md`), two agents look for the source that contradicts it and for what is missing |
 | `/canon` | an engineering review of a repo's canon, ending with the `/roadmap` that turns its findings into items; `/canon <remedy>` (modularizar, simplificar, testar, apagar) proposes the items that bring a measure back |
 
 ## Install
@@ -91,7 +102,8 @@ The first is for Windows, in PowerShell; the second for macOS and Linux. It clon
 `/flow init`. Requires Python 3.10+ and git; `gh` lets `/pr` open and merge PRs itself.
 
 **It updates itself.** Once a day, when a session starts, Flow looks for a new release and follows it, if your
-clone is on `main` and you changed nothing in it; otherwise it only tells you. The installer adds that as a hook in
+clone is on `main` and you changed nothing in it; otherwise it only tells you. After an update, the first command of
+Flow opens with what changed, from the version you had. The installer adds that as a hook in
 `~/.claude/settings.json`. To stop it: `python ~/.claude/skills/flow/scripts/update.py --off`.
 
 **Is it safe?** `SECURITY.md` says what Flow runs, reads, writes and calls on your machine, who can change that,
@@ -109,7 +121,8 @@ skills/flow/contract.md       the rules every skill reads first
 skills/flow/scripts/flow.py   the commands: the piles, --next, --auto, --sync
 skills/flow/scripts/plan.py   what a project is: its folder, its workspace, its plan
 skills/flow/scripts/track.py   the order of the features, and the pointer of the release on it
-skills/flow/scripts/scoreboard.py   the ledger, the canon's block and score, the satisfaction, the quality of the instructions, the quadrant, the remedy
+skills/flow/scripts/scoreboard.py   the ledger, the canon's block and score, the satisfaction, the quality of the instructions, the quadrant
+skills/flow/scripts/doctor.py   the health of the canon across the releases: the dossier, the episodes of alert, the treatment
 skills/flow/scripts/turn.py     the block a report opens with: what a batch asked, changed, cost and left
 skills/flow/scripts/rc.py       the rc of a library, read from its tags: who uses it, where each stands, what its test said
 skills/flow/scripts/energy.py   what a batch really cost, in tokens, read from the sessions on this machine
@@ -117,10 +130,12 @@ skills/flow/energy.json       how much each kind of token weighs
 skills/flow/scripts/gitwatch.py   what git and gh prove of the plan, for --sync
 skills/flow/scripts/update.py   the daily check for a new release, run by a hook
 skills/hostile/angles.md      the angles of the hostile review
+skills/hostile/research.md    how a research is attacked: the proofs, the two angles, the verdict
 skills/hostile/scripts/targets.py   where an attack pays most, what was already attacked, and what is already known
 skills/canon/remedies/        the recipes of the four remedies the canon's scoreboard calls
 flow-cheat-sheet.html         the cheat sheet, one screen in English and Portuguese: a wish, the installation and the tips
 flow-commands.html            every command, one landscape page in English and Portuguese: the flow, two examples, the words
+flow-controller.html          Flow as a controller, for the technical reader: the two loops and their equations, in English and Portuguese
 TESTING.md                    for the people trying it: what to do, what to send back
 SECURITY.md                   what Flow does on a machine, who can change it, how to stop the update
 CLAUDE.md                     what the agent does when asked to install or update Flow, or whether it is safe

@@ -1,10 +1,10 @@
 ---
 name: hostile
-description: The hostile review of a Flow project - a fresh agent that did not write the code gets only the files (3 at most), one angle and the command of the tests, and tries to break them. A bug needs a test that fails for the reason claimed, against something the project promises; the rest is a hypothesis or a design question. It never changes the code: what it confirms enters the plan as items, already prioritized, with no question. With no argument it sweeps the project and offers 5 attacks to choose from. Use when the user runs /hostile, /hostile <files or id>, asks for a hostile or adversarial review, to "tenta quebrar isso", to find bugs in old code by attacking it, or when /feature calls it before the merge. For whether the plan was kept, use /feature --verify; for the structure of the repo, /canon.
-argument-hint: "[files | feature id | numbers of the offer] [angle]"
+description: The hostile review of a Flow project - a fresh agent that did not write the code gets only the files (3 at most), one angle and the command of the tests, and tries to break them. A bug needs a test that fails for the reason claimed, against something the project promises; the rest is a hypothesis or a design question. It never changes the code: what it confirms enters the plan as items, already prioritized, with no question. With no argument it sweeps the project and offers 5 attacks to choose from. It attacks a research too (a document, or an answer just given): two fresh agents look for the source that contradicts it and for what is missing. Use when the user runs /hostile, /hostile <files, document or id>, asks for a hostile or adversarial review, to "try to break this", to find holes in a research, to find bugs in old code by attacking it, or when /feature calls it before the merge. For whether the plan was kept, use /feature --verify; for the structure of the repo, /canon.
+argument-hint: "[files | document | feature id | numbers of the offer] [angle]"
 ---
 
-# /hostile [files | id | numbers] [angle]
+# /hostile [files | document | id | numbers] [angle]
 
 Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then the project's `.claude/flow.md`.
 
@@ -14,6 +14,10 @@ your opinion out of it, and check what comes back.
 
 Called by `/feature` (its gate G2h), do sections 1 to 3 and go back to it with the result: what becomes of each
 finding is said there.
+
+**A research under attack** (F191: a document of facts, comparisons or a recommendation, or the answer to a research given in this
+conversation) → read `research.md` beside this file and follow it in place of sections 0 to 4: the proof there is a
+source, not a test. The docs of the code (a README, a docstring) are still attacked as code, by the angle `promise`.
 
 ## 0. Bare: five attacks to choose from
 
@@ -134,7 +138,7 @@ the filter.
 4. They enter with no release and hold none. Commit the plan when `flow.md` says the docs are in git.
 
 Then the report, short, in the author's language: one line with the files, the angle, the commit and the count
-(`N bugs · N hipóteses · N perguntas`); one line per item that entered, with its id and its pack; the questions; what
+(`N bugs · N hypotheses · N questions`); one line per item that entered, with its id and its pack; the questions; what
 was attacked and held, one line (nothing found is a result: say it plainly). End with the priority list of `/roadmap`,
 where these items compete like any the author sends. The fix is built when its turn comes (`/feature`), one commit per
 bug with its test. The author drops one the way any item is dropped, and only if they want to.

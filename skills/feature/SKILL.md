@@ -1,6 +1,6 @@
 ---
 name: feature
-description: Plan, then build, one feature or a batch of features of a Flow project by their ids, moving them from todo to built - the code, the tests, the docs and the plan together, on a feature branch, cut by the idea (and PR-sized where the project sets a size). It first presents the plan and waits for the author's answer (unless --dont-ask). With ship "direct" it also closes the batch as a version (bump, build); the batch waits in dev until --release composes the release and asks for its hand test. Use when the user runs /feature <id> or /feature [A1, ..., An], asks to implement, build or change an item of the plan, says "faz isso" or "go" about one, or picks items of /checklist. Flags - --dont-ask, --release, --subagents, --verify, --act.
+description: Plan, then build, one feature or a batch of features of a Flow project by their ids, moving them from todo to built - the code, the tests, the docs and the plan together, on a feature branch, cut by the idea (and PR-sized where the project sets a size). It first presents the plan and waits for the author's answer (unless --dont-ask). With ship "direct" it also closes the batch as a version (bump, build); the batch waits in dev until --release composes the release and asks for its hand test. Use when the user runs /feature <id> or /feature [A1, ..., An], asks to implement, build or change an item of the plan, says "do this" or "go" about one, in any language, or picks items of /checklist. Flags - --dont-ask, --release, --subagents, --verify, --act.
 argument-hint: "<id> | [A1, ..., An] [--dont-ask] [--release] [--subagents] [--verify] [--no-hostile] [--act]"
 ---
 
@@ -25,7 +25,7 @@ when the author types none (contract, section 3); one it shows on counts as type
 - **Back-pressure:** the `built` pile at its limit → say so and suggest `/pr` first; build only if the
   author insists.
 - **Another project's code stays as it is.** A path of `uses` in `flow.json` is read-only here. When the
-  feature needs a change there, the plan says so under **Para decidir**, as a request for that project
+  feature needs a change there, the plan says so under **To decide**, as a request for that project
   (`/roadmap` records it), and the feature waits for it or is built around it.
 - Each id must exist in the backlog or the checklist; an unknown one is recorded first, as `/roadmap`
   does. A suggestion `S2` of an earlier report is recorded the same way, and planned under its new id.
@@ -41,24 +41,24 @@ when the author types none (contract, section 3); one it shows on counts as type
    `flow.json` sets `size`: above `size.ok`, split it **now** into two ids (`A5a`, `A5b`), each its own
    branch, never after the build.
 4. **Present the plan, then stop.** In the author's language, short, one block per feature:
-   - **A regra:** its lines for the doc of decisions.
-   - **O que muda:** one line per place it touches.
+   - **The rule:** its lines for the doc of decisions.
+   - **What changes:** one line per place it touches.
    - **Branch:** `feature/<id>-<slug>` from the integration branch (or the base it stacks on), and the
      commits, one to three, each one step that reads alone (under `size.ok` when set).
-   - **Testes:** their names, which read like the rule.
-   - **Medição:** what runs over which cases, compared against what, and which result means the rule is
+   - **Tests:** their names, which read like the rule.
+   - **Measurement:** what runs over which cases, compared against what, and which result means the rule is
      broken.
-   - **Para testar na mão:** what the author will try, and the question for each.
-   - **Riscos:** what else moves with the change.
-   - **Tamanho:** ~lines; with a `size`, ok | ⚠️ needs a yes.
+   - **To test by hand:** what the author will try, and the question for each.
+   - **Risks:** what else moves with the change.
+   - **Size:** ~lines; with a `size`, ok | ⚠️ needs a yes.
 
-   And one **Para decidir** for the whole batch: numbered, each naming its feature, the recommended
+   And one **To decide** for the whole batch: numbered, each naming its feature, the recommended
    answer first. Every conflict with the docs or another item goes here.
 
    Then wait. The answer holds for the whole batch.
 
 **`--dont-ask`:** do Part 1 but do not present it or wait: take every recommended answer and build. The
-questions and the answers taken go in the report under **Decidido sem perguntar**. It still stops on a
+questions and the answers taken go in the report under **Decided without asking**. It still stops on a
 change to a decision of the author with no recommended answer: ask, and go on with the features that do
 not depend on it.
 
@@ -71,9 +71,9 @@ command is `/pr`.
 
 **`--release`:** after the batch closes, compose the release from what is in `dev`, as `/release --plan`
 does for a harvested one: whole packs (a pack only partly in `dev` is split in the roadmap first, as a
-recommended answer under **Para decidir**), a name for what the author will see, its row in the Releases
+recommended answer under **To decide**), a name for what the author will see, its row in the Releases
 table with the version `dev` is at. Then measure its canon: `FLOW --canon "<release name>"` writes one
-`kind: canon` line in the ledger and prints what changed since the release before (▲ pior, ▼ melhor,
+`kind: canon` line in the ledger and prints what changed since the release before (▲ worse, ▼ better,
 by the principle of each measure, and the zone of each): that block is the one the report carries (contract, section 9). The report then carries the **Teste** steps of
 every feature in the release, not only this batch's, and ends with `/test-notes <version>`. `/feature --release` with no id
 builds nothing: it only composes the release. With `ship: pr`, features still in `built` or `review` stay
@@ -98,7 +98,7 @@ out; say so and point to `/pr`. The release closes, as always, with `/release --
      language's standard library do it? 4 does the platform (the browser, the engine, the system)? 5 an
      installed dependency? 6 one line? 7 only then, the least that works. What the author asked is never
      cut, nor validation, error handling, security or accessibility. A piece that stopped on rungs 1 to 6
-     is one line of **A escada** in the report: the piece and the rung.
+     is one line of **The ladder** in the report: the piece and the rung.
 8. **Make it reachable.** A rule nothing triggers is never tested: real content or a real path uses it.
 9. **Test it** (names that read like the rule), run the suite and the validation of `flow.md`. Red
    outside the feature's scope → stop that feature and report.
@@ -143,6 +143,10 @@ that would pass with the feature broken, rules of the contract broken, facts of 
 contradicts. It returns findings `severity · file:line · claim · evidence`. Critical ones go back to the
 builder once; what remains goes in the report.
 
+**What a yes approved (F136).** In a project that began by the start of `/flow`, the roadmap keeps, in the row of its
+first pack, the three lines the first yes approved (🎯 Got it, 🏄 First, ⏭️ Later). The verifier gets them with
+the plan, and its first finding answers one question: is what was built what "First" promised?
+
 ### `--subagents`
 
 The features are built by agents at the same time, following the recipe of `flow.md` (worktrees, or
@@ -171,28 +175,28 @@ docs. Launch only what the dependencies allow.
 ```
 <the block of the turn, as `--ledger` printed it>
 
-Uma linha: o que este lote traz.
+One line: what this batch brings.
 
-## O que mudou
-- um fato por bullet, até 6
-- **Ainda não:** o que falta, com o id que vai fazer
-**Teste:** 2 ou 3 passos numerados, "faça X; deve acontecer Y"
+## What changed
+- one fact per bullet, up to 6
+- **Not yet:** what is missing, with the id that will do it
+**Test:** 2 or 3 numbered steps, "do X; Y should happen"
 
-## Para quem mexe
-- `<arquivo>`, `campo`: o que faz, o valor, um valor para tentar e o que ele causa
+## For who changes it
+- `<file>`, `field`: what it does, the value, a value to try and what it causes
 
 <with --release, the canon block, as `--canon` printed it>
 
 <next command: /pr with ship pr; /feature with ship direct; /test-notes <version> with --release>
 ```
 
-After it: `FLOW --since <scratchpad>/flow.json`; **Desvios**; **A escada**, when a rung held; with `--dont-ask`, **Decidido sem
-perguntar**; with `--verify`, what the verifier left;
-**Revisão hostil**, one line (the files, the angles, the counts, what was fixed), then the items it put in the
-plan, with their ids, and its design questions, one line each; **Sugestões** `S1, S2`, each with the feature it
+After it: `FLOW --since <scratchpad>/flow.json`; **Deviations**; **The ladder**, when a rung held; with `--dont-ask`, **Decided without
+asking**; with `--verify`, what the verifier left;
+**Hostile review**, one line (the files, the angles, the counts, what was fixed), then the items it put in the
+plan, with their ids, and its design questions, one line each; **Suggestions** `S1, S2`, each with the feature it
 came from; the questions still open, recommended answer first. Nothing in the report is a guess: each
-value to try and each test was run before it was written. What only a human can judge is marked "só na
-mão" or "só de ouvido".
+value to try and each test was run before it was written. What only a human can judge is marked "by hand
+only" or "by ear only".
 
 ## Scope
 

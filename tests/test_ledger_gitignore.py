@@ -20,7 +20,7 @@ class LedgerKeepsTheGitignoreTest(unittest.TestCase):
         self.dir = Path(tmp.name)
         (self.dir / ".claude").mkdir()
         (self.dir / "docs").mkdir()
-        (self.dir / ".claude" / "flow.json").write_text(json.dumps({"title": "Test", "ids": "F", "version": "version.txt"}))
+        (self.dir / ".claude" / "flow.json").write_text(json.dumps({"title": "Test", "ids": "F", "version": "version.txt", "language": "pt"}))
         (self.dir / "version.txt").write_text('version = "0.1.0"\n')
         (self.dir / "docs" / "ROADMAP.md").write_text("| Id | Item | Release |\n|---|---|---|\n| F1 | one | |\n")
         (self.dir / ".gitignore").write_bytes(gitignore)

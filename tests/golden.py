@@ -5,7 +5,7 @@ from pathlib import Path
 
 DIR = Path(__file__).resolve().parent / "golden"
 REGOLD = bool(os.environ.get("FLOW_REGOLD"))
-HOW = "se foi de propósito, grave de novo com FLOW_REGOLD=1"
+HOW = "if it was on purpose, record it again with FLOW_REGOLD=1"
 
 
 def path(name: str) -> Path:
@@ -29,5 +29,5 @@ def check(test, name: str, text: str) -> None:
         record(name, text)
         return
     recorded = read(name)
-    test.assertIsNotNone(recorded, f"{name} não está gravado: grave com FLOW_REGOLD=1")
-    test.assertEqual(text, recorded, f"{name} mudou: {HOW}")
+    test.assertIsNotNone(recorded, f"{name} is not recorded: record it with FLOW_REGOLD=1")
+    test.assertEqual(text, recorded, f"{name} changed: {HOW}")

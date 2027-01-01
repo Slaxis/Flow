@@ -157,14 +157,22 @@ branch, skip hooks, approve or vote in the user's name, post text as the user.
 ### This repo
 
 ```
-skills/<skill>/SKILL.md      the skills, in English; reports in the user's language
+skills/<skill>/SKILL.md      the skills, in English; reports in the language of the project
+skills/flow/lang/<code>.json the words Flow prints, one file per language (en, pt) with the same keys
+skills/flow/scripts/lang.py  gives a text by its key in the language of the project; it depends on nothing
 skills/flow/contract.md      what every skill reads first: sections 2 to 6 of this file, as rules
 skills/flow/scripts/flow.py  the plan's size, the piles, --next, --sync, the workspace; a command is a
                              function cmd_* and a row of COMMANDS, whose order says which runs first
 skills/flow/scripts/plan.py  what a project is: Project, Workspace and the Plan read from its files; it knows
                              only gitwatch.py, and every other file may depend on it
 skills/flow/scripts/track.py  the track: the order the author left, the pointer of the release, the stretch up to it
-skills/flow/scripts/scoreboard.py  the ledger, the canon block and score, the satisfaction, the quality of the instructions, the quadrant, the remedy
+skills/flow/scripts/scoreboard.py  the ledger, the canon block and score, the satisfaction, the quality of the instructions, the quadrant
+skills/flow/scripts/doctor.py  the health of the canon across the releases (F166, decision 0022): the urgency and the level of each
+                             measure, the dossier, the episodes, the treatment, and the author's answer to its first remedy;
+                             it knows nothing of the plan or of the modes: flow.py asks it what is due and does the rest
+                             (F167, decision 0023: the alert of the header, the step before anything new, the close held);
+                             the limits and the horizon it reads by are given by flow.py, from `remedy` of flow.json or
+                             from the effort (F168, decision 0025)
 skills/flow/scripts/turn.py   the block of a turn (F142): seven rows from the lines of the ledger, for the report of a batch
 skills/flow/scripts/rc.py     the rc of a library (P59): the tags `v<version>-rc<n>` the author cut, the verdict of who uses it
 skills/flow/scripts/energy.py  what a batch really cost, read from the sessions of the agent, for scoreboard.py; energy.json
@@ -172,7 +180,9 @@ skills/flow/scripts/energy.py  what a batch really cost, read from the sessions 
 skills/flow/scripts/gitwatch.py  what git and gh prove, for flow.py: it knows nothing of the plan
 skills/flow/scripts/update.py  the hook that follows the releases of this repo (decision 0014); it knows no other
                              file of Flow
-skills/canon/scripts/canon_stats.py  the canon's measures; scoreboard.py runs it and reads its JSON, never imports it
+skills/canon/scripts/canon_stats.py  the canon's command line, and the list of the machines it runs (below);
+                             scoreboard.py runs it and reads its JSON, never imports it
+skills/canon/scripts/canon/  the canon's measures, a package (T87): the board, what reads a repo, the machines
 .flow/layers.toml            the one direction the scripts of Flow depend in; a test holds it
 install.ps1, install.sh      from GitHub, a clone in ~/.claude/flow; from a folder, links from ~/.claude/skills to
                              skills/ (or copies), and the hook of update.py
@@ -218,6 +228,58 @@ back is read by all it cost so far.
 [D] 2026-12-22 on the test of the block (F144): no sentence in a cell. The request is the name of the checklist, a title of up to
 40 characters; markdown colors no text, so what came in and out are 🟩 and 🟥; the review says fixed/found and the items
 that entered the plan; the light of the project names the most solid measure that moved, a worse one first.
+
+### The machines of the canon (T35)
+
+[D] 2026-12-24 "cada machine faz uma conta encadeada no pipeline escrevendo no board. cada machine declara o que escreve e
+o que lê. dessa forma o pipeline se monta sozinho"; "já começar a dividir o canon em requisito, código e teste". `analyze`
+is one board and the machines that fill it. A machine is a function: what it reads are the names of its parameters, what it
+writes and the blocks of the canon it measures are said above it (`@machine("ca", "modules", block=("code",))`). `pipeline`
+puts them in levels by those names alone: a machine comes after the ones that write what it reads, and the machines of one
+level do not depend on each other, which is what T85 will run side by side. Inside a level the order is that of the list, so
+the order is always the same [P]. A read nobody writes, two machines writing one entry, or a machine that returns what it
+did not declare, stop the run. `canon_stats.py --pipeline` prints the order; a test keeps it. A new measure is a new machine,
+and no other one changes. Today the machines run one after the other, and the report is the one of before, number by number:
+a measure by block is F158.
+
+### What changed, after an update (F134)
+
+[D] 2026-12-21 "a gente faz um check de versão, instala, e apresenta o que mudou, junto com o primeiro comando flow que
+ele fizer"; 2026-12-25 "edita o autoupdate do flow pra sempre dar um resumo do que mudou da última versão instalada pra
+que se atualizou". An update says the rows of `docs/CHANGES.md` between the two versions, the newest first, five at
+most and the rest counted; `update.py` keeps the two versions in `~/.claude/flow-update.json` (`changed`), and the first
+header of `flow.py`, or the first step of the automatic `/flow` (`news`), shows the same rows and clears them. Two
+updates nobody saw are told as one, from the first version, and up to the version of now when a pull by hand came
+after. Only the Flow that is installed shows and clears it, that is, `flow.py` run through its link in
+`~/.claude/skills`: a checkout run by its own path (the tests, who builds Flow) reads nothing of the home. A call that
+only saves the numbers (`--save`) spends nothing; where the home cannot be written it is said again until it can.
+
+[P] The update is made by the code that was installed, so the one that brings F134 is made by a code that keeps no
+record. The hook of the new code asks git once (`seen` marks it) for the version before the last merge (`ORIG_HEAD`),
+and only in a clone on `main`: a checkout of another branch moves at every merge of who builds Flow. So that one
+update is told at the session after it; the next ones, at once. A pull by hand is told by "update flow" (`CLAUDE.md`).
+
+### The canon as a package (T87)
+
+[D] 2026-12-24 "todas as classes tão dentro do canon stats? então tem que modularizar isso"; on the machine, "o decorator
+[...] de certa forma é um uso de classe". The measures left the one file and are the package `canon`, beside the command
+line, in one direction (`.flow/layers.toml` says it, and a test holds it):
+
+```
+canon_stats.py            the command line; the list of the machines, in their order; analyze
+canon/machines/           the machines, one file per thing measured: reading, code, tests, history, report
+canon/languages.py git.py what reads a repo through the files below
+canon/board.py            Machine, machine, pipeline, run_machines: it imports nothing of the canon
+canon/files.py stats.py graph.py python.py layers.py    one thing of a repo each
+```
+
+`Machine` is one class, frozen: a name, what runs, what it reads, what it writes, its blocks. `@machine(...)` makes one
+of a function, so there are nineteen instances and no subclass: the machines differ in their data and in one function. A
+machine never sees the board: it is called with what it reads, so it cannot read what it did not declare. One that has to
+keep something between runs (the measure kept per file of T85, one measure over two blocks of F158) becomes a subclass, and
+the pipeline does not notice [P]. The list of the machines lives in `canon_stats.py` and `canon/__init__.py` imports
+nothing: with the list inside the package, its folder and `machines/` depended on each other, and the canon counted that
+cycle in itself. No file of the package passes 4k tokens. What `/canon` prints did not move.
 
 ## 8. The workspace
 
@@ -267,13 +329,28 @@ freelance/<project>/         a client project, with no level between; a workspac
 - **The first screen (T67, T68, T72, T73).** `flow-cheat-sheet.html` is one screen for who never saw Flow: the wave and a
   bold wish, with nothing explained, and a panel below, 🏄 Surfer Advice (what to do with it, and the sentence that
   installs) and Tips (change gear, configure, ask for help) [D] 2026-12-22. Every command is in `flow-commands.html`, linked by one word.
-  Each of the four answers in a folder with no Flow: `/flow <a wish>` prepares the
-  project with one yes, in `auto` with plain words, and goes on with the wish; the others explain and write nothing. A
+  Each of the four answers in a folder with no Flow: `/flow <a wish>` is the start
+  (F136), the same as `/flow init` and the guided first project; the others explain and write nothing. A
   huge wish goes whole to the plan and its smallest usable piece is built first. `/release --close` ends with the message
   to send: three lines at most and one of how to get it, with no emoji.
+- **The start (F136).** [D] 2026-12-23, after the author's own first project: "deveriam ter umas perguntas de setup, ao
+  invés da ambição de single prompt [...] calibrar o nível de experiência do usuário, o tipo de projeto e o effort. daí
+  com isso, produzir um plano". In a folder with no Flow, `/flow <a wish>`, `/flow init` and the guided first project are
+  one start: three questions asked at once, each a choice among numbered options (do you program, what is it, how much
+  care), then the plan in three lines (🎯 Entendi, 🏄 Primeiro, ⏭️ Depois) and one yes. It changes the "um sim só" of
+  T67: two stops, and nothing written before the yes. Each answer sets something: the words and the gear (`explain`,
+  `mode`), a line of `flow.md` that shapes the first piece, and the `effort`, whose options say what they turn on
+  ([D] "ele define o config inicial"; balanced keeps `verify`, [D] 2026-12-22). [D] "isso fica persistido na memória
+  do repo, em cada repo pode ser diferente": the answers live in the project's `.claude/flow.json` and `flow.md`,
+  never in the agent's memory. The three lines the yes approved go in the roadmap as the author's decision, and the
+  verifier reads the build against them.
 - **The stylebook (T72).** `docs/STYLE.md`: the wave, the blues, the texture, the voice; tests hold the pages to it.
 - **Two languages (T75).** The first screen, the site and the page of commands hold English and Portuguese in one file; each link between
   them carries the language (`#en`, `#pt`), and the choice stays in the address. A test holds the two halves of the page of commands to the same commands.
+- **The language of a project (T80, F47, decision 0011).** `flow.py` holds no text for the author: each is asked for by its key (`T("track.left", n=3)`)
+  and lives in `skills/flow/lang/<code>.json`, one file per language with the same keys. The project says its language in `flow.json` (`/flow config --language`);
+  with none, it is the one its plan is written in, and English with no plan. The plan's tables are read by the header names of every language, so changing
+  the language rewrites nothing. `flow.py --words` gives the skills the fixed words of a report in that language.
 - **The site (T74, T75).** `index.html`, the first screen, in English unless the link says `#pt` (T79), served by GitHub Pages from the root of `main`: it changes when a release is published.
 
 ## 10. Open

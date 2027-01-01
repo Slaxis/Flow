@@ -1,0 +1,10 @@
+### 📋 The plan: A feira no bolso
+
+planned · a lista no celular, mesmo sem internet
+
+| Pack | Id | Feature | State | Depends on |
+|---|---|---|---|---|
+| P3 | F4 | guardar a lista no aparelho | dev |  |
+| P3 | F5 | abrir a lista sem internet | dev | F4 |
+
+0 to build in 1 pack

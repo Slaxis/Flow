@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🌊 Flow as a controller</title>
+<style>
+  :root { --bg: #072a3a; --card: #0b3a50; --line: #17627f; --fg: #e6f4f8; --muted: #a9cfdb; --tray: #8fd0e3; --wave: #5cc3df; --green: #6fe0a8; --red: #ff9c8c; --gold: #e9c55b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--fg); font: 17px/1.5 -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='20'%3E%3Cpath d='M0 10q20-12 40 0t40 0' fill='none' stroke='%234fa3bf' stroke-opacity='.12' stroke-width='1.5'/%3E%3C/svg%3E") var(--bg); }
+  main { max-width: 1280px; margin: 0 auto; padding: 30px 40px; }
+  input { position: absolute; top: 24px; right: 24px; opacity: 0; }
+  nav { position: absolute; top: 18px; right: 24px; color: var(--muted); }
+  label { padding: 4px; cursor: pointer; }
+  #in-en:checked ~ nav [for=in-en], #in-pt:checked ~ nav [for=in-pt] { color: var(--tray); font-weight: 700; }
+  input:focus-visible ~ nav { outline: 2px solid var(--tray); outline-offset: 4px; border-radius: 4px; }
+  #in-en:checked ~ .pt, #in-pt:checked ~ .en { display: none; }
+  h1 { margin: 0; font-size: 2.1rem; font-weight: 650; }
+  a { color: var(--tray); }
+  .goal { margin: 6px 0 14px; font-size: 1.15rem; color: var(--muted); }
+  .m { font-family: "Cambria Math", Cambria, "STIX Two Math", Georgia, serif; }
+  sub, sup { line-height: 0; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { fill: var(--fg); font-family: inherit; }
+  svg text.m, svg .m { font-family: "Cambria Math", Cambria, "STIX Two Math", Georgia, serif; }
+  .box, .box2 { fill: var(--card); stroke: var(--wave); stroke-width: 2; }
+  .box2 { stroke: var(--gold); }
+  .t { font-size: 19px; font-weight: 650; text-anchor: middle; }
+  svg .s { font-size: 15px; text-anchor: middle; fill: var(--muted); }
+  .l { fill: none; stroke-width: 2.6; }
+  .lab { font-size: 17px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; margin-top: 16px; }
+  .grid div { padding: 11px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+  .grid b { color: var(--tray); font-size: .88rem; font-weight: 600; }
+  .grid .health b { color: var(--gold); }
+  .grid p { margin: 4px 0 6px; font-size: 1.35rem; }
+  .grid small { color: var(--muted); font-size: .85rem; }
+  .note { margin: 14px 0 0; color: var(--muted); font-size: .95rem; }
+  @media (max-width: 560px) { main { padding: 52px 14px 28px; } .grid { grid-template-columns: 1fr; } .grid p { font-size: 1.1rem; } }
+</style>
+</head>
+<body>
+<input type="radio" name="lang" id="in-en" checked><input type="radio" name="lang" id="in-pt">
+<nav><label for="in-en">EN</label> / <label for="in-pt">PT</label></nav>
+<main class="pt" lang="pt-BR">
+<h1>🌊 Flow como controlador</h1>
+<p class="goal">Objetivo: <span class="m">min Σ E<sub>t</sub></span> sujeito a <span class="m">S<sub>t</sub> ≥ s*</span> · gastar o mínimo de tokens até o operador estar satisfeito</p>
+<svg viewBox="0 0 1200 640" role="img" aria-label="Dois laços de controle: o da satisfação, a cada teste, e o da saúde do código, a cada release.">
+<defs>
+<marker id="pt-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--green)"/></marker>
+<marker id="pt-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--red)"/></marker>
+<marker id="pt-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--fg)"/></marker>
+<marker id="pt-y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--gold)"/></marker>
+</defs>
+<rect x="2" y="8" width="1196" height="404" rx="16" fill="none" style="stroke:var(--wave)" stroke-dasharray="5 6" opacity=".55"/>
+<text x="22" y="38" class="lab" style="fill:var(--tray);font-weight:650">LAÇO 1 · satisfação · a cada teste</text>
+<rect x="2" y="446" width="1196" height="186" rx="16" fill="none" style="stroke:var(--gold)" stroke-dasharray="5 6" opacity=".6"/>
+<text x="1178" y="620" text-anchor="end" class="lab" style="fill:var(--gold);font-weight:650">LAÇO 2 · saúde do código · a cada release</text>
+
+<g class="l" style="stroke:var(--fg)">
+<path d="M14 185H88" marker-end="url(#pt-w)"/><path d="M270 185H324" marker-end="url(#pt-w)"/>
+<path d="M372 185H438" marker-end="url(#pt-w)"/><path d="M660 185H738" marker-end="url(#pt-w)"/>
+<path d="M940 185H1000V298" marker-end="url(#pt-w)"/></g>
+<text x="20" y="172" class="lab m">Iₜ</text><text x="393" y="172" class="lab m">dₜ</text>
+<text x="690" y="172" class="lab m">Δₜ</text><text x="950" y="172" class="lab">release</text>
+<path class="l" style="stroke:var(--green)" d="M1120 300V72H180V138" marker-end="url(#pt-g)"/>
+<text x="650" y="62" text-anchor="middle" class="lab" style="fill:var(--green)"><tspan class="m">xₜ</tspan> expansão · a referência andou (não é erro)</text>
+<path class="l" style="stroke:var(--red)" d="M900 350H348V211" marker-end="url(#pt-r)"/>
+<text x="600" y="382" text-anchor="middle" class="lab" style="fill:var(--red)"><tspan class="m">cₜ</tspan> correção · o erro, a realimentação do laço</text>
+<path class="l" style="stroke:var(--tray)" stroke-width="2" stroke-dasharray="7 5" d="M780 230V284H550V234" marker-end="url(#pt-w)"/>
+<text x="665" y="308" text-anchor="middle" class="lab" style="fill:var(--tray)">testes · sensor interno</text>
+<rect class="box" x="92" y="140" width="178" height="90" rx="10"/><text x="181" y="176" class="t">REFERÊNCIA</text><text x="181" y="204" class="s">requisito · Rₜ</text>
+<circle class="box" cx="348" cy="185" r="23"/><text x="348" y="193" class="t" style="font-size:24px">Σ</text>
+<rect class="box" x="440" y="140" width="220" height="90" rx="10"/><text x="550" y="176" class="t">CONTROLADOR</text><text x="550" y="204" class="s">agentes LLM + skills</text>
+<rect class="box" x="740" y="140" width="200" height="90" rx="10"/><text x="840" y="176" class="t">PLANTA</text><text x="840" y="204" class="s">o código · Cₜ → Cₜ₊₁</text>
+<rect class="box" x="900" y="300" width="270" height="92" rx="10"/><text x="1035" y="338" class="t">OBSERVADOR</text><text x="1035" y="366" class="s">teste humano + triagem das notas</text>
+<path class="l" style="stroke:var(--gold)" d="M860 230V340A10 10 0 0 1 860 360V498" marker-end="url(#pt-y)"/>
+<g class="l" style="stroke:var(--gold)"><path d="M770 548H712" marker-end="url(#pt-y)"/><path d="M520 548H462" marker-end="url(#pt-y)"/><path d="M280 548H222" marker-end="url(#pt-y)"/><path d="M130 500V234" marker-end="url(#pt-y)"/></g>
+<text x="146" y="436" class="lab" style="fill:var(--gold)">itens de refatoração</text>
+<rect class="box2" x="772" y="500" width="190" height="94" rx="10"/><text x="867" y="538" class="t">SENSOR</text><text x="867" y="566" class="s">10 medidas do repo</text>
+<rect class="box2" x="522" y="500" width="190" height="94" rx="10"/><text x="617" y="538" class="t">ESTIMADOR</text><text x="617" y="566" class="s">nota Q · urgência uᵢ</text>
+<rect class="box2" x="282" y="500" width="180" height="94" rx="10"/><text x="372" y="538" class="t">LIMIAR</text><text x="372" y="566" class="s">uᵢ ≥ 2 → age</text>
+<rect class="box2" x="42" y="500" width="180" height="94" rx="10"/><text x="132" y="538" class="t">ATUADOR</text><text x="132" y="566" class="s">remédio</text>
+</svg>
+<section class="grid">
+  <div><b>Custo de um passo (tokens)</b><p class="m">E<sub>t</sub> ≈ k · M<sub>t</sub> Δ<sub>t</sub> / q<sub>t</sub></p><small>M contexto a ler · Δ tamanho da mudança</small></div>
+  <div><b>Satisfação (3 últimos testes)</b><p class="m">S̄ = Σ(a + x) / Σ(a + x + c)</p><small>a aprovações · x expansões · c correções</small></div>
+  <div><b>Qualidade da instrução (filtro)</b><p class="m">q ← q + α (y − q), α = n/(n+5)</p><small>n notas do teste · y fração sem ruído</small></div>
+  <div class="health"><b>Saúde do código</b><p class="m">Q = Σ w<sub>i</sub> z<sub>i</sub> / Σ w<sub>i</sub></p><small>z<sub>i</sub> ∈ [0, 1] saúde de cada medida · w<sub>i</sub> peso</small></div>
+  <div class="health"><b>Urgência do remédio</b><p class="m">u<sub>i</sub> = w<sub>i</sub> · min(1, d<sub>i</sub> + 2 Δd<sub>i</sub><sup>+</sup>)</p><small>d<sub>i</sub> distância do verde · Δd<sup>+</sup> piora desde o último release</small></div>
+  <div><b>Distância do alvo (candidata a Lyapunov)</b><p class="m">V = √( ((1−S̄)² + (1−Q)²) / 2 )</p><small>tem que cair de release a release</small></div>
+</section>
+<p class="note"><span class="m">I<sub>t</sub></span> instrução do operador · <span class="m">d<sub>t</sub> = x<sub>t</sub> + c<sub>t</sub></span> demanda depois de um teste · <span class="m">Δ<sub>t</sub></span> mudança no código<br>
+<b>Em aberto:</b> a convergência é medida, não provada; α ainda não carrega a variância da estimativa; automação e effort são escolha do operador.</p>
+<p class="note"><a href="https://slaxis.github.io/Flow/research/canon-theory-folha.html">A versão simples</a> · <a href="https://github.com/Slaxis/Flow/blob/main/research/canon-theory.md">a teoria completa</a> · <a href="flow-cheat-sheet.html#pt">como começar</a></p>
+</main>
+<main class="en" lang="en">
+<h1>🌊 Flow as a controller</h1>
+<p class="goal">Goal: <span class="m">min Σ E<sub>t</sub></span> subject to <span class="m">S<sub>t</sub> ≥ s*</span> · spend the fewest tokens until the operator is satisfied</p>
+<svg viewBox="0 0 1200 640" role="img" aria-label="Two control loops: satisfaction, at each test, and the health of the code, at each release.">
+<defs>
+<marker id="en-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--green)"/></marker>
+<marker id="en-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--red)"/></marker>
+<marker id="en-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--fg)"/></marker>
+<marker id="en-y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--gold)"/></marker>
+</defs>
+<rect x="2" y="8" width="1196" height="404" rx="16" fill="none" style="stroke:var(--wave)" stroke-dasharray="5 6" opacity=".55"/>
+<text x="22" y="38" class="lab" style="fill:var(--tray);font-weight:650">LOOP 1 · satisfaction · every test</text>
+<rect x="2" y="446" width="1196" height="186" rx="16" fill="none" style="stroke:var(--gold)" stroke-dasharray="5 6" opacity=".6"/>
+<text x="1178" y="620" text-anchor="end" class="lab" style="fill:var(--gold);font-weight:650">LOOP 2 · health of the code · every release</text>
+
+<g class="l" style="stroke:var(--fg)">
+<path d="M14 185H88" marker-end="url(#en-w)"/><path d="M270 185H324" marker-end="url(#en-w)"/>
+<path d="M372 185H438" marker-end="url(#en-w)"/><path d="M660 185H738" marker-end="url(#en-w)"/>
+<path d="M940 185H1000V298" marker-end="url(#en-w)"/></g>
+<text x="20" y="172" class="lab m">Iₜ</text><text x="393" y="172" class="lab m">dₜ</text>
+<text x="690" y="172" class="lab m">Δₜ</text><text x="950" y="172" class="lab">release</text>
+<path class="l" style="stroke:var(--green)" d="M1120 300V72H180V138" marker-end="url(#en-g)"/>
+<text x="650" y="62" text-anchor="middle" class="lab" style="fill:var(--green)"><tspan class="m">xₜ</tspan> expansion · the reference moved (not an error)</text>
+<path class="l" style="stroke:var(--red)" d="M900 350H348V211" marker-end="url(#en-r)"/>
+<text x="600" y="382" text-anchor="middle" class="lab" style="fill:var(--red)"><tspan class="m">cₜ</tspan> correction · the error, the feedback of the loop</text>
+<path class="l" style="stroke:var(--tray)" stroke-width="2" stroke-dasharray="7 5" d="M780 230V284H550V234" marker-end="url(#en-w)"/>
+<text x="665" y="308" text-anchor="middle" class="lab" style="fill:var(--tray)">tests · inner sensor</text>
+<rect class="box" x="92" y="140" width="178" height="90" rx="10"/><text x="181" y="176" class="t">REFERENCE</text><text x="181" y="204" class="s">requirement · Rₜ</text>
+<circle class="box" cx="348" cy="185" r="23"/><text x="348" y="193" class="t" style="font-size:24px">Σ</text>
+<rect class="box" x="440" y="140" width="220" height="90" rx="10"/><text x="550" y="176" class="t">CONTROLLER</text><text x="550" y="204" class="s">LLM agents + skills</text>
+<rect class="box" x="740" y="140" width="200" height="90" rx="10"/><text x="840" y="176" class="t">PLANT</text><text x="840" y="204" class="s">the code · Cₜ → Cₜ₊₁</text>
+<rect class="box" x="900" y="300" width="270" height="92" rx="10"/><text x="1035" y="338" class="t">OBSERVER</text><text x="1035" y="366" class="s">human test + triage of the notes</text>
+<path class="l" style="stroke:var(--gold)" d="M860 230V340A10 10 0 0 1 860 360V498" marker-end="url(#en-y)"/>
+<g class="l" style="stroke:var(--gold)"><path d="M770 548H712" marker-end="url(#en-y)"/><path d="M520 548H462" marker-end="url(#en-y)"/><path d="M280 548H222" marker-end="url(#en-y)"/><path d="M130 500V234" marker-end="url(#en-y)"/></g>
+<text x="146" y="436" class="lab" style="fill:var(--gold)">refactoring items</text>
+<rect class="box2" x="772" y="500" width="190" height="94" rx="10"/><text x="867" y="538" class="t">SENSOR</text><text x="867" y="566" class="s">10 measures of the repo</text>
+<rect class="box2" x="522" y="500" width="190" height="94" rx="10"/><text x="617" y="538" class="t">ESTIMATOR</text><text x="617" y="566" class="s">score Q · urgency uᵢ</text>
+<rect class="box2" x="282" y="500" width="180" height="94" rx="10"/><text x="372" y="538" class="t">THRESHOLD</text><text x="372" y="566" class="s">uᵢ ≥ 2 → act</text>
+<rect class="box2" x="42" y="500" width="180" height="94" rx="10"/><text x="132" y="538" class="t">ACTUATOR</text><text x="132" y="566" class="s">remedy</text>
+</svg>
+<section class="grid">
+  <div><b>Cost of a step (tokens)</b><p class="m">E<sub>t</sub> ≈ k · M<sub>t</sub> Δ<sub>t</sub> / q<sub>t</sub></p><small>M context to read · Δ size of the change</small></div>
+  <div><b>Satisfaction (last 3 tests)</b><p class="m">S̄ = Σ(a + x) / Σ(a + x + c)</p><small>a approvals · x expansions · c corrections</small></div>
+  <div><b>Quality of the instruction (filter)</b><p class="m">q ← q + α (y − q), α = n/(n+5)</p><small>n notes of the test · y share with no noise</small></div>
+  <div class="health"><b>Health of the code</b><p class="m">Q = Σ w<sub>i</sub> z<sub>i</sub> / Σ w<sub>i</sub></p><small>z<sub>i</sub> ∈ [0, 1] health of each measure · w<sub>i</sub> weight</small></div>
+  <div class="health"><b>Urgency of the remedy</b><p class="m">u<sub>i</sub> = w<sub>i</sub> · min(1, d<sub>i</sub> + 2 Δd<sub>i</sub><sup>+</sup>)</p><small>d<sub>i</sub> distance from green · Δd<sup>+</sup> worsening since the last release</small></div>
+  <div><b>Distance to the target (Lyapunov candidate)</b><p class="m">V = √( ((1−S̄)² + (1−Q)²) / 2 )</p><small>it has to fall from release to release</small></div>
+</section>
+<p class="note"><span class="m">I<sub>t</sub></span> instruction of the operator · <span class="m">d<sub>t</sub> = x<sub>t</sub> + c<sub>t</sub></span> demand after a test · <span class="m">Δ<sub>t</sub></span> change in the code<br>
+<b>Still open:</b> convergence is measured, not proven; α does not carry the variance of the estimate yet; automation and effort are chosen by the operator.</p>
+<p class="note"><a href="https://slaxis.github.io/Flow/research/canon-theory-folha.html">The simple version</a> (in Portuguese) · <a href="https://github.com/Slaxis/Flow/blob/main/research/canon-theory.md">the whole theory</a> (in Portuguese) · <a href="flow-cheat-sheet.html#en">how to start</a></p>
+</main>
+<script>
+  // English, unless the link says #pt; the two letters in the corner change it.
+  const read = () => {
+    const lang = /^#(en|pt)$/.test(location.hash) ? location.hash.slice(1) : "en";
+    document.getElementById("in-" + lang).checked = true;
+    document.title = document.querySelector("main." + lang + " h1").textContent;
+    document.documentElement.lang = lang;
+  };
+  // The choice stays in the address, so going back or reloading keeps it.
+  document.querySelectorAll("input").forEach(i => i.addEventListener("change", () => location.replace("#" + i.id.slice(3))));
+  addEventListener("hashchange", read);
+  read();
+</script>
+</body>
+</html>

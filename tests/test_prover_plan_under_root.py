@@ -27,7 +27,7 @@ class ALibraryWhoseRepoIsBelowItsClaudeFolderTest(test_rc.Arcade):
         (self.lib / ".claude").mkdir(parents=True)
         (self.repo / "docs").mkdir(parents=True)
         (self.lib / ".claude" / "flow.json").write_text(json.dumps(
-            {"title": "Lib", "root": "repo", "version": "VERSION", "ids": "FT", "hand_proof": ["T1"],
+            {"title": "Lib", "root": "repo", "version": "VERSION", "language": "pt", "ids": "FT", "hand_proof": ["T1"],
              "ship": "direct", "branches": {"integration": "dev", "stable": "main", "feature": "feature/"},
              "provers": ["one"]}))
         (self.repo / "docs" / "ROADMAP.md").write_text(LIB_ROADMAP)

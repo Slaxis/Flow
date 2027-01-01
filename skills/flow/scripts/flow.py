@@ -6,7 +6,7 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --since S.json       ... with what changed since S.json (or git:REV, docs in git)
     python flow.py --top 10             the bar of a priority list of 10
     python flow.py --next               the one skill to run next
-    python flow.py --auto [--go] [--flags subagents,verify]   the next step of the automatic /flow, as JSON
+    python flow.py --auto [--go [plan|remedy]] [--flags subagents,verify]   the next step of the automatic /flow, as JSON
     python flow.py --config [FLAGS]     the flags this project keeps on; with FLAGS (subagents,no-hostile), keep them
     python flow.py --brief RELEASE|P1,P2   the plan of a release or of packs before they are built
     python flow.py --sync [--fix]       compare the states with git and the provider; --fix writes them
@@ -18,16 +18,19 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
                                         batch also prints its canon block, against the last release's
     python flow.py --canon RELEASE      measure the canon when a release is composed: one `kind: canon` line in
                                         the ledger, and what changed since the canon of the release before
-    python flow.py --remedy             after a release's canon, the remedy that runs: the measure 🔴, or 🟡 and
-                                        worse, that pulls the score most; tests first when their reach is 🔴
-    python flow.py --quadrant           the last 3 releases in the quadrant: the score, S̄, ρ, and the reserve
-                                        or the brake when they fell in the debt
+    python flow.py --doctor             the health of the canon across the releases: the dossier of each measure,
+                                        the episodes of alert and the smallest sequence of remedies
+    python flow.py --config --remedy WORD   keep when the doctor speaks here: early, standard, late, or off (the
+                                        process neither asks nor holds the close; the alert stays in the header)
+    python flow.py --quadrant           the last 3 releases in the quadrant: the score, S̄, ρ
     python flow.py --energy             the energy of a feature, by mode and effort
     python flow.py --leap [ID] [--flags dont-ask,verify] [--effort high] [--go]
                                         the track: what is left up to the pointer of the release, and after it;
                                         with ID, moves the pointer there first; then the command that builds it
     python flow.py --json               everything, as JSON
     python flow.py --preset NAME        a flow.json to start from: indie, client, team or corporate
+    python flow.py --config --language CODE   keep the language this project prints in (en, pt); the plan is not rewritten
+    python flow.py --words [--language CODE]  the fixed words of a report in that language, for the skills; needs no project
     python flow.py --workspace          one row per project of the workspace
     python flow.py --inbox              what the other projects of the workspace ask of this one
     python flow.py --requests           what this project asked of the others, and where each stands
@@ -55,6 +58,9 @@ The project is the nearest folder, from the current one up, with `.claude/flow.j
       "uses": {"engine": "addons/engine"},      checkouts of other projects (from the folder of .claude/):
                                                 read-only here, changed only through a request
       "flags": {"subagents": true},             optional: the flags kept on or off (--config writes them)
+      "remedy": "late",                         optional: when the doctor speaks (early, standard, late, off; with
+                                                none, by the effort), or its numbers written by hand:
+                                                {"limits": [1.2, 2.4, 3.6], "horizon": 2}
       "core": ["src/engine.py"],                optional: the files where a mistake costs most; a feature that
                                                 touches one gets two angles of the hostile review
       "ledger": ".claude/flow-ledger.jsonl"
@@ -103,10 +109,12 @@ from pathlib import Path
 
 from energy import energy_line, energy_table, moment, per_feature, short
 from gitwatch import git, observe
+from lang import T, languages, name as said_as, names, read as words_of, use
 from plan import (DEFAULTS, Plan, Project, STATES, WORKSPACE, Workspace, _order, version, versions_in,
                   versions_proved, write_states)
-from scoreboard import (REVIEWED, _vkey, canon, canon_delta, counts, debt_streak, hand_test, ledger, ledger_lines, notes_line, parse_notes,
-                        instruction_quality, quality_line, quadrant_table, quadrants, remedy, remedy_line, satisfaction, satisfaction_line, to_correct)
+from scoreboard import (CANON_MEASURES, REVIEWED, _vkey, canon, canon_delta, counts, hand_test, ledger, ledger_lines, notes_line, parse_notes,
+                        instruction_quality, quality_line, quadrant_table, quadrants, satisfaction, satisfaction_line, to_correct)
+from doctor import ANSWERS, DUE, HORIZON, MARK, SCHEDULES, URGENT, answer, by_hand, due, exam, level, said_limits, screen
 from rc import (ASKED_FIX, MOVED_ON, NO_RC, PROVEN, holds, move_lines, move_problems, proof, proof_lines, prover_test, tally, users, verdict_lines,
                 verdicts)
 from turn import turn_block
@@ -140,29 +148,29 @@ def preset_drift(p: "Project") -> list[str]:
     name = p.cfg.get("preset")
     out, differs, wrong = [], [], set()
     if name and name not in PRESETS:  # the values beside it are still checked (F64)
-        out.append(f"{WRONG} preset `{name}` não existe (há {', '.join(PRESETS)})")
+        out.append(f"{WRONG} {T('config.no_preset', name=name, presets=', '.join(PRESETS))}")
     for key, allowed in ALLOWED.items():
         value = p.cfg.get(key)
         if value is not None and value not in allowed:
             wrong.add(key)
-            out.append(f"{WRONG} `{key}: {value}` não é um valor do Flow ({' ou '.join(allowed)})")
+            out.append(f"{WRONG} {T('config.bad_value', key=key, value=value, allowed=T('or').join(allowed))}")
     review = p.cfg.get("review")
     if review is not None and not (isinstance(review, int) and not isinstance(review, bool) and review >= 0):
-        out.append(f"{WRONG} `review: {review}` deveria ser um número de aprovações, 0 ou mais")
+        out.append(f"{WRONG} {T('config.bad_review', review=review)}")
     if name not in PRESETS:  # a wrong value is wrong with or without a preset (F64); only the comparison needs one
         return out
     expected = PRESETS[name]
     for key in ("ship", "provider", "review", "tracker", "origin", "size"):
         if key in p.cfg and key not in wrong and p.cfg[key] != expected.get(key):
-            want = json.dumps(expected[key], ensure_ascii=False) if key in expected else "nenhum"
-            differs.append(f"`{key}` (o preset diz {want})")
+            want = json.dumps(expected[key], ensure_ascii=False) if key in expected else T("config.none")
+            differs.append(T("config.differs_one", key=key, want=want))
     if differs:
-        out.append(f"{STILL} difere do preset `{name}`: {', '.join(differs)}")
+        out.append(f"{STILL} {T('config.differs', name=name, fields=', '.join(differs))}")
     return out
 
 
-def preset(name: str) -> dict:
-    return {"title": "", "preset": name, "root": ".", "roadmap": DEFAULTS["roadmap"],
+def preset(name: str, language: str | None = None) -> dict:
+    return {"title": "", "preset": name, **({"language": language} if language else {}), "root": ".", "roadmap": DEFAULTS["roadmap"],
             "checklist": DEFAULTS["checklist"], "version": DEFAULTS["version"], "ids": "FT",
             "hand_proof": ["T1"], "git": True, **PRESETS[name],
             "branches": {"integration": "dev", "stable": "main", "feature": "feature/"},
@@ -185,10 +193,10 @@ def why_missing(ws: Workspace, name: str) -> str:
     exist, or the folder has no Flow yet."""
     path = next((v for n, v in ws.projects.items() if n.lower() == name.lower()), None)
     if path is None:
-        return f"`{name}` não é um projeto do workspace"
+        return T("ws.not_project", name=name)
     if not path.is_dir():
-        return f"a pasta de `{name}` não existe"
-    return f"`{name}` ainda não tem Flow: `/flow init` lá"
+        return T("ws.no_folder", name=name)
+    return T("ws.no_flow", name=name)
 
 
 def request_status(asker: Project, req: dict, cache: dict | None = None) -> dict:
@@ -196,13 +204,13 @@ def request_status(asker: Project, req: dict, cache: dict | None = None) -> dict
     out = {**req, "from": asker.name, "key": f"{asker.name}:{req['id']}", "status": LOST, "note": ""}
     target = asker.ws.project(req["to"]) if asker.ws and asker.name else None
     if target is None:
-        out["note"] = why_missing(asker.ws, req["to"]) if asker.ws and asker.name else "este projeto não está num workspace"
+        out["note"] = why_missing(asker.ws, req["to"]) if asker.ws and asker.name else T("req.no_workspace")
         return out
     cache = cache if cache is not None else {}
     theirs = cache.get(target.home) or cache.setdefault(target.home, Plan.load(target))
     item = theirs["origins"].get(out["key"].lower())
     if item is None:
-        out.update(status=ASKED, note="sem adotar")
+        out.update(status=ASKED, note=T("req.unadopted"))
         return out
     state = theirs["state"].get(item, "todo")
     out["item"] = item
@@ -216,9 +224,9 @@ def request_status(asker: Project, req: dict, cache: dict | None = None) -> dict
         checkout = asker.home / path
         if git(checkout, "merge-base", "--is-ancestor", f"v{ver}", "HEAD") is not None \
                 or holds(checkout, target.root, f"v{ver}"):
-            out.update(status=IN_USE, note=f"{item}, v{ver}: já está em `{path}`; feche o pedido com `done`")
+            out.update(status=IN_USE, note=T("req.in_use", item=item, version=ver, path=path))
         else:
-            out["note"] = f"{item}, v{ver}: atualize `{path}`"
+            out["note"] = T("req.update", item=item, version=ver, path=path)
     return out
 
 
@@ -245,8 +253,8 @@ def inbox(p: Project) -> list[dict]:
 
 
 def request_table(rows: list[dict], who: str) -> list[str]:
-    head = "De" if who == "from" else "Para"
-    out = [f"| Pedido | {head} | O quê | Espera | Onde está |", "|---|---|---|---|---|"]
+    head = T("req.from") if who == "from" else T("req.to")
+    out = [T("req.columns", head=head), "|---|---|---|---|---|"]
     for r in rows:
         name = r.get("title", r["from"]) if who == "from" else r["to"]
         key = r["key"] if who == "from" else r["id"]
@@ -256,13 +264,13 @@ def request_table(rows: list[dict], who: str) -> list[str]:
 
 def workspace_table(ws: Workspace) -> list[str]:
     out = [f"### {ws.title}", "",
-           "| Projeto | | Versão | 📋 | 🔨 | 📦 | 👀 | 🧪 | 📨 | ⚠️ | Próximo |",
+           T("ws.columns"),
            "|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|"]
     reds = []
     for name, path in ws.projects.items():
         p = Project.at(path, ws)
         if p is None:
-            where = "pasta não existe" if not path.is_dir() else "sem Flow: `/flow init` lá"
+            where = T("ws.row.no_folder") if not path.is_dir() else T("ws.row.no_flow")
             out.append(f"| {name} | | | | | | | | | | {where} |")
             continue
         warn = warnings(p)
@@ -310,7 +318,7 @@ def header(now: Plan, before: dict | None = None) -> list[str]:
            f"{done}{_delta(now, before, 'done', up=CLOSES, down=WRONG)}",
            _bar(done, done + planned)]
     out = [f"### {p.title} · v{now['version']}", "",
-           "| packs | features planejadas | feitas | plano feito |", "|:-:|:-:|:-:|:--|",
+           T("header.columns"), "|:-:|:-:|:-:|:--|",
            "| " + " | ".join(row) + " |", ""]
     pl = now.piles()
     shown = [s for s in STATES if s not in ("todo", "done")]
@@ -320,8 +328,8 @@ def header(now: Plan, before: dict | None = None) -> list[str]:
     parts += [f"{ICON[s]} {len(pl[s])} {s}{light(len(pl[s]), p.limits.get(s))}" for s in shown]
     out.append(" · ".join(parts))
     for r in now["releases"]:
-        out.append(f"🚀 **{r['name']}** · {r['done']}/{r['features']} feitas"
-                   + (f", {r['dev']} em dev" if p.integration else "") + f" · {_bar(r['done'], r['features'], 8)}")
+        out.append(T("header.release", name=r["name"], done=r["done"], all=r["features"])
+                   + (T("header.in_dev", n=r["dev"]) if p.integration else "") + f" · {_bar(r['done'], r['features'], 8)}")
     out += track_header(now)
     sat = satisfaction_line(satisfaction(p))
     if sat:
@@ -335,27 +343,73 @@ def details(now: dict, before: dict | None) -> list[str]:
         was = set(before["features"]) | set(before["done"])
         now_all = set(now["features"]) | set(now["done"])
         for color, label, ids in (
-            (GROWS, "entraram", [i for i in now["features"] if i not in was]),
-            (CLOSES, "feitas agora", [i for i in now["done"] if i not in set(before["done"])]),
-            (CLOSES, "saíram sem fazer", [i for i in before["features"] if i not in now_all]),
-            (WRONG, "reabertas", [i for i in now["features"] if i in set(before["done"])]),
-            (GROWS, "packs novos", [k for k in now["packs"] if k not in set(before["packs"])]),
-            (CLOSES, "packs fechados ou cortados", [k for k in before["packs"] if k not in set(now["packs"])]),
+            (GROWS, T("since.entered"), [i for i in now["features"] if i not in was]),
+            (CLOSES, T("since.done"), [i for i in now["done"] if i not in set(before["done"])]),
+            (CLOSES, T("since.left"), [i for i in before["features"] if i not in now_all]),
+            (WRONG, T("since.reopened"), [i for i in now["features"] if i in set(before["done"])]),
+            (GROWS, T("since.new_packs"), [k for k in now["packs"] if k not in set(before["packs"])]),
+            (CLOSES, T("since.closed_packs"), [k for k in before["packs"] if k not in set(now["packs"])]),
         ):
             if ids:
                 out.append(f"- {color} {label}: {', '.join(sorted(ids, key=_order))}")
         moved = [f"{i} {before.get('state', {}).get(i, '?')}→{s}" for i, s in now["state"].items()
                  if i in before.get("state", {}) and before["state"][i] != s and s != "done"]
         if moved:
-            out.append(f"- {STILL} andaram: {', '.join(moved)}")
+            out.append(f"- {STILL} {T('since.moved')}: {', '.join(moved)}")
         out += [f"- {STILL} {line}" for line in track_moves(now, before)]
     if now["doing"]:
-        out.append(f"- {STILL} em andamento: {', '.join(now['doing'])}")
+        out.append(f"- {STILL} {T('since.doing')}: {', '.join(now['doing'])}")
     if now["loose"]:
-        out.append(f"- {WRONG} fora de pack: {', '.join(now['loose'])}")
+        out.append(f"- {WRONG} {T('since.loose')}: {', '.join(now['loose'])}")
     if now["unknown"]:
-        out.append(f"- {WRONG} num pack, sem item no Backlog: {', '.join(now['unknown'])}")
+        out.append(f"- {WRONG} {T('since.unknown')}: {', '.join(now['unknown'])}")
     return out + [f"- {WRONG} {line}" for line in track_problems(now) + move_problems(now)]
+
+
+def _alert(call: dict) -> str:
+    return f"{MARK[call['level']]} {T('doctor.level.' + str(call['level']))} · {T('doctor.in_alert', n=call['since'])}"
+
+
+def doctor_lines(p: Project) -> list[str]:
+    """The alert of the process (F167): while a remedy is due and the author did not accept it, every header says
+    to call the doctor; a refusal is said with it, and the alert goes on."""
+    call = due(examined(p))
+    if not call or call["answer"] == "yes":
+        return []
+    refused = T("header.doctor_refused", on=call["on"]) if call["answer"] else ""
+    return [f"{_alert(call)}{refused}: `/flow doctor`"]
+
+
+def _doctor_call(p: Project) -> dict | None:
+    """What the doctor asks before anything new starts: its first remedy, once per release measured (the author's
+    answer, yes or no, is the end of the question). A project that keeps `remedy: off` is asked nothing (F168)."""
+    call = None if remedy_of(p)["off"] else due(examined(p))
+    return None if not call or call["answer"] else call
+
+
+def _doctor_hint(p: Project) -> str | None:
+    call = _doctor_call(p)
+    return call and T("next.doctor", alert=_alert(call), command=call["command"])
+
+
+def _doctor_step(p: Project) -> dict | None:
+    """The doctor's step of the automatic /flow: `auto` applies the first remedy and `semi` asks first (`ask`). An
+    alert that rests only on a value the last release did not take is applied by nobody: the author answers."""
+    call = _doctor_call(p)
+    if not call:
+        return None
+    said = {"alert": _alert(call), "command": call["command"]}
+    if call["stale"]:
+        return _step(None, True, T("auto.remedy_old", **said), brief="doctor", kind="remedy")
+    return {**_step("/flow doctor yes", False, T("auto.remedy", **said), brief="doctor", kind="remedy"),
+            "ask": T("auto.remedy_first", **said)}
+
+
+def _held(p: Project, text: str) -> str:
+    """Urgent, the doctor holds the close of a release for the author's explicit yes (F167, where F36 braked on two
+    releases in the debt). `remedy: off` lets it go (F168): the alert of the header is all that stays."""
+    dose = remedy_of(p)
+    return T(text) if not dose["off"] and level(p, dose["limits"], dose["horizon"]) == URGENT else ""
 
 
 def request_lines(now: Plan) -> list[str]:
@@ -363,13 +417,13 @@ def request_lines(now: Plan) -> list[str]:
     out = []
     new = [r["key"] for r in inbox(p) if r["status"] == ASKED]
     if new:
-        out.append(f"- 📨 pedidos de outros projetos sem adotar: {', '.join(new)}")
+        out.append(T("req.unadopted_line", keys=", ".join(new)))
     for r in own_requests(now):
         if r["status"] in (DELIVERED, IN_USE, LOST):
             out.append(f"- {REQ_ICON[r['status']]} {r['id']} → {r['to']}: {r['note']}")
     pr = proof(p)
     if pr:
-        out.append(f"- 🧪 `{pr['tag']}` em prova: {tally(pr)}")
+        out.append(T("rc.proof_line", tag=pr["tag"], tally=tally(pr)))
     return out + move_lines(now)
 
 
@@ -378,10 +432,10 @@ def top(now: dict, n: int) -> str:
     total = done + planned
     n = min(n, planned)
     if not total:
-        return "[" + "░" * TOP_W + "]\nnada planejado"
+        return "[" + "░" * TOP_W + "]\n" + T("top.none")
     d = round(done / total * TOP_W)
     t = max(1, round(n / total * TOP_W)) if n else 0
-    return f"[{'█' * d}{'▓' * t}{'░' * max(0, TOP_W - d - t)}]\n{done} feitas · +{n} com esta lista · faltam {planned - n}"
+    return f"[{'█' * d}{'▓' * t}{'░' * max(0, TOP_W - d - t)}]\n{T('top.line', done=done, n=n, left=planned - n)}"
 
 
 def _dev_hint(now: Plan, pl: dict, doing: list[str], todo: list[str]) -> tuple[str | None, str]:
@@ -397,14 +451,14 @@ def _dev_hint(now: Plan, pl: dict, doing: list[str], todo: list[str]) -> tuple[s
         return _ready_hint(now, ", ".join(ready), doing, todo), ""
     unfold = now.unfolding()
     if unfold and not doing:
-        return f"👉 `/roadmap unfold {unfold[0]}` · {_packs(unfold[1])} ainda não tem features: {unfold[0]} espera por ele.", ""
+        return T("next.unfold", release=unfold[0], packs=_packs(unfold[1])), ""
     if not doing and not todo:
-        return f"👉 `/feature --release` · {len(pl['dev'])} em dev: monta o release e pede o teste na mão.", ""
-    return None, f" · 🧪 {len(pl['dev'])} em dev; `/feature --release` quando quiser testar"
+        return T("next.compose", n=len(pl["dev"])), ""
+    return None, T("next.dev_waiting", n=len(pl["dev"]))
 
 
 def _packs(ids: list[str]) -> str:
-    return f"o pack {ids[0]}" if len(ids) == 1 else f"os packs {', '.join(ids)}"
+    return T("packs", n=len(ids), ids=", ".join(ids))
 
 
 def _ready_hint(now: Plan, names: str, doing: list[str], todo: list[str]) -> str:
@@ -413,44 +467,42 @@ def _ready_hint(now: Plan, names: str, doing: list[str], todo: list[str]) -> str
     build = f" [{', '.join(doing)}]" if doing else ""
     wait = proof_wait(now, doing + todo)
     if wait:  # a library that names provers: what its proof waits for (F113)
-        return f"👉 {wait} · ou teste aqui e mande `/test-notes`; fecha {names}."
+        return T("next.proof_wait", wait=wait, names=names)
     return {
-        "close": f"👉 `/release --close` · {closed_by(now)}: fecha {names}.",
-        "test": f"👉 teste a build de `{dev}` e mande `/test-notes`, depois `/release --close` · fecha {names}.",
-        "yes": f"👉 `/test-notes {v}: tá bom` · o teste da v{v} não trouxe correção, nem disse se aprova {names}.",
-        "retest": f"👉 teste de novo a build de `{dev}` e mande `/test-notes` · o teste da v{v} não aprovou {names}"
-                  " e não há nada a construir.",
-        "fix": f"👉 `/feature{build}` · o teste da v{v} pediu correção;"
-               f" {names} espera o teste seguinte.",
+        "close": T("next.close", who=closed_by(now), names=names) + _held(now.project, "next.held"),
+        "test": T("next.test", dev=dev, names=names),
+        "yes": T("next.yes", v=v, names=names),
+        "retest": T("next.retest", dev=dev, v=v, names=names),
+        "fix": T("next.fix", build=build, v=v, names=names),
     }[test_stage(now, doing + todo)]
 
 
 def _publish_hint(p: Project, pl: dict) -> str | None:
     if pl["review"]:
-        return f"👉 `/pr` · {len(pl['review'])} PR aberto ({', '.join(pl['review'][:5])}): ler votos e comentários."
+        return T("next.pr_open", n=len(pl["review"]), ids=", ".join(pl["review"][:5]))
     if pl["built"] and p.ship == "pr":
-        return f"👉 `/pr` · {len(pl['built'])} construída sem PR ({', '.join(pl['built'][:5])})."
+        return T("next.pr_built", n=len(pl["built"]), ids=", ".join(pl["built"][:5]))
     return None
 
 
 def _request_hint(p: Project, waiting: str = "") -> str | None:
     new = [r["key"] for r in inbox(p) if r["status"] == ASKED]
-    return f"👉 `/roadmap` · {len(new)} pedido de outro projeto sem adotar ({', '.join(new[:5])}){waiting}." if new else None
+    return T("next.adopt", n=len(new), keys=", ".join(new[:5]), waiting=waiting) if new else None
 
 
 def _work_hint(p: Project, pl: dict, doing: list[str], todo: list[str], waiting: str) -> str:
     if doing:
-        return f"👉 `/feature [{', '.join(doing)}]` · em andamento{waiting}."
+        return T("next.doing", ids=", ".join(doing), waiting=waiting)
     if not waiting and any(i in p.hand for i in pl["doing"]):
-        return f"👉 teste a versão e mande `/test-notes` · o teste na mão ({', '.join(sorted(p.hand))}) está aberto."
+        return T("next.hand_open", ids=", ".join(sorted(p.hand)))
     if p.limits.get("built") and len(pl["built"]) >= p.limits["built"]:
-        return "👉 entregue antes de construir mais: a pilha `built` está cheia."
-    asked = _request_hint(p, waiting)
+        return T("next.pile_full")
+    asked = _doctor_hint(p) or _request_hint(p, waiting)  # what is underway is finished; nothing new before these
     if asked:
         return asked
     if todo:
-        return f"👉 `/feature` · a próxima da lista (ou `/checklist` para escolher){waiting}."
-    return "👉 `/roadmap` · o plano está vazio: hora de planejar."
+        return T("next.feature", waiting=waiting)
+    return T("next.empty")
 
 
 def suggest(now: Plan) -> str:
@@ -463,7 +515,8 @@ def suggest(now: Plan) -> str:
         return publish
     leap = _leap_step(now, one=not flags_on(p)["dont-ask"])
     if leap:
-        return (_starts_new(now, leap) and _request_hint(p)) or \
+        leap = _underway_first(now, leap) or leap
+        return (_starts_new(now, leap) and (_doctor_hint(p) or _request_hint(p))) or \
             (f"👉 `{leap['run']}` · {leap['why']}." if leap["run"] else f"👉 {leap['why']}.")
     doing, todo = now.underway(), now.planned(pl["todo"])
     step, waiting = _dev_hint(now, pl, doing, todo)
@@ -531,8 +584,8 @@ def closed_by(now: Plan) -> str:
     """Whose hand test lets the release close: the author's own, or the provers' (the words `/release` looks for)."""
     pv = proved(now)
     if pv and pv["state"] == PROVEN and not own_approval(now):
-        return f"`{pv['tag']}` foi provada por {', '.join(now.project.provers)}"
-    return f"o teste da v{now['version']} aprovou"
+        return T("closed.provers", tag=pv["tag"], provers=", ".join(now.project.provers))
+    return T("closed.author", v=now["version"])
 
 
 def proof_wait(now: Plan, work: list[str]) -> str | None:
@@ -545,39 +598,32 @@ def proof_wait(now: Plan, work: list[str]) -> str | None:
         return None
     dev, v, who = now.project.integration or "dev", now["version"], ", ".join(pv["waits"])
     if pv["state"] == NO_RC:
-        return f"a prova de {who} espera uma rc: a tag `v{v}-rc1` em `{dev}` abre a prova"
+        return T("wait.no_rc", who=who, v=v, dev=dev)
     if pv["state"] == MOVED_ON:
-        return f"`{dev}` mudou depois de `{pv['tag']}`: a prova de {', '.join(now.project.provers)} vale para uma rc nova"
+        return T("wait.moved_on", dev=dev, tag=pv["tag"], provers=", ".join(now.project.provers))
     if pv["state"] == ASKED_FIX:
         asked = ", ".join(f"{r['name']}:{i}" for r in pv["rows"] for i in r["requests"])
-        return f"o teste de `{pv['tag']}` pediu {asked}: a correção vai numa rc nova"
-    return f"`{pv['tag']}` espera a prova de {who}"
+        return T("wait.asked", tag=pv["tag"], asked=asked)
+    return T("wait.proof", tag=pv["tag"], who=who)
 
 
 # Why each stop of the automatic /flow exists, in everyday words, for a project with `explain: plain` (F17).
-EXPLAIN = {
-    "test": "Paro aqui porque só você sabe se ficou bom: os testes automáticos conferem o código, não se é o "
-            "que você queria.",
-    "retest": "Paro porque o seu teste pediu mudanças e o plano não tem mais nada: só um teste novo diz o que "
-              "ainda falta.",
-    "plan": "Paro para você ver o plano antes: mudar de ideia agora custa uma frase; depois de construído, custa "
-            "uma volta inteira.",
-    "publish": "Paro porque publicar (mandar ao GitHub, criar a versão) sai no seu nome: só você decide quando.",
-    "empty": "Paro porque o plano está vazio: o Flow não inventa o que construir, as ideias são suas.",
-}
+# Each is the text `explain.<kind>` of the language.
+EXPLAIN = ("test", "retest", "plan", "publish", "empty", "remedy")
 
 
 # The cycle of the cheat sheet, and the place of each kind of step in it: with `explain: plain`, every step
 # says where the author is, so the first project teaches the cycle by going round it (F18).
-CYCLE = ["📥 pedido", "🔨 faz", "👀 revisa", "🧪 você testa", "📤 pronto"]
-PLACE = {"empty": 0, "ask": 0, "plan": 0, "build": 1, "publish": 2, "test": 3, "retest": 3}
+CYCLE = 5  # its steps are the texts `cycle.1` to `cycle.5`
+PLACE = {"empty": 0, "ask": 0, "plan": 0, "remedy": 0, "build": 1, "publish": 2, "test": 3, "retest": 3}
 PLACE_CLOSE = 4
 
 
 def where(kind: str, run: "str | None") -> str:
     at = PLACE_CLOSE if run == "/release --close" else PLACE[kind]
-    path = " → ".join(f"**{c}**" if i == at else c for i, c in enumerate(CYCLE))
-    return f"📍 passo {at + 1} de {len(CYCLE)}: {path}"
+    steps = [T(f"cycle.{i}") for i in range(1, CYCLE + 1)]
+    path = " → ".join(f"**{c}**" if i == at else c for i, c in enumerate(steps))
+    return T("cycle.where", at=at + 1, of=CYCLE, path=path)
 
 
 # The flags a project can keep on (F53, decision 0012): the modes each one can be kept in, and whether it is on
@@ -601,12 +647,12 @@ def flag_words(text: str) -> dict[str, bool]:
 def refused(p: Project, flag: str) -> str | None:
     """Why this project cannot keep the flag, or None."""
     if flag in TYPED_ONLY:
-        return f"`--{flag}` não fica ligada: publicar em seu nome se digita a cada vez"
+        return T("flag.typed_only", flag=flag)
     if flag not in KEPT_FLAGS:
-        return f"`--{flag}` não é uma flag que se guarda (há {', '.join(f'--{f}' for f in KEPT_FLAGS)})"
+        return T("flag.unknown", flag=flag, flags=", ".join(f"--{f}" for f in KEPT_FLAGS))
     if p.mode not in KEPT_FLAGS[flag][0]:
-        why = "em `auto` já é sempre assim" if p.mode == "auto" else "em `semi` tiraria o seu sim"
-        return f"`--{flag}` só fica ligada em `manual`: {why}"
+        why = T("flag.auto_always") if p.mode == "auto" else T("flag.semi_yes")
+        return T("flag.manual_only", flag=flag, why=why)
     return None
 
 
@@ -623,6 +669,71 @@ def effort_of(p: Project, typed: str | None = None) -> str:
     return typed or (kept_one if kept_one in tuple(EFFORTS) else "medium")
 
 
+# F168: when the doctor speaks is each project's. With no word kept, the effort says it: who spends less is told
+# later, who asks for more care is told earlier. `off` changes no limit: it silences the process, and is kept beside
+# the limits it was typed over.
+REMEDY_BY_EFFORT = {"low": "late", "medium": "standard", "high": "early"}
+REMEDY_OFF = "off"
+REMEDY_WORDS = (*SCHEDULES, REMEDY_OFF)
+
+
+def _off_apart(written) -> tuple:
+    """`off`, and what it was typed over: `"off"` alone, or `"off": true` beside the numbers."""
+    if written == REMEDY_OFF:
+        return None, True
+    if isinstance(written, dict) and isinstance(written.get("off"), bool):
+        return {k: v for k, v in written.items() if k != "off"} or None, written["off"]
+    return written, False
+
+
+def remedy_of(p: Project) -> dict:
+    """When the doctor speaks in this project (F168): the `remedy` of flow.json, else the word of the effort kept. A
+    word gives the three limits; numbers written by hand hold when the doctor can read them, and those of a word read
+    as that word. `off` silences the process (no question, no hold of the close) and changes no limit: the alert is
+    read by what `off` was typed over, else by the effort. `own` says the limits are the project's and not the
+    effort's. A value nobody can read is as none, and `wrong` says so."""
+    when, off = _off_apart(p.cfg.get("remedy"))
+    word = REMEDY_BY_EFFORT[effort_of(p)]
+    dose = {"word": word, "limits": SCHEDULES[word], "horizon": HORIZON, "off": off, "kept": off, "own": False, "wrong": False}
+    if when is None:
+        return dose
+    numbers = (SCHEDULES[when], HORIZON) if when in tuple(SCHEDULES) else by_hand(when, SCHEDULES[word])
+    if not numbers:
+        return {**dose, "off": False, "kept": False, "wrong": True}
+    named = next((w for w, three in SCHEDULES.items() if (three, HORIZON) == numbers), None)
+    return {**dose, "word": named, "limits": numbers[0], "horizon": numbers[1], "kept": True, "own": True}
+
+
+def remedy_to_keep(p: Project, word: str):
+    """What `--config --remedy <word>` writes. `off` typed over limits of the project's own is kept beside them, so
+    that it changes no limit; a word takes the place of everything."""
+    dose = remedy_of(p)
+    if word != REMEDY_OFF or not dose["own"]:
+        return word
+    return {"limits": list(dose["limits"]), "horizon": dose["horizon"], "off": True}
+
+
+def examined(p: Project) -> dict | None:
+    """What the doctor finds here, read with the limits of the project."""
+    dose = remedy_of(p)
+    return exam(p, dose["limits"], dose["horizon"])
+
+
+def remedy_said(dose: dict):
+    """The `remedy` of a project as flow.json would say it: the word or the numbers, and `off` alone or beside them."""
+    numbers = {"limits": list(dose["limits"]), "horizon": dose["horizon"]}
+    if dose["off"]:
+        return {**numbers, "off": True} if dose["own"] else REMEDY_OFF
+    return dose["word"] or numbers
+
+
+def remedy_row(p: Project) -> str:
+    dose = remedy_of(p)
+    when = f"{dose['word']} ({said_limits(dose['limits'])})" if dose["word"] else said_limits(dose["limits"])
+    now = when if not dose["off"] else f"{REMEDY_OFF} · {when}" if dose["own"] else REMEDY_OFF
+    return f"| remedy | {now} | {T('flags.effort_kept') if dose['kept'] else f'effort {effort_of(p)}'} |"
+
+
 def flags_on(p: Project, typed: dict[str, bool] | None = None, effort: str | None = None) -> dict[str, bool]:
     """Each flag on or off: what was typed in this call, else what the project keeps, else the effort, else the
     default."""
@@ -634,15 +745,30 @@ def flag_warnings(p: Project) -> list[str]:
     """A kept flag Flow cannot follow is wrong; one kept for another mode only waits for it."""
     effort = p.cfg.get("effort")
     wrong_effort = [] if effort is None or effort in tuple(EFFORTS) else \
-        [f"{WRONG} `effort: {json.dumps(effort, ensure_ascii=False)}` não é um nível do Flow (low, medium ou high)"]
-    return wrong_effort + _flag_warnings(p)
+        [f"{WRONG} {T('config.bad_effort', effort=json.dumps(effort, ensure_ascii=False))}"]
+    wrong_remedy = [f"{WRONG} {T('config.bad_remedy', value=json.dumps(p.cfg['remedy'], ensure_ascii=False), allowed=', '.join(REMEDY_WORDS))}"] \
+        if remedy_of(p)["wrong"] else []
+    return language_warnings(p) + wrong_effort + wrong_remedy + _flag_warnings(p)
+
+
+def language_warnings(p: Project) -> list[str]:
+    """A `language` with no file is read by nobody (F47): Flow prints by the plan, or in English, and says so."""
+    said = p.cfg.get("language")
+    return [] if said is None or said in languages() else \
+        [f"{WRONG} {T('config.bad_language', value=json.dumps(said, ensure_ascii=False), allowed=', '.join(languages()))}"]
+
+
+def language_row(p: Project) -> str:
+    code, origin = p.language_from
+    where = {"kept": T("flags.effort_kept"), "plan": T("flags.language_plan"), "default": T("flags.default")}[origin]
+    return f"| {T('flags.language')} | {words_of(code)['name']} (`{code}`) | {where} |"
 
 
 def _flag_warnings(p: Project) -> list[str]:
     flags = p.cfg.get("flags", {})
     if not isinstance(flags, dict):
-        return [f"{WRONG} `flags` deveria ser um objeto, como {{\"subagents\": true}}"]
-    out = [f"{WRONG} `flags.{f}: {json.dumps(v, ensure_ascii=False)}` deveria ser true ou false"
+        return [f"{WRONG} {T('config.flags_object')}"]
+    out = [f"{WRONG} {T('config.flag_bool', flag=f, value=json.dumps(v, ensure_ascii=False))}"
            for f, v in flags.items() if not isinstance(v, bool)]
     for f, v in flags.items():
         why = refused(p, f)
@@ -701,13 +827,12 @@ def keep_member(p: Project, key: str, value) -> None:
 def flags_table(p: Project) -> list[str]:
     held, on, effort = kept(p), flags_on(p), effort_of(p)
     by_effort = EFFORTS[effort]
-    origin = lambda f: "guardada no projeto" if f in held else f"effort {effort}" if f in by_effort else "padrão"
-    return [f"### ⚙️ As flags de {p.title} · modo `{p.mode}`", "", "| Flag | Agora | De onde |", "|---|:-:|---|",
-            f"| effort | {effort} | {'guardado no projeto' if p.cfg.get('effort') in tuple(EFFORTS) else 'padrão'} |",
-            *(f"| `--{f}` | {'✅ ligada' if on[f] else '— desligada'} | {origin(f)} |" for f in KEPT_FLAGS),
-            "", "Guardar: `/flow config --subagents --no-hostile`, ou `/flow config --effort low` (low, medium, high). "
-                "Digitada numa chamada, a flag vale só ali; uma flag vence o effort. "
-                "`--act` e `--tracker` se digitam a cada vez."]
+    origin = lambda f: T("flags.kept") if f in held else f"effort {effort}" if f in by_effort else T("flags.default")
+    return [T("flags.title", title=p.title, mode=p.mode), "", T("flags.columns"), "|---|:-:|---|",
+            f"| effort | {effort} | {T('flags.effort_kept') if p.cfg.get('effort') in tuple(EFFORTS) else T('flags.default')} |",
+            *(f"| `--{f}` | {T('flags.on') if on[f] else T('flags.off')} | {origin(f)} |" for f in KEPT_FLAGS),
+            remedy_row(p), language_row(p), "", T("flags.how"), "", T("flags.remedy_how", words=", ".join(REMEDY_WORDS)), "",
+            T("flags.language_how", languages=", ".join(languages()))]
 
 
 def _leap_step(now: Plan, one: bool = False) -> dict | None:
@@ -717,32 +842,40 @@ def _leap_step(now: Plan, one: bool = False) -> dict | None:
     if not to:
         return None
     if ids:
-        left = f"falta{'m' if len(ids) != 1 else ''} {len(ids)} até o ponteiro {to}"
+        left = T("leap.left", n=len(ids), id=to)
         if one:
             first = next((i for i in ids if now["state"][i] == "doing"), ids[0])  # finish before starting
-            return _step(f"/feature {first}", False, f"a próxima da trilha; {left}", [first], kind="build")
+            return _step(f"/feature {first}", False, T("leap.next", left=left), [first], kind="build")
         return _step(f"/feature [{', '.join(ids)}] --dont-ask --release", False,
-                     f"constrói a trilha até o ponteiro {to} e monta o release", ids, brief=LEAP, kind="build")
+                     T("leap.build", id=to), ids, brief=said_as("headers", "track").lower(), kind="build")
     ids = now["track"]["ids"]
     built = [i for i in ids[:ids.index(to) + 1] if now["state"].get(i) in ("dev", "done") and i not in now["closed_in"]]
     inside = {i for r in now["releases"] for i in r["ids"]}
     waits = now.unfolding()  # composed, and one of its packs has no feature yet: the unfold is the step, not this one
     if any(i not in inside for i in built) or (now.piles()["dev"] and not now.ready_releases() and not waits):
         return _step("/feature --release" + ("" if one else " --dont-ask"), False,
-                     f"o ponteiro {to} foi alcançado: monta o release para o seu teste", kind="build")
+                     T("leap.reached_compose", id=to), kind="build")
     if now.project.integration or waits:
         return None
     # With no integration branch what is built is `done`, never in `dev`, until the release takes a version: the test
     # is asked here, and nothing after the pointer starts.
     if test_stage(now, []) == "close":
-        return _step("/release --close", True, "o teste aprovou: fecha o release do ponteiro", kind="publish")
-    return _step(None, True, f"o ponteiro {to} foi alcançado: teste a v{now['version']} e me mande as notas: "
-                             "`/flow <notas>`", kind="test")
+        return _step("/release --close", True, T("leap.close") + _held(now.project, "auto.held"), kind="publish")
+    return _step(None, True, T("leap.reached_test", id=to, v=now["version"]), kind="test")
 
 
 def _starts_new(now: Plan, step: dict) -> bool:
     """A request of another project comes before starting anything new, and after finishing what is underway."""
     return bool(step["ids"]) and not any(now["state"][i] == "doing" for i in step["ids"])
+
+
+def _underway_first(now: Plan, step: dict) -> dict | None:
+    """With the doctor waiting, a stretch that mixes what is underway with what is new is not built in one go: what is
+    underway finishes, and the new ones start after the question (F167)."""
+    doing = [i for i in step["ids"] or [] if now["state"][i] == "doing"]
+    if not doing or len(doing) == len(step["ids"]) or not _doctor_call(now.project):
+        return None
+    return _step(f"/feature [{', '.join(doing)}] --dont-ask", False, T("auto.finish_doing"), doing, kind="build")
 
 
 def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None, effort: str | None = None,
@@ -763,14 +896,24 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None,
         st["run"] += "".join(f" --{'' if on[f] else 'no-'}{f}" for f in PASS_FLAGS
                              if f in typed or on[f] != KEPT_FLAGS[f][1])  # /feature reads the kept ones by itself
     st["ignored"] = [f"--{'' if v else 'no-'}{f}" for f, v in typed.items() if f not in PASS_FLAGS]
-    if p.mode == "semi" and st["brief"] and not go:
-        st.update(then=st["run"], run=None, stop=True, kind="plan",
-                  why="o plano antes de construir: `/flow yes` constrói, `/flow <o que mudar>` ajusta o plano")
+    ask = st.pop("ask", None)
+    if p.mode == "semi":
+        _wait_for_yes(st, ask, go)
     if p.cfg.get("explain") == "plain":
         st["where"] = where(st["kind"], st["run"])
         if st["stop"]:
-            st["explain"] = EXPLAIN[st["kind"]]
+            st["explain"] = T(f"explain.{st['kind']}")
     return st
+
+
+def _wait_for_yes(st: dict, ask: "str | None", go) -> None:
+    """In `semi`, a step with something to run and a plan to show stops for the author's yes first: a stop with
+    nothing to run asks for no yes. A remedy asks its own question where a build shows its plan. The yes may say the
+    stop it was given to (`go` is `plan` or `remedy`, F168): it lifts that kind only, so a remedy that came due after
+    a plan was shown is asked, never applied unseen."""
+    stop = dict(kind="remedy", why=ask) if ask else dict(kind="plan", why=T("auto.plan_first"))
+    if st["brief"] and st["run"] and go not in (True, stop["kind"]):
+        st.update(then=st["run"], run=None, stop=True, **stop)
 
 
 def next_line(now: Plan, short: bool = False) -> str:
@@ -779,7 +922,7 @@ def next_line(now: Plan, short: bool = False) -> str:
     p = now.project
     if p.mode in ("auto", "semi"):
         st = auto_step(now)
-        line = f"👉 `/flow` · vai rodar `{st['run']}`: {st['why']}." if st["run"] else f"👉 {st['why']}."
+        line = T("next.auto_run", run=st["run"], why=st["why"]) if st["run"] else f"👉 {st['why']}."
         return line.removeprefix("👉 ").split(":")[0].rstrip(".") if short else line
     line = suggest(now)
     return line.removeprefix("👉 ").split(" · ")[0] if short else line
@@ -809,27 +952,22 @@ def _release_step(now: Plan, ready: list[dict], todo: list[str], doing: list[str
     v = now["version"]
     stage = test_stage(now, doing + todo)  # a correction already started is still to build (F70)
     if stage == "close":
-        return _step("/release --close", True, f"{closed_by(now)}, fecha {ready[0]['name']}; o PR e a tag são seus "
-                                               "(`--act`)", kind="publish")
+        return _step("/release --close", True, T("auto.close", who=closed_by(now), name=ready[0]["name"])
+                     + _held(p, "auto.held"), kind="publish")
     wait = proof_wait(now, doing + todo)
     if wait:  # a library that names provers waits for them, not for notes typed here (F113)
-        return _step(None, True, f"{wait}; ou teste aqui e me mande as notas: `/flow <notas>`", kind="test")
+        return _step(None, True, T("auto.proof_wait", wait=wait), kind="test")
     if stage == "test":
-        return _step(None, True, f"teste a build de `{p.integration or 'dev'}` e me mande as notas: `/flow <notas>`",
-                     kind="test")
+        return _step(None, True, T("auto.test", dev=p.integration or "dev"), kind="test")
     if stage == "yes":
-        return _step(None, True, f"o teste da v{v} não trouxe correção, nem disse se aprova: `/flow tá bom` fecha "
-                                 f"{ready[0]['name']}", kind="test")
+        return _step(None, True, T("auto.yes", v=v, name=ready[0]["name"]), kind="test")
     if stage == "retest":
-        return _step(None, True, f"o teste da v{v} não aprovou e não há nada a construir: teste de novo e "
-                                 "me mande as notas, `/flow <notas>`", kind="retest")
+        return _step(None, True, T("auto.retest", v=v), kind="retest")
     if doing and not todo:  # nothing new starts: what is underway is all there is to build
         return _step(f"/feature [{', '.join(doing)}] --dont-ask", False,
-                     f"o teste da v{v} pediu correções: termina o que está em andamento; "
-                     f"{ready[0]['name']} espera o teste seguinte", doing, kind="build")
-    return _step("/feature <o pack do 1º da lista> --dont-ask", False,
-                 f"o teste da v{v} pediu correções: constrói o pack do primeiro da lista; "
-                 f"{ready[0]['name']} espera o teste seguinte", brief="pack", kind="build")
+                     T("auto.fix_doing", v=v, name=ready[0]["name"]), doing, kind="build")
+    return _step(f"/feature {T('auto.first_pack')} --dont-ask", False,
+                 T("auto.fix_pack", v=v, name=ready[0]["name"]), brief="pack", kind="build")
 
 
 def _pack_step(now: dict, todo: list[str]) -> dict:
@@ -842,12 +980,11 @@ def _pack_step(now: dict, todo: list[str]) -> dict:
         k, ids = left[0]
         last = len(left) == 1
         fresh = all(now["state"].get(f, "todo") == "todo" for f in r["ids"])
-        after = f" ({len(left) - 1} pack{'s' if len(left) > 2 else ''} depois dele)"
+        after = T("auto.packs_after", n=len(left) - 1)
         return _step(f"/feature [{', '.join(ids)}] --dont-ask" + (" --release" if last else ""), False,
-                     f"constrói o {k} de {r['name']}" + (" e monta o release" if last else after),
+                     T("auto.build_pack", pack=k, release=r["name"]) + (T("auto.and_compose") if last else after),
                      ids, brief=r["name"] if fresh else None, kind="build")
-    return _step("/feature <o pack do 1º da lista> --dont-ask --release", False,
-                 "constrói o pack do primeiro item da lista de prioridade e monta o release", brief="pack",
+    return _step(f"/feature {T('auto.first_pack')} --dont-ask --release", False, T("auto.build_first_pack"), brief="pack",
                  kind="build")
 
 
@@ -857,37 +994,37 @@ def _auto_step(now: Plan, one: bool = False) -> dict:
     p = now.project
     pl = now.piles()
     if pl["review"] or (pl["built"] and p.ship == "pr"):
-        return _step("/pr", True, "o texto dos PRs está pronto; abrir, mergear e publicar é seu (`--act`)",
-                     kind="publish")
-    asked = _step("/roadmap --dont-ask", False, "adota os pedidos de outros projetos", kind="ask") \
+        return _step("/pr", True, T("auto.prs_ready"), kind="publish")
+    asked = _step("/roadmap --dont-ask", False, T("auto.adopt"), kind="ask") \
         if any(r["status"] == ASKED for r in inbox(p)) else None
     leap = _leap_step(now, one)
     if leap:
-        return (_starts_new(now, leap) and asked) or leap
+        leap = _underway_first(now, leap) or leap
+        return (_starts_new(now, leap) and (_doctor_step(p) or asked)) or leap
     todo, doing = now.planned(pl["todo"]), now.underway()
     ready = now.ready_releases()
     if ready:
         return _release_step(now, ready, todo, doing)
     if doing:
-        return _step(f"/feature [{', '.join(doing)}] --dont-ask", False, "termina o que está em andamento", doing,
+        return _step(f"/feature [{', '.join(doing)}] --dont-ask", False, T("auto.finish_doing"), doing,
                      kind="build")
     unfold = now.unfolding()
     if unfold:
-        return _step(None, True, f"{_packs(unfold[1])} de {unfold[0]} ainda não tem features: me conte o que ele "
-                                 "traz, `/flow <ideias>`", kind="empty")
-    if asked:
-        return asked
+        return _step(None, True, T("auto.unfold", packs=_packs(unfold[1]), release=unfold[0]), kind="empty")
+    remedy = _doctor_step(p) if asked or todo or not pl["dev"] else None  # what is in dev is composed first
+    if remedy or asked:
+        return remedy or asked
     if todo:
         return _pack_step(now, todo)
     if pl["dev"]:
-        return _step("/feature --release --dont-ask", False, f"monta o release com os {len(pl['dev'])} em dev",
+        return _step("/feature --release --dont-ask", False, T("auto.compose_dev", n=len(pl["dev"])),
                      kind="build")
-    return _step(None, True, "o plano está vazio: me conte o que você quer, `/flow <ideias>`", kind="empty")
+    return _step(None, True, T("auto.empty"), kind="empty")
 
 
 def briefing(now: Plan, target: str) -> list[str]:
     """The plan of what a build is about to start (F24): a release by its name, or packs by their ids."""
-    if target.strip().lower() == LEAP and pointer(now):
+    if target.strip().lower() in {n.lower() for n in names("headers", "track")} and pointer(now):
         return track_table(now)
     rel = next((r for r in now["releases"] if r["name"].lower() == target.strip().lower()), None)
     if rel:
@@ -898,8 +1035,8 @@ def briefing(now: Plan, target: str) -> list[str]:
         if missing or not packs:
             raise SystemExit(f"flow: no release or pack named {target!r}")
         title, sees = " + ".join(f"{k} {now['all_packs'][k]['name']}" for k in packs), ""
-    out = [f"### 📋 O plano: {title}", ""] + ([sees, ""] if sees else [])
-    out += ["| Pack | Id | Feature | Estado | Depende de |", "|---|---|---|---|---|"]
+    out = [T("brief.title", title=title), ""] + ([sees, ""] if sees else [])
+    out += [T("brief.columns"), "|---|---|---|---|---|"]
     left = 0
     for k in packs:
         for f in now["all_packs"].get(k, {}).get("features", []):
@@ -907,11 +1044,8 @@ def briefing(now: Plan, target: str) -> list[str]:
             left += st in ("todo", "doing")
             out.append(f"| {k} | {f} | {now['names'].get(f) or now['titles'].get(f, '')[:80]} | {st} | "
                        f"{now['deps'].get(f, '')} |")
-    out += ["", f"{left} a construir em {len(packs)} pack{'s' if len(packs) != 1 else ''}"]
+    out += ["", T("brief.left", left=left, n=len(packs))]
     return out
-
-
-LEAP = "trilha"  # the brief of a leap: the stretch of the track, as `--brief` shows it
 
 
 # Above this many packs left in an open release, one automatic /flow builds them all before it stops (F23).
@@ -926,30 +1060,30 @@ def prepare_auto(now: Plan) -> list[dict]:
     add = lambda level, check, why: out.append({"level": level, "check": check, "why": why})
     red = [w for w in warnings(p) if w.startswith(WRONG)]
     for w in red:
-        add(WRONG, "configuração", w[len(WRONG):].strip() + " · corrija o `flow.json`")
+        add(WRONG, T("prep.config"), w[len(WRONG):].strip() + T("prep.fix_config"))
     if not red:
-        add("✅", "configuração", "sem aviso vermelho")
+        add("✅", T("prep.config"), T("prep.no_red"))
     seen, _ = observe(p, now["state"], STATES)
     if seen:
-        add(WRONG, "estados", f"o git discorda do checklist em {len(seen)} ({', '.join(list(seen)[:5])}) · `flow.py --sync --fix`")
+        add(WRONG, T("prep.states"), T("prep.states_differ", n=len(seen), ids=", ".join(list(seen)[:5])))
     else:
-        add("✅", "estados", "o checklist confere com o git")
+        add("✅", T("prep.states"), T("prep.states_same"))
     if not p.hand or not any(h in now.get("listed", []) for h in p.hand):
-        add(WRONG, "teste na mão", "nenhum item de teste na mão no checklist · `hand_proof` e a linha `T1` aberta")
+        add(WRONG, T("prep.hand"), T("prep.no_hand"))
     else:
-        add("✅", "teste na mão", f"{', '.join(sorted(p.hand))} no checklist")
+        add("✅", T("prep.hand"), T("prep.hand_listed", ids=", ".join(sorted(p.hand))))
     if p.ship == "pr":
-        add("⚠️", "ship: pr", "o automático para a cada pack, para você abrir o PR")
+        add("⚠️", "ship: pr", T("prep.ship_pr"))
     pl = now.piles()
     todo = set(pl["todo"]) | set(pl["doing"])
     for r in now["releases"]:
         left = [k for k, fs in r.get("packs", []) if any(f in todo for f in fs)]
         if len(left) > AUTO_PACKS_WARN:
-            add("⚠️", "release grande", f"{r['name']}: um `/flow` constrói {len(left)} packs antes de parar no teste")
+            add("⚠️", T("prep.big"), T("prep.big_why", name=r["name"], n=len(left)))
     if git(p.root, "status", "--porcelain", "--untracked-files=no"):
-        add("⚠️", "árvore suja", "há mudanças sem commit: o primeiro passo vai parar nelas")
+        add("⚠️", T("prep.dirty"), T("prep.dirty_why"))
     if not now["features"] and not pl["dev"]:
-        add("⚠️", "plano vazio", "o primeiro `/flow` vai pedir as suas ideias")
+        add("⚠️", T("prep.empty"), T("prep.empty_why"))
     return out
 
 
@@ -963,7 +1097,7 @@ def warnings(p: Project) -> list[str]:
 def prover_warnings(p: Project) -> list[str]:
     """A prover is a project of the workspace that checks this library out (F113): any other name proves nothing."""
     using = {other.name.lower() for other, _ in users(p)} if p.ws and p.name else set()
-    return [f"{WRONG} `provers: {n}` não é um projeto do workspace que usa `{p.name or p.title}`"
+    return [f"{WRONG} {T('config.bad_prover', name=n, lib=p.name or p.title)}"
             for n in p.provers if n not in using]
 
 
@@ -979,8 +1113,7 @@ def repo_warning(p: Project) -> str | None:
     others = {(home / v).resolve() for v in p.cfg.get("uses", {}).values() if isinstance(v, str)}
     own = [d for d in home.iterdir() if d.is_dir() and (d / ".git").is_dir() and d.resolve() not in others]
     if own and top != home and top in home.parents:
-        return (f"`root` ({p.cfg.get('root', '.')}) cai no git de `{top}`, acima do projeto: aponte `root` em "
-                f"`.claude/flow.json` para a pasta do repo do projeto, ou --sync e --ledger contam o repo errado")
+        return T("config.root_above", root=p.cfg.get("root", "."), top=top)
     return None
 
 
@@ -990,14 +1123,55 @@ def _json(x, indent: int | None = None) -> None:
     print(json.dumps(x, ensure_ascii=False, indent=indent))
 
 
+def refuse_language(code: str | None) -> None:
+    """A language Flow has no file for is refused by name, before anything is written (F47)."""
+    if code is not None and code not in languages():
+        sys.exit(f"flow: {T('nothing_written')}\n- "
+                 + T("config.bad_language", value=json.dumps(code, ensure_ascii=False), allowed=", ".join(languages())))
+
+
+def refuse_remedy(word: str | None) -> None:
+    """A word the doctor does not know is refused by name, before anything is written (F168)."""
+    if word is not None and word not in REMEDY_WORDS:
+        sys.exit(f"flow: {T('nothing_written')}\n- "
+                 + T("config.bad_remedy_word", value=json.dumps(word, ensure_ascii=False), allowed=", ".join(REMEDY_WORDS)))
+
+
 def cmd_preset(args) -> None:
-    _json(preset(args.preset), 2)
+    refuse_language(args.language)
+    _json(preset(args.preset, args.language), 2)
+
+
+def cmd_words(args) -> None:
+    """The fixed words of Flow in one language (F47), for a skill to write its report with: the headers of the plan's
+    tables, the fates, the kinds, the remedies, the chips and the headings of the reports. The language typed, else
+    the project's, else English; it needs no project, so the start can ask before there is one."""
+    refuse_language(args.language)
+    code = args.language
+    if code is None:
+        try:
+            code = Project.find(Path.cwd(), args.project).language
+        except SystemExit:
+            code = None
+    code = use(code)
+    said = words_of(code)
+    _json({"language": code, "name": said["name"], "languages": languages(),
+           **{group: said[group] for group in ("headers", "fates", "kinds", "remedies", "report")},
+           "chips": {key: T(f"chip.{key}") for key in ("healthy", "stable", "debt", "noise", "align", "critical")},
+           "measures": {m[0]: T(f"measure.{m[0]}") for m in CANON_MEASURES}}, 1)
+
+
+def workspace_language(ws: Workspace) -> str | None:
+    """The language a workspace is shown in: the one of its home, else of the first project it has."""
+    home = ws.cfg.get("home")
+    return next((p.language for n in ([home] if home else []) + list(ws.projects) if (p := ws.project(n))), None)
 
 
 def cmd_workspace(args) -> None:
     ws = Workspace.find(Path.cwd())
     if ws is None:
         sys.exit(f"flow: no .claude/{WORKSPACE} from here up")
+    use(workspace_language(ws))
     print("\n".join(workspace_table(ws)))
 
 
@@ -1006,14 +1180,14 @@ def cmd_requests(args, now: Plan) -> None:
     p = now.project
     if not p.ws or not p.name:
         sys.exit(f"flow: {p.title} is in no workspace (.claude/{WORKSPACE} above it, naming its folder)")
-    rows, way, column = (inbox(p), "para", "from") if args.inbox else (own_requests(now), "de", "to")
+    rows, way, column = (inbox(p), T("req.way.to"), "from") if args.inbox else (own_requests(now), T("req.way.from"), "to")
     if args.json:
         return _json(rows, 1)
     if not rows:
-        print(f"nenhum pedido aberto {way} `{p.name}`")
+        print(T("req.none", way=way, name=p.name))
     else:
         new = sum(1 for r in rows if r["status"] == ASKED)
-        print(f"📨 {len(rows)} pedido(s) {way} `{p.name}`, {new} sem adotar\n")
+        print(T("req.count", n=len(rows), way=way, name=p.name, new=new) + "\n")
         print("\n".join(request_table(rows, column)))
     pr = proof(p) if args.inbox else None
     if pr:  # the rc this library has in proof, and where each project that uses it stands (F112)
@@ -1064,19 +1238,46 @@ def cmd_canon(args, now: Plan) -> None:
     print("\n".join(canon_delta(*canon(p, now, args.canon))))
 
 
-def cmd_remedy(args, now: Plan) -> None:
+def _off_line(dose: dict) -> str:
+    """The 🔕 line of the screen: what brings the question back with the alert read as it is, the word of the limits
+    in force. Numbers no word names stay as they are only by the author's hand."""
+    return T("doctor.off", word=dose["word"]) if dose["word"] else T("doctor.off_hand")
+
+
+def _answered(word: str, found: dict, off: bool) -> str:
+    """Which line confirms the answer. A no says what goes on after it, and that is the process's to say: with
+    `remedy: off` only the alert of the header goes on, at any level; under time for the remedy nothing was asking."""
+    if word == "yes":
+        return word
+    if off:
+        return "no_off"
+    return word if found["level"] >= DUE else "no_warning"
+
+
+def cmd_doctor(args, now: Plan) -> None:
+    """The doctor's screen, read with the limits of the project (F168); with `yes` or `no`, keeps the author's answer
+    to its first remedy (F167)."""
     p = now.project
-    r = remedy(p)
-    _json(r, 1) if args.json else print(remedy_line(r))
+    dose, found = remedy_of(p), examined(p)
+    off = dose["off"]
+    if args.doctor:
+        if not (found and found["treatment"]):
+            sys.exit(f"flow: {T('nothing_written')}\n- {T('doctor.no_remedy')}")
+        line = answer(p, found, args.doctor)
+        print(T(f"doctor.answered.{_answered(args.doctor, found, off)}", v=line["version"], command=found["treatment"][0]["command"]))
+        return
+    if args.json:
+        return _json(found and {**found, "off": off}, 1)
+    print("\n".join(screen(p.title, found) + (["", _off_line(dose)] if off and found else [])))
 
 
 def cmd_quadrant(args, now: Plan) -> None:
     p = now.project
     rows = quadrants(p)
     if args.json:
-        _json({"releases": rows, "debt_streak": debt_streak(rows)}, 1)
+        _json({"releases": rows}, 1)
     else:
-        print("\n".join(quadrant_table(rows)) if rows else "nenhum canon de release no ledger ainda")
+        print("\n".join(quadrant_table(rows)) if rows else T("canon.none"))
 
 
 def cmd_ledger(args, now: Plan) -> None:
@@ -1111,7 +1312,7 @@ def cmd_leap(args, now: Plan) -> None:
         to = next((i for i in now["state"] if i.lower() == typed_id), args.leap.strip())
         why = refusal(now, to)
         if why:
-            sys.exit(f"flow: {why}; nada foi gravado")
+            sys.exit(f"flow: {why}; {T('nothing_written')}")
         move_pointer(p.root / p.cfg.get("roadmap", DEFAULTS["roadmap"]), to)
         now = Plan.load(p)
     typed = flag_words(args.flags)
@@ -1123,7 +1324,7 @@ def cmd_leap(args, now: Plan) -> None:
     print("\n".join(track_table(now)))
     if pointer(now):
         step = suggest(now) if p.mode == "manual" and not ids else \
-            f"👉 `{st['run'] or st.get('then') or '/flow <notas>'}` · {st['why']}"
+            f"👉 `{st['run'] or st.get('then') or T('leap.notes_command')}` · {st['why']}"
         print("\n" + (f"{cost}\n\n" if cost else "") + step)
 
 
@@ -1135,8 +1336,8 @@ def estimate(now: Plan, n: int, typed: str | None = None) -> str | None:
     if not n or not any_:
         return None
     mean, seen = here or any_
-    where = f"em `{p.mode}` × {effort}" if here else "de todos os modos e efforts, por falta de medida neste"
-    return f"⚡ cerca de **{short(mean * n)}** de energia: {short(mean)} por feature, a média de {seen} {where}"
+    where = T("energy.here", mode=p.mode, effort=effort) if here else T("energy.anywhere")
+    return T("energy.estimate", total=short(mean * n), mean=short(mean), seen=seen, where=where)
 
 
 def cmd_sync(args, now: Plan) -> None:
@@ -1146,12 +1347,12 @@ def cmd_sync(args, now: Plan) -> None:
     for n in ([why] if why else []) + notes:
         print(f"! {n}")
     if not seen:
-        print("estados conferem com o git")
+        print(T("sync.same"))
     for i, s in seen.items():
         print(f"{i}: {now['state'][i]} -> {s}")
     if args.fix and seen:
         for i in write_states(p, seen):
-            print(f"! {i} não está no checklist: estado não escrito")
+            print(T("sync.not_listed", id=i))
         now = Plan.load(p)
     if args.json:
         cmd_json(args, now)
@@ -1163,8 +1364,31 @@ def cmd_json(args, now: Plan) -> None:
            "next": suggest(now), "inbox": inbox(p), "asked": own_requests(now)}, 1)
 
 
+def news() -> list[str]:
+    """After an update of Flow (F134): the two versions and the rows of the changelog between them. The update keeps
+    the two versions outside the project; the first header shows them and clears them. Where the home cannot be
+    written (a sandbox), it is said again until it can: said twice is better than never."""
+    try:
+        import update  # here, and not on top: it names the home folder, and a machine with none still runs every command
+        move = update.waiting(__file__)
+    except (OSError, RuntimeError):
+        return []
+    if not move:
+        return []
+    try:
+        update.shown()
+    except OSError:
+        pass
+    rows = update.changes(*move)
+    out = [T("news.title", before=move[0], after=move[1]), *(f"- **{v}** · {text}" for v, text in rows[:update.SHOWN])]
+    if len(rows) > update.SHOWN:
+        out.append(T("news.more", n=len(rows) - update.SHOWN, path=update.CHANGELOG.as_posix()))
+    return out
+
+
 def cmd_auto(args, now: Plan) -> None:
-    _json(auto_step(now, args.go, flag_words(args.flags), args.effort))
+    said = news()
+    _json({**auto_step(now, args.go, flag_words(args.flags), args.effort), **({"news": said} if said else {})})
 
 
 def cmd_config(args, now: Plan) -> None:
@@ -1174,12 +1398,20 @@ def cmd_config(args, now: Plan) -> None:
     # turning off what cannot be kept takes nothing from the author: it cleans a leftover of another mode
     why = [w for w in (refused(p, f) for f, on in words.items() if on or f not in KEPT_FLAGS) if w]
     if why:
-        sys.exit("flow: nada foi gravado\n" + "\n".join(f"- {w}" for w in why))
+        sys.exit(f"flow: {T('nothing_written')}\n" + "\n".join(f"- {w}" for w in why))
+    refuse_language(args.language)
+    refuse_remedy(args.remedy)
+    if args.language:  # the table below already comes in it
+        keep_member(p, "language", args.language)
+        use(args.language)
     if args.effort:  # first: the flags typed beside it are written against it
         keep_member(p, "effort", args.effort)
+    if args.remedy:
+        keep_member(p, "remedy", remedy_to_keep(p, args.remedy))
     if words:
         keep_flags(p, words)
-    _json({**flags_on(p), "effort": effort_of(p)}) if args.json else print("\n".join(flags_table(p)))
+    _json({**flags_on(p), "effort": effort_of(p), "remedy": remedy_said(remedy_of(p)), "language": p.language}) if args.json \
+        else print("\n".join(flags_table(p)))
 
 
 def cmd_brief(args, now: Plan) -> None:
@@ -1201,8 +1433,11 @@ def cmd_header(args, now: Plan) -> None:
     if args.since:
         before = Plan.load(p, args.since[4:]) if args.since.startswith("git:") else \
             json.loads(Path(args.since).read_text(encoding="utf-8"))
+    said = [] if args.save and not args.since else news()  # a call that only keeps the numbers is no reply
+    if said:
+        print("\n".join(said) + "\n")
     print("\n".join(header(now, before)))
-    extra = details(now, before) + request_lines(now) + [f"- {line}" for line in warnings(p)]
+    extra = details(now, before) + request_lines(now) + [f"- {line}" for line in doctor_lines(p) + warnings(p)]
     if extra:
         print("\n" + "\n".join(extra))
     if args.save:
@@ -1212,9 +1447,9 @@ def cmd_header(args, now: Plan) -> None:
 
 # The option that calls each command. With more than one typed, the first of the table runs, so the order is
 # part of the behavior: --json comes after the commands that take it as their format.
-ANYWHERE = {"preset": cmd_preset, "workspace": cmd_workspace}  # need no project
+ANYWHERE = {"preset": cmd_preset, "workspace": cmd_workspace, "words": cmd_words}  # need no project
 COMMANDS = {"inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
-            "remedy": cmd_remedy, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "energy": cmd_energy,
+            "doctor": cmd_doctor, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "energy": cmd_energy,
             "leap": cmd_leap, "sync": cmd_sync, "config": cmd_config,
             "json": cmd_json, "auto": cmd_auto, "brief": cmd_brief, "prepare_auto": cmd_prepare_auto, "next": cmd_next}
 
@@ -1227,9 +1462,13 @@ def dashed(argv: list[str]) -> list[str]:
     """`--config --subagents --no-hostile` as `--config=--subagents,--no-hostile`: argparse takes a value with
     dashes for an option; each flag after the first joins the same value (F96)."""
     out: list[str] = []
-    i = next((k for k, a in enumerate(argv) if a == "--effort"), None)
-    if i is not None:  # `--config --effort low --verify`: the level is no flag, so it goes to the end (F103)
-        argv = argv[:i] + argv[i + 2:] + argv[i:i + 2]
+    valued_options = ("--effort", "--language", "--remedy")
+    argv = [part for a in argv  # `--language=en` is `--language en`, as argparse reads it
+            for part in (a.split("=", 1) if a.split("=", 1)[0] in valued_options and "=" in a else [a])]
+    for valued in valued_options:
+        i = next((k for k, a in enumerate(argv) if a == valued), None)
+        if i is not None:  # `--config --effort low --verify`: the level is no flag, so it goes to the end (F103)
+            argv = argv[:i] + argv[i + 2:] + argv[i:i + 2]
     for a, after in zip(argv, [*argv[1:], ""]):
         if a == "--hostile" and "=" in after and not after.startswith("-"):
             out.append(a)  # the counts of the ledger, not the flag of the same name (F3)
@@ -1250,11 +1489,14 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--top", type=int, metavar="N")
     ap.add_argument("--next", action="store_true")
     ap.add_argument("--auto", action="store_true")
-    ap.add_argument("--go", action="store_true")
+    ap.add_argument("--go", nargs="?", const=True, default=False, choices=("plan", "remedy"), metavar="KIND")
     ap.add_argument("--flags", default="")
     ap.add_argument("--brief")
     ap.add_argument("--config", nargs="?", const="", metavar="FLAGS")
     ap.add_argument("--effort", choices=tuple(EFFORTS))
+    ap.add_argument("--language", metavar="CODE")
+    ap.add_argument("--remedy", metavar="WORD")
+    ap.add_argument("--words", action="store_true")
     ap.add_argument("--prepare-auto", action="store_true")
     ap.add_argument("--sync", action="store_true")
     ap.add_argument("--fix", action="store_true")
@@ -1264,7 +1506,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--quadrant", action="store_true")
     ap.add_argument("--energy", action="store_true")
     ap.add_argument("--leap", nargs="?", const="", metavar="ID")
-    ap.add_argument("--remedy", action="store_true")
+    ap.add_argument("--doctor", nargs="?", const="", choices=("", *ANSWERS), metavar="yes|no")
     ap.add_argument("--notes", metavar="VERSION")
     ap.add_argument("--fates", default="")
     ap.add_argument("--kinds", default="")
@@ -1297,6 +1539,7 @@ def main(argv: list[str] | None = None) -> int:
         run(args)
         return 0
     p = Project.find(Path.cwd(), args.project)
+    use(p.language)
     (command(COMMANDS, args) or cmd_header)(args, Plan.load(p))
     return 0
 

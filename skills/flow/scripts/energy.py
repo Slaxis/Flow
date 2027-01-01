@@ -10,6 +10,8 @@ import os
 import re
 from pathlib import Path
 
+from lang import T
+
 KINDS = {"in": "input_tokens", "read": "cache_read_input_tokens", "out": "output_tokens"}
 DATA = json.loads((Path(__file__).resolve().parent.parent / "energy.json").read_text(encoding="utf-8"))
 IDLE = 300  # seconds: a longer silence between two answers is the author's time, not the agent's
@@ -175,24 +177,23 @@ def energy_line(line: dict) -> str:
     """The energy of a release that closes; a batch prints its own in the block of the turn (F142)."""
     c = line.get("cost")
     if not c:
-        return "⚡ não medida: não achei as sessões do agente"
+        return T("energy.unmeasured")
     names = unweighed(c)
-    return f"⚡ {short(c['energy'])} · {c['active_minutes']} min" + (f" · ⚠️ sem peso: {', '.join(names)}" if names else "")
+    return f"⚡ {short(c['energy'])} · {c['active_minutes']} min" + (T("energy.unweighed", models=", ".join(names)) if names else "")
 
 
 def energy_table(title: str, lines: list[dict], modes: tuple, efforts: tuple) -> list[str]:
-    out = [f"### ⚡ A energia de {title}", ""]
+    out = [T("energy.title", title=title), ""]
     if not measured(lines):
-        return out + ["nada medido ainda: o próximo lote que fechar grava o custo dele"]
-    out += ["| modo × effort | " + " | ".join(efforts) + " |", "|---|" + ":-:|" * len(efforts)]
+        return out + [T("energy.none")]
+    out += [T("energy.corner") + " | ".join(efforts) + " |", "|---|" + ":-:|" * len(efforts)]
     for m in modes:
         cells = [per_feature(lines, m, e) for e in efforts]
         out.append(f"| `{m}` | " + " | ".join(f"{short(c[0])} · {c[1]}" if c else "—" for c in cells) + " |")
-    out += ["", "Cada casa: a energia média de uma feature · quantas features. A unidade é um token de entrada; os "
-                "outros pesam pelo preço deles (saída 5×, reler o cache até 0,1×)."]
+    out += ["", T("energy.legend")]
     if names := unweighed(*(l["cost"] for l in measured(lines))):
-        out.append(f"⚠️ sem peso próprio, na conta pelo peso comum: {', '.join(names)}.")
+        out.append(T("energy.common_weight", models=", ".join(names)))
     unmeasured = sum(1 for l in lines if l.get("kind") == "feature" and not l.get("cost"))
     if unmeasured:
-        out.append(f"{unmeasured} lote{'s' if unmeasured != 1 else ''} sem custo medido fica{'m' if unmeasured != 1 else ''} de fora.")
+        out.append(T("energy.left_out", n=unmeasured))
     return out

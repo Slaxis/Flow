@@ -340,10 +340,92 @@ class UpdateTest(FromGitHub):
         self.assertEqual(self.update(), "")
 
 
+    # F134: after an update, Flow says what changed, and keeps the two versions for the first header to show.
+
+    def changelog(self, *versions):
+        rows = "".join(f"| {v} | F1 | what {v} brought |\n" for v in versions)
+        (self.remote / "docs").mkdir(exist_ok=True)
+        (self.remote / "docs" / "CHANGES.md").write_text("| Version | Ids | What you see |\n|---|---|---|\n" + rows,
+                                                         encoding="utf-8", newline="\n")
+
+    def kept(self):
+        return json.loads(self.state.read_text(encoding="utf-8"))
+
+    def test_an_update_says_the_rows_of_the_changelog_between_the_two_versions_the_newest_first(self):
+        self.link_all()
+        self.update()
+        self.changelog("1.10.0", "1.5.0", "1.0.0")
+        self.release("1.10.0")
+        self.another_day()
+        said = json.loads(self.update())["systemMessage"]
+        self.assertIn("1.0.0 → 1.10.0", said.splitlines()[0])
+        self.assertEqual(said.splitlines()[1:], ["- 1.10.0: what 1.10.0 brought", "- 1.5.0: what 1.5.0 brought"])
+        self.assertEqual(self.kept()["changed"], {"from": "1.0.0", "to": "1.10.0"})
+
+    def test_an_update_over_many_versions_says_five_rows_and_counts_the_rest(self):
+        self.link_all()
+        self.update()
+        self.changelog(*(f"1.{n}.0" for n in range(8, 0, -1)))
+        self.release("1.8.0")
+        self.another_day()
+        said = json.loads(self.update())["systemMessage"].splitlines()
+        self.assertEqual([line.split(":")[0] for line in said[1:6]], [f"- 1.{n}.0" for n in range(8, 3, -1)])
+        self.assertTrue(said[6].startswith("- and 3 more: "), said[6])
+        self.assertTrue(said[6].endswith("CHANGES.md"), said[6])
+        self.assertEqual(len(said), 7)
+
+    def test_a_release_with_no_changelog_is_still_followed_and_said(self):
+        self.link_all()
+        self.update()
+        self.release("1.1.0")
+        self.another_day()
+        self.assertEqual(json.loads(self.update())["systemMessage"], "Flow updated itself: 1.0.0 → 1.1.0.")
+
+    def test_two_updates_nobody_saw_are_kept_as_one_from_the_first_version(self):
+        self.link_all()
+        self.update()
+        for version in ("1.1.0", "1.2.0"):
+            self.changelog(*[v for v in ("1.2.0", "1.1.0", "1.0.0") if v <= version])
+            self.release(version)
+            self.another_day()
+            said = json.loads(self.update())["systemMessage"]
+        self.assertIn("1.0.0 → 1.2.0", said.splitlines()[0])
+        self.assertEqual(len(said.splitlines()), 3)
+        self.assertEqual(self.kept()["changed"], {"from": "1.0.0", "to": "1.2.0"})
+
+    def followed_by_the_code_of_before(self, branch="main"):
+        """What the update of a version before F134 left: the merge done, and a state that names no version."""
+        self.changelog("1.10.0", "1.0.0")
+        self.release("1.10.0")
+        if branch != "main":
+            self.git(self.clone, "switch", "-qc", branch)
+        self.git(self.clone, "fetch", "-q", "origin", "+refs/tags/v*:refs/tags/v*")
+        self.git(self.clone, "merge", "-q", "--ff-only", "v1.10.0")
+        self.state.parent.mkdir(parents=True, exist_ok=True)
+        self.state.write_text(json.dumps({"checked": date.today().isoformat()}), encoding="utf-8")
+
+    def test_an_update_made_by_the_code_of_before_is_said_once_at_the_next_session(self):
+        self.followed_by_the_code_of_before()
+        said = json.loads(self.update())["systemMessage"].splitlines()
+        self.assertEqual(said, ["Flow is now 1.10.0 (it was 1.0.0).", "- 1.10.0: what 1.10.0 brought"])
+        self.assertEqual(self.kept()["changed"], {"from": "1.0.0", "to": "1.10.0"})
+        self.assertEqual(self.update(), "", "said once")
+
+    def test_a_checkout_of_another_branch_is_no_update_to_tell(self):
+        self.followed_by_the_code_of_before(branch="dev")
+        self.assertEqual(self.update(), "")
+        self.assertNotIn("changed", self.kept())
+        self.assertEqual(self.kept()["seen"], "1.10.0")
+
+    def test_a_first_install_has_nothing_to_tell(self):
+        self.assertEqual(self.update(), "")
+        self.assertNotIn("changed", self.kept())
+
+
 class PagesTest(unittest.TestCase):
     def test_the_pages_a_stranger_opens_start_from_github(self):
         raw = "https://raw.githubusercontent.com/Slaxis/Flow/main/"
-        for page, heading in (("README.md", "## Install"), ("TESTING.md", "## Instalar")):
+        for page, heading in (("README.md", "## Install"), ("TESTING.md", "## Install")):
             text = (REPO / page).read_text(encoding="utf-8")
             install = text[text.index(heading):].split("\n## ")[0]
             self.assertIn(f"irm {raw}install.ps1 | iex", install, page)

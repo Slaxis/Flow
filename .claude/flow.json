@@ -17,7 +17,7 @@
   "branches": {"integration": "dev", "stable": "main", "feature": "feature/"},
   "limits": {"built": 5, "review": 3},
   "core": ["skills/flow/scripts/flow.py", "skills/flow/scripts/plan.py", "skills/flow/scripts/scoreboard.py",
-           "skills/canon/scripts/canon_stats.py"],
+           "skills/flow/scripts/doctor.py", "skills/canon/scripts/canon_stats.py", "skills/canon/scripts/canon/board.py"],
   "uses": {},
   "ledger": ".claude/flow-ledger.jsonl",
   "flags": {}

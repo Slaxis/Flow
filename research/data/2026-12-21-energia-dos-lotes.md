@@ -24,6 +24,9 @@ daqui (H15 a H18) precisam de lotes novos.
 | 0.13.1 | F113 (conserto) | 54k | 0 | 37 | 1,5k | — |
 | 0.13.2 | F71, F70, F64, F77, F74 | 2453k | 1613k | 588 | 4,2k | 4 / 10 |
 
+> **Acréscimo, 2026-12-27 (T94).** A inclinação de 0,94 tem erro padrão de 0,16 (13 lotes). Sem os tokens dos agentes ela é
+> 0,66, com erro padrão de 0,14; nos 10 primeiros lotes, 0,74, com 0,19.
+
 ## O que se lê
 
 - **O tamanho explica a maior parte.** A correlação entre o log da energia e o log das linhas mudadas é 0,87 nos 13

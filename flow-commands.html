@@ -115,7 +115,7 @@
 <section>
   <h2>Começando <small>(o init uma vez; o modo você troca quando quiser)</small></h2>
   <table>
-    <tr><td><code>/flow init</code></td><td><b>Uma vez por projeto.</b> Pergunta como você trabalha e qual dos três modos abaixo quer, mostra os arquivos e cria depois do seu sim. Numa pasta vazia, ele guia o primeiro projeto.</td></tr>
+    <tr><td><code>/flow init</code></td><td><b>Uma vez por projeto.</b> Faz três perguntas de marcar (você programa? o que é? quanto capricho?), mostra o que entendeu e prepara tudo depois do seu sim. As respostas ficam no projeto: outro projeto pode responder diferente.</td></tr>
     <tr><td><code>/flow auto</code></td><td><b>Rápido.</b> Você manda ideias e testa; ele faz o resto. Bom para começar e prototipar.</td></tr>
     <tr><td><code>/flow semi</code></td><td><b>Com o seu sim.</b> Antes de cada leva, ele mostra o plano e espera o <code>/flow yes</code>.</td></tr>
     <tr><td><code>/flow manual</code></td><td><b>Passo a passo.</b> Você conduz cada etapa (<code>/roadmap</code>, <code>/feature</code>, <code>/release</code>...).</td></tr>
@@ -153,9 +153,9 @@
   <h2>Exemplo 1 · Começando um projeto novo</h2>
   <ol class="steps">
     <li class="you"><span class="tag you">você</span>Cria uma pasta vazia, abre o Claude Code nela e digita <code>/flow init</code></li>
-    <li><span class="tag">flow</span>Vê que a pasta está vazia e oferece o início guiado: automático, explicando cada parada. Você diz "sim", e ele prepara tudo (até o <code>git init</code>).
-      <span class="says">Uma pergunta só: "o que você quer construir?"</span></li>
+    <li><span class="tag">flow</span>Vê que a pasta está vazia e oferece o início guiado: <span class="says">"o que você quer construir?"</span></li>
     <li class="you"><span class="tag you">você</span>"um app de lista de compras: adicionar item, riscar o que comprei"</li>
+    <li><span class="tag">flow</span>Faz três perguntas de marcar: você programa? o que é? quanto capricho? Depois mostra o plano: <span class="says">"🎯 Entendi: ... 🏄 Primeiro: ... ⏭️ Depois: ... Começo?"</span> Você diz "sim", e ele prepara tudo (até o <code>git init</code>).</li>
     <li><span class="tag">flow</span>Anota, monta a primeira versão, escreve o código e os testes, mostrando onde está: <span class="says">"📍 passo 2 de 5: 📥 pedido → <b>🔨 faz</b> → ..."</span> e para: <span class="says">"🔒 teste a versão 0.1.0. Paro aqui porque só você sabe se ficou bom."</span></li>
     <li class="you"><span class="tag you">você</span>Testa e conta: <code>/f adicionar funciona, mas riscar não salva</code></li>
     <li><span class="tag">flow</span>"Riscar não salva" vira pedido, ele corrige e pede um novo teste. <code>/f tá bom</code> fecha a versão, e ele conta a volta que você acabou de dar.</li>
@@ -193,6 +193,7 @@
     <tr><td>"Quero voltar a conduzir"</td><td><code>/flow manual</code></td></tr>
     <tr><td>"Não entendo por que ele parou"</td><td><code>/flow help</code>: cada parada passa a dizer por que existe (<code>/flow help off</code> volta)</td></tr>
     <tr><td>"Quero que seja sempre assim"</td><td><code>/flow config --subagents</code> deixa ligado no projeto (a tabela ⚙️); <code>/flow config</code> mostra o que está ligado</td></tr>
+    <tr><td>"Quero o Flow em outro idioma"</td><td><code>/flow config --language en</code> muda o idioma do que o Flow imprime neste projeto: <code>en</code> ou <code>pt</code>. O plano fica como está escrito</td></tr>
     <tr><td>"/flow não aparece"</td><td><code>/reload-skills</code> ou abra uma sessão nova</td></tr>
   </table>
 </section>
@@ -206,6 +207,7 @@
     <tr><td><code>--dont-ask</code></td><td>não para para pedir o seu sim</td><td>só manual (no auto já é assim)</td></tr>
     <tr><td><code>--act</code></td><td>publicar em seu nome</td><td>nunca: digite a cada vez</td></tr>
     <tr><td><code>--effort low</code> · <code>high</code></td><td>tudo de uma vez: <b>low</b> desliga hostil, verify e subagents; <b>high</b> liga os três, com mais rigor; <b>medium</b> é o padrão; uma flag digitada vence</td><td>auto, semi, manual</td></tr>
+    <tr><td><code>--remedy late</code> · <code>off</code></td><td>quando o doctor fala: <b>early</b> avisa mais cedo, <b>late</b> mais tarde, <b>standard</b> é o do meio; sem escolha, segue o effort; <b>off</b> não pergunta nem segura a versão, e o aviso continua em toda resposta</td><td>auto, semi, manual</td></tr>
   </table>
 </section>
 </div>
@@ -219,7 +221,7 @@
     <tr><td class="k">Nota Q</td><td>o projeto por dentro, de 0 a 1, juntando as dez medidas</td></tr>
     <tr><td class="k">✅ saudável</td><td>você está satisfeito e o projeto melhora por dentro</td></tr>
     <tr><td class="k">🟢 estável</td><td>você está satisfeito e o projeto não mudou por dentro: vale vigiar</td></tr>
-    <tr><td class="k">⚠️ dívida</td><td>você está satisfeito, mas o projeto piora por baixo: o Flow reserva espaço na versão seguinte para arrumar; duas seguidas só fecham com o seu sim</td></tr>
+    <tr><td class="k">⚠️ dívida</td><td>você está satisfeito, mas o projeto piora por baixo: o <code>/flow doctor</code> diz se chegou a hora de um remédio</td></tr>
     <tr><td class="k">🔵 ruído</td><td>o projeto melhorou por dentro, mas não era isso que você queria: o pedido chegou com ruído, e a 💡 Dica de instrução da próxima triagem ajuda a tirar</td></tr>
     <tr><td class="k">💬 alinhar</td><td>o que você pede e o que sai ainda não se encontram: vale conversar sobre o pedido</td></tr>
     <tr><td class="k">🔴 crítico</td><td>você não está satisfeito e o projeto piora por dentro</td></tr>
@@ -241,19 +243,19 @@
 </section>
 
 <section>
-  <h2>💊 Os remédios <small>(quando uma medida fica 🔴, ou 🟡 e piorando)</small></h2>
+  <h2>💊 Os remédios <small>(o <code>/flow doctor</code> diz qual, e quando)</small></h2>
   <table>
     <tr><td>partes sem nenhum teste</td><td class="k">🧪 testar o que existe</td><td>sempre o primeiro</td></tr>
     <tr><td>código que ninguém usa</td><td class="k">🧹 apagar</td><td></td></tr>
     <tr><td>funções complicadas demais</td><td class="k">✂️ simplificar</td><td>em pedaços pequenos</td></tr>
     <tr><td>partes emboladas, mudança que vaza, arquivos enormes</td><td class="k">🧩 modularizar</td><td>as partes do problema primeiro, o código depois</td></tr>
   </table>
-  <p class="note">O Flow confirma o problema no código, propõe pedidos pequenos e espera o seu <code>/f</code>. Um remédio por versão; na seguinte, a medida tem que ter melhorado. <code>/canon &lt;medida&gt;</code> mostra o remédio de uma medida.</p>
+  <p class="note">O Flow confirma o problema no código, propõe pedidos pequenos e espera o seu <code>/f</code>. Um remédio por versão; na seguinte, a medida tem que ter melhorado. O <code>/flow doctor</code> mostra a história de cada medida e os remédios a tomar, o mais urgente primeiro. Quando chega a hora de um (⚠️ ou 🛑), toda resposta do Flow avisa, e ele pergunta antes de começar algo novo: <code>/flow doctor yes</code> aplica, <code>/flow doctor no</code> recusa e o aviso continua. No automático ele aplica sozinho. Em 🛑, a versão só fecha com o seu sim.</p>
 </section>
 
 </div>
 
-<p class="foot"><a href="flow-cheat-sheet.html#pt">A versão curta</a>, numa tela só. · Para quem testa: o <code>TESTING.md</code>, nesta mesma pasta, diz o que o autor quer ouvir de volta.</p>
+<p class="foot"><a href="flow-cheat-sheet.html#pt">A versão curta</a>, numa tela só. · <a href="flow-controller.html#pt">O Flow como controlador</a>, para quem é técnico. · Para quem testa: o <code>TESTING.md</code>, nesta mesma pasta, diz o que o autor quer ouvir de volta.</p>
 
 </main>
 <main class="en" lang="en">
@@ -276,7 +278,7 @@
 <section>
   <h2>Starting <small>(init once; change the mode whenever you like)</small></h2>
   <table>
-    <tr><td><code>/flow init</code></td><td><b>Once per project.</b> It asks how you work and which of the three modes below you want, shows the files and creates them after your yes. In an empty folder, it guides your first project.</td></tr>
+    <tr><td><code>/flow init</code></td><td><b>Once per project.</b> It asks three things to tick (do you program? what is it? how much care?), shows what it understood and prepares everything after your yes. The answers stay in the project: another project may answer differently.</td></tr>
     <tr><td><code>/flow auto</code></td><td><b>Fast.</b> You send ideas and test; it does the rest. Good for starting and prototyping.</td></tr>
     <tr><td><code>/flow semi</code></td><td><b>With your yes.</b> Before each round, it shows the plan and waits for <code>/flow yes</code>.</td></tr>
     <tr><td><code>/flow manual</code></td><td><b>Step by step.</b> You drive each stage (<code>/roadmap</code>, <code>/feature</code>, <code>/release</code>...).</td></tr>
@@ -314,9 +316,9 @@
   <h2>Example 1 · Starting a new project</h2>
   <ol class="steps">
     <li class="you"><span class="tag you">you</span>Create an empty folder, open Claude Code in it and type <code>/flow init</code></li>
-    <li><span class="tag">flow</span>Sees that the folder is empty and offers the guided start: automatic, explaining each stop. You say "yes", and it prepares everything (even the <code>git init</code>).
-      <span class="says">Just one question: "what do you want to build?"</span></li>
+    <li><span class="tag">flow</span>Sees that the folder is empty and offers the guided start: <span class="says">"what do you want to build?"</span></li>
     <li class="you"><span class="tag you">you</span>"a shopping list app: add an item, cross off what I bought"</li>
+    <li><span class="tag">flow</span>Asks three things to tick: do you program? what is it? how much care? Then it shows the plan: <span class="says">"🎯 Got it: ... 🏄 First: ... ⏭️ Later: ... Shall I start?"</span> You say "yes", and it prepares everything (even the <code>git init</code>).</li>
     <li><span class="tag">flow</span>Writes it down, puts together the first version, writes the code and the tests, showing where it is: <span class="says">"📍 step 2 of 5: 📥 request → <b>🔨 build</b> → ..."</span> and stops: <span class="says">"🔒 test version 0.1.0. I stop here because only you know if it turned out well."</span></li>
     <li class="you"><span class="tag you">you</span>Test it and say: <code>/f adding works, but crossing off is not saved</code></li>
     <li><span class="tag">flow</span>"Crossing off is not saved" becomes a request, it fixes it and asks for a new test. <code>/f looks good</code> closes the version, and it tells you about the lap you just did.</li>
@@ -354,6 +356,7 @@
     <tr><td>"I want to drive again"</td><td><code>/flow manual</code></td></tr>
     <tr><td>"I don't get why it stopped"</td><td><code>/flow help</code>: each stop starts to say why it exists (<code>/flow help off</code> undoes it)</td></tr>
     <tr><td>"I want it always like this"</td><td><code>/flow config --subagents</code> keeps it on in the project (the ⚙️ table); <code>/flow config</code> shows what is on</td></tr>
+    <tr><td>"I want Flow in another language"</td><td><code>/flow config --language en</code> changes the language of what Flow prints in this project: <code>en</code> or <code>pt</code>. The plan stays as it is written</td></tr>
     <tr><td>"/flow does not show up"</td><td><code>/reload-skills</code> or open a new session</td></tr>
   </table>
 </section>
@@ -367,6 +370,7 @@
     <tr><td><code>--dont-ask</code></td><td>does not stop to ask for your yes</td><td>manual only (auto already works this way)</td></tr>
     <tr><td><code>--act</code></td><td>publish in your name</td><td>never: type it each time</td></tr>
     <tr><td><code>--effort low</code> · <code>high</code></td><td>all at once: <b>low</b> turns off hostile, verify and subagents; <b>high</b> turns the three on, with more rigor; <b>medium</b> is the default; a flag you type wins</td><td>auto, semi, manual</td></tr>
+    <tr><td><code>--remedy late</code> · <code>off</code></td><td>when the doctor speaks: <b>early</b> warns sooner, <b>late</b> later, <b>standard</b> is the middle; with no choice it follows the effort; <b>off</b> neither asks nor holds the version, and the warning stays in every reply</td><td>auto, semi, manual</td></tr>
   </table>
 </section>
 </div>
@@ -376,14 +380,14 @@
   <table>
     <tr><td class="k">●●●●● … ●○○○○</td><td>how solid each measure is, from 5 to 1: the more research backs it, the more it weighs</td></tr>
     <tr><td class="k">🟢 🟡 🔴</td><td>how the measure is now: good, watch it, bad</td></tr>
-    <tr><td class="k">▲ pior · ▼ melhor · =</td><td>worse, better, same: where it went since the last version</td></tr>
-    <tr><td class="k">Nota Q</td><td>the score: the project on the inside, from 0 to 1, putting the ten measures together</td></tr>
-    <tr><td class="k">✅ saudável</td><td>healthy: you are pleased and the project gets better on the inside</td></tr>
-    <tr><td class="k">🟢 estável</td><td>stable: you are pleased and the project did not change on the inside: worth watching</td></tr>
-    <tr><td class="k">⚠️ dívida</td><td>debt: you are pleased, but the project gets worse underneath: Flow saves room in the next version to tidy up; two in a row close only with your yes</td></tr>
-    <tr><td class="k">🔵 ruído</td><td>noise: the project got better on the inside, but it was not what you wanted: the request arrived with noise, and the 💡 Dica de instrução (instruction tip) of the next round of notes helps to clear it</td></tr>
-    <tr><td class="k">💬 alinhar</td><td>align: what you ask for and what comes out do not meet yet: worth talking about the request</td></tr>
-    <tr><td class="k">🔴 crítico</td><td>critical: you are not pleased and the project gets worse on the inside</td></tr>
+    <tr><td class="k">▲ worse · ▼ better · =</td><td>where it went since the last version</td></tr>
+    <tr><td class="k">Score Q</td><td>the project on the inside, from 0 to 1, putting the ten measures together</td></tr>
+    <tr><td class="k">✅ healthy</td><td>you are pleased and the project gets better on the inside</td></tr>
+    <tr><td class="k">🟢 stable</td><td>you are pleased and the project did not change on the inside: worth watching</td></tr>
+    <tr><td class="k">⚠️ debt</td><td>you are pleased, but the project gets worse underneath: <code>/flow doctor</code> says whether a remedy is due</td></tr>
+    <tr><td class="k">🔵 noise</td><td>the project got better on the inside, but it was not what you wanted: the request arrived with noise, and the 💡 Instruction tip of the next round of notes helps to clear it</td></tr>
+    <tr><td class="k">💬 align</td><td>what you ask for and what comes out do not meet yet: worth talking about the request</td></tr>
+    <tr><td class="k">🔴 critical</td><td>you are not pleased and the project gets worse on the inside</td></tr>
   </table>
 </section>
 
@@ -402,19 +406,19 @@
 </section>
 
 <section>
-  <h2>💊 The remedies <small>(when a measure is 🔴, or 🟡 and getting worse)</small></h2>
+  <h2>💊 The remedies <small>(<code>/flow doctor</code> says which, and when)</small></h2>
   <table>
     <tr><td>parts with no test at all</td><td class="k">🧪 test what exists</td><td>always the first</td></tr>
-    <tr><td>code nobody uses</td><td class="k">🧹 delete</td><td></td></tr>
+    <tr><td>code nobody uses</td><td class="k">🧹 prune</td><td></td></tr>
     <tr><td>functions too complicated</td><td class="k">✂️ simplify</td><td>in small pieces</td></tr>
     <tr><td>tangled parts, changes that leak, huge files</td><td class="k">🧩 modularize</td><td>the parts of the problem first, the code after</td></tr>
   </table>
-  <p class="note">Flow confirms the problem in the code, proposes small requests and waits for your <code>/f</code>. One remedy per version; in the next one, the measure must have improved. <code>/canon &lt;measure&gt;</code> shows the remedy of a measure.</p>
+  <p class="note">Flow confirms the problem in the code, proposes small requests and waits for your <code>/f</code>. One remedy per version; in the next one, the measure must have improved. <code>/flow doctor</code> shows the history of each measure and the remedies to take, the most urgent first. When one is due (⚠️ or 🛑), every reply of Flow says so, and it asks before starting anything new: <code>/flow doctor yes</code> applies it, <code>/flow doctor no</code> refuses it and the alert goes on. In automatic it applies it by itself. At 🛑, the version closes only with your yes.</p>
 </section>
 
 </div>
 
-<p class="foot"><a href="flow-cheat-sheet.html#en">The short version</a>, on a single screen. · Testing it? <code>TESTING.md</code>, in this same folder, says what the author wants to hear back (in Portuguese).</p>
+<p class="foot"><a href="flow-cheat-sheet.html#en">The short version</a>, on a single screen. · <a href="flow-controller.html#en">Flow as a controller</a>, for the technical reader. · Testing it? <code>TESTING.md</code>, in this same folder, says what the author wants to hear back (in Portuguese).</p>
 
 </main>
 <script>

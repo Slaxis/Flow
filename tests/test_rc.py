@@ -50,6 +50,9 @@ class Arcade(unittest.TestCase):
     """The library at 0.3.0 on `dev`, and two games with a checkout of it in `addons/lib`."""
 
     def setUp(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        import lang
+        lang.use("pt")  # these tests read the Portuguese of Flow (T80)
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self.tmp.name).resolve()
         self.lib, self.one, self.two = self.dir / "lib", self.dir / "games" / "one", self.dir / "games" / "two"
@@ -74,7 +77,7 @@ class Arcade(unittest.TestCase):
     def write(self, home, cfg, roadmap, checklist, version):
         (home / ".claude").mkdir(parents=True)
         (home / "docs").mkdir()
-        (home / ".claude" / "flow.json").write_text(json.dumps({"version": "VERSION", **cfg}))
+        (home / ".claude" / "flow.json").write_text(json.dumps({"version": "VERSION", "language": "pt", **cfg}))
         (home / "docs" / "ROADMAP.md").write_text(roadmap)
         (home / "docs" / "CHECKLIST.md").write_text(checklist)
         (home / "VERSION").write_text(version + "\n")

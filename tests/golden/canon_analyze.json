@@ -561,7 +561,7 @@
   "declared": true,
   "file": ".flow/layers.toml",
   "files_per_layer": {
-   "(fora das camadas)": 3,
+   "(outside the layers)": 3,
    "cli": 1,
    "core": 5,
    "db": 2
@@ -769,5 +769,5 @@
   ],
   "untested_tokens": 105
  },
- "token_estimate": "caracteres / 4"
+ "token_estimate": "characters / 4"
 }

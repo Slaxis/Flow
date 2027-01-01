@@ -4,6 +4,12 @@ Coletado em 2026-12-16 com o Flow 0.4.0. Os dados completos estão no `.json` de
 teoria da 0.5 ([`canon-theory.md`](../canon-theory.md), seções "O placar" e "Os remédios"): são os
 exemplos calculados, não um achado sobre uma hipótese.
 
+> **Correção, 2026-12-27 (T94).** Os números abaixo ficam como foram coletados. Três coisas mudaram depois: a satisfação
+> separa correção de expansão, os ciclos contam uma vez só na nota, e um amarelo estável não pede remédio. Com isso, os
+> releases ficam em 0,650, 0,739 e 0,734, com $\bar S$ de 0,67 e 0,80
+> ([`2026-12-27-placar-refeito.json`](2026-12-27-placar-refeito.json)), e são cinco, não seis, os projetos que pedem
+> modularizar.
+
 ## Como foi feito
 
 - **A nota $Q$** é a conta da seção "O placar" da teoria: cada medida vira um $z$ entre 0 (no limiar

@@ -1,0 +1,14 @@
+### 🏘️ Vila
+
+| Project | | Version | 📋 | 🔨 | 📦 | 👀 | 🧪 | 📨 | ⚠️ | Next |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
+| app | 🧺 Feira | 0.2.3 | 4 | 1 | 0 | 0 | 3 |  |  | the plan before building |
+| lib | 🧮 Contas | 0.2.1 | 2 | 0 | 1 | 1 | 0 | 1 | ⚪2 | `/flow` · will run `/pr` |
+| blog | | | | | | | | | | no Flow: `/flow init` there |
+| site | | | | | | | | | | folder does not exist |
+
+🧪 lib `v0.2.1-rc1` in proof · 0 of 1 ok
+
+| Project | Moved | Tested | Verdict |
+|---|:-:|:-:|---|
+| 🧺 Feira | ⏳ `v0.1.0` |  |  |

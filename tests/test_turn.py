@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "flow" / "scripts"))
+import lang  # noqa: E402
 from turn import turn_block  # noqa: E402
 
 CLEAN = {"module_cycles": 0, "propagation_cost": 0.05, "complexity_excess_over_10": 100}
@@ -17,6 +18,9 @@ def built(i, energy=300_000, **more):
 
 
 class TurnTest(unittest.TestCase):
+    def setUp(self):
+        lang.use("pt")  # these tests read the Portuguese of Flow (T80)
+
     def rows(self, line, before=(), names=None, why=None):
         self.block = turn_block(line, list(before), names or {}, why)
         cells = [[c.strip() for c in r.strip("|").split("|")] for r in self.block[2:]]

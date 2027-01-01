@@ -1,0 +1,4 @@
+| Release | Score | Change | S̄ | Closeness to the target | Quadrant |
+|---|:-:|:-:|:-:|:-:|---|
+| v0.1.0 A lista | 91% | — | 🙂 0.67 | 76% | — |
+| v0.2.0 Os preços | 48% | -46.4 pt | 😄 0.83 | 62% | ⚠️ debt |

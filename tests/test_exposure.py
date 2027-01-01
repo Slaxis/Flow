@@ -84,7 +84,7 @@ class ExposureTest(unittest.TestCase):
             app = vila / "app"
             flow = lambda *a: subprocess.run([sys.executable, str(REPO / "skills/flow/scripts/flow.py"), *a], cwd=app,
                                              capture_output=True, text=True, encoding="utf-8").stdout
-            asked = [[], ["--quadrant"], ["--energy"], ["--remedy"], ["--next"]]
+            asked = [[], ["--quadrant"], ["--energy"], ["--doctor"], ["--next"]]
             before = [flow(*a) for a in asked]
             self.assertTrue(all(before))
             self.ledger = app / ".claude" / "flow-ledger.jsonl"

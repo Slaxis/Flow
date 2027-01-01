@@ -1,5 +1,5 @@
 """What a Flow project is: its folder and flow.json, the workspace around it, and its plan, read from the roadmap
-and the checklist. Everything else of Flow depends on this file; it depends only on gitwatch.py."""
+and the checklist. Everything else of Flow depends on this file; it depends only on gitwatch.py and lang.py."""
 from __future__ import annotations
 
 import json
@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from gitwatch import git
+from lang import FALLBACK, languages, names, written_in
 
 VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 VERSION_NAMED = re.compile(r"(?<!\d)(?<!\d\.)" + VERSION.pattern + r"(?!\.?\d)")  # not a piece of 0.2.0.1
@@ -68,6 +69,22 @@ class Project:
         # the projects whose hand test is this library's own (F113), by their names in the workspace
         named = c.get("provers", [])
         self.provers = [n.lower() for n in named if isinstance(n, str)] if isinstance(named, list) else []
+
+    @property
+    def language(self) -> str:
+        """The language Flow prints in here (F47): `language` of flow.json; with none, the one the plan is written
+        in, by the headers of its tables; with no plan to tell it by, English."""
+        return self.language_from[0]
+
+    @property
+    def language_from(self) -> tuple[str, str]:
+        """The language, and where it comes from: `kept` in flow.json, the `plan`, or the `default`."""
+        named = self.cfg.get("language")
+        if isinstance(named, str) and named in languages():
+            return named, "kept"
+        headers = {c for key in ("checklist", "roadmap") for header, _ in tables(self.read(key)) for c in header}
+        found = written_in(headers)
+        return (found, "plan") if found else (FALLBACK, "default")
 
     @classmethod
     def at(cls, folder: Path, ws: Workspace | None = None) -> "Project | None":
@@ -173,7 +190,7 @@ def _order(i: str) -> tuple[str, int, str]:
 
 
 def state_column(header: list[str]) -> int | None:
-    for name in ("Estado", "State"):
+    for name in names("headers", "state"):
         if name in header:
             return header.index(name)
     return None
@@ -197,8 +214,8 @@ def _read_items(p: Project, header: list[str], rows: list[list[str]], road: dict
 
 def _read_requests(p: Project, header: list[str], rows: list[list[str]], road: dict) -> None:
     """The requests this project made of others."""
-    to, what = column(header, "Para", "To"), column(header, "Pedido", "Request")
-    waits, st = column(header, "Espera", "Waits"), state_column(header)
+    to, what = column(header, *names("headers", "to")), column(header, *names("headers", "request"))
+    waits, st = column(header, *names("headers", "waits")), state_column(header)
     for r in rows:
         if r and REQUEST.match(r[0]) and len(r) > max(to, what):
             road["requests"].append({
@@ -236,11 +253,11 @@ def _read_track(p: Project, header: list[str], rows: list[list[str]], road: dict
 # T25: each table of the roadmap has its reader, picked by its header; the first that matches reads it
 READERS = [
     (lambda h: h[:2] == ["Id", "Item"], _read_items),
-    (lambda h: h[:1] == ["Id"] and column(h, "Para", "To") is not None and column(h, "Pedido", "Request") is not None,
-     _read_requests),
+    (lambda h: h[:1] == ["Id"] and column(h, *names("headers", "to")) is not None
+     and column(h, *names("headers", "request")) is not None, _read_requests),
     (lambda h: h[:2] == ["Id", "Pack"] and "Features" in h, _read_packs),
     (lambda h: h[:2] == ["Release", "Packs"], _read_releases),
-    (lambda h: h[:2] in (["Ponteiro", "Trilha"], ["Pointer", "Track"]), _read_track),
+    (lambda h: len(h) > 1 and h[0] in names("headers", "pointer") and h[1] in names("headers", "track"), _read_track),
 ]
 
 
@@ -284,7 +301,7 @@ def _open_packs(packs: dict, done: set) -> list[str]:
 def _open_releases(releases: list[dict], packs: dict, state: dict) -> list[dict]:
     out = []
     for r in releases:
-        if version(r["name"].split(" ")[0]) or r["name"].lower() in ("later", "depois da 1.0"):
+        if version(r["name"].split(" ")[0]) or r["name"].lower() in {n.lower() for n in names("headers", "later")}:
             continue
         feats = [f for k in r["packs"] for f in packs.get(k, {}).get("features", [])]
         if feats:

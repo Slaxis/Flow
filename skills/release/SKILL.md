@@ -28,14 +28,14 @@ Composes the next release, as a proposal the author accepts or cuts.
   something the author can test by hand, not a pile of features; or, at the end, take what is already in
   `dev` as the release.
 - A release takes packs whole. To ship part of a pack, split it in the roadmap first.
-- **The reserve (F36).** `FLOW --quadrant`: when the last release fell in the debt (⚠️, the author pleased
-  while the canon's score fell), the plan reserves one pack for the remedy of the measure that pulls the
-  score most, before the author's packs: `FLOW --remedy` names it and its command (`/canon <remédio>`), whose
-  items fill the pack (F43). One remedy per release. Say so in one line with the table.
-- Write, after a yes: the row in the Releases table (`| Release | Packs | O que o autor vê |`), with its
+- **The remedy first (F167).** The header carries the doctor's alert (`- ⚠️` or `- 🛑`, ending in `/flow doctor`)
+  → a remedy is due and was not accepted: answer it before composing, as `/flow doctor` says. Accepted, its items
+  are at the head of the track and their pack is the first of this release, before the author's packs. One remedy
+  per release. Refused, say so in one line with the plan: the alert goes on.
+- Write, after a yes: the row in the Releases table (`| Release | Packs | What the author sees |`), with its
   origin, and the release of each pack; the checklist sections of its packs, one line per feature with
   its proof (how we will know it works). With `--tracker`, the release's items on the tracker; without
-  it, the list under **Tracker (você aplica)**.
+  it, the list under **Tracker (you apply)**.
 
 ## --close (gate G4)
 
@@ -45,13 +45,16 @@ Composes the next release, as a proposal the author accepts or cuts.
 2. **The hand test.** The author tested the build of the current dev version and the notes went through
    `/test-notes`: the hand-test item (`hand_proof`) has a line for this version, with what the author
    felt. No line → stop: the release waits for the author. **A library that names `provers`** (contract, section
-   10) is tested through them: when `FLOW --next` says `foi provada por`, the hand test is theirs. Paste the `🧪`
+   10) is tested through them: when `FLOW --next` says the rc was proven by them (`was proven by`), the hand test is theirs. Paste the `🧪`
    table of `FLOW --inbox` in the report. The line of the hand-test item is written only in step 6, with the rest
    of the close, never here: the date, the version, the rc, the names of the provers, "ok". It names no other
    version (not the one a prover was at): an entry proves the version it starts with. When `--next`
    says what the proof waits for, relay that line and stop. Tests and simulations alone never close it.
-   **The brake (F36):** `FLOW --quadrant` after the release's canon; two releases in a row in the debt
-   (🛑) → paste the table and close only with the author's explicit yes to it, even with `--dont-ask`.
+   **The brake (F167):** `FLOW --doctor --json` after the release's canon; `level` 3 (🛑 urgent; `FLOW --next`
+   says it on its line) → paste the verdict and the treatment of `FLOW --doctor` and close only with the author's
+   explicit yes to it, even with `--dont-ask` and in `auto`. A remedy accepted does not lift it: the measure of the
+   next release does. A project that keeps `remedy: off` (F168: `off` is true in that JSON, and `FLOW --next` says
+   no hold) is not held: paste the verdict all the same, and go on.
 3. **The validation** of `flow.md` on the integration branch, once. **The canon:** when the ledger has no
    `kind: canon` line for this version (a release composed by `--plan`, not by `/feature --release`), run
    `FLOW --canon "<release name>"` now. Its block goes in the PR body and in the report, as it printed
@@ -73,7 +76,7 @@ Composes the next release, as a proposal the author accepts or cuts.
    project, in their language, for someone who is not a developer:
 
    ```text
-   <project> novo.
+   New <project>.
    <what they will notice, up to three lines>
    <how to get it, one line>
    ```
@@ -81,7 +84,7 @@ Composes the next release, as a proposal the author accepts or cuts.
    - **Three lines at most** of what changed, one sentence each, in everyday words: what they will see or can now do.
      No id, no version number, no word of the process, no emoji, no bold. A command only when they type it.
    - More than three → the three they will notice first; the rest stays in the changelog. Nothing they would
-     notice → one line: "Só consertos por dentro."
+     notice → one line: "Only fixes inside."
    - **How to get it** comes from `flow.md` (version and build). Not said there → ask the author, and offer to
      write it there.
    - It is sent only after the release is published: say so in one line above the block. The author sends it.

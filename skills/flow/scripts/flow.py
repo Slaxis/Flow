@@ -146,7 +146,7 @@ from ledger.energy import energy_line, energy_table, per_feature, short
 from step.engines import EFFORTS
 from sources.gitwatch import git, observe
 from sources.lang import T, languages, use, read as words_of
-from ledger.ledger import REVIEWED, ledger_lines
+from ledger.ledger import REVIEWED, keep_line, ledger_lines, unread_line
 from project.notes import keep_note, named as named_notes, note_table, take, waiting
 from pack.packview import blank, lettered, pipelines, told, view
 from project.plan import Plan, STATES, write_states
@@ -262,8 +262,11 @@ def cmd_notes(args, now: Plan) -> None:
         sys.exit(f"flow: --notes {e}; nothing written")
     tested_version = ".".join(map(str, named.pop())) if named else now["version"]
     rcs = verdicts(p, asked)
-    print(notes_line(*hand_test(p, now, tested_version, fates, kinds, args.conflicts, rcs, fixing)))
+    line, before = hand_test(p, now, tested_version, fates, kinds, args.conflicts, rcs, fixing)
+    said = [notes_line(line, before), *filter(None, [unread_line(p)])]  # all that reads the ledger comes before the line is written (F242)
+    keep_line(p, line)
     take(p, loose)
+    print("\n".join(said))
     print("\n".join(verdict_lines(rcs)), end="\n" if rcs else "")
     sat = satisfaction_line(satisfaction(p))
     if sat and not p.result_only:

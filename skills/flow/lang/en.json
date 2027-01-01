@@ -498,6 +498,7 @@
   "releases.no_id.one": "{n} open release has no id yet: `/release ids` writes it in the roadmap, once.",
   "releases.none": "No open release: `/pack new` proposes the next one.",
   "releases.numbered": "Ids written in the roadmap: {names}.",
+  "releases.other_id": "the column Id of an open release holds something else: {ids}; nothing was written: an id is `L` and a number, as `L3`",
   "releases.review": "👀 in review",
   "releases.started": "🔨 started",
   "releases.test": "🧪 to test",

@@ -96,6 +96,8 @@ def number(p, now) -> list[dict]:
     bare = [r["name"] for r in open_rows(now) if not r["id"]]
     if same := sorted({n for n in bare if names.count(n) > 1}):
         raise ValueError(T("releases.namesakes", names=", ".join(same)))
+    if other := [r["Id"] for r in page.rows(releases) if r["Release"] in bare and r.get("Id", "").strip("`* —-")]:
+        raise ValueError(T("releases.other_id", ids=", ".join(other)))  # the author's own mark: it is not ours to replace
     if bare:
         page.widen(releases, "Id")
     for name in bare:

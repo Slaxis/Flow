@@ -1,6 +1,10 @@
 """Python, read with the `ast`: the name of a module, its imports, its functions and their paths."""
 import ast
 import os
+import sys
+from collections import defaultdict
+
+from .files import nearest
 
 
 def py_module_name(root, rel):
@@ -74,31 +78,53 @@ def py_analyze(text):
             if "__name__" in src and "__main__" in src:
                 has_main = True
     return {"imports": imports, "funcs": funcs, "classes": classes, "tests": tests, "asserts": asserts,
-            "has_main": has_main, "top": top}
+            "has_main": has_main, "top": top,
+            "has_code": not all(isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str)
+                                for n in tree.body)}
 
 
-def py_resolve(imp, importer_mod, is_pkg, index):
-    """Resolves an import to internal modules (a list of names)."""
-    name, level, names = imp
+def py_index(root, files):
+    """The files by the names they are imported by: the one of Python's rule, and the longer ones of the path, by which a folder
+    with no `__init__.py` is imported from above (F249). `paths`: the same by the whole path, where a relative import leads. A
+    folder with no `__init__.py` never has the name of one of the standard library: Python finds its own first."""
+    names, paths = defaultdict(list), {}
+    for rel in files:
+        whole = dotted(rel)
+        paths[whole] = [rel]
+        name = py_module_name(root, rel)
+        names[name].append(rel)
+        parts = whole.split(".")
+        for n in range(name.count(".") + 2, len(parts) + 1):
+            if parts[-n] not in sys.stdlib_module_names:
+                names[".".join(parts[-n:])].append(rel)
+    return names, paths
+
+
+def dotted(rel):
+    """The path of a file as a name; the folder, for its `__init__.py`."""
+    parts = rel[:-3].split("/")
+    return ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
+
+
+def imported_from(rel, name):
+    """The folder a file is imported from by this name; "" for the root."""
+    return "/".join(dotted(rel).split(".")[:-len(name.split("."))])
+
+
+def py_resolve(imp, rel, names, paths):
+    """The files of the repo an import leads to. One with the name of a module of the standard library is found before it only from
+    the folder of who imports, or from the root."""
+    name, level, wanted = imp
     if level:
-        base = importer_mod.split(".")
-        base = base if is_pkg else base[:-1]
-        base = base[: len(base) - (level - 1)] if level > 1 else base
-        full = ".".join([p for p in base + ([name] if name else []) if p])
-    else:
-        full = name
-    found = []
-    if names:
-        for n in names:
-            cand = f"{full}.{n}" if full else n
-            if cand in index:
-                found.append(cand)
+        folder = rel.split("/")[:-1]
+        if level - 1 > len(folder):  # above the repo
+            return []
+        names, name = paths, ".".join(folder[:len(folder) - level + 1] + ([name] if name else []))
+    elif name.split(".")[0] in sys.stdlib_module_names:
+        names = {c: near for c, files in names.items() if c.split(".")[0] == name.split(".")[0]
+                 and (near := [f for f in files if imported_from(f, c) in ("", os.path.dirname(rel))])}
+    found = [c for n in wanted or () if (c := f"{name}.{n}" if name else n) in names]
     if not found:
-        parts = full.split(".")
-        while parts:
-            cand = ".".join(parts)
-            if cand in index:
-                found.append(cand)
-                break
-            parts.pop()
-    return found
+        parts = name.split(".")
+        found = next(([c] for n in range(len(parts), 0, -1) if (c := ".".join(parts[:n])) in names), [])
+    return [nearest(names[c], rel) for c in found]

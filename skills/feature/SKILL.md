@@ -230,7 +230,7 @@ session → say so, and build here with `--dont-ask`.
     (the file of step 5: the line keeps the state before, what was recommended and the state after; a line is never edited later),
     with `--hostile bugs=<n>,old=<n>,known=<n>,hypotheses=<n>,questions=<n>,items=<n>,tokens=<n>` when the batch was
     reviewed (the sum of its features), and the `--effort`, the `--high` and the `--flags` the author typed for this batch (`--flags subagents,max` for the most parallel split).
-    Under its JSON line it prints **the block of the turn** (F142): the report opens with it, as it prints, with the 🗂️ lines that come
+    Under its JSON line it prints **the block of the turn** (F142): the report opens with it, as it prints, with the ⚪ and 🗂️ lines that come
     after it, when there are any (F239).
 17. **The report,** for someone about to try it, in the author's language, 40 lines at most, in the
     template of `flow.md`. With no template:
@@ -261,7 +261,7 @@ asking**; with `--verify`, what the verifier left;
 plan, with their ids, and its design questions, one line each; **Suggestions** `S1, S2`, each with the feature it
 came from; the questions still open, recommended answer first. Nothing in the report is a guess: each
 value to try and each test was run before it was written. What only a human can judge is marked "by hand
-only" or "by ear only".
+only" or "by ear only". With `explain: result`, the contract (section 9) says what leaves this template.
 
 ## Scope
 

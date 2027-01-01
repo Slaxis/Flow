@@ -1,6 +1,6 @@
 """The words Flow prints (T80, F47): one file per language in `../lang/`, the same keys in each. The scripts hold no
 text for the author: they ask for a text by its key, and it comes in the language of the project. A file holds
-`texts` (what is printed, with `{blanks}`; `key.one` is the form for n = 1), `headers` (the columns of the plan's
+`texts` (what is printed, with `{blanks}`; `key.one` is the form for n = 1, `key.result` the one for who wants only the result, F255), `headers` (the columns of the plan's
 tables, as that language writes them), the names of what the author or a skill types (`fates`, `kinds`,
 `remedies`) and `report`, the fixed words of the reports the skills write. This file depends on nothing."""
 from __future__ import annotations
@@ -23,10 +23,15 @@ def read(code: str) -> dict:
     return json.loads((FOLDER / f"{code}.json").read_text(encoding="utf-8"))
 
 
-def use(code: str | None) -> str:
-    """From here on the texts come in this language; one with no file falls back to English."""
+def use(code: str | None, result: bool = False) -> str:
+    """From here on the texts come in this language; one with no file falls back to English. With `result`, for who never
+    programmed (F255), a text with a `key.result` is that one, for any n."""
     code = code if code in languages() else FALLBACK
-    _now.update(code=code, texts={**read(FALLBACK)["texts"], **read(code)["texts"]})
+    texts = {**read(FALLBACK)["texts"], **read(code)["texts"]}
+    if result:
+        own = {k.removesuffix(".result"): text for k, text in texts.items() if k.endswith(".result")}
+        texts = {k: text for k, text in texts.items() if k.removesuffix(".one") not in own} | own
+    _now.update(code=code, texts=texts)
     return code
 
 
@@ -41,6 +46,12 @@ def T(key: str, /, **blanks) -> str:
     text = texts.get(f"{key}.one") if blanks.get("n") == 1 else None
     text = texts[key] if text is None else text
     return text.format(**blanks) if blanks else text
+
+
+def state_word(state: str) -> str:
+    """A state as the tables show it: its own name, or what it means to who wants only the result."""
+    current()
+    return _now["texts"].get(f"state.{state}", state)
 
 
 def names(group: str, key: str) -> tuple[str, ...]:

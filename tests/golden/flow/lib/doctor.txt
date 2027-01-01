@@ -1,21 +1,29 @@
 ### 🩺 Flow doctor · 🧮 Contas · v0.2.0
 
-✅ **tranquilo** · 1 release medido
+⚪ **tranquilo no que foi lido** · 1 release medido
 
 Limiares deste projeto: 💊 1.5 · ⚠️ 2.5 · 🛑 3.5 (o padrão é 💊 1 · ⚠️ 2 · 🛑 3).
 
 - ⚪ não achei `project.godot`: os nomes que gdscript tira dele ficaram de fora. Podem estar errados: ciclos, propagação, cobertura de testes, código morto, massa (mediana), massa (p90). Diga onde eles estão em `.claude/canon/languages/gdscript.json`
+- ⚪ os arquivos que a página `painel/index.html` carrega funcionam juntos, e não consegui ver como. Sem medida: ciclos, propagação, massa (mediana), massa (p90)
+- ⚪ o git não abriu este projeto (detected dubious ownership in repository), e a história dele não foi lida. Sem medida: commits cruzados. Arquivos que o git deixa de fora podem ter sido contados
 - ⚪ enquanto isso, nenhum remédio é pedido por cobertura de testes, código morto: sem esses nomes, só podem parecer piores do que são
+- ⚪ nenhum remédio é pedido por ciclos, propagação, commits cruzados, massa (mediana), massa (p90): não foram lidas, e ninguém sabe como estão
 
 **📋 Dossiê**
 
 | Medida | Solidez | Histórico | Hoje | Urgência | Nível |
 |---|:-:|---|:-:|:-:|:-:|
+| ciclos | ●●●●● | `·` | — ⚪ | — | ⚪ |
+| propagação | ●●●○○ | `·` | — ⚪ | — | ⚪ |
+| commits cruzados | ●●●○○ | `·` | — ⚪ | — | ⚪ |
 | cobertura de testes | ●●○○○ | `·` | 58% ⚪ | — | ⚪ |
 | código morto | ●●○○○ | `·` | 4 ⚪ | — | ⚪ |
-| **nota do canon** | | `▂` | 82% | | |
+| massa (mediana) | ●○○○○ | `·` | — ⚪ | — | ⚪ |
+| massa (p90) | ●○○○○ | `·` | — ⚪ | — | ⚪ |
+| **nota do canon** | | `▅` | 49% | | |
 
-`0.2.0` → `0.2.0` · barra alta é longe do verde · `·` é sem medida · sem alerta nestes releases: ciclos, propagação, commits cruzados, excesso de complexidade, massa (mediana), massa (p90)
+`0.2.0` → `0.2.0` · barra alta é longe do verde · `·` é sem medida · sem alerta nestes releases: excesso de complexidade
 
 **📜 Episódios**
 

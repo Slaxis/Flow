@@ -59,7 +59,7 @@ Composes the next release, as a proposal the author accepts or cuts.
 3. **The validation** of `flow.md` on the integration branch, once. **The canon:** when the ledger has no
    `kind: canon` line for this version (a release composed by `--plan`, not by `/feature --release`), run
    `FLOW --canon "<release name>"` now. Its block goes in the PR body and in the report, as it printed
-   (contract, section 9).
+   (contract, section 9; with `explain: result`, in neither).
 4. **The PR to stable:** title `<version> <release name>`, body with the packs, the features and the hand
    test. Bare: print it and the compare URL. With `--act`: open it, and merge it only when the user
    named the merge in this request (`/release --close --act merge`), with a merge commit.

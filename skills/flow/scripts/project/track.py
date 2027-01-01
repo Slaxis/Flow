@@ -6,7 +6,7 @@ import re
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from sources.lang import T, names
+from sources.lang import T, names, state_word
 
 BUILT = ("built", "review", "dev", "done")  # what no longer waits to be built
 
@@ -120,10 +120,10 @@ def track_table(now) -> list[str]:
     out = [T("track.title", ahead=len(ahead), rest=len(rest)), "", T("track.columns"),
            "|:-:|---|---|---|---|"]
     room = max(5, 10 - len(ahead))  # the first 10 of the plan, at least
-    row = lambda n, i: (f"| {n} | {i} | {now['names'].get(i) or now['titles'].get(i, '')[:80]} | {now['state'][i]} | "
+    row = lambda n, i: (f"| {n} | {i} | {now['names'].get(i) or now['titles'].get(i, '')[:80]} | {state_word(now['state'][i])} | "
                         f"{now['deps'].get(i, '')} |")
     out += [row(n, i) for n, i in enumerate(ahead, 1)]
-    out.append(f"| ◆ | **{to}** | {T('track.pointer_row')} | {now['state'][to]} | |" if to else
+    out.append(f"| ◆ | **{to}** | {T('track.pointer_row')} | {state_word(now['state'][to])} | |" if to else
                f"| ◆ | — | {T('track.no_pointer')} | | |")
     out += [row(n, i) for n, i in enumerate(rest[:room], len(ahead) + 1)]
     if len(rest) > room:

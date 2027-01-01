@@ -38,6 +38,11 @@ class Project:
         self.provers = [n.lower() for n in named if isinstance(n, str)] if isinstance(named, list) else []
 
     @property
+    def result_only(self) -> bool:
+        """`explain: result`, of who never programmed (F255): no canon, no S̄ and no branch in what they read."""
+        return self.cfg.get("explain") == "result"
+
+    @property
     def language(self) -> str:
         """The language Flow prints in here (F47): `language` of flow.json; with none, the one the plan is written
         in, by the headers of its tables; with no plan to tell it by, English."""

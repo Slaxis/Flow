@@ -5,6 +5,7 @@ import xml.etree.ElementTree as ET
 
 from . import machine
 from ..graph import reach
+from ..languages import lang_of, strip_code
 
 
 def coverage_xml(root):
@@ -41,10 +42,20 @@ def test_reach(edges, sedges, texts, src_set, test_graph):
     return {"direct": direct & src_set, "reached": reached & src_set}
 
 
+@machine("to_reach", block=("code", "tests"))
+def owing_a_test(src_set, py_meta, texts, languages):
+    """The code files the tests must reach: one with nothing but its docstring or comments has nothing to test (F253)."""
+    def has_code(f):
+        return py_meta[f]["has_code"] if f in py_meta else \
+            bool(re.sub(r'""|[\s;]', "", strip_code(texts[f], lang_of(f, languages))))
+    return {"to_reach": {f for f in src_set if has_code(f)}}
+
+
 @machine("tests", block=("code", "tests"))
-def test_measures(root, top, info, by_kind, py_meta, lang_cases, src_set, test_graph, direct, reached):
+def test_measures(root, top, info, by_kind, py_meta, lang_cases, to_reach, test_graph, direct, reached):
     """The tests beside the code: how many, how large, and how much of the code they reach (C7)."""
-    untested = sorted(src_set - reached, key=lambda f: (-info[f]["tokens"], f))
+    direct, reached = direct & to_reach, reached & to_reach
+    untested = sorted(to_reach - reached, key=lambda f: (-info[f]["tokens"], f))
     n_tests = sum(py_meta[t]["tests"] for t in test_graph if t in py_meta)
     n_asserts = sum(py_meta[t]["asserts"] for t in test_graph if t in py_meta)
     src_tok = by_kind["source"]["tokens"]
@@ -56,10 +67,10 @@ def test_measures(root, top, info, by_kind, py_meta, lang_cases, src_set, test_g
         "asserts_per_test_py": round(n_asserts / n_tests, 2) if n_tests else None,
         "test_cases_js": lang_cases.get("javascript", 0),
         "test_cases_by_language": lang_cases,
-        "source_modules_in_graph": len(src_set),
+        "source_modules_in_graph": len(to_reach),
         "imported_directly_by_tests": len(direct),
         "reached_by_tests": len(reached),
-        "reached_ratio": round(len(reached) / len(src_set), 2) if src_set else None,
+        "reached_ratio": round(len(reached) / len(to_reach), 2) if to_reach else None,
         "untested_tokens": sum(info[f]["tokens"] for f in untested),
         "untested_largest": [{"file": f, "tokens": info[f]["tokens"]} for f in untested[:top]],
         "coverage_xml": coverage_xml(root),

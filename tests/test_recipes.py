@@ -80,6 +80,18 @@ class RecipeTest(Project):
         found = self.born(**{"toolshed/domain/loan.py": "from toolshed.clock import Clock\n\n\nclass Loan:\n    clock = Clock\n"})
         self.assertNotEqual(found["graph"]["package_cycles"], [])
 
+    def test_what_draws_a_page_loose_beside_who_adds_the_routes_closes_a_cycle_the_order_does_not_see(self):
+        """F255: seen in the start of T107. In `api/pages`, as the recipe has it, there is none."""
+        adds = "from toolshed.api.routes import loans\n\n\nclass Application:\n    routes = [loans.add_loan]\n"
+        draws = "class ShelfPage:\n    pass\n"
+        for page, cycles in (("toolshed/api/shelf_page.py", 1), ("toolshed/api/pages/shelf_page.py", 0)):
+            with self.subTest(page):
+                module = page.removesuffix(".py").replace("/", ".")
+                found = self.born(**{"toolshed/api/application.py": adds, page: draws,
+                                     "toolshed/api/routes/loans.py": f"from {module} import ShelfPage\n" + ROUTE.replace("Lender(box.loans)", "ShelfPage(Lender(box.loans))")})
+                self.assertEqual((len(found["graph"]["package_cycles"]), found["layers"]["violations"]), (cycles, 0))
+                (self.root / page).unlink()
+
     def test_an_import_against_the_order_of_the_recipe_is_named(self):
         found = self.born(**{"toolshed/domain/loan.py": "from toolshed.storage.loan_store import LoanStore\n\n\nclass Loan:\n    store = LoanStore\n"})
         self.assertGreater(found["layers"]["violations"], 0)

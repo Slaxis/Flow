@@ -35,6 +35,9 @@ COMMANDS = {
 
 # The same folder driven in another mode: the app has a release ready and a test that asked a correction (F61).
 IN_MANUAL = {"flow/app/manual-next.txt": ("app", ["--next"])}
+# And read by who never programmed (F255): the same plan, with no canon, no S̄ and no branch.
+RESULT = {f"flow/result/app/{name}.txt": ("app", args) for name, args in
+          {"header": [], "next": ["--next"], "auto-go": ["--auto", "--go"], "brief-pack": ["--brief", "P4"], "leap": ["--leap"]}.items()}
 
 
 # The commands that read the standard input, with what the skill would send: the split of a batch (F200).
@@ -42,10 +45,10 @@ FILES = {"F7": {"files": ["src/total.py"]}, "F8": {"files": ["src/total.py"]}, "
 SENT = [("app", ["--split", "T2,F9"]), ("app", ["--split", "T2,F9,F7,F8", "--flags", "subagents,max"])]
 
 
-def in_manual(root: Path, folder: str, args: list[str]) -> str:
+def set_to(root: Path, folder: str, args: list[str], **cfg) -> str:
     path = root / folder / ".claude" / "flow.json"
     was = path.read_bytes()
-    path.write_text(json.dumps({**json.loads(was), "mode": "manual"}), encoding="utf-8")
+    path.write_text(json.dumps({**json.loads(was), **cfg}), encoding="utf-8")
     try:
         return run(root, folder, args)
     finally:
@@ -168,7 +171,8 @@ class ExampleTest(unittest.TestCase):
         cls.root = Path(cls.tmp.name)
         build_vila(cls.root)
         cls.out = {name_of(f, a): run(cls.root, f, a) for f, cmds in COMMANDS.items() for a in cmds}
-        cls.out.update({name: in_manual(cls.root, f, a) for name, (f, a) in IN_MANUAL.items()})
+        cls.out.update({name: set_to(cls.root, f, a, mode="manual") for name, (f, a) in IN_MANUAL.items()})
+        cls.out.update({name: set_to(cls.root, f, a, explain="result") for name, (f, a) in RESULT.items()})
         cls.out.update({sent_name(f, a): run(cls.root, f, a, sent=sent_of(a)) for f, a in SENT})
         cls.english = in_english(cls.root)
         cls.out.update(cls.english)
@@ -188,7 +192,7 @@ class ExampleTest(unittest.TestCase):
                 golden.check(self, name, text)
 
     def test_every_command_of_the_example_is_recorded(self):
-        self.assertEqual(len(self.out), 2 * (sum(map(len, COMMANDS.values())) + len(SENT)) + len(IN_MANUAL), "two commands share one file")
+        self.assertEqual(len(self.out), 2 * (sum(map(len, COMMANDS.values())) + len(SENT)) + len(IN_MANUAL) + len(RESULT), "two commands share one file")
         self.assertEqual(recorded_names(), set(self.out), "an output recorded with no command, or the reverse")
 
     def test_the_output_does_not_change_with_the_hash_seed(self):
@@ -224,6 +228,12 @@ class ExampleTest(unittest.TestCase):
         auto = [json.loads(self.out[name_of(f, ["--auto"])]) for f in ("app", "lib")]
         self.assertEqual([a["kind"] for a in auto], ["plan", "publish"], "semi stops on the plan; ship pr on the PR")
         self.assertIn("pasta não existe", self.out[name_of(".", ["--workspace"])])
+
+    def test_who_never_programmed_reads_no_canon_no_satisfaction_number_and_no_branch(self):
+        for name in RESULT:
+            with self.subTest(name):
+                self.assertNotRegex(self.out[name], r"S̄|\bdev\b|[Cc]anon|cânone|doctor|\bbranch")
+        self.assertIn("Dividir\n", self.out["flow/result/app/brief-pack.txt"], "the title is the short name, and the approved lines stay in the plan")
 
     def test_the_workspace_says_next_what_next_says_in_each_project(self):
         rows = {l.split(" | ")[0].lstrip("| "): l.rstrip(" |").split(" | ")[-1]

@@ -681,6 +681,25 @@ class FlowTest(unittest.TestCase):
         go = json.loads(self.run_flow("--auto", "--go"))
         self.assertNotIn("explain", go, "a step that goes on needs no reason to stop")
 
+    def test_who_never_programmed_reads_no_canon_no_satisfaction_number_and_no_branch(self):
+        """F255: `explain: result`. What is left out of the screen is measured and kept all the same."""
+        self.direct()
+        self.set_cfg(explain="result", language="en", branches={"integration": "dev", "stable": "main", "feature": "feature/"})
+        self.set_states(F2="dev", F3="dev", F4="dev")
+        st = self.auto()
+        self.assertIn("only you know", st["explain"])
+        self.assertIn("where", st)
+        self.assertEqual(st["why"], "try what was built and tell me what you thought: `/flow <what you thought>`")
+        for said in (self.run_flow(), self.run_flow("--next"), self.run_flow("--brief", "Second")):
+            for word in (r"\bdev\b", "S̄", "canon", "doctor", r"\bbranch"):
+                self.assertNotRegex(said, word)
+        self.assertIn("for you to try", self.run_flow("--brief", "Second"))
+        said = self.run_flow("--notes", "0.1.0", "--fates", "approved=2,added=1", "--kinds", "correction=1", "--flags", "no-tips")
+        self.assertNotRegex(said, "S̄|Sₜ|0[.]")
+        self.assertNotIn("canon", self.run_flow("--canon", "Second"))
+        kept = [json.loads(l)["kind"] for l in (self.dir / ".claude" / "flow-ledger.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertIn("canon", kept, "measured and kept")
+
     def test_every_stop_of_the_automatic_flow_has_its_plain_reason(self):
         sys.path.insert(0, str(SCRIPT.parent))
         self.addCleanup(sys.path.remove, str(SCRIPT.parent))
@@ -2670,7 +2689,7 @@ class DocsTest(unittest.TestCase):
         skill = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")
         guided = skill[skill.index("**The first project, guided (F18).**"):]
         guided = guided[:guided.index("\n\n")]
-        for word in ("`mode: auto`", "`explain: plain`", "`git init`", "what do you want to build?",
+        for word in ("`mode: auto`", "`explain: result`", "`git init`", "what do you want to build?",
                      "flow-commands.html"):
             self.assertIn(word, guided)
         self.assertIn("**What you just did**", skill, "the first release ends telling the cycle it went round")
@@ -3251,6 +3270,26 @@ class DocsTest(unittest.TestCase):
         rule = self.no_project()
         return rule[rule.index("is **the start**"):rule.index("The other three write nothing there")]
 
+    def test_the_start_leaves_nothing_of_the_plan_to_guess(self):
+        """F255: what the two rounds had to guess: the name of the first pack, where the approved lines stay, "Later", `dev` and the version."""
+        start = " ".join(self.start().split())
+        for said in ("The name is a short one, up to 40 characters", "the lines go whole after it, in brackets in the same cell",
+                     "what `--verify` reads the build against", 'Each thing of "Later" becomes an item too, in a pack after `P1`'):
+            self.assertIn(said, start)
+        skill = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")
+        init = " ".join(skill[skill.index("## 5. `/flow init`"):].split())
+        for said in ("in every preset that names one", "`git init -b main`, then `dev`", "`VERSION`, born `0.0.0`", "makes it `0.0.1`"):
+            self.assertIn(said, init)
+
+    def test_a_report_for_who_never_programmed_ends_with_one_request(self):
+        skills = SCRIPT.parents[2]
+        contract = " ".join((skills / "flow" / "contract.md").read_text(encoding="utf-8").split())
+        rule = contract[contract.index("- **`explain: result`**"):contract.index("## 10. The workspace")]
+        for said in ("holds over the template of any skill", "the canon", "`S̄`", "the name of a branch", "never add them back", "**It ends with one request,**"):
+            self.assertIn(said, rule)
+        for name in ("flow", "feature", "release"):
+            self.assertIn("`explain: result`", (skills / name / "SKILL.md").read_text(encoding="utf-8"), name)
+
     def questions(self):
         rows = [[c.strip() for c in line.strip().strip("|").split("|")]
                 for line in self.start().splitlines() if line.strip().startswith("|")]
@@ -3284,7 +3323,7 @@ class DocsTest(unittest.TestCase):
     def test_each_level_of_who_programs_sets_something_of_its_own(self):
         # Two options that set the same thing would be one option: the choice would change nothing.
         sets = self.questions()["Do you program?"][1]
-        for level, kept in (("never", "`explain: plain`, `mode: auto`"), ("A little", "`explain: plain`, `mode: semi`"),
+        for level, kept in (("never", "`explain: result`, `mode: auto`"), ("A little", "`explain: plain`, `mode: semi`"),
                             ("Developer", "`explain: short`")):
             self.assertIn(f"{level} → {kept}", sets[0].lower() + sets[1:] if level == "never" else sets)
         start = " ".join(self.start().split())

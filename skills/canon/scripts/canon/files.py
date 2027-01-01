@@ -35,6 +35,16 @@ def list_files(root, use_git):
     return sorted(out)
 
 
+def nearest(files, rel):
+    """Of the files that answer for one name, the nearest to `rel` by their folders: the one beside it, then the one with more
+    folders in common, then the less deep; of two alike, the first."""
+    here = rel.split("/")[:-1]
+    def near(file):
+        there = file.split("/")[:-1]
+        return there == here, len(os.path.commonprefix([there, here])), -len(there)
+    return max(files, key=near)
+
+
 def read_text(path):
     try:
         with open(path, "rb") as f:

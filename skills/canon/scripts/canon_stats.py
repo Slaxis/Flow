@@ -28,15 +28,15 @@ if HERE not in sys.path:  # `python -P` and PYTHONSAFEPATH leave the folder of t
     sys.path.insert(0, HERE)
 
 from canon.board import run_machines, show_pipeline  # noqa: E402
-from canon.machines import code, history, objects, reading, report, tests  # noqa: E402
+from canon.machines import code, history, objects, reading, report, tests, unread  # noqa: E402
 
 GIVEN = ("root", "layers_path", "top", "use_git", "since")  # what `analyze` puts on the board before any machine runs
 # Every machine of the canon. Inside a level of the pipeline the order is the order of this list.
 MACHINES = [
     reading.read_files, reading.sizes, reading.python_graph, reading.language_graphs, reading.whole_graph,
     reading.source_graph, code.module_measures, code.package_measures, code.layer_measures, code.programs, tests.test_reach,
-    tests.test_measures, code.dead_code, history.history, code.function_measures, code.duplicated_code,
-    objects.objects,
+    tests.owing_a_test, tests.test_measures, code.dead_code, history.history, code.function_measures, code.duplicated_code,
+    objects.objects, unread.other_reading, unread.unread,
     report.summarize, report.size_section, report.graph_section, report.report]
 
 

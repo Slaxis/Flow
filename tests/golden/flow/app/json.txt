@@ -199,7 +199,7 @@
    "release": "A feira no bolso"
   },
   "P4": {
-   "name": "Dividir",
+   "name": "Dividir ([D] 2026-11-22: \"🎯 Entendi: dividir a conta da feira. 🏄 Primeiro: ver quanto cada um paga. ⏭️ Depois: cobrar pelo celular.\")",
    "features": [
     "F6",
     "F7",

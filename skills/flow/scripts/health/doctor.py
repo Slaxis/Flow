@@ -9,7 +9,7 @@ import math
 
 from sources.lang import T, name as said_as
 from ledger.ledger import ledger_lines
-from health.scoreboard import (CANON_MEASURES, SAME_FACT, _measure, blind_lines, blind_spots, canon_score, health, measure_name, release_canons,
+from health.scoreboard import (CANON_MEASURES, SAME_FACT, _measure, blind_lines, blind_spots, canon_score, health, measure_name, not_read, release_canons,
                         remedy_line, zone)
 
 # The urgency of a measure: its solidity (1 to 5) times the distance from green it would have HORIZON releases
@@ -79,9 +79,10 @@ def chart(visits: list[dict], limits: tuple = LIMITS, horizon: float = HORIZON) 
     still where it was. The one exception is a measure warned only for rising, quiet where it stands: to stop was
     the target it was given, and when it stops the warning ends. A release that did not take the measure has no
     point, and changes nothing: `now` is the last point there is, taken at the release `at`, and `stale` says that
-    it is not the last release. A measure in doubt (F186) shows its value and has no urgency; the next release that
-    takes it for sure starts again, as the first."""
-    in_doubt = [FALSE_ALARM & {m for b in blind_spots(v) for m in b["measures"] if isinstance(m, str)} for v in visits]
+    it is not the last release. A measure in doubt (F186) shows its value and has no urgency, and one that was
+    not read (F249) has no value either: nothing is asked by what it was before. The next release that takes it for sure
+    starts again, as the first."""
+    in_doubt = [FALSE_ALARM & {m for b in blind_spots(v) for m in b["measures"] if isinstance(m, str)} | not_read(v) for v in visits]
     rows = []
     for field, _, good, unit, solid, green, red in CANON_MEASURES:
         if field in SAME_FACT:
@@ -90,10 +91,10 @@ def chart(visits: list[dict], limits: tuple = LIMITS, horizon: float = HORIZON) 
         for i, visit in enumerate(visits):
             x = (visit.get("summary") or {}).get(field)
             z = health(x, good, green, red)
-            if z is None:
+            d = None if z is None else 1 - z
+            if z is None and field not in in_doubt[i]:
                 points.append(None)
                 continue
-            d = 1 - z
             if field in in_doubt[i]:
                 now, last, at = {"x": x, "d": d, "urgency": 0.0, "level": QUIET, "zone": DOUBT, "doubt": True}, None, i
                 points.append(now)
@@ -347,7 +348,9 @@ def screen(title: str, found: dict | None, shape: str | None = None) -> list[str
     if found is None:
         return [T("canon.none")]
     start = max(0, found["releases"] - WINDOW)
-    head = f"{MARK[found['level']]} **{T('doctor.level.' + str(found['level']))}** · " + T("doctor.measured", n=found["releases"])
+    half = found["level"] == QUIET and any(r["now"] and r["now"]["x"] is None for r in found["rows"])  # nobody saw the rest (F249)
+    head = (f"{DOUBT} **{T('doctor.level.unread')}** · " if half else f"{MARK[found['level']]} **{T('doctor.level.' + str(found['level']))}** · ") \
+        + T("doctor.measured", n=found["releases"])
     if found["since"]:
         head += " · " + T("doctor.in_alert", n=found["since"])
     # what the project chose is said, so each level is read by it
@@ -355,7 +358,8 @@ def screen(title: str, found: dict | None, shape: str | None = None) -> list[str
         + [T("doctor.horizon", n=found["horizon"], standard=HORIZON)] * (found["horizon"] != HORIZON)
     own = [" ".join(own), ""] if own else []
     if found["blind"]:
-        doubted = [r["name"] for r in found["rows"] if r["now"] and r["now"].get("doubt")]
-        own += [*found["blind"], *([T("doctor.doubt", names=", ".join(doubted))] if doubted else []), ""]
+        doubted = [r for r in found["rows"] if r["now"] and r["now"].get("doubt")]
+        seen, unread = (", ".join(r["name"] for r in doubted if (r["now"]["x"] is None) == none) for none in (False, True))
+        own += [*found["blind"], *([T("doctor.doubt", names=seen)] if seen else []), *([T("doctor.unread", names=unread)] if unread else []), ""]
     return [T("doctor.title", title=title, v=found["versions"][-1]), "", head, "", *own,
             *_dossier(found, start), "", *_episodes(found, start), "", *_treatment(found, shape)]

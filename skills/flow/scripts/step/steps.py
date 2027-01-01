@@ -135,7 +135,7 @@ def suggest(now: Plan) -> str:
     return step or _work_hint(p, pl, doing, todo, waiting)
 
 
-# Why each stop of the automatic /flow exists, in everyday words, for a project with `explain: plain` (F17).
+# Why each stop of the automatic /flow exists, in everyday words, for a project with `explain: plain` or `result` (F17).
 # Each is the text `explain.<kind>` of the language.
 EXPLAIN = ("test", "retest", "plan", "publish", "empty", "remedy")
 # The cycle of the cheat sheet, and the place of each kind of step in it: with `explain: plain`, every step
@@ -225,7 +225,7 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None,
     ask = st.pop("ask", None)
     if p.mode == "semi":
         _wait_for_yes(st, ask, go)
-    if p.cfg.get("explain") == "plain":
+    if p.cfg.get("explain") in ("plain", "result"):
         st["where"] = where(st["kind"], st["run"])
         if st["stop"]:
             st["explain"] = T(f"explain.{st['kind']}")

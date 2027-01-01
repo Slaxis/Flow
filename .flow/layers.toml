@@ -10,8 +10,10 @@ order = ["canon_base", "canon_read", "canon_machines", "canon_cli",
 # line, which lists the machines. It imports nothing of Flow's other scripts, nor they of it.
 canon_base = ["skills/canon/scripts/canon/__init__.py", "skills/canon/scripts/canon/board.py", "skills/canon/scripts/canon/stats.py",
               "skills/canon/scripts/canon/files.py", "skills/canon/scripts/canon/graph.py",
-              "skills/canon/scripts/canon/python.py", "skills/canon/scripts/canon/layers.py"]
-canon_read = ["skills/canon/scripts/canon/languages.py", "skills/canon/scripts/canon/ids.py", "skills/canon/scripts/canon/git.py"]
+              "skills/canon/scripts/canon/python.py", "skills/canon/scripts/canon/layers.py",
+              "skills/canon/scripts/canon/names.py"]
+canon_read = ["skills/canon/scripts/canon/languages.py", "skills/canon/scripts/canon/ids.py", "skills/canon/scripts/canon/git.py",
+              "skills/canon/scripts/canon/pages.py"]
 canon_machines = ["skills/canon/scripts/canon/machines/**"]
 canon_cli = ["skills/canon/scripts/canon_stats.py"]
 update = ["skills/flow/scripts/update.py"]

@@ -25,7 +25,7 @@ PRESETS = {
 }
 # The values each field of a preset may take; anything else is read by no part of Flow.
 ALLOWED = {"ship": ("pr", "direct"), "provider": ("github", "none"), "tracker": ("none", "github", "jira"),
-           "origin": ("harvested", "planned"), "mode": ("manual", "semi", "auto"), "explain": ("short", "plain")}
+           "origin": ("harvested", "planned"), "mode": ("manual", "semi", "auto"), "explain": ("short", "plain", "result")}
 
 
 def preset_drift(p: "Project") -> list[str]:

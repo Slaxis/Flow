@@ -1,0 +1,11 @@
+### ◆ A trilha · 0 até o ponteiro, 4 depois
+
+| # | Id | O quê | Estado | Depende de |
+|:-:|---|---|---|---|
+| ◆ | **F5** | o ponteiro: aqui o release é montado e testado | para você experimentar | |
+| 1 | F7 | dividir o total em partes iguais | ainda não | F6, R2 |
+| 2 | F8 | arredondar a parte de cada um | ainda não | F7, R3 |
+| 3 | T2 | o build do aparelho num comando | em construção |  |
+| 4 | F9 | uma ideia solta, ainda fora de todo pack | ainda não |  |
+
+👉 `/feature <o pack do 1º da lista> --dont-ask --subagents --verify` · o plano antes de construir: `/flow yes` constrói, `/flow <o que mudar>` ajusta o plano

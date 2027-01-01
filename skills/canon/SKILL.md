@@ -84,6 +84,9 @@ report opens, right after the mission, with one line per entry: the file, the me
 says where those names are in `<target>/.claude/canon/languages/<name>.json` (the `name` and the
 `autoload` block, or `"autoload": null` when there is none to read). The test coverage and the dead code of
 that run are no finding until then: without those links they can only look worse than they are.
+An entry with `why` (F249) is something that could not be read: how the plain `<script>` files of a page join (`scripts`), what the tests
+do in a page they open (`opened`), a repo git refuses to open (`git`, with its `reason`). Its measures are `null` in `summary`: say
+"not read", never 0 nor good, and take no finding from them. An entry with no measure changed nothing.
 
 ## Step 1. Identify what the repo is
 

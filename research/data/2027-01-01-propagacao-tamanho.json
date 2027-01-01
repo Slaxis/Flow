@@ -1,0 +1,142 @@
+{
+ "at": "2027-01-01",
+ "what": "F257: from how many code files the propagation says something. 13 of the author's projects, each measured at up to 46 versions of its history (the first 40 commits, one in two, then 25 spread to the last), by canon_stats, in clones",
+ "choice": "under 30 files, above the 10% of the green, the number is shown and asks for nothing",
+ "why": [
+  "in a project with no cycle and under 30 files a file reached 0.5 to 2.5 others (the medians by size), and 3 of 30 files is the 10%",
+  "a healthy tree of 7 files, each importing one, is over 10% by construction",
+  "counted by project, most of those with no cycle are over 10% at some version under 30 files, and few from 30 on"
+ ],
+ "limits": [
+  "one author",
+  "from 20 to 29 files few versions have no cycle",
+  "a tangle with no cycle in a project of 20 to 29 files is told later: by the mass, by a cycle, or at 30"
+ ],
+ "what_changes_today": {
+  "projects": 13,
+  "lose_the_remedy": 1,
+  "lose_the_measure_and_keep_the_remedy": 1,
+  "unchanged": 11
+ },
+ "by_size": [
+  {
+   "files": "2-9",
+   "all": {
+    "versions": 72,
+    "projects": 6,
+    "projects_over_10pct": 5,
+    "versions_over_10pct": 44,
+    "reached_by_a_file_median": 0.5
+   },
+   "no_cycle": {
+    "versions": 72,
+    "projects": 6,
+    "projects_over_10pct": 5,
+    "versions_over_10pct": 44,
+    "reached_by_a_file_median": 0.5
+   }
+  },
+  {
+   "files": "10-19",
+   "all": {
+    "versions": 57,
+    "projects": 8,
+    "projects_over_10pct": 6,
+    "versions_over_10pct": 25,
+    "reached_by_a_file_median": 1.0
+   },
+   "no_cycle": {
+    "versions": 54,
+    "projects": 7,
+    "projects_over_10pct": 5,
+    "versions_over_10pct": 22,
+    "reached_by_a_file_median": 1.0
+   }
+  },
+  {
+   "files": "20-29",
+   "all": {
+    "versions": 22,
+    "projects": 5,
+    "projects_over_10pct": 4,
+    "versions_over_10pct": 21,
+    "reached_by_a_file_median": 3.7
+   },
+   "no_cycle": {
+    "versions": 5,
+    "projects": 4,
+    "projects_over_10pct": 3,
+    "versions_over_10pct": 4,
+    "reached_by_a_file_median": 2.5
+   }
+  },
+  {
+   "files": "30-39",
+   "all": {
+    "versions": 62,
+    "projects": 7,
+    "projects_over_10pct": 4,
+    "versions_over_10pct": 45,
+    "reached_by_a_file_median": 5.8
+   },
+   "no_cycle": {
+    "versions": 32,
+    "projects": 3,
+    "projects_over_10pct": 1,
+    "versions_over_10pct": 20,
+    "reached_by_a_file_median": 5.8
+   }
+  },
+  {
+   "files": "40-59",
+   "all": {
+    "versions": 87,
+    "projects": 7,
+    "projects_over_10pct": 3,
+    "versions_over_10pct": 42,
+    "reached_by_a_file_median": 5.1
+   },
+   "no_cycle": {
+    "versions": 20,
+    "projects": 3,
+    "projects_over_10pct": 1,
+    "versions_over_10pct": 7,
+    "reached_by_a_file_median": 2.9
+   }
+  },
+  {
+   "files": "60-99",
+   "all": {
+    "versions": 48,
+    "projects": 7,
+    "projects_over_10pct": 3,
+    "versions_over_10pct": 16,
+    "reached_by_a_file_median": 6.7
+   },
+   "no_cycle": {
+    "versions": 4,
+    "projects": 3,
+    "projects_over_10pct": 0,
+    "versions_over_10pct": 0,
+    "reached_by_a_file_median": 6.3
+   }
+  },
+  {
+   "files": "100-",
+   "all": {
+    "versions": 100,
+    "projects": 4,
+    "projects_over_10pct": 3,
+    "versions_over_10pct": 45,
+    "reached_by_a_file_median": 11.2
+   },
+   "no_cycle": {
+    "versions": 0,
+    "projects": 0,
+    "projects_over_10pct": 0,
+    "versions_over_10pct": 0,
+    "reached_by_a_file_median": null
+   }
+  }
+ ]
+}

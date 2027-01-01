@@ -4,24 +4,25 @@
 
 Limiares deste projeto: 💊 0.5 · ⚠️ 1.5 · 🛑 2.5 (o padrão é 💊 1 · ⚠️ 2 · 🛑 3).
 
+- ⚪ o projeto ainda é pequeno: 11 arquivos de código. Com tão poucos, mexer em um sempre alcança boa parte dos outros, e a medida propagação parece alta sem ser problema. Ela passa a contar com 30 arquivos
+
 **📋 Dossiê**
 
 | Medida | Solidez | Histórico | Hoje | Urgência | Nível |
 |---|:-:|---|:-:|:-:|:-:|
 | ciclos | ●●●●● | `▁█` | 1 🔴 | 5.00 | 🛑 |
-| propagação | ●●●○○ | `▂▄` | 18% 🟡 | 3.00 | 🛑 |
 | commits cruzados | ●●●○○ | `▃▄` | 35% 🟡 | 2.50 | 🛑 |
 | cobertura de testes | ●●○○○ | `▁█` | 55% 🔴 | 2.00 | ⚠️ |
 | código morto | ●●○○○ | `▂▅` | 3 🟡 | 2.00 | ⚠️ |
 | excesso de complexidade | ●●●○○ | `▁▂` | 70 🟡 | 0.72 | 💊 |
-| **nota do canon** | | `▂▅` | 48% | | |
+| propagação | ●●●○○ | `··` | 18% ⚪ | — | ⚪ |
+| **nota do canon** | | `▂▅` | 46% | | |
 
 `0.1.0` → `0.2.0` · barra alta é longe do verde · `·` é sem medida · sem alerta nestes releases: arquivos grandes, massa (mediana), massa (p90)
 
 **📜 Episódios**
 
 - 🛑 ciclos · `0.2.0` (1 release) · **aberto**
-- 🛑 propagação · `0.2.0` (1 release) · **aberto**
 - 🛑 commits cruzados · `0.2.0` (1 release) · **aberto**
 - ⚠️ cobertura de testes · `0.2.0` (1 release) · **aberto**
 - ⚠️ código morto · `0.2.0` (1 release) · **aberto**
@@ -31,7 +32,7 @@ Limiares deste projeto: 💊 0.5 · ⚠️ 1.5 · 🛑 2.5 (o padrão é 💊 1 
 | # | Remédio | Trata | Hoje → alvo | Quando |
 |:-:|---|---|---|---|
 | 1 | `/canon testar` | cobertura de testes | 55% → 76% | 🛑 agora |
-| 2 | `/canon modularizar` | ciclos, propagação, commits cruzados | 1 → 0; 18% → 13%; 35% → 24% | 🛑 agora |
+| 2 | `/canon modularizar` | ciclos, commits cruzados | 1 → 0; 35% → 24% | 🛑 agora |
 | 3 | `/canon apagar` | código morto | 3 → 1 | ⚠️ agora |
 | 4 | `/canon simplificar` | excesso de complexidade | 70 → parar de piorar | 💊 quando quiser |
 

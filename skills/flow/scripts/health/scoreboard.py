@@ -138,6 +138,30 @@ def blind_lines(line: dict) -> list[str]:
     return out
 
 
+def small_lines(line: dict) -> list[str]:
+    """Why a measure was set aside by the size of the project; said where a remedy could be asked, not at each batch."""
+    summary = line.get("summary")
+    return [T("canon.small", n=summary["source_files"], name=measure_name(k), least=FEW) for k in too_small(summary)]
+
+
+# Under this many code files the propagation says how few they are, and not how they depend on each other: a file that reaches 3 others, as
+# in any small project in order, is over the green bound until they are 30 (F257; what was measured is in canon/references/principles.md).
+FEW = 30
+
+
+def too_small(summary: dict | None) -> set:
+    """The measures that say nothing in a project of so few files: the number is shown, and neither counts nor asks for anything."""
+    found = summary or {}
+    files, x = found.get("source_files"), found.get("propagation_cost")
+    green = next(m[5] for m in CANON_MEASURES if m[0] == "propagation_cost")
+    return {"propagation_cost"} if files is not None and x is not None and files < FEW and x > green else set()
+
+
+def left_out(line: dict) -> set:
+    """The measures of this canon that are no green, no red and no part of the score."""
+    return not_read(line) | too_small(line.get("summary"))
+
+
 def not_read(line: dict) -> set:
     """The measures of this canon with no value because of something not read, and not because there is nothing to measure."""
     return {m for b in blind_spots(line) for m in b["measures"] if isinstance(m, str) and (line.get("summary") or {}).get(m) is None}
@@ -184,7 +208,7 @@ def canon_score(summary: dict | None, over: set | None = None) -> float | None:
     num = den = 0.0
     for k, _, good, _, solid, green, red in CANON_MEASURES:
         z = health((summary or {}).get(k), good, green, red)
-        if z is None or k in SAME_FACT or (over is not None and k not in over):
+        if z is None or k in SAME_FACT or k in too_small(summary) or (over is not None and k not in over):
             continue
         w = solid.count("●")
         num, den = num + w * z, den + w
@@ -193,7 +217,7 @@ def canon_score(summary: dict | None, over: set | None = None) -> float | None:
 
 def measured(*summaries: dict | None) -> set:
     """The measures every one of these summaries has a value for."""
-    return {m[0] for m in CANON_MEASURES if all((s or {}).get(m[0]) is not None for s in summaries)}
+    return {m[0] for m in CANON_MEASURES if all((s or {}).get(m[0]) is not None and m[0] not in too_small(s) for s in summaries)}
 
 
 def score_line(q: float | None, before: float | None, same: tuple | None = None, new: list | None = None) -> str:
@@ -217,7 +241,7 @@ def canon_block(what: str, version: str, summary: dict, prev: dict | None, unrea
     the release before, judged by the principle: ▲ worse, ▼ better, = the same. It is pasted as it prints,
     right above the 🔒 line of the report; the rows that got worse are the canon's notes for /test-notes.
     The solidity prints on the first row of its group only (F37), so each weight reads as one merged cell. `unread`: the
-    measures not read, which are no green (F249)."""
+    measures left out, which are no green (F249, F257)."""
     since = T("canon.since", release=prev.get("release"), version=prev.get("version")) if prev else T("canon.first")
     rows, trend, zones, last = [], {"worse": 0, "better": 0, "same": 0}, {"🟢": 0, "🟡": 0, "🔴": 0}, None
     for k, _, good, unit, solid, green, red in CANON_MEASURES:
@@ -256,8 +280,8 @@ def _score_line(now: dict, before: dict | None) -> str:
 
 def canon_delta(line: dict, prev: dict | None) -> list[str]:
     """The block of a release's canon line, against the release before."""
-    blind = blind_lines(line)
-    return canon_block(line["release"], line["version"], line["summary"], prev, not_read(line)) + ([""] + blind if blind else [])
+    blind = blind_lines(line) + small_lines(line)
+    return canon_block(line["release"], line["version"], line["summary"], prev, left_out(line)) + ([""] + blind if blind else [])
 
 
 def feature_canon(p, line: dict) -> tuple[str | None, dict, dict]:
@@ -270,7 +294,7 @@ def feature_canon(p, line: dict) -> tuple[str | None, dict, dict]:
         return str(e) or type(e).__name__, {}, {}
     summary = data["summary"]
     line["canon"] = {m[0]: summary.get(m[0]) for m in CANON_MEASURES}
-    for k in ("funcs_complexity_over_10", "files_over_4k_tokens"):  # the series before T36 and F54
+    for k in ("source_files", "funcs_complexity_over_10", "files_over_4k_tokens"):  # the size (F257), and the series before T36 and F54
         line["canon"][k] = summary.get(k)
     return None, data["objects"], {"summary": summary, "blind_spots": data["graph"].get("blind_spots")}
 
@@ -309,7 +333,7 @@ def quadrants(p, last: int = 3) -> list[dict]:
         now = l.get("summary")
         q, sat = canon_score(now), satisfaction(p, upto=l.get("version"))
         row = {"release": name, "version": l.get("version"), "Q": q, "dQ": None, "S": sat and sat["S"],
-               "rho": None, "quadrant": None, "unread": sorted(not_read(l))}
+               "rho": None, "quadrant": None, "unread": sorted(left_out(l))}
         if q is not None and prev is not None:
             both = measured(now, prev)  # a measure added since is no change (T36)
             a, b = canon_score(now, both), canon_score(prev, both)

@@ -9,8 +9,8 @@ import math
 
 from sources.lang import T, name as said_as
 from ledger.ledger import ledger_lines
-from health.scoreboard import (CANON_MEASURES, SAME_FACT, _measure, blind_lines, blind_spots, canon_score, health, measure_name, not_read, release_canons,
-                        remedy_line, zone)
+from health.scoreboard import (CANON_MEASURES, SAME_FACT, _measure, blind_lines, blind_spots, canon_score, health, left_out, measure_name, release_canons,
+                        remedy_line, small_lines, too_small, zone)
 
 # The urgency of a measure: its solidity (1 to 5) times the distance from green it would have HORIZON releases
 # ahead if it kept getting worse as in the last one. A remedy takes one release to apply and one to confirm.
@@ -39,7 +39,8 @@ SAFETY_NET = "reached_by_tests_ratio"  # red, testing what exists comes before a
 FALSE_ALARM = {"reached_by_tests_ratio", "dead_candidates"}
 DOUBT = "⚪"
 STEP = {"n": 1, "%": 0.01, "k": 100}  # what the last digit printed of a measure is worth, by its unit
-ANSWERS = ("yes", "no")  # what the author says to the first remedy; kept for the release it was asked of
+# What was said to the first remedy, kept for the release it was asked of: the author's word, or that the code did not show what it treats.
+ANSWERS = ("yes", "no", "unconfirmed")
 
 
 def level_of(urgency: float, limits: tuple = LIMITS) -> int:
@@ -79,10 +80,10 @@ def chart(visits: list[dict], limits: tuple = LIMITS, horizon: float = HORIZON) 
     still where it was. The one exception is a measure warned only for rising, quiet where it stands: to stop was
     the target it was given, and when it stops the warning ends. A release that did not take the measure has no
     point, and changes nothing: `now` is the last point there is, taken at the release `at`, and `stale` says that
-    it is not the last release. A measure in doubt (F186) shows its value and has no urgency, and one that was
+    it is not the last release. A measure in doubt (F186) shows its value and has no urgency, as one of a project too small for it (F257), and one that was
     not read (F249) has no value either: nothing is asked by what it was before. The next release that takes it for sure
     starts again, as the first."""
-    in_doubt = [FALSE_ALARM & {m for b in blind_spots(v) for m in b["measures"] if isinstance(m, str)} | not_read(v) for v in visits]
+    in_doubt = [FALSE_ALARM & {m for b in blind_spots(v) for m in b["measures"] if isinstance(m, str)} | left_out(v) for v in visits]
     rows = []
     for field, _, good, unit, solid, green, red in CANON_MEASURES:
         if field in SAME_FACT:
@@ -204,7 +205,7 @@ def exam(p, limits: tuple = LIMITS, horizon: float = HORIZON) -> dict | None:
     return {"level": worst[-1], "since": since, "releases": len(visits), "release": visits[-1].get("release"),
             "limits": list(limits), "horizon": horizon,
             "versions": [v.get("version") for v in visits], "scores": [canon_score(v.get("summary")) for v in visits],
-            "blind": blind_lines(visits[-1]), "rows": rows, "episodes": episodes(rows, len(visits) - 1), "treatment": steps,
+            "blind": blind_lines(visits[-1]) + small_lines(visits[-1]), "small": sorted(too_small(visits[-1].get("summary"))), "rows": rows, "episodes": episodes(rows, len(visits) - 1), "treatment": steps,
             "answer": said(p, visits[-1].get("release"), steps, worst[-1])}
 
 
@@ -358,7 +359,7 @@ def screen(title: str, found: dict | None, shape: str | None = None) -> list[str
         + [T("doctor.horizon", n=found["horizon"], standard=HORIZON)] * (found["horizon"] != HORIZON)
     own = [" ".join(own), ""] if own else []
     if found["blind"]:
-        doubted = [r for r in found["rows"] if r["now"] and r["now"].get("doubt")]
+        doubted = [r for r in found["rows"] if r["now"] and r["now"].get("doubt") and r["field"] not in found["small"]]
         seen, unread = (", ".join(r["name"] for r in doubted if (r["now"]["x"] is None) == none) for none in (False, True))
         own += [*found["blind"], *([T("doctor.doubt", names=seen)] if seen else []), *([T("doctor.unread", names=unread)] if unread else []), ""]
     return [T("doctor.title", title=title, v=found["versions"][-1]), "", head, "", *own,

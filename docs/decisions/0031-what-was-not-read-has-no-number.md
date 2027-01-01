@@ -17,6 +17,8 @@ Status: accepted · 2026-12-31 · [P], from two hostile reviews and the round of
   be and was not read. A measure that lands in the same zone both times stands, so code no test can reach still reads red. One that
   would change zone has no value: not in the score, no zone, ⚪ in the block and in the doctor, with the reason in everyday words.
 - **The doctor asks nothing by a measure not read,** nor by what it was in a release before: that one may have been the guess.
+- [P] 2027-01-01 (F257) **Nor by one that says nothing at this size.** Above its green, the propagation of a project of fewer than 30 code files
+  shows its number with ⚪, out of the score, and the reason in everyday words: it says how few the files are. A cycle and code no test reaches are told at any size.
 - The autoloads of Godot (0028) stay as they are: there the value is shown, in doubt.
 
 ## What it costs

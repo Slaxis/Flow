@@ -135,7 +135,7 @@ def doctor_lines(p: Project) -> list[str]:
     """The alert of the process (F167): while a remedy is due and the author did not accept it, every header says
     to call the doctor; a refusal is said with it, and the alert goes on."""
     call = None if p.result_only else due(examined(p))  # who reads only the result meets it as a step (F255)
-    if not call or call["answer"] == "yes":
+    if not call or call["answer"] in ("yes", "unconfirmed"):
         return []
     refused = T("header.doctor_refused", on=call["on"]) if call["answer"] else ""
     return [f"{_alert(call)}{refused}: `/flow doctor`"]

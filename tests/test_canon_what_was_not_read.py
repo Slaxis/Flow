@@ -1,6 +1,7 @@
 """F249: where the canon could not read, it says so; where it can, it reads. A guess is never shown as a number."""
 import json
 import os
+import re
 import subprocess
 import sys
 import unittest
@@ -237,6 +238,13 @@ class SaidTest(Repo):
         self.assertIn("| ●●○○○ | test coverage | — → — ⚪ |", said)
         self.assertIn("measures not read", next(l for l in said.splitlines() if l.startswith("canon score")))
         self.assertIn("the files that the page `index.html` loads work together, and I could not see how. Not measured: cycles", said)
+
+    def test_the_score_in_the_quadrant_never_passes_for_a_whole_one(self):
+        self.keep(summary={"reached_by_tests_ratio": 0.0, "module_cycles": 0})
+        said = re.search(r"⚪ \d+ measures not read", self.flow("--canon", "One"))[0]
+        whole, short = self.flow("--quadrant").splitlines()[2:]
+        self.assertIn(said, short)
+        self.assertNotIn("⚪", whole)
 
     def test_the_doctor_asks_nothing_by_a_measure_not_read_whatever_it_read_before(self):
         self.keep(summary={"reached_by_tests_ratio": 0.0, "dead_candidates": 5})

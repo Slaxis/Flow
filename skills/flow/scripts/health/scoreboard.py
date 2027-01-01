@@ -309,7 +309,7 @@ def quadrants(p, last: int = 3) -> list[dict]:
         now = l.get("summary")
         q, sat = canon_score(now), satisfaction(p, upto=l.get("version"))
         row = {"release": name, "version": l.get("version"), "Q": q, "dQ": None, "S": sat and sat["S"],
-               "rho": None, "quadrant": None}
+               "rho": None, "quadrant": None, "unread": sorted(not_read(l))}
         if q is not None and prev is not None:
             both = measured(now, prev)  # a measure added since is no change (T36)
             a, b = canon_score(now, both), canon_score(prev, both)
@@ -330,5 +330,5 @@ def quadrant_table(rows: list[dict]) -> list[str]:
     for r in rows:
         dq = "—" if r["dQ"] is None else f"{r['dQ'] * 100:+.1f} pt"
         s = "—" if r["S"] is None else f"{face(r['S'])} {r['S']:.2f}"
-        out.append(f"| v{r['version']} {r['release']} | {pct(r['Q'])} | {dq} | {s} | {pct(r['rho'])} | {r['quadrant'] or '—'} |")
+        out.append(f"| v{r['version']} {r['release']} | {pct(r['Q'])}{unread_said(set(r['unread']))} | {dq} | {s} | {pct(r['rho'])} | {r['quadrant'] or '—'} |")
     return out

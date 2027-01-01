@@ -12,4 +12,4 @@
 - **No fim:** cada um sabe quanto pagar, sem sobrar centavo
 - **🏄 Teste:** feche uma feira de 10 reais entre 3; a soma das partes dá 10
 
-👉 o plano antes de construir: `/flow yes` constrói, `/flow <o que mudar>` ajusta o plano.
+👉 `/flow` · vai rodar `/feature [T2] --dont-ask --subagents --verify`: o teste da v0.2.3 pediu correções: termina o que está em andamento; A feira no bolso espera o teste seguinte.

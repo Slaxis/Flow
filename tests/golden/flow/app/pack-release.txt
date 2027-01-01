@@ -1,7 +1,7 @@
-### 📋 A feira no bolso · 1 de 1 pack pronto · 2 de 2 features
+### 📋 A feira no bolso · 0 de 1 pack pronto · 2 de 2 features
 
 | | Pack | O que você ganha | Feito | Espera |
 |---|---|---|:-:|---|
-| ✅ pronto | No bolso (P3) | guardar a lista no aparelho; abrir a lista sem internet | 2/2 |  |
+| ✋ com você | No bolso (P3) | guardar a lista no aparelho; abrir a lista sem internet | 2/2 | publicar na loja, com uma conta sua |
 
 Também aberto: Contas divididas.

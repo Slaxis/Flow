@@ -56,7 +56,9 @@ class GitTest(Repo):
         self.write({"a/x.py": "X = 1\n"})
         self.commit()
         self.assertEqual(self.canon()["history"]["commits"], 1)
-        with mock.patch.dict(os.environ, {"GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"}):  # git's own switch for "dubious ownership"
+        # git's own switch for "dubious ownership", with no config of the machine: the runners of GitHub trust every folder (`safe.directory = *`)
+        refused = {"GIT_TEST_ASSUME_DIFFERENT_OWNER": "1", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}
+        with mock.patch.dict(os.environ, refused):
             found = self.canon()
         self.assertFalse(found["history"]["available"])
         self.assertIn("dubious ownership", found["history"]["reason"])

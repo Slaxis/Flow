@@ -5,8 +5,9 @@ from __future__ import annotations
 import datetime as dt
 from pathlib import Path
 
+from sources.gitwatch import git
 from sources.lang import FALLBACK, T, key_of, read
-from ledger.ledger import keep_line, ledger_lines
+from ledger.ledger import ledger_lines
 
 FLOW = Path(__file__).resolve().parents[2]
 
@@ -76,8 +77,8 @@ def tally_line(t: dict[str, int]) -> str:
 
 def hand_test(p, now: dict, version: str, fates: dict[str, int], kinds: dict[str, int],
               conflicts: int, rcs: dict | None = None, asked: dict | None = None) -> tuple[dict, dict | None]:
-    """The hand test of a version (F20): the fates of its triage and the kinds of its work (F49), one `kind: notes`
-    line in the ledger with the satisfaction S_t, and the notes line before it, to compare. The findings of the
+    """The hand test of a version (F20): the fates of its triage and the kinds of its work (F49), in the `kind: notes`
+    line the ledger will keep, with the satisfaction S_t, and the notes line before it, to compare. It writes nothing (F242). The findings of the
     hostile review the author accepted while building, since the last test, come in as corrections already `fixed`.
     The canon's notes never come in here. `rcs` is the verdict of each library the project uses at an rc (F111).
     `asked`: the items of the plan that enter the round of fixes, when the triage names them: its corrections
@@ -96,8 +97,9 @@ def hand_test(p, now: dict, version: str, fates: dict[str, int], kinds: dict[str
         "notes": sum(fates.values()), "fates": fates, **t, "hostile": kinds.get("hostile", 0) + fixed, "fixed": fixed,
         "satisfaction": None if s is None else round(s, 3), "conflicts": conflicts,
         **({"rcs": rcs} if rcs else {}), **(asked or {}),
+        **({"head": head} if (head := git(p.root, "rev-parse", "HEAD")) else {}),  # the commit it was typed at: what was tested (F256)
     }
-    return keep_line(p, line), prev
+    return line, prev
 
 
 def to_correct(line: dict) -> int:

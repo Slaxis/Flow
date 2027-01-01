@@ -48,6 +48,9 @@ out of every pack, a pack naming an id the backlog lacks) before replying.
    cause), add it after the words, in one line.
    **Its work is to open agents** (to try one, to run a round by another) → `🤖 opens agents`, in the author's language, in its `Depends on` cell
    (F254): only the session builds it, never a delegated agent. The script reads the 🤖.
+   **Only the author can finish it** (an account, publishing on a site, a payment) → `✋ <what it waits for>`, last in that cell (F259; contract, section 4).
+   What Flow builds of it (the folder, the steps) is another item, which this one depends on. It goes in a pack, and in no track nor priority list.
+   "I published it" → that item closes: the ✋ leaves, `done`, their word as the proof.
 5. **Name conflicts** with the doc of decisions, the roadmap or another item, and ask instead of picking
    one quietly.
 6. **Report a delta:** the header, then a short table of what entered, moved and left.

@@ -9,4 +9,4 @@
 | 4 | F9 | uma ideia solta, ainda fora de todo pack | todo |  |
 | 5 | F10 | dois jeitos de ler a nota | todo | 🤖 abre agentes |
 
-👉 `/feature <the pack of the 1st of the list> --dont-ask --subagents --verify` · the plan before building: `/flow yes` builds it, `/flow <what to change>` adjusts the plan
+👉 `/feature [T2] --dont-ask --subagents --verify` · the test of v0.2.3 asked for corrections: finishes what is underway; A feira no bolso waits for the next test

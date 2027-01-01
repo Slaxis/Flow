@@ -1,1 +1,1 @@
-{"run": null, "stop": true, "why": "o plano antes de construir: `/flow yes` constrói, `/flow <o que mudar>` ajusta o plano", "ids": null, "brief": "pack", "kind": "plan", "ignored": [], "then": "/feature <o pack do 1º da lista> --dont-ask --subagents --verify"}
+{"run": "/feature [T2] --dont-ask --subagents --verify", "stop": false, "why": "o teste da v0.2.3 pediu correções: termina o que está em andamento; A feira no bolso espera o teste seguinte", "ids": ["T2"], "brief": null, "kind": "build", "ignored": []}

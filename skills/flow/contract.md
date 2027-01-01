@@ -86,9 +86,10 @@ instead of counting by hand.
 | `flow.py --top 10` | the bar of the priority list |
 | `flow.py --next` | the one skill to run next (in `mode: auto`, what `/flow` will run) |
 | `flow.py --prepare-auto` | is the repo ready for `mode: auto`: each check as JSON, 🔴 blocks, ⚠️ weighs, ✅ ready (`/flow auto`) |
-| `flow.py --auto [--go [plan\|remedy]] [--flags subagents,no-hostile]` | the next step of the automatic `/flow`, as JSON: `run` (the command, or null), `stop` (a 🔒 after it), `why`, `brief` (the release, the id of its next pack, or `pack`, about to start; `doctor` when a remedy is due), `release` (whose table, `--pack RELEASE`, ends the step), in `semi` `then` (what the author's yes, `--go`, runs; `--go plan` or `--go remedy` says the `kind` of the stop the yes was given to, and the other kind is then shown, never run: F168), `ignored` (flags that do not pass) |
+| `flow.py --auto [--go [plan\|remedy]] [--flags subagents,no-hostile]` | the next step of the automatic `/flow`, as JSON: `run` (the command, or null), `stop` (a 🔒 after it), `why`, `yours` (in a stop, the one line of what only the author can finish, F259), `brief` (the release, the id of its next pack, or `pack`, about to start; `doctor` when a remedy is due), `release` (whose table, `--pack RELEASE`, ends the step), in `semi` `then` (what the author's yes, `--go`, runs; `--go plan` or `--go remedy` says the `kind` of the stop the yes was given to, and the other kind is then shown, never run: F168), `ignored` (flags that do not pass) |
 | `flow.py --brief RELEASE\|P1,P2` | the plan of a release or of packs before they are built: packs, features, states, dependencies |
 | `flow.py --sync [--fix]` | the states against git and the provider; `--fix` writes them |
+| `flow.py --keep` | the last closed version kept (F256): with no remote, merged in `stable` and tagged here, with no checkout; with one, writes nothing and names the commit to publish. Refuses, with nothing written, what is not what was tested |
 | `flow.py --ledger REV --ids A,B --model M --tests P/F/S [--hostile bugs=1,old=2,...] [--since S]` | one line of the ledger, with what the batch really cost; with the counts of its hostile reviews, and the `--effort` and `--flags` typed for it. Under the block, each file and folder the batch left out of the principles of the tree (section 6), or nothing |
 | `flow.py --turns [--json]` | each batch of the ledger as state before, action, what was recommended, state after and reward, the reward read from the first hand test that had it; what a line lacks is said to be missing |
 | `flow.py --leap [ID] [--flags ...] [--effort X] [--go]` | the track: what is left up to the pointer of the release, and after it, and the command that builds it; with an id, moves the pointer there first (refused, with nothing written, when the id is closed, unknown or out of the track) |
@@ -121,6 +122,7 @@ Two rules (decision 0009):
 
 - **Never without the author, in any mode:** nothing is published or written in their name (push, PR,
   merge, tag, tracker) without `--act` or `--tracker`; a release closes only after their hand test (G4).
+  One exception (F256, decision 0034): in a repo with no remote, closing a release already merges and tags it here, by `flow.py --keep`, and nothing is sent anywhere.
   Every run also stops on red tests, a conflict, and a decision with no safe default. These are the 🔒 of
   the cycle diagram of `/flow`.
 - **Stopping for a yes** happens in a skill run alone and in `/flow --manual`. The automatic `/flow`
@@ -204,6 +206,10 @@ anything in the tracker; deploy to production.
   a feature as `done`, and the release closes when it takes a version.
 - `Depends on` names the ids a feature waits for. 🤖 there (`F7, 🤖 opens agents`) says that its work is to open agents, so only
   the session builds it: `/pack` and `/feature --split` read it (F254).
+- ✋ there, always last (`F6, ✋ publish the folder on a site of yours`), says that **only the author can finish it** (an account, a publication, a
+  payment), and what it waits for (F259). What Flow can build of it is another item. While the ✋ is there the item is `todo`, whatever is
+  written in its state or closes with its release: nobody builds it, it holds no release, and every header says it in one line. It closes with their word that it
+  happened, never with the approval of a test: then the ✋ leaves the cell, the state is `done` and the proof is that word, dated.
 - **Observed truth wins.** What git or the provider owns (branch, merge, PR) comes from `flow.py --sync`,
   never from memory. A state never moves backwards on its own: a bug in something done is a new item.
 - **Limits** (`limits` of `flow.json`): a pile at its limit stops the work upstream of it. `built` full →
@@ -221,7 +227,9 @@ anything in the tracker; deploy to production.
 - **Approval:** the user's merge is the approval, unless `flow.json` requires a review from someone else.
 - **Versions** `x.y.z` (decision 0015): every feature or batch merged into the integration branch moves `z`, in
   every mode, and so does a fix after a test. The first merge after a release closed opens the next one: it moves
-  `y` and zeroes `z`. A closed release is the tag on `stable` of the version the author tested.
+  `y` and zeroes `z`. A closed release is the tag on `stable` of the version the author tested:
+  while `stable` does not have the last one closed, keeping it is the next step, before anything new, and it is the commit that was closed, not what came after (F256). The line `--notes` writes
+  keeps the commit it was typed at, which is what was tested: run it before anything else is committed to the code.
 - **Size.** A feature is cut by the idea, never by its lines. Only a project whose `flow.json` sets `size`
   (a reviewer reads its PRs, or a process imposes a PR size) caps it: insertions plus deletions against its
   base, up to `size.ok` (1000) fine; up to `size.max` (1500) needs a yes; above, split **before** building,

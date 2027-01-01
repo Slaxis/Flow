@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 import zipfile
 from pathlib import Path
@@ -706,7 +707,7 @@ class FlowTest(unittest.TestCase):
         from step import steps as mod
         kinds = set(re.findall(r'kind="(\w+)"', (SCRIPT.parent / "step" / "steps.py").read_text(encoding="utf-8")))
         self.assertEqual(kinds, set(mod.PLACE), "every step has its place in the cycle")
-        self.assertEqual(set(mod.EXPLAIN), {"test", "retest", "plan", "publish", "empty", "remedy"})
+        self.assertEqual(set(mod.EXPLAIN), {"test", "retest", "plan", "publish", "empty", "remedy", "yours", "close", "keep"})
 
     def test_with_plain_explaining_every_step_says_where_it_is_in_the_cycle(self):
         self.direct()
@@ -824,7 +825,8 @@ class FlowTest(unittest.TestCase):
         rel = lambda name, n, dev, done: {"name": name, "features": n, "dev": dev, "done": done}
         now = {"releases": [rel("all in dev", 3, 3, 0), rel("one missing", 3, 2, 0), rel("closed", 2, 2, 2),
                             rel("empty", 0, 0, 0)]}
-        self.assertEqual([r["name"] for r in flow.Plan(None, now).ready_releases()], ["all in dev"])
+        with_dev = types.SimpleNamespace(integration="dev")
+        self.assertEqual([r["name"] for r in flow.Plan(with_dev, now).ready_releases()], ["all in dev"])
 
     def observe_with_gh(self, open_prs, merged_prs):
         # T31, T44: the provider has one door, gitwatch.gh, and the test stands in it; git runs for real

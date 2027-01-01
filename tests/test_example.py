@@ -39,6 +39,10 @@ IN_MANUAL = {"flow/app/manual-next.txt": ("app", ["--next"])}
 RESULT = {f"flow/result/app/{name}.txt": ("app", args) for name, args in
           {"header": [], "next": ["--next"], "auto-go": ["--auto", "--go"], "brief-pack": ["--brief", "P4"], "leap": ["--leap"]}.items()}
 
+# And with a version closed that `main` does not have (F256): keeping it is the next step of every screen.
+UNKEPT = {f"flow/unkept/app/{name}.txt": ("app", args, cfg) for name, args, cfg in
+          (("next", ["--next"], {"mode": "manual"}), ("auto", ["--auto"], {}), ("pack", ["--pack"], {}), ("result-auto", ["--auto"], {"explain": "result"}))}
+
 
 # The commands that read the standard input, with what the skill would send: the split of a batch (F200).
 FILES = {"F7": {"files": ["src/total.py"]}, "F8": {"files": ["src/total.py"]}, "T2": {"files": ["build.sh"]}, "F9": {"files": ["src/ideia.py"]}, "F10": {"files": ["src/nota.py"]}}
@@ -53,6 +57,18 @@ def set_to(root: Path, folder: str, args: list[str], **cfg) -> str:
         return run(root, folder, args)
     finally:
         path.write_bytes(was)
+
+
+def unkept(root: Path) -> dict[str, str]:
+    """The app again with `main` at an empty commit, as if its last closed version had never got there."""
+    g = lambda *args: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args], cwd=root / "app", check=True, capture_output=True,
+                                     input=b"").stdout.decode().strip()
+    was = g("rev-parse", "main")
+    g("update-ref", "refs/heads/main", g("commit-tree", g("hash-object", "-t", "tree", "-w", "--stdin"), "-m", "the start"))
+    try:
+        return {name: set_to(root, f, a, **cfg) for name, (f, a, cfg) in UNKEPT.items()}
+    finally:
+        g("update-ref", "refs/heads/main", was)
 
 
 def in_english(root: Path) -> dict[str, str]:
@@ -174,6 +190,7 @@ class ExampleTest(unittest.TestCase):
         cls.out.update({name: set_to(cls.root, f, a, mode="manual") for name, (f, a) in IN_MANUAL.items()})
         cls.out.update({name: set_to(cls.root, f, a, explain="result") for name, (f, a) in RESULT.items()})
         cls.out.update({sent_name(f, a): run(cls.root, f, a, sent=sent_of(a)) for f, a in SENT})
+        cls.out.update(unkept(cls.root))
         cls.english = in_english(cls.root)
         cls.out.update(cls.english)
         if golden.REGOLD:
@@ -192,7 +209,7 @@ class ExampleTest(unittest.TestCase):
                 golden.check(self, name, text)
 
     def test_every_command_of_the_example_is_recorded(self):
-        self.assertEqual(len(self.out), 2 * (sum(map(len, COMMANDS.values())) + len(SENT)) + len(IN_MANUAL) + len(RESULT), "two commands share one file")
+        self.assertEqual(len(self.out), 2 * (sum(map(len, COMMANDS.values())) + len(SENT)) + len(IN_MANUAL) + len(RESULT) + len(UNKEPT), "two commands share one file")
         self.assertEqual(recorded_names(), set(self.out), "an output recorded with no command, or the reverse")
 
     def test_the_output_does_not_change_with_the_hash_seed(self):
@@ -226,7 +243,9 @@ class ExampleTest(unittest.TestCase):
         self.assertIn("F5: review -> dev", sync, "the git ahead of the checklist")
         self.assertIn("conferem", self.out[name_of("app", ["--sync"])])
         auto = [json.loads(self.out[name_of(f, ["--auto"])]) for f in ("app", "lib")]
-        self.assertEqual([a["kind"] for a in auto], ["plan", "publish"], "semi stops on the plan; ship pr on the PR")
+        for name in UNKEPT:
+            self.assertRegex(self.out[name], r"/release --close.*guard", name)
+        self.assertEqual([a["kind"] for a in auto], ["build", "publish"], "semi finishes what is underway with no new yes (F124); ship pr stops on the PR")
         self.assertIn("pasta não existe", self.out[name_of(".", ["--workspace"])])
 
     def test_who_never_programmed_reads_no_canon_no_satisfaction_number_and_no_branch(self):

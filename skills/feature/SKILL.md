@@ -29,13 +29,16 @@ call only: it is never kept. A refusal is relayed as it prints. Flow raises no s
 
 - `git status`: tracked changes that are not yours → stop and ask (another session may own them).
 - `FLOW` for the header; `FLOW --sync` when there is an integration branch.
+- **A closed version that is not kept goes first** (F256; `FLOW --next` says so). With no remote, `FLOW --keep` now, and its line opens the report; a refusal stops
+  here. With a remote, say it in one line with the author's command, and go on only when they asked for this feature by name.
 - **Back-pressure:** the `built` pile at its limit → say so and suggest `/pr` first; build only if the
   author insists.
 - **Another project's code stays as it is.** A path of `uses` in `flow.json` is read-only here. When the
   feature needs a change there, the plan says so under **To decide**, as a request for that project
   (`/roadmap` records it), and the feature waits for it or is built around it.
 - Each id must exist in the backlog or the checklist; an unknown one is recorded first, as `/roadmap`
-  does. A suggestion `S2` of an earlier report is recorded the same way, and planned under its new id.
+  does. A suggestion `S2` of an earlier report is recorded the same way, and planned under its new id. One with a ✋ is not built: say what
+  it waits for from the author (F259). A part of a feature that only they can do is such an item, never a step of `done`.
 
 ## Part 1: the plan (gate G0)
 

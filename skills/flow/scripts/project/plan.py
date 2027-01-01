@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from copy import copy
 
+from project import yours
 from project.project import DEFAULTS, Project
 from project.tables import cells, column, state_column, tables
 from project.version import project_version, version
@@ -146,13 +147,14 @@ def is_closed(name: str) -> bool:
     return bool(version(name.split(" ")[0]))
 
 
-def _open_releases(releases: list[dict], packs: dict, state: dict) -> list[dict]:
+def _open_releases(releases: list[dict], packs: dict, state: dict, hands: dict) -> list[dict]:
+    """Each with what it has to build: what only the author can finish holds no release."""
     out = []
     for r in releases:
         if not is_open(r["name"]):
             continue
-        feats = [f for k in r["packs"] for f in packs.get(k, {}).get("features", [])]
-        if feats:
+        feats = [f for k in r["packs"] for f in packs.get(k, {}).get("features", []) if f not in hands]
+        if feats or any(k in packs for k in r["packs"]):  # one whose packs all wait to be unfolded is open too (F210)
             out.append({"name": r["name"], "features": len(feats), "ids": feats, "sees": r.get("sees", ""),
                         "packs": [(k, packs.get(k, {}).get("features", [])) for k in r["packs"]],
                         "dev": sum(1 for f in feats if state.get(f) in ("dev", "done")),
@@ -192,12 +194,13 @@ class Plan(dict):
         """At a revision, or in the working tree."""
         road = read_road(project, project.read("roadmap", rev))
         states, proofs, names, deps = _read_checklist(project, rev)
-        state = {i: "done" if i in road["closed_in"] else states.get(i, "todo") for i in road["items"]}
+        hands = yours.of(deps, project.hand)  # only the author's word finishes one, which takes the mark out (F259)
+        state = {i: "todo" if i in hands else "done" if i in road["closed_in"] else states.get(i, "todo") for i in road["items"]}
         plan = cls(project, {
             "version": project_version(project.read("version", rev)),
             "state": dict(sorted(state.items(), key=lambda kv: _order(kv[0]))),
             **_lists(project, state, road["packs"]),
-            "releases": _open_releases(road["releases"], road["packs"], state),
+            "releases": _open_releases(road["releases"], road["packs"], state, hands),
             "titles": road["items"],
             "closed_in": road["closed_in"],
             "origins": road["origins"],
@@ -218,7 +221,7 @@ class Plan(dict):
         packs = {k: {**v, "features": keep(v["features"])} for k, v in self["all_packs"].items() if not v["features"] or keep(v["features"])}
         plan.rows = [{**r, "packs": [k for k in r["packs"] if k in packs or k not in self["all_packs"]]} for r in self.rows]
         plan.update(state={i: s for i, s in self["state"].items() if i not in ids}, all_packs=packs,
-                    releases=_open_releases(plan.rows, packs, self["state"]))
+                    releases=_open_releases(plan.rows, packs, self["state"], self.yours))
         if "track" in self:
             plan["track"] = {**self["track"], "ids": keep(self["track"]["ids"])}
         plan.out = ids
@@ -231,14 +234,32 @@ class Plan(dict):
         return out
 
     def planned(self, ids: list[str]) -> list[str]:
-        """The ids that are planned work: the hand-test items are the author's test."""
-        return [i for i in ids if i not in self.project.hand]
+        """The ids that are planned work: the hand-test items are the author's test, and what only the author can finish nobody builds."""
+        return [i for i in ids if i not in self.project.hand and i not in self.yours]
+
+    @property
+    def yours(self) -> dict[str, str]:
+        """What only the author can finish, each with what it waits for."""
+        return yours.of(self.get("deps", {}), self.project.hand)
+
+    def to_build(self, ids: list[str]) -> list[str]:
+        """Of the planned work, what waits for nothing that only the author can do."""
+        behind = yours.behind(self) if self.yours else set()
+        return [i for i in self.planned(ids) if i not in behind]
+
+    def author_holds(self) -> bool:
+        """A feature of an open release waits for what only the author can do."""
+        return bool(self.yours) and any(yours.behind(self) & set(r["ids"]) for r in self["releases"])
 
     def ready_releases(self) -> list[dict]:
-        """The open releases whose features are all in dev and not all done: they wait for the hand test. A pack with
+        """The open releases whose features are all built: they wait for the hand test. A pack with
         no feature yet (an unfold underway) is work nobody built: its release is not ready (F70)."""
-        return [r for r in self["releases"] if r["features"] and r["dev"] == r["features"] > r["done"]
-                and not self.to_unfold(r)]
+        return [r for r in self["releases"] if self._built(r) and not self.to_unfold(r)]
+
+    def _built(self, r: dict) -> bool:
+        """Everything a release has is in dev, and not all done; with no integration branch what is built is `done`, and no version closed it (F241)."""
+        waits = r["features"] > r["done"] if self.project.integration else any(i not in self["closed_in"] for i in r["ids"])
+        return r["dev"] == r["features"] and waits
 
     @staticmethod
     def to_unfold(release: dict) -> list[str]:
@@ -246,10 +267,13 @@ class Plan(dict):
         return [k for k, features in release.get("packs", []) if not features]
 
     def unfolding(self) -> tuple[str, list[str]] | None:
-        """The release that only waits for a pack to be unfolded: everything it has is in dev."""
+        """The release that only waits for a pack to be unfolded: everything it has is in dev; or it has nothing yet, and no release
+        before it has anything left to build (F210)."""
+        left = False
         for r in self["releases"]:
-            if r["features"] and r["dev"] == r["features"] > r["done"] and self.to_unfold(r):
+            if self.to_unfold(r) and (self._built(r) or not r["features"] and not left):
                 return r["name"], self.to_unfold(r)
+            left = left or r["dev"] < r["features"]
         return None
 
     def underway(self) -> list[str]:

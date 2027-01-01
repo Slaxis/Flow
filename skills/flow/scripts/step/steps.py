@@ -7,9 +7,11 @@ from release.asks import ASKED, inbox, waited_on
 from health.doctor import MARK, URGENT, due, exam, level
 from sources.lang import T, name as said_as, until
 from project.plan import Plan
+from project import yours
 from project.project import Project
 from project.releases import open_rows, row_of
-from release.proof import approved, closed_by, proof_wait, test_stage
+from release.keep import has_remote, keeps, some, unkept
+from release.proof import approved, changed_since, closed_by, proof_wait, test_stage
 from step.settings import KEPT_FLAGS, PASS_FLAGS, flags_on, remedy_of
 from project.track import BUILT, pointer, stretch
 
@@ -55,16 +57,15 @@ def _dev_hint(now: Plan, pl: dict, doing: list[str], todo: list[str], fixes: lis
     The author tests releases, not batches (decision 0008): features in dev do not stop the work. The hand
     test comes first only when a composed release waits only for it (G4); with nothing left to build, the
     next step is to compose the release."""
-    p = now.project
-    if not pl["dev"]:
-        return None, ""
     ready = [r["name"] for r in now.ready_releases()]
     if ready:
         return _ready_hint(now, ", ".join(ready), doing, todo), ""
     unfold = now.unfolding()
     if unfold and not doing and not fixes:
         return T("next.unfold", release=unfold[0], packs=_packs(unfold[1])), ""
-    if not doing and not todo:
+    if not pl["dev"]:
+        return None, ""
+    if not doing and not todo and not now.author_holds():
         return T("next.compose", n=len(pl["dev"])), ""
     return None, T("next.dev_waiting", n=len(pl["dev"]))
 
@@ -78,19 +79,25 @@ def _left_out(now: Plan) -> str:
     return T("close.left_out", ids=", ".join(now.out)) if now.out else ""
 
 
+def _tried(now: Plan) -> str:
+    """What the author tries: the build of the integration branch; with none, the version."""
+    return now.project.integration or f"v{now['version']}"
+
+
 def _packs(ids: list[str]) -> str:
     return T("packs", n=len(ids), ids=", ".join(ids))
 
 
 def _ready_hint(now: Plan, names: str, doing: list[str], todo: list[str]) -> str:
     """What a release that waits only for its test asks of the author, after what the last test said (F61)."""
-    dev, v = now.project.integration or "dev", now["version"]
+    dev, v = _tried(now), now["version"]
     build = f" [{', '.join(doing)}]" if doing else ""
     wait = proof_wait(now, doing + todo)
     if wait:  # a library that names provers: what its proof waits for (F113)
         return T("next.proof_wait", wait=wait, names=names)
     return {
         "close": T("next.close", who=closed_by(now), names=names, left=_left_out(now)) + _held(now.project, "next.held"),
+        "changed": T("next.changed", dev=dev, files=some(changed_since(now))),
         "test": T("next.test", dev=dev, names=names),
         "yes": T("next.yes", v=v, names=names),
         "retest": T("next.retest", dev=dev, v=v, names=names),
@@ -111,7 +118,8 @@ def _request_hint(p: Project, waiting: str = "") -> str | None:
     return T("next.adopt", n=len(new), keys=", ".join(new[:5]), waiting=waiting) if new else None
 
 
-def _work_hint(p: Project, pl: dict, doing: list[str], todo: list[str], waiting: str, fixes: list[str]) -> str:
+def _work_hint(now: Plan, pl: dict, doing: list[str], todo: list[str], waiting: str, fixes: list[str]) -> str:
+    p = now.project
     if doing:
         return T("next.doing", ids=", ".join(doing), waiting=waiting)
     if not waiting and any(i in p.hand for i in pl["doing"]):
@@ -125,7 +133,7 @@ def _work_hint(p: Project, pl: dict, doing: list[str], todo: list[str], waiting:
         return asked
     if todo:
         return T("next.feature", waiting=waiting)
-    return T("next.empty")
+    return T("next.yours", what=what) if (what := yours.said(now)) else T("next.empty")
 
 
 def suggest(now: Plan) -> str:
@@ -134,6 +142,9 @@ def suggest(now: Plan) -> str:
     now = settled(now)
     p = now.project
     pl = now.piles()
+    keep = _keep_step(now)
+    if keep:
+        return T("next.leap", run=keep["run"], why=keep["why"]) if keep["run"] else f"👉 {keep['why']}."
     publish = _publish_hint(p, pl)
     if publish:
         return publish
@@ -142,19 +153,19 @@ def suggest(now: Plan) -> str:
         leap = _underway_first(now, leap) or leap
         return (_starts_new(now, leap) and (_doctor_hint(p) or _request_hint(p))) or \
             (T("next.leap", run=leap["run"], why=leap["why"]) if leap["run"] else f"👉 {leap['why']}.")
-    doing, todo = now.underway(), now.planned(pl["todo"])
+    doing, todo = now.underway(), now.to_build(pl["todo"])
     fixes = rounds.waiting(now)
     step, waiting = _dev_hint(now, pl, doing, todo, fixes)
-    return step or _work_hint(p, pl, doing, todo, waiting, fixes)
+    return step or _work_hint(now, pl, doing, todo, waiting, fixes)
 
 
 # Why each stop of the automatic /flow exists, in everyday words, for a project with `explain: plain` or `result` (F17).
 # Each is the text `explain.<kind>` of the language.
-EXPLAIN = ("test", "retest", "plan", "publish", "empty", "remedy")
+EXPLAIN = ("test", "retest", "plan", "publish", "empty", "remedy", "yours", "close", "keep")
 # The cycle of the cheat sheet, and the place of each kind of step in it: with `explain: plain`, every step
 # says where the author is, so the first project teaches the cycle by going round it (F18).
 CYCLE = 5  # its steps are the texts `cycle.1` to `cycle.5`
-PLACE = {"empty": 0, "ask": 0, "plan": 0, "remedy": 0, "build": 1, "publish": 2, "test": 3, "retest": 3}
+PLACE = {"empty": 0, "yours": 0, "ask": 0, "plan": 0, "remedy": 0, "build": 1, "publish": 2, "test": 3, "retest": 3, "close": 4, "keep": 4}
 PLACE_CLOSE = 4
 
 
@@ -169,6 +180,16 @@ def examined(p: Project) -> dict | None:
     """What the doctor finds here, read with the limits of the project."""
     dose = remedy_of(p)
     return exam(p, dose["limits"], dose["horizon"])
+
+
+def _keep_step(now: Plan) -> dict | None:
+    """A version approved and closed is kept before anything new is built on it (F256): here, with no remote; by the author's own command, with one."""
+    found = unkept(now)
+    if not found:
+        return None
+    if found["remote"]:
+        return _step(None, True, T("keep.theirs", v=found["version"], stable=found["stable"]), kind="keep")
+    return _step("/release --close", False, T("keep.step", v=found["version"]), kind="keep")
 
 
 def _leap_step(now: Plan, one: bool = False) -> dict | None:
@@ -189,16 +210,11 @@ def _leap_step(now: Plan, one: bool = False) -> dict | None:
     built = [i for i in ids[:ids.index(to) + 1] if now["state"].get(i) in ("dev", "done") and i not in now["closed_in"]]
     inside = {i for r in now["releases"] for i in r["ids"]}
     waits = now.unfolding()  # composed, and one of its packs has no feature yet: the unfold is the step, not this one
-    if any(i not in inside for i in built) or (now.piles()["dev"] and not now.ready_releases() and not waits):
+    tried = now.piles()["dev"] if now.project.integration else built  # with no integration branch what is built is `done`
+    if any(i not in inside for i in built) or (tried and not now.ready_releases() and not waits and not now.author_holds()):
         return _step("/feature --release" + ("" if one else " --dont-ask"), False,
                      T("leap.reached_compose", id=to), kind="build")
-    if now.project.integration or waits:
-        return None
-    # With no integration branch what is built is `done`, never in `dev`, until the release takes a version: the test
-    # is asked here, and nothing after the pointer starts.
-    if test_stage(now, []) == "close":
-        return _step("/release --close", True, T("leap.close", left=_left_out(now)) + _held(now.project, "auto.held"), kind="publish")
-    return _step(None, True, T("leap.reached_test", id=to, v=now["version"]), kind="test")
+    return None
 
 
 def _resumed(now: Plan, doing: list[str], why: str) -> dict:
@@ -253,7 +269,7 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None,
     p = now.project
     typed = typed or {}
     one = p.mode == "manual" and not flags_on(p, typed, effort)["dont-ask"]
-    st = (_leap_step(now, one) if leap else None) or _auto_step(now, one)
+    st = _keep_step(now) or (_leap_step(now, one) if leap else None) or _auto_step(now, one)
     if st["run"] and st["run"].startswith("/feature"):
         st["run"] += _passed(p, typed, effort, high or [])
     st["ignored"] = [f"--{'' if v else 'no-'}{f}" for f, v in typed.items()
@@ -261,7 +277,14 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None,
     ask = st.pop("ask", None)
     if p.mode == "semi":
         _wait_for_yes(st, ask, go)
-    if p.cfg.get("explain") in ("plain", "result"):
+    return _told(now, st)
+
+
+def _told(now: Plan, st: dict) -> dict:
+    """The step with what the author reads beside it: what is theirs to do, where it is in the cycle, and why it stops."""
+    if st["stop"] and st["kind"] not in ("yours", "keep") and (line := yours.line(now)):
+        st["yours"] = line
+    if now.project.cfg.get("explain") in ("plain", "result"):
         st["where"] = where(st["kind"], st["run"])
         if st["stop"]:
             st["explain"] = T(f"explain.{st['kind']}")
@@ -311,18 +334,22 @@ def _release_step(now: Plan, ready: list[dict], todo: list[str], doing: list[str
     v = now["version"]
     stage = test_stage(now, doing + todo)  # a correction already started is still to build (F70)
     if stage == "close":
-        return _step("/release --close", True, T("auto.close", who=closed_by(now), name=ready[0]["name"], left=_left_out(now))
-                     + _held(p, "auto.held"), kind="publish")
+        said = dict(who=closed_by(now), name=ready[0]["name"], left=_left_out(now))
+        if has_remote(p):
+            return _step("/release --close", True, T("auto.close", **said) + _held(p, "auto.held"), kind="publish")
+        return _step("/release --close", True, T("auto.close_here", **said) + T("auto.and_keeps") * keeps(p) + _held(p, "auto.held"), kind="close")
     wait = proof_wait(now, doing + todo)
     if wait:  # a library that names provers waits for them, not for notes typed here (F113)
         return _step(None, True, T("auto.proof_wait", wait=wait), kind="test")
+    if stage == "changed":
+        return _step(None, True, T("auto.changed", dev=_tried(now), files=some(changed_since(now))), kind="test")
     if stage == "test":
-        return _step(None, True, T("auto.test", dev=p.integration or "dev"), kind="test")
+        return _step(None, True, T("auto.test", dev=_tried(now)), kind="test")
     if stage == "yes":
         return _step(None, True, T("auto.yes", v=v, name=ready[0]["name"]), kind="test")
     if stage == "retest":
         return _step(None, True, T("auto.retest", v=v), kind="retest")
-    if doing and not todo:  # nothing new starts: what is underway is all there is to build
+    if doing:  # finished first, also with another correction to do (F124)
         return _resumed(now, doing, T("auto.fix_doing", v=v, name=ready[0]["name"]))
     return _step(f"/feature {T('auto.first_pack')} --dont-ask", False,
                  T("auto.fix_pack", v=v, name=ready[0]["name"]), brief="pack", kind="build")
@@ -369,7 +396,7 @@ def _track_step(now: Plan, one: bool, asked: dict | None) -> dict | None:
 def _fix_step(now: Plan, todo: list[str]) -> dict | None:
     """The pack of what the last test asked for (F257); with the doctor or another project waiting, only that of it."""
     fixes = rounds.waiting(now)
-    return _pack_step(now, todo, fixes if _asks_first(now.project) or not now["releases"] else None) if fixes else None
+    return _pack_step(now, todo, fixes if _asks_first(now.project) or not any(r["ids"] for r in now["releases"]) else None) if fixes else None
 
 
 def _auto_step(now: Plan, one: bool = False) -> dict:
@@ -384,7 +411,7 @@ def _auto_step(now: Plan, one: bool = False) -> dict:
     first = _track_step(now, one, asked)
     if first:
         return first
-    todo, doing = now.planned(pl["todo"]), now.underway()
+    todo, doing = now.to_build(pl["todo"]), now.underway()
     ready = now.ready_releases()
     if ready:
         return _release_step(now, ready, todo, doing)
@@ -401,7 +428,14 @@ def _auto_step(now: Plan, one: bool = False) -> dict:
         return remedy or asked
     if todo:
         return _pack_step(now, todo)
-    if pl["dev"]:
+    if pl["dev"] and not now.author_holds():
         return _step("/feature --release --dont-ask", False, T("auto.compose_dev", n=len(pl["dev"])),
                      kind="build")
+    return _nothing_to_build(now)
+
+
+def _nothing_to_build(now: Plan) -> dict:
+    """What is left is the author's: something only they can finish, or the ideas."""
+    if what := yours.said(now):
+        return _step(None, True, T("auto.yours", what=what), kind="yours")
     return _step(None, True, T("auto.empty"), kind="empty")

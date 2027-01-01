@@ -2,10 +2,11 @@
 
 | packs | features planejadas | feitas | plano feito |
 |:-:|:-:|:-:|:--|
-| 1 | 3 | 3 | █████░░░░░ 50% |
+| 2 | 3 | 3 | █████░░░░░ 50% |
 
 📋 2 todo · 🔨 0 doing · 📦 1 built 🟡 · 👀 1 review · 🧪 0 dev
 🚀 **Moedas** · 0/3 feitas, 0 em dev · ░░░░░░░░ 0%
+🚀 **Impostos** · 📝 a detalhar: os packs ainda não têm features
 
 - 📨 pedidos de outros projetos sem adotar: app:R4
 - 🧪 `v0.2.1-rc1` em prova: 0 de 1 ok

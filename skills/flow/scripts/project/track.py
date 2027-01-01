@@ -25,7 +25,7 @@ def stretch(now, to: str | None = None) -> list[str]:
     if not to:
         return []
     ids = now["track"]["ids"]
-    return in_order(now, ids[:ids.index(to) + 1])
+    return now.to_build(in_order(now, ids[:ids.index(to) + 1]))
 
 
 def in_order(now, ids: list[str]) -> list[str]:
@@ -88,7 +88,7 @@ def track_problems(now) -> list[str]:
     ids = t["ids"]
     out = [(T("track.twice"), sorted({i for i in ids if ids.count(i) > 1})),
            (T("track.no_item"), [i for i in dict.fromkeys(ids) if i not in now["state"]]),
-           (T("track.outside"), [i for i in now["features"] if i not in ids and now["state"].get(i) not in BUILT])]
+           (T("track.outside"), [i for i in now.planned(now["features"]) if i not in ids and now["state"].get(i) not in BUILT])]
     lines = [f"{label}: {', '.join(found)}" for label, found in out if found]
     if t["pointer"] and t["pointer"] not in ids:
         lines.append(T("track.pointer_off", id=t["pointer"]))

@@ -1,0 +1,1 @@
+{"run": "/release --close", "stop": false, "why": "guarda a versão que você aprovou, antes de algo novo", "ids": null, "brief": null, "kind": "keep", "ignored": [], "where": "📍 passo 5 de 5: 📥 pedido → 🔨 faz → 👀 revisa → 🧪 você testa → **📤 pronto**"}

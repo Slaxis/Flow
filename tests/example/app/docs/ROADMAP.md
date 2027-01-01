@@ -15,7 +15,7 @@
 |---|---|---|---|
 | P1 | A lista | F1, F2 | 0.1.0 A lista |
 | P2 | Os preços | F3 | 0.2.0 Os preços |
-| P3 | No bolso | F4, F5 | A feira no bolso |
+| P3 | No bolso | F4, F5, F11 | A feira no bolso |
 | P4 | Dividir ([D] 2026-11-22: "🎯 Entendi: dividir a conta da feira. 🏄 Primeiro: ver quanto cada um paga. ⏭️ Depois: cobrar pelo celular.") | F6, F7, F8 | Contas divididas |
 | P5 | Arrumação ([D] "um comando só") | T2 | |
 
@@ -47,6 +47,7 @@
 | T2 | o build do aparelho num comando | |
 | F9 | uma ideia solta, ainda fora de todo pack | |
 | F10 | comparar dois jeitos de ler a nota do mercado, um agente em cada | |
+| F11 | a Feira na loja de aplicativos | |
 
 ## Pedidos
 

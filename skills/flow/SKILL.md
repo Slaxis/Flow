@@ -126,7 +126,8 @@ pack of it and each round of fixes. In both, a pack built ends with the same tab
 1. **What the author sent.** Text after `/flow` that reads as notes of a test ("I tested it", "I played it", what
    worked, what broke) → run `/test-notes <version>: <text>` first. Ideas, wishes, a direction → run
    `/roadmap` with the text first. In `semi`, `/flow yes`, or text that approves the plan shown last in
-   any language ("yes", "ok", "go", "sim", "vai") → `--go` below; text that changes it → `/roadmap` with it, then the plan again.
+   any language ("yes", "ok", "go", "sim", "vai") → `--go` below; "keep the version", "guarde a versão" or a yes, when the last stop was of `kind` `keep` → `/release --close --act merge`,
+   which these words name (F256); text that changes it → `/roadmap` with it, then the plan again.
    A question is neither a note nor an idea: answer it and stop, in `auto` too, with nothing built or written. "What now?",
    "e agora?", "where am I?" → what `flow.py --next` says, in everyday words; about Flow itself (whether it is safe, what a
    chip means) → section 4. Only bare `/flow` goes on. `/flow doctor no`, or text that refuses the remedy the doctor asked for last ("no",
@@ -154,14 +155,15 @@ pack of it and each round of fixes. In both, a pack built ends with the same tab
 4. **Flags.** `--subagents`, `--verify`, `--hostile`, or their `--no-`, typed after `/flow` go to every
    `/feature` of the loop (`--flags subagents,no-hostile`; `--subagents max` is `--flags subagents,max`); those the project keeps come in `run` by
    themselves. Never add a flag the author neither typed nor keeps. `--act` and `--tracker` do
-   not pass (`ignored`): say that publishing is `/release --close --act`, run by the author. One release
+   not pass (`ignored`): say that publishing is `/release --close --act`, run by the author. A stop of `kind` `keep` → `git fetch`, and `--auto` once more: it may
+   be there already (F256). One release
    per `/flow` at most: the loop always meets the hand test, and a release closes only when the last
    test of its version approves it with no correction left (F27, F49): corrections are built first, and the
    next version waits for its own test; expansions hold nothing: a small one goes with the
    corrections of the same notes (F258), the others to the next plan.
 5. **Report:** `news` set in a step (Flow updated itself, F134) → the report opens with its lines, as they are.
    Then one line per step run (the skill, what it did, the version), then the report of the last
-   skill as it is, then the 🔒 line: what the author does now, in their words (`why`), and how to come
+   skill as it is, then `yours`, when the step has it, as it is (F259: what only the author can finish), then the 🔒 line: what the author does now, in their words (`why`), and how to come
    back (`/f` is short for each, and `/f` alone is `/flow yes`): `/flow <notes>` after a test, `/flow <ideas>` on an empty plan, `/flow yes` on a plan in
    `semi`, `/flow --manual` to drive. With `explain: plain` or `result`, each step line starts with the step's
    `where` (📍, its place in the cycle), and the `explain` of the last one goes right under the 🔒 line,

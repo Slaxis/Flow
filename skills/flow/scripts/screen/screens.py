@@ -16,6 +16,7 @@ from project.plan import Plan, STATES, _order
 from project.project import Project
 from project.releases import by_name
 from project.workspace import Workspace
+from project import yours
 from release.rc import move_problems, proof, proof_lines, users
 from health.satisfaction import satisfaction, satisfaction_line
 from step.settings import CLOSES, GROWS, STILL, WRONG, flag_warnings, preset_drift
@@ -72,6 +73,18 @@ def light(n: int, limit: int | None) -> str:
     return " 🔴" if n > limit else " 🟡" if n == limit else ""
 
 
+def _release_lines(now: Plan) -> list[str]:
+    """The open releases: how far each is, or that it waits to be detailed."""
+    out = []
+    for r in now["releases"]:
+        if not r["features"] and now.to_unfold(r):
+            out.append(T("header.to_detail", name=r["name"]))
+            continue
+        out.append(T("header.release", name=r["name"], done=r["done"], all=r["features"])
+                   + (T("header.in_dev", n=r["dev"]) if now.project.integration else "") + f" · {_bar(r['done'], r['features'], 8)}")
+    return out
+
+
 def header(now: Plan, before: dict | None = None) -> list[str]:
     p = now.project
     done, planned = len(now["done"]), len(now["features"])
@@ -89,10 +102,7 @@ def header(now: Plan, before: dict | None = None) -> list[str]:
     parts = [f"{ICON['todo']} {len(pl['todo'])} todo"]
     parts += [f"{ICON[s]} {len(pl[s])} {s}{light(len(pl[s]), p.limits.get(s))}" for s in shown]
     out += [] if p.result_only else [" · ".join(parts)]
-    for r in now["releases"]:
-        out.append(T("header.release", name=r["name"], done=r["done"], all=r["features"])
-                   + (T("header.in_dev", n=r["dev"]) if p.integration else "") + f" · {_bar(r['done'], r['features'], 8)}")
-    out += track_header(now)
+    out += _release_lines(now) + track_header(now) + [line for line in [yours.line(now)] if line]
     sat = satisfaction_line(satisfaction(p))
     if sat and not p.result_only:
         out.append(sat)
@@ -172,9 +182,12 @@ def briefing(now: Plan, target: str) -> list[str]:
     out += [T("brief.columns"), "|---|---|---|---|---|"]
     left = 0
     for k in packs:
-        for f in now["all_packs"].get(k, {}).get("features", []):
+        pack = now["all_packs"].get(k, {"name": "", "features": []})
+        if not pack["features"]:
+            out.append(f"| {k} | | {plain_name(pack['name'])} | {T('table.empty')} | |")
+        for f in pack["features"]:
             st = now["state"].get(f, "todo")
-            left += st in ("todo", "doing")
+            left += st in ("todo", "doing") and f not in now.yours
             out.append(f"| {k} | {f} | {now['names'].get(f) or now['titles'].get(f, '')[:80]} | {state_word(st)} | "
                        f"{now['deps'].get(f, '')} |")
     out += ["", T("brief.left", left=left, n=len(packs))]
@@ -210,7 +223,7 @@ def prepare_auto(now: Plan) -> list[dict]:
     pl = now.piles()
     todo = set(pl["todo"]) | set(pl["doing"])
     for r in now["releases"]:
-        left = [k for k, fs in r.get("packs", []) if any(f in todo for f in fs)]
+        left = [k for k, fs in r.get("packs", []) if any(f in todo for f in now.planned(fs))]
         if len(left) > AUTO_PACKS_WARN:
             add("⚠️", T("prep.big"), T("prep.big_why", name=r["name"], n=len(left)))
     if git(p.root, "status", "--porcelain", "--untracked-files=no"):

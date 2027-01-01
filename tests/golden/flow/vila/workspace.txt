@@ -2,7 +2,7 @@
 
 | Projeto | | Versão | 📋 | 🔨 | 📦 | 👀 | 🧪 | 📨 | ⚠️ | Próximo |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| app | 🧺 Feira | 0.2.3 | 5 | 1 | 0 | 0 | 3 |  |  | o plano antes de construir |
+| app | 🧺 Feira | 0.2.3 | 6 | 1 | 0 | 0 | 3 |  |  | `/flow` · vai rodar `/feature [T2] --dont-ask --subagents --verify` |
 | lib | 🧮 Contas | 0.2.1 | 2 | 0 | 1 | 1 | 0 | 1 | ⚪2 | `/flow` · vai rodar `/pr` |
 | blog | | | | | | | | | | sem Flow: `/flow init` lá |
 | site | | | | | | | | | | pasta não existe |

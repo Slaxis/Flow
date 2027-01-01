@@ -25,7 +25,7 @@ def batch(now, typed: str, requests: dict) -> list[dict]:
     if wrong or not asked:
         raise ValueError(T("split.not_open", ids=", ".join(wrong) or "—"))
     mine = {known[i.lower()] for i in asked}
-    return [_candidate(now, i, requests, mine, set(ids) - mine) for i in ids if i in mine]
+    return [_candidate(now, i, requests, mine, {*ids, *now.yours} - mine) for i in ids if i in mine]
 
 
 def _candidate(now, i: str, requests: dict, mine: set, outside: set) -> dict:

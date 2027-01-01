@@ -47,7 +47,7 @@ def waiting(now) -> list[str]:
     """What is left of the round in the release under test, each after what it depends on."""
     said = _words(now)
     asked = {*said["fix"], *said["ideas"]}
-    return in_order(now, [i for i in _scope(now) if i in asked])
+    return now.to_build(in_order(now, [i for i in _scope(now) if i in asked]))
 
 
 def lost(now) -> list[str]:
@@ -68,5 +68,6 @@ def _scope(now) -> list[str]:
     """The release under test: up to the pointer; with none, the ones with something built, or the first; with no release, the plan."""
     if to := pointer(now):
         return now["track"]["ids"][:now["track"]["ids"].index(to) + 1]
-    rows = [r for r in now["releases"] if r["dev"]] or now["releases"][:1]
+    begun = [r for r in now["releases"] if r["ids"]]
+    rows = [r for r in begun if r["dev"]] or begun[:1]
     return [i for r in rows for i in r["ids"]] if rows else list(now["state"])

@@ -6,5 +6,6 @@ planned · a lista no celular, mesmo sem internet
 |---|---|---|---|---|
 | P3 | F4 | guardar a lista no aparelho | dev |  |
 | P3 | F5 | abrir a lista sem internet | dev | F4 |
+| P3 | F11 | a Feira na loja | todo | F5, ✋ publicar na loja, com uma conta sua |
 
 0 to build in 1 pack

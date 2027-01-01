@@ -30,14 +30,27 @@ COUNTED = ("approve", "expand", "correct", "demand", "fixed", "conflicts")
 
 
 def _well_counted(line: dict) -> bool:
-    """Whether every count is a number: of a hand test, how many notes it had and each fate of its triage too."""
-    numbers = lambda found: all(isinstance(n, (int, float)) for n in found)
-    fates = line.get("fates") or {}
-    case = line.get("case", {})  # F234: what was played in a hand test, name by name
-    if not (isinstance(case, dict) and all(isinstance(v, str) for v in case.values())):
+    """Whether what the commands count is a number: the counts of any line, and by its kind the fates and the score of a hand test
+    (F135), or the reviews of a batch (F242)."""
+    if not (isinstance(case := line.get("case", {}), dict) and _texts(case.values())):  # F234: what was played in a hand test, name by name
         return False
-    return numbers(line.get(k, 0) for k in COUNTED) and (line.get("kind") != "notes" or (
-        isinstance(fates, dict) and numbers([line.get("notes", 0), *fates.values()])))
+    notes = line.get("kind") == "notes"
+    counts = line.get("fates" if notes else "hostile") or {}
+    return isinstance(counts, dict) and _numbers([*(line.get(k, 0) for k in COUNTED), *counts.values()]) and (not notes or _well_noted(line))
+
+
+def _well_noted(line: dict) -> bool:
+    """Of a hand test, its score, and the names of its round and of its ideas."""
+    return _numbers([line.get("notes", 0), line.get("satisfaction") or 0]) and isinstance(line.get("ideas") or {}, dict) \
+        and isinstance(named := line.get("round") or [], list) and _texts(named)
+
+
+def _numbers(found) -> bool:
+    return all(isinstance(n, (int, float)) for n in found)
+
+
+def _texts(found) -> bool:
+    return all(isinstance(v, str) for v in found)
 
 
 def read_ledger(p) -> tuple[list[dict], list[int]]:

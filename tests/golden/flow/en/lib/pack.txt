@@ -4,4 +4,6 @@
 |---|---|---|:-:|---|
 | ▶️ next | **Moedas** (P3) | o tipo moeda; converter entre moedas; arredondar para o centavo de baixo | 2/3 |  |
 
+Also open: Impostos.
+
 👉 `/pack P3`

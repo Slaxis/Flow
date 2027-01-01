@@ -15,13 +15,14 @@ PLAIN = {"", "text/javascript", "application/javascript"}
 
 @dataclass(frozen=True)
 class Page:
-    """A page: the plain scripts of the repo it loads, in order, the ones nothing read joins to the others (`loose`), and the
-    tests of its language."""
+    """A page: the plain scripts of the repo it loads, in order, the ones nothing read joins to the others (`loose`), the tests
+    of its language, and every page of the repo with its name (`alike`), this one too."""
     file: str
     language: str
     scripts: tuple
     loose: tuple
     tests: tuple
+    alike: tuple
 
 
 def script_of(src, page, fileset, extensions):
@@ -77,5 +78,5 @@ def read_pages(lang, root, rels, texts, fileset, is_test):
             edges[s] |= links[s]
         if scripts:
             loose = tuple(s for s in scripts if s not in joined) if len(scripts) > 1 else ()
-            pages.append(Page(f, lang["name"], tuple(scripts), loose, tests))
+            pages.append(Page(f, lang["name"], tuple(scripts), loose, tests, tuple(p for p in found if os.path.basename(p) == os.path.basename(f))))
     return edges, entries, pages

@@ -195,6 +195,20 @@ class NotReadTest(Repo):
                 found = self.canon({**PageTest.GAME, "tests/page.test.js": f'test("it", async () => {{ await page.goto({goto}); }});\n'})
                 self.assertEqual((found["summary"]["reached_by_tests_ratio"], [b["why"] for b in found["graph"]["blind_spots"]]), (None, ["opened"]))
 
+    def test_of_two_pages_of_one_name_only_the_one_the_folders_say_is_opened(self):
+        """With the bare name, or folders no page has (a server may mount it elsewhere), any of them may be."""
+        self.write({f"{d}/{f}": text for d in ("web/shop", "admin") for f, text in PageTest.GAME.items()})
+        self.write({"docs/index.html": "<html>the manual</html>"})
+        both = ["admin/index.html", "web/shop/index.html"]
+        for said, opened in (("http://localhost:80/shop/index.html", both[1:]), ("../admin/index.html#top", both[:1]), ("/srv/web/shop/index.html", both[1:]),
+                             ("docs/index.html", []), ("index.html", both), ("http://localhost/index.html", both), ("{base}/index.html", both),
+                             ("/mounted/index.html", both)):
+            with self.subTest(said):
+                found = self.canon({"tests/test_page.py": f'URL = "{said}"\n\n\ndef test_it():\n    assert URL\n'})
+                self.assertEqual([b["file"] for b in found["graph"]["blind_spots"]], opened)
+                if not opened:
+                    self.assertEqual(found["summary"]["reached_by_tests_ratio"], 0.0)
+
     def test_the_zones_are_the_ones_of_the_scoreboard(self):
         sys.path.insert(0, str(FLOW.parent))
         from health.scoreboard import CANON_MEASURES

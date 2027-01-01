@@ -1,4 +1,5 @@
 """The machine of what was not read (F249): where a link may be missing, the measures that do not know what they say."""
+import os
 import re
 import statistics
 
@@ -20,11 +21,26 @@ def may_join(page):
     return {link for s in page.loose for o in page.scripts if o != s for link in ((s, o), (o, s))}
 
 
+def folders_said(page, text):
+    """The folders a code writes before the name of a page, each time it does: with no host, and no piece only known when it runs."""
+    name = re.escape(page.file.rsplit("/", 1)[-1])
+    for said in re.findall(rf"[\"'`]([^\"'`\s]*/|){name}[\"'`?#]", text):
+        path = re.sub(r"^[a-z]+://[^/]*", "", said, flags=re.I)
+        yield [x for x in path.split("/") if x not in ("", ".", "..") and not re.search(r"[{}$%:]", x)]
+
+
+def opens(page, text):
+    """Whether a code may open this page: of the pages of its name, the ones that share the most folders with what it writes;
+    with no folder in common, any of them (a server may mount it elsewhere)."""
+    def shared(file, said):
+        return len(os.path.commonprefix([file.split("/")[-2::-1], said[::-1]]))
+    return any(shared(page.file, said) == max(shared(f, said) for f in page.alike) for said in folders_said(page, text))
+
+
 def may_run(page, tested, texts):
     """The scripts a test may reach unseen: all of a page it opens by its name, whatever it runs there; the loose ones, by a
     test of their language."""
-    opens = re.compile(r"[\"'`/]" + re.escape(page.file.rsplit("/", 1)[-1]) + r"[\"'`?#]")
-    return {(t, s) for t in tested for s in (page.scripts if opens.search(texts.get(t, "")) else page.loose if t in page.tests else ())}
+    return {(t, s) for t in tested for s in (page.scripts if opens(page, texts.get(t, "")) else page.loose if t in page.tests else ())}
 
 
 def with_links(edges, links, inside=None):

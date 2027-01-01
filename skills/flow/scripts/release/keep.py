@@ -2,6 +2,8 @@
 Whether it is kept is read from git each time, never from a note. Nothing here leaves the machine: with a remote, who publishes is the author."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from sources.gitwatch import git
 from sources.lang import T
 from ledger.energy import moment
@@ -167,11 +169,12 @@ def what_was_tested(now: Plan, found: dict) -> tuple[str, list[str]]:
 
 
 def _open_at(p: Project, stable: str) -> str | None:
-    """The folder where the branch is checked out: moving it under that folder would leave it dirty."""
-    folder = None
-    for line in (git(p.root, "worktree", "list", "--porcelain") or "").splitlines():
-        folder = line.removeprefix("worktree ") if line.startswith("worktree ") else folder
-        if line == f"branch refs/heads/{stable}":
+    """The folder where the branch is checked out: moving it under that folder would leave it dirty. One deleted by hand is none, unless it is locked: it
+    may be in a disk that comes back."""
+    for block in (git(p.root, "worktree", "list", "--porcelain") or "").split("\n\n"):
+        lines = block.splitlines()
+        folder = lines[0].removeprefix("worktree ") if lines else ""
+        if f"branch refs/heads/{stable}" in lines and (Path(folder).exists() or any(l.startswith("locked") for l in lines)):
             return folder
     return None
 

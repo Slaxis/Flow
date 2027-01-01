@@ -2,6 +2,7 @@
 was tested. Read from git each time. With no remote it is made here; with one, it is the author's."""
 import json
 import re
+import shutil
 import subprocess
 import sys
 import unittest
@@ -378,6 +379,22 @@ class WhatStableHas(Kept):
         self.closed_here()
         (self.dir / ".git/refs/heads/main.lock").write_bytes(b"")
         self.assertNothingWritten("nada foi gravado")
+
+    def test_a_worktree_whose_folder_is_gone_holds_no_branch(self):
+        self.closed_here()
+        other = self.dir / "other"
+        self.git("worktree", "add", "-q", str(other), "main")
+        shutil.rmtree(other)
+        self.flow("--keep")
+        self.assertKept()
+
+    def test_one_locked_is_of_a_disk_that_comes_back(self):
+        self.closed_here()
+        other = self.dir / "other"
+        self.git("worktree", "add", "-q", str(other), "main")
+        self.git("worktree", "lock", str(other))
+        shutil.rmtree(other)
+        self.assertNothingWritten("está aberta em")
 
 
 class NothingTwice(Kept):

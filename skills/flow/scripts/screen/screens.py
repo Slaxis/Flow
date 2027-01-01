@@ -9,6 +9,7 @@ from health.doctor import due
 from sources.gitwatch import git, observe
 from sources.lang import T, names, state_word
 from ledger.ledger import unread_line
+from pack import round as rounds
 from pack.packview import plain_name
 from project.notes import note_lines
 from project.plan import Plan, STATES, _order
@@ -128,6 +129,8 @@ def details(now: dict, before: dict | None) -> list[str]:
         out.append(f"- {WRONG} {T('since.loose')}: {', '.join(now['loose'])}")
     if now["unknown"]:
         out.append(f"- {WRONG} {T('since.unknown')}: {', '.join(now['unknown'])}")
+    if gone := rounds.lost(now):
+        out.append(f"- {WRONG} {T('since.lost')}: {', '.join(gone)}")
     return out + [f"- {WRONG} {line}" for line in track_problems(now) + move_problems(now)]
 
 

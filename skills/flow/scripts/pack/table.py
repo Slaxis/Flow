@@ -6,7 +6,7 @@ from pack import forecast
 from pack.blocks import before, needs_of
 from pack.cut import open_of
 from pack.packview import call, clipped, known, plain_name
-from pack.round import let_go, waiting
+from pack.round import waiting
 from pack.run import free, next_step
 from project.releases import open_rows
 from project.track import BUILT
@@ -15,9 +15,9 @@ from sources.lang import T
 MOST = 3  # names in a cell or a line; the rest is a number
 
 
-def lines(p, now, release: dict, requests: dict) -> list[dict]:
-    """The packs in the order of the release, each with its state: `done`, `doing`, `next`, `waiting` or `empty`."""
-    out = [_line(now, k, release, requests) for k in release["packs"]]
+def lines(p, now, release: dict, requests: dict, gone: list[str] = ()) -> list[dict]:
+    """The packs in the order of the release, each with its state: `done`, `doing`, `next`, `waiting` or `empty`. What is `gone` holds none."""
+    out = [_line(now, k, release, requests, gone) for k in release["packs"]]
     if not any(line["state"] == "doing" for line in out):  # what is underway is finished before anything starts
         coming = _coming(p, now, release, [line["id"] for line in out if line["state"] != "done"], requests)
         out = [{**line, "state": "next", "waits": []} if line["id"] in coming else line for line in out]
@@ -37,10 +37,10 @@ def _coming(p, now, release: dict, packs: list[str], requests: dict) -> list[str
     return [k for k in packs if free(now, k, requests)][:1]
 
 
-def _line(now, k: str, release: dict, requests: dict) -> dict:
+def _line(now, k: str, release: dict, requests: dict, gone: list[str]) -> dict:
     mine = now.planned([f for f in now["all_packs"][k]["features"] if f in now["state"]])
-    unbuilt, freed = open_of(now, k), let_go(now)
-    left = [i for i in unbuilt if i not in freed]
+    unbuilt = open_of(now, k)
+    left = [i for i in unbuilt if i not in gone]
     doing = any(now["state"].get(i) == "doing" for i in left)
     twice = k in now.twice
     state = "waiting" if twice else "empty" if not now["all_packs"][k]["features"] else "done" if not left else "doing" if doing else "waiting"

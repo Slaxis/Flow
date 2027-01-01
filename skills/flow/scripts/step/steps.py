@@ -11,7 +11,7 @@ from project.project import Project
 from project.releases import open_rows, row_of
 from release.proof import approved, closed_by, proof_wait, test_stage
 from step.settings import KEPT_FLAGS, PASS_FLAGS, flags_on, remedy_of
-from project.track import BUILT, in_order, pointer, stretch
+from project.track import BUILT, pointer, stretch
 
 
 def _alert(call: dict) -> str:
@@ -69,6 +69,15 @@ def _dev_hint(now: Plan, pl: dict, doing: list[str], todo: list[str], fixes: lis
     return None, T("next.dev_waiting", n=len(pl["dev"]))
 
 
+def settled(now: Plan) -> Plan:
+    """The plan the next step is of: without the small ideas that an approval let go (F258)."""
+    return now if now.out else rounds.settled(now, approved(now))
+
+
+def _left_out(now: Plan) -> str:
+    return T("close.left_out", ids=", ".join(now.out)) if now.out else ""
+
+
 def _packs(ids: list[str]) -> str:
     return T("packs", n=len(ids), ids=", ".join(ids))
 
@@ -81,7 +90,7 @@ def _ready_hint(now: Plan, names: str, doing: list[str], todo: list[str]) -> str
     if wait:  # a library that names provers: what its proof waits for (F113)
         return T("next.proof_wait", wait=wait, names=names)
     return {
-        "close": T("next.close", who=closed_by(now), names=names) + _held(now.project, "next.held"),
+        "close": T("next.close", who=closed_by(now), names=names, left=_left_out(now)) + _held(now.project, "next.held"),
         "test": T("next.test", dev=dev, names=names),
         "yes": T("next.yes", v=v, names=names),
         "retest": T("next.retest", dev=dev, v=v, names=names),
@@ -122,14 +131,12 @@ def _work_hint(p: Project, pl: dict, doing: list[str], todo: list[str], waiting:
 def suggest(now: Plan) -> str:
     """The next skill, by the flow's priority: finish before starting. First what waits to be published,
     then what the features in dev ask for, then the work."""
+    now = settled(now)
     p = now.project
     pl = now.piles()
     publish = _publish_hint(p, pl)
     if publish:
         return publish
-    freed = _freed(now)
-    if freed:
-        return T("next.close_freed", who=closed_by(now), name=freed[0], ids=freed[1]) + _held(p, "next.held")
     leap = _leap_step(now, one=not flags_on(p)["dont-ask"])
     if leap:
         leap = _underway_first(now, leap) or leap
@@ -190,17 +197,8 @@ def _leap_step(now: Plan, one: bool = False) -> dict | None:
     # With no integration branch what is built is `done`, never in `dev`, until the release takes a version: the test
     # is asked here, and nothing after the pointer starts.
     if test_stage(now, []) == "close":
-        return _step("/release --close", True, T("leap.close") + _held(now.project, "auto.held"), kind="publish")
+        return _step("/release --close", True, T("leap.close", left=_left_out(now)) + _held(now.project, "auto.held"), kind="publish")
     return _step(None, True, T("leap.reached_test", id=to, v=now["version"]), kind="test")
-
-
-def _freed(now: Plan) -> tuple[str, str] | None:
-    """The release the test approved with a small idea of the notes still open, and the idea: it closes without it (F258)."""
-    ideas = rounds.let_go(now)
-    if not ideas or not approved(now):
-        return None
-    left = [(r["name"], in_order(now, r["ids"])) for r in now["releases"] if not now.to_unfold(r)] + [(pointer(now), stretch(now))]
-    return next(((name, ", ".join(ids)) for name, ids in left if ids and set(ids) <= set(ideas)), None)
 
 
 def _resumed(now: Plan, doing: list[str], why: str) -> dict:
@@ -246,6 +244,7 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None,
     what a build is about to start (a release, or the pack of the first priority): `auto` shows its plan
     and goes on, `semi` stops for the author's yes (`go`) first (F24, F25). `leap`: the author asked for the stretch
     now (`/leap`), so it comes before what the priority would put first."""
+    now = settled(now)
     p = now.project
     typed = typed or {}
     one = p.mode == "manual" and not flags_on(p, typed, effort)["dont-ask"]
@@ -307,7 +306,7 @@ def _release_step(now: Plan, ready: list[dict], todo: list[str], doing: list[str
     v = now["version"]
     stage = test_stage(now, doing + todo)  # a correction already started is still to build (F70)
     if stage == "close":
-        return _step("/release --close", True, T("auto.close", who=closed_by(now), name=ready[0]["name"])
+        return _step("/release --close", True, T("auto.close", who=closed_by(now), name=ready[0]["name"], left=_left_out(now))
                      + _held(p, "auto.held"), kind="publish")
     wait = proof_wait(now, doing + todo)
     if wait:  # a library that names provers waits for them, not for notes typed here (F113)
@@ -355,12 +354,6 @@ def _marked(now: Plan, release: dict, left: list[tuple[str, list[str]]]) -> tupl
     return next(((k, ids) for k, ids in left if k in coming), left[0])
 
 
-def _freed_step(now: Plan) -> dict | None:
-    freed = _freed(now)
-    return freed and _step("/release --close", True, T("auto.close_freed", who=closed_by(now), name=freed[0], ids=freed[1])
-                           + _held(now.project, "auto.held"), kind="publish")
-
-
 def _track_step(now: Plan, one: bool, asked: dict | None) -> dict | None:
     """What the pointer asks for; anything new waits for the doctor and for what another project `asked`."""
     leap = _leap_step(now, one)
@@ -383,7 +376,7 @@ def _auto_step(now: Plan, one: bool = False) -> dict:
         return _step("/pr", True, T("auto.prs_ready"), kind="publish")
     asked = _step("/roadmap --dont-ask", False, T("auto.adopt"), kind="ask") \
         if any(r["status"] == ASKED for r in inbox(p)) else None
-    first = _freed_step(now) or _track_step(now, one, asked)
+    first = _track_step(now, one, asked)
     if first:
         return first
     todo, doing = now.planned(pl["todo"]), now.underway()

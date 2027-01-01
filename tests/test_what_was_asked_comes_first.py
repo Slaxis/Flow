@@ -117,6 +117,50 @@ class AskedFirst(Asked):
                 self.assertEqual(self.asked(), "F2")
                 self.assertIn("/pack P2", self.flow("--pack"))
 
+    def test_only_an_approval_or_the_build_ends_the_round(self):
+        for mode in MODES:
+            for named in ((), ("F2",)):
+                for fates, kinds in (("answered=1", ""), ("entrou=1", "expansão=1")):
+                    with self.subTest(mode=mode, named=named, fates=fates):
+                        self.plan({"F1": DEV, "F2": TODO, "F3": TODO}, [("P1", "Casco", "F1, F2", "Barco"), ("P2", "Vela", "F3", "Barco")], mode)
+                        self.notes(1, *named)
+                        self.flow("--notes", "0.1.0", "--fates", fates, "--kinds", kinds)
+                        self.assertEqual(self.asked(), "F2")
+                        self.flow("--notes", "0.1.0", "--fates", "aprovou=1")
+                        self.assertEqual(self.asked(), "remedy")
+
+    def test_corrections_with_no_name_are_the_last_items_open_at_the_test(self):
+        """Another feature built does not pay for one, each test adds its own, and the letter of an id says nothing."""
+        one = [("P1", "Casco", "F1, {}", "Barco"), ("P2", "Vela", "F3", "Barco")]
+        for new in (("F9", "F2"), ("F10", "F10a")):
+            with self.subTest(new):
+                self.plan({"F1": DEV, "F3": TODO, "F5": TODO, **{i: TODO for i in new}},
+                          [(k, n, f.format(", ".join(("F5", *new))), r) for k, n, f, r in one], "auto")
+                self.notes(1)
+                self.assertEqual(self.asked(), new[1])
+                self.built("F5", version="0.1.1")
+                self.assertEqual(self.asked(), new[1], "F5 was another thing")
+                self.notes(1, version="0.1.1")
+                self.assertEqual(self.asked(), ", ".join(new), "one of each test")
+                self.built(*new, version="0.1.2")
+                self.assertEqual(self.asked(), "remedy")
+
+    def test_an_item_of_a_release_nobody_began_is_not_of_the_round(self):
+        self.plan({"F1": DEV, "F2": TODO, "F3": TODO}, [("P1", "Casco", "F1, F2", "Barco"), ("P2", "Vela", "F3", "Canoa")], "auto",
+                  releases=[("Barco", "P1"), ("Canoa", "P2")])
+        self.notes(1, "F3")
+        self.assertEqual(self.asked(), "remedy")
+
+    def test_a_correction_that_left_the_plan_is_said(self):
+        packs = [("P1", "Casco", "F1, F2, F3", "Barco")]
+        self.plan({"F1": DEV, "F2": TODO, "F3": TODO}, packs, "auto")
+        self.notes(1, "F3")
+        self.assertNotIn("pedido no último teste", self.flow())
+        kept = self.ledger.read_text(encoding="utf-8")
+        self.plan({"F1": DEV, "F2": TODO}, [("P1", "Casco", "F1, F2", "Barco")], "auto")
+        self.ledger.write_text(kept, encoding="utf-8")
+        self.assertRegex(self.flow(), "🔴 pedido no último teste e fora do plano: .*: F3")
+
     def test_an_id_the_plan_does_not_have_is_refused(self):
         self.plan({"F1": DEV, "F2": TODO}, [("P1", "Casco", "F1, F2", "Barco")], "auto")
         before = self.ledger.read_text(encoding="utf-8")

@@ -161,7 +161,7 @@ from health.scoreboard import CANON_MEASURES, blind_lines, canon, canon_delta, l
 from screen.screens import briefing, details, doctor_lines, header, prepare_auto, repo_warning, top, warnings, workspace_table
 from step.settings import (DELEGATE, EVERY_MODE, KEPT_FLAGS, PASS_FLAGS, PRESETS, RELEASE, REMEDY_WORDS, TYPED_ONLY, effort_of, flag_words,
                       flags_on, flags_table, keep_flags, keep_member, preset, refused, remedy_of, remedy_said, remedy_to_keep)
-from step.steps import auto_step, examined, next_line, suggest
+from step.steps import auto_step, examined, next_line, settled, suggest
 from project.track import move_pointer, pointer, refusal, stretch, track_table
 from turn.turn import object_lines, turn_block
 
@@ -394,7 +394,7 @@ def accepted(now: Plan) -> list[str]:
 
 def table_of(now: Plan, release: dict, suggest: bool = False) -> list[str]:
     """The table of a release; bare `/pack` ends it with what to type next, the only suggestion of the screen (F222)."""
-    rows = tables.lines(now.project, now, release, waited_on(now))
+    rows = tables.lines(now.project, now, release, waited_on(now), settled(now).out)
     return tables.view(now, release, rows) + (["", tables.suggestion(rows) or next_line(now)] if suggest else [])
 
 

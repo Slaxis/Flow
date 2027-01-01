@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from copy import copy
 
 from project.project import DEFAULTS, Project
 from project.tables import cells, column, state_column, tables
@@ -184,6 +185,7 @@ class Plan(dict):
         self.rows: list[dict] = []  # the releases as they are written, one with no pack yet included
         self.stories: dict[str, dict] = {}  # what each pack of a cut tells
         self.twice: list[str] = []  # the ids of pack that two rows write
+        self.out: list[str] = []  # what this copy goes without
 
     @classmethod
     def load(cls, project: Project, rev: str | None = None) -> "Plan":
@@ -208,6 +210,18 @@ class Plan(dict):
             **({"track": road["track"]} if "track" in road else {}),
         })
         plan.rows, plan.stories, plan.twice = road["releases"], road["stories"], road["twice"]
+        return plan
+
+    def without(self, ids: list[str]) -> "Plan":
+        """A copy with these features in no pack, no release and no track, as when they wait for the next plan."""
+        plan, keep = copy(self), lambda found: [i for i in found if i not in ids]
+        packs = {k: {**v, "features": keep(v["features"])} for k, v in self["all_packs"].items() if not v["features"] or keep(v["features"])}
+        plan.rows = [{**r, "packs": [k for k in r["packs"] if k in packs or k not in self["all_packs"]]} for r in self.rows]
+        plan.update(state={i: s for i, s in self["state"].items() if i not in ids}, all_packs=packs,
+                    releases=_open_releases(plan.rows, packs, self["state"]))
+        if "track" in self:
+            plan["track"] = {**self["track"], "ids": keep(self["track"]["ids"])}
+        plan.out = ids
         return plan
 
     def piles(self) -> dict[str, list[str]]:

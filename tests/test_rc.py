@@ -445,6 +445,23 @@ class ProverTest(Arcade):
         self.assertIn("| One · provador |", out)
         self.assertIn("| Two |", out)
 
+    def test_the_ok_of_the_provers_lets_a_small_idea_go(self):
+        """F258: an idea holds no release, whoever approves it."""
+        road, check = self.lib / "docs/ROADMAP.md", self.lib / "docs/CHECKLIST.md"
+        self.provers("one")
+        road.write_text(road.read_text().replace("| F1 | Next |", "| F1, F2, F3 | Next |") + "| F2 | a fix | |\n| F3 | a sound | |\n")
+        check.write_text(check.read_text() + "| F2 | fix | | todo | |\n| F3 | sound | | todo | |\n")
+        self.flow(self.lib, "--notes", "0.3.0", "--fates", "entrou=2", "--kinds", "correção=1,expansão=1", "--round", "F2", "--ideas", "F3")
+        check.write_text(check.read_text().replace("| F2 | fix | | todo", "| F2 | fix | | dev"))
+        (self.lib / "VERSION").write_text("0.3.1\n")
+        self.rc(1, "0.3.1")
+        self.move(self.one, "v0.3.1-rc1")
+        self.assertNotIn("/release --close", self.flow(self.lib, "--next"))
+        self.notes(self.one)
+        said = self.flow(self.lib, "--next")
+        self.assertIn("/release --close", said)
+        self.assertIn("F3 fica para o próximo plano", said)
+
 
 class MoveTest(Arcade):
     """F115: one open item per library moves the project to it. A new rc enters the item that is still open."""

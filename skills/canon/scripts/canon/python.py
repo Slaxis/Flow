@@ -84,7 +84,7 @@ def py_analyze(text):
 def py_index(root, files):
     """The files by the names they are imported by: the one of Python's rule, and the longer ones of the path, by which a folder
     with no `__init__.py` is imported from above (F249). `paths`: the same by the whole path, where a relative import leads. A
-    name of the standard library is never of a folder with no `__init__.py`: Python finds its own first."""
+    folder with no `__init__.py` never has the name of one of the standard library: Python finds its own first."""
     names, paths = defaultdict(list), {}
     for rel in files:
         whole = dotted(rel)
@@ -104,14 +104,23 @@ def dotted(rel):
     return ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
 
 
+def imported_from(rel, name):
+    """The folder a file is imported from by this name; "" for the root."""
+    return "/".join(dotted(rel).split(".")[:-len(name.split("."))])
+
+
 def py_resolve(imp, rel, names, paths):
-    """The files of the repo an import leads to."""
+    """The files of the repo an import leads to. One with the name of a module of the standard library is found before it only from
+    the folder of who imports, or from the root."""
     name, level, wanted = imp
     if level:
         folder = rel.split("/")[:-1]
         if level - 1 > len(folder):  # above the repo
             return []
         names, name = paths, ".".join(folder[:len(folder) - level + 1] + ([name] if name else []))
+    elif name.split(".")[0] in sys.stdlib_module_names:
+        names = {c: near for c, files in names.items() if c.split(".")[0] == name.split(".")[0]
+                 and (near := [f for f in files if imported_from(f, c) in ("", os.path.dirname(rel))])}
     found = [c for n in wanted or () if (c := f"{name}.{n}" if name else n) in names]
     if not found:
         parts = name.split(".")

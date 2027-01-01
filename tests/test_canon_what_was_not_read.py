@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -85,6 +86,15 @@ class PythonTest(Repo):
         self.assertEqual(self.links({"one/a.py": "from .names import N\nfrom ..two.names import M\nfrom ...out import X\n", "one/names.py": "N = 1\n",
                                      "two/names.py": "M = 1\n", "out.py": "X = 1\n"}),
                          {("one/a.py", "one/names.py"), ("one/a.py", "two/names.py")})
+
+    def test_a_file_named_as_the_standard_library_is_reached_only_from_beside_it_or_from_the_root(self):
+        code = "def setup():\n    return 1\n"
+        for file, said, rel, reached in (("app/logging.py", "import logging", "core/price.py", False), ("app/logging.py", "from logging.handlers import X", "core/price.py", False),
+                                         ("app/logging/__init__.py", "import logging", "core/price.py", False), ("api/queue.py", "import queue", "api/main.py", True),
+                                         ("queue.py", "import queue", "api/main.py", True), ("api/deck.py", "import deck", "core/price.py", True)):
+            with self.subTest(f"{said} in {rel}, {file}"), tempfile.TemporaryDirectory() as tmp:
+                self.root = Path(tmp)
+                self.assertEqual(self.links({file: code, rel: said + "\n"}), {(rel, file)} if reached else set())
 
     def test_a_folder_never_takes_the_name_of_the_standard_library(self):
         self.assertEqual(self.links({"a.py": "from unittest.mock import patch\nimport os.path\n", "tools/unittest/mock.py": "X = 1\n",

@@ -78,6 +78,20 @@ class Page:
         head = max(n for n, _ in self._tables(match) if n < at)
         self._insert(at, f"| {' | '.join(said.get(h, '') for h in cells(self.lines[head]))} |")
 
+    def widen(self, match, column: str) -> None:
+        """One more column, the last, in the tables that lack it; a row gets its cell when it is written."""
+        for head, _ in self._tables(match):
+            if column not in cells(self.lines[head]):
+                self.lines[head] = f"{self._closed(self.lines[head])} {column} |"
+                if head + 1 < len(self.lines) and self._rule(head + 1):
+                    self.lines[head + 1] = f"{self._closed(self.lines[head + 1])}---|"
+
+    @staticmethod
+    def _closed(line: str) -> str:
+        """The line of a row with its last bar, which whoever writes by hand may leave out."""
+        line = line.rstrip()
+        return line if re.search(r"(?<!\\)\|$", line) else f"{line} |"
+
     def drop(self, match, who) -> None:
         for n, row in reversed(self._rows(match)):
             if who(row):
@@ -93,7 +107,7 @@ class Page:
 
     @staticmethod
     def _with(line: str, at: int, wide: int, value: str) -> str:
-        parts = re.split(r"(?<!\\)\|", line)
+        parts = re.split(r"(?<!\\)\|", Page._closed(line))
         while len(parts) < wide + 2:
             parts.insert(-1, " ")
         parts[at + 1] = f" {value} " if value else " "

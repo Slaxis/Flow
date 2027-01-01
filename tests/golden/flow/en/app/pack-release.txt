@@ -1,7 +1,7 @@
-### 📋 A feira no bolso · 0 of 1 pack done · 2 of 2 features
+### 📋 L3 A feira no bolso · 0 of 1 pack done · 2 of 2 features
 
 | | Pack | What you get | Built | Waits for |
 |---|---|---|:-:|---|
 | ✋ with you | No bolso (P3) | guardar a lista no aparelho; abrir a lista sem internet | 2/2 | publicar na loja, com uma conta sua |
 
-Also open: Contas divididas.
+Also open: L4 Contas divididas.

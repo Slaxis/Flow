@@ -11,6 +11,7 @@ from project.version import project_version, version
 from sources.lang import names
 
 PACK = re.compile(r"^P\d+$")
+RELEASE_ID = re.compile(r"L[1-9][0-9]*")
 STATES = ["todo", "doing", "built", "review", "dev", "done"]
 REQUEST = re.compile(r"^R\d+$")
 STORY = {"icon": "icon", "what": "told", "first": "order", "end": "end", "test": "by_hand"}  # a field of a story → its column
@@ -59,10 +60,12 @@ def _read_packs(p: Project, header: list[str], rows: list[list[str]], road: dict
 
 
 def _read_releases(p: Project, header: list[str], rows: list[list[str]], road: dict) -> None:
+    at = column(header, "Id")
     for r in rows:
         if r and r[0]:
+            k = r[at].strip("`* ").upper() if at is not None and len(r) > at else ""
             ps = [x.upper() if PACK.match(x.upper()) else x for x in map(str.strip, r[1].split(",")) if x] if len(r) > 1 else []
-            road["releases"].append({"name": r[0], "packs": ps, "sees": r[2] if len(r) > 2 else ""})
+            road["releases"].append({"name": r[0], "packs": ps, "sees": r[2] if len(r) > 2 and at != 2 else "", "id": k if RELEASE_ID.fullmatch(k) else ""})
 
 
 def _read_stories(p: Project, header: list[str], rows: list[list[str]], road: dict) -> None:
@@ -163,7 +166,7 @@ def _open_releases(releases: list[dict], packs: dict, state: dict, hands: dict) 
             continue
         feats = [f for k in r["packs"] for f in packs.get(k, {}).get("features", []) if f not in hands]
         if feats or any(k in packs for k in r["packs"]):  # one whose packs all wait to be unfolded is open too (F210)
-            out.append({"name": r["name"], "features": len(feats), "ids": feats, "sees": r.get("sees", ""),
+            out.append({**({"id": r["id"]} if r.get("id") else {}), "name": r["name"], "features": len(feats), "ids": feats, "sees": r.get("sees", ""),
                         "packs": [(k, packs.get(k, {}).get("features", [])) for k in r["packs"]],
                         "dev": sum(1 for f in feats if state.get(f) in ("dev", "done")),
                         "done": sum(1 for f in feats if state.get(f) == "done")})

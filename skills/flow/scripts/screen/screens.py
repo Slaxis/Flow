@@ -14,7 +14,7 @@ from pack.packview import plain_name
 from project.notes import note_lines
 from project.plan import Plan, STATES, _order
 from project.project import Project
-from project.releases import by_name
+from project.releases import by_name, called
 from project.workspace import Workspace
 from project import yours
 from release.rc import move_problems, proof, proof_lines, users
@@ -78,9 +78,9 @@ def _release_lines(now: Plan) -> list[str]:
     out = []
     for r in now["releases"]:
         if not r["features"] and now.to_unfold(r):
-            out.append(T("header.to_detail", name=r["name"]))
+            out.append(T("header.to_detail", name=called(r)))
             continue
-        out.append(T("header.release", name=r["name"], done=r["done"], all=r["features"])
+        out.append(T("header.release", name=called(r), done=r["done"], all=r["features"])
                    + (T("header.in_dev", n=r["dev"]) if now.project.integration else "") + f" · {_bar(r['done'], r['features'], 8)}")
     return out
 

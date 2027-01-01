@@ -8,7 +8,7 @@ import datetime as dt
 from project.page import Page
 from project.plan import PACK, STORY, Plan, is_closed, is_open, read_road
 from project.project import DEFAULTS
-from project.releases import LETTER, WORDS, by_name, folded, of_pack, taken
+from project.releases import LETTER, WORDS, by_name, folded, next_id, of_pack, taken
 from project.tables import column
 from project.track import BUILT
 from sources.lang import T, name as said_as, names
@@ -100,7 +100,7 @@ def _write(page: Page, now: Plan, name: str, sees: str, blocks: list[dict]) -> N
     page.drop(told, lambda r: r["Pack"] in gone | {b["id"] for b in blocks})
     for b in blocks:
         page.add(told, {"Pack": b["id"], **{at[key]: _cell(b.get(key, "")) for key in at}})
-    _release(page, name, sees, [b["id"] for b in blocks], gone)
+    _release(page, name, sees, [b["id"] for b in blocks], gone, next_id(now.rows))
 
 
 def _take_out(page: Page, now: Plan, moved: dict[str, str]) -> tuple[dict[str, list[str]], set[str]]:
@@ -128,7 +128,8 @@ def _take_out(page: Page, now: Plan, moved: dict[str, str]) -> tuple[dict[str, l
     return came, gone
 
 
-def _release(page: Page, name: str, sees: str, ids: list[str], gone: set[str]) -> None:
+def _release(page: Page, name: str, sees: str, ids: list[str], gone: set[str], new: str) -> None:
+    """Its row in the table of the releases; a `new` one takes the next id, in a table that has ids."""
     match = page.table(lambda h: h[:2] == ["Release", "Packs"], "Releases", ["Release", "Packs", said_as("headers", "sees")])
     head = page.head(match)
     for row in page.rows(match):
@@ -138,5 +139,5 @@ def _release(page: Page, name: str, sees: str, ids: list[str], gone: set[str]) -
     if any(map(mine, page.rows(match))):
         return page.set(match, mine, "Packs", ", ".join(ids))
     said = f"planned · {dt.date.today().isoformat()} · {sees}"
-    page.add(match, {"Release": name, "Packs": ", ".join(ids), **({head[2]: said} if len(head) > 2 else {})},
+    page.add(match, {"Release": name, "Packs": ", ".join(ids), **({head[2]: said} if len(head) > 2 and head[2] != "Id" else {}), "Id": new},
              after=lambda r: r["Release"] and is_open(r["Release"]))

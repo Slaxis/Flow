@@ -1,0 +1,10 @@
+### 🗺️ 🧮 Contas · 2 releases abertos
+
+| | Id | Release | O que se nota | Pronto |
+|---|---|---|---|:-:|
+| ▶️ próximo | — | **Moedas** | valores em real, dólar e euro | 2/3 |
+| 📝 a detalhar | — | Impostos | o imposto de cada valor | 0/0 |
+
+- 2 releases abertos ainda sem id: `/release ids` os escreve no roadmap, uma vez só.
+
+👉 `/flow` · vai rodar `/pr`: o texto dos PRs está pronto; abrir, mergear e publicar é seu (`--act`).

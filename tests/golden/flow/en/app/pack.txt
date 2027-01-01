@@ -1,9 +1,9 @@
-### 📋 Contas divididas · 0 of 1 pack done · 1 of 3 features
+### 📋 L4 Contas divididas · 0 of 1 pack done · 1 of 3 features
 
 | | Pack | What you get | Built | Waits for |
 |---|---|---|:-:|---|
 | ⏳ waiting | ➗ Dividir (P4) | cada um sabe quanto pagar, sem sobrar centavo | 1/3 | R2 (lib); R3 (lib) |
 
-Also open: A feira no bolso.
+Also open: L3 A feira no bolso.
 
 👉 `/flow` · will run `/feature [T2] --dont-ask --subagents --verify`: the test of v0.2.3 asked for corrections: finishes what is underway; A feira no bolso waits for the next test.

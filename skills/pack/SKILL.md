@@ -29,7 +29,7 @@ It builds nothing, writes nothing in the plan, and never starts what it proposes
    two files, name both; a folder (`game/stage`) when it is most of it. When the words of a feature hold an open question
    that only the author can answer, and the feature cannot start without it, it is on hold: the question, in one line.
    A feature whose work is to open agents (to try one, to compare them) takes `"opens_agents": true` beside its files: a
-   delegated agent may open none, so the session builds it, in a pack by itself.
+   delegated agent may open none, so the session builds it, in a pack by itself. One that came with it is marked 🤖 in the plan already.
 3. **The cut is of the script,** never yours. One call, with an entry for each feature that is not `held`:
 
    ```bash

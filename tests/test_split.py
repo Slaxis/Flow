@@ -83,6 +83,11 @@ class SplitTest(unittest.TestCase):
         self.assertIn("2 agentes", out)
         self.assertEqual([(r[1], r[2]) for r in self.rows(out)], [("1", "F3"), ("2", "F4"), ("esta sessão", "F5")])
 
+    def test_the_mark_of_the_plan_is_enough_for_the_split(self):
+        self.plan([("F6", "🤖 abre agentes", "todo")])
+        out = self.split("F3,F4,F6", touch(F3=["a"], F4=["b"], F6=["c"]))
+        self.assertEqual([(r[1], r[2]) for r in self.rows(out)], [("1", "F3"), ("2", "F4"), ("esta sessão", "F6")])
+
     def test_what_cannot_start_is_out_of_the_split_with_what_holds_it(self):
         self.plan([("F6", "F9", "todo"), ("F7", "F6", "todo"), ("F9", "", "todo")])
         out = self.split("F3,F6,F7,F4", {**touch(F3=["a"], F7=["b"]), "F4": {"hold": "which format?"}})

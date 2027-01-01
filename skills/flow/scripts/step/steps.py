@@ -2,16 +2,16 @@
 from __future__ import annotations
 
 from step import engines
-from pack import split, table
+from pack import round as rounds, split, table
 from release.asks import ASKED, inbox, waited_on
 from health.doctor import MARK, URGENT, due, exam, level
-from sources.lang import T, name as said_as
+from sources.lang import T, name as said_as, until
 from project.plan import Plan
 from project.project import Project
 from project.releases import open_rows, row_of
-from release.proof import closed_by, proof_wait, test_stage
+from release.proof import approved, closed_by, proof_wait, test_stage
 from step.settings import KEPT_FLAGS, PASS_FLAGS, flags_on, remedy_of
-from project.track import pointer, stretch
+from project.track import BUILT, pointer, stretch
 
 
 def _alert(call: dict) -> str:
@@ -50,7 +50,7 @@ def _held(p: Project, text: str) -> str:
     return T(text) if not dose["off"] and level(p, dose["limits"], dose["horizon"]) == URGENT else ""
 
 
-def _dev_hint(now: Plan, pl: dict, doing: list[str], todo: list[str]) -> tuple[str | None, str]:
+def _dev_hint(now: Plan, pl: dict, doing: list[str], todo: list[str], fixes: list[str]) -> tuple[str | None, str]:
     """What the features in dev ask for: the next step itself, or a note for the step that comes.
     The author tests releases, not batches (decision 0008): features in dev do not stop the work. The hand
     test comes first only when a composed release waits only for it (G4); with nothing left to build, the
@@ -62,11 +62,20 @@ def _dev_hint(now: Plan, pl: dict, doing: list[str], todo: list[str]) -> tuple[s
     if ready:
         return _ready_hint(now, ", ".join(ready), doing, todo), ""
     unfold = now.unfolding()
-    if unfold and not doing:
+    if unfold and not doing and not fixes:
         return T("next.unfold", release=unfold[0], packs=_packs(unfold[1])), ""
     if not doing and not todo:
         return T("next.compose", n=len(pl["dev"])), ""
     return None, T("next.dev_waiting", n=len(pl["dev"]))
+
+
+def settled(now: Plan) -> Plan:
+    """The plan the next step is of: without the small ideas that an approval let go (F258)."""
+    return now if now.out else rounds.settled(now, approved(now))
+
+
+def _left_out(now: Plan) -> str:
+    return T("close.left_out", ids=", ".join(now.out)) if now.out else ""
 
 
 def _packs(ids: list[str]) -> str:
@@ -81,7 +90,7 @@ def _ready_hint(now: Plan, names: str, doing: list[str], todo: list[str]) -> str
     if wait:  # a library that names provers: what its proof waits for (F113)
         return T("next.proof_wait", wait=wait, names=names)
     return {
-        "close": T("next.close", who=closed_by(now), names=names) + _held(now.project, "next.held"),
+        "close": T("next.close", who=closed_by(now), names=names, left=_left_out(now)) + _held(now.project, "next.held"),
         "test": T("next.test", dev=dev, names=names),
         "yes": T("next.yes", v=v, names=names),
         "retest": T("next.retest", dev=dev, v=v, names=names),
@@ -102,13 +111,15 @@ def _request_hint(p: Project, waiting: str = "") -> str | None:
     return T("next.adopt", n=len(new), keys=", ".join(new[:5]), waiting=waiting) if new else None
 
 
-def _work_hint(p: Project, pl: dict, doing: list[str], todo: list[str], waiting: str) -> str:
+def _work_hint(p: Project, pl: dict, doing: list[str], todo: list[str], waiting: str, fixes: list[str]) -> str:
     if doing:
         return T("next.doing", ids=", ".join(doing), waiting=waiting)
     if not waiting and any(i in p.hand for i in pl["doing"]):
         return T("next.hand_open", ids=", ".join(sorted(p.hand)))
     if p.limits.get("built") and len(pl["built"]) >= p.limits["built"]:
         return T("next.pile_full")
+    if fixes:
+        return T("next.round", ids=", ".join(fixes), waiting=waiting)
     asked = _doctor_hint(p) or _request_hint(p, waiting)  # what is underway is finished; nothing new before these
     if asked:
         return asked
@@ -120,6 +131,7 @@ def _work_hint(p: Project, pl: dict, doing: list[str], todo: list[str], waiting:
 def suggest(now: Plan) -> str:
     """The next skill, by the flow's priority: finish before starting. First what waits to be published,
     then what the features in dev ask for, then the work."""
+    now = settled(now)
     p = now.project
     pl = now.piles()
     publish = _publish_hint(p, pl)
@@ -129,10 +141,11 @@ def suggest(now: Plan) -> str:
     if leap:
         leap = _underway_first(now, leap) or leap
         return (_starts_new(now, leap) and (_doctor_hint(p) or _request_hint(p))) or \
-            (f"👉 `{leap['run']}` · {leap['why']}." if leap["run"] else f"👉 {leap['why']}.")
+            (T("next.leap", run=leap["run"], why=leap["why"]) if leap["run"] else f"👉 {leap['why']}.")
     doing, todo = now.underway(), now.planned(pl["todo"])
-    step, waiting = _dev_hint(now, pl, doing, todo)
-    return step or _work_hint(p, pl, doing, todo, waiting)
+    fixes = rounds.waiting(now)
+    step, waiting = _dev_hint(now, pl, doing, todo, fixes)
+    return step or _work_hint(p, pl, doing, todo, waiting, fixes)
 
 
 # Why each stop of the automatic /flow exists, in everyday words, for a project with `explain: plain` or `result` (F17).
@@ -167,10 +180,11 @@ def _leap_step(now: Plan, one: bool = False) -> dict | None:
     if ids:
         left = T("leap.left", n=len(ids), id=to)
         if one:
-            first = next((i for i in ids if now["state"][i] == "doing"), ids[0])  # finish before starting
+            first = next((i for i in ids if now["state"][i] == "doing"), (rounds.waiting(now) or ids)[0])  # finish before starting
             return _step(f"/feature {first}", False, T("leap.next", left=left), [first], kind="build")
-        return _step(f"/feature [{', '.join(ids)}] --dont-ask --release", False,
-                     T("leap.build", id=to), ids, brief=said_as("headers", "track").lower(), kind="build")
+        started = all(now["state"][i] == "doing" for i in ids)  # its plan had the yes already
+        return _step(f"/feature [{', '.join(ids)}] --dont-ask --release", False, T("leap.build", id=to), ids,
+                     brief=None if started else said_as("headers", "track").lower(), kind="build")
     ids = now["track"]["ids"]
     built = [i for i in ids[:ids.index(to) + 1] if now["state"].get(i) in ("dev", "done") and i not in now["closed_in"]]
     inside = {i for r in now["releases"] for i in r["ids"]}
@@ -183,28 +197,49 @@ def _leap_step(now: Plan, one: bool = False) -> dict | None:
     # With no integration branch what is built is `done`, never in `dev`, until the release takes a version: the test
     # is asked here, and nothing after the pointer starts.
     if test_stage(now, []) == "close":
-        return _step("/release --close", True, T("leap.close") + _held(now.project, "auto.held"), kind="publish")
+        return _step("/release --close", True, T("leap.close", left=_left_out(now)) + _held(now.project, "auto.held"), kind="publish")
     return _step(None, True, T("leap.reached_test", id=to, v=now["version"]), kind="test")
 
 
 def _resumed(now: Plan, doing: list[str], why: str) -> dict:
-    """What is underway is finished first; a pack of an open release ends with the table of it, resumed or not."""
+    """What is underway is finished first; a pack of an open release ends with the table of it, and the last one composes it, resumed or not."""
     row = next(filter(None, (row_of(now, k) for k, v in now["all_packs"].items() if set(doing) & set(v["features"]))), None)
-    return {**_step(f"/feature [{', '.join(doing)}] --dont-ask", False, why, doing, kind="build"), **({"release": row["name"]} if row else {})}
+    last = bool(row) and _last(now, row["packs"], doing)
+    return {**_step(f"/feature [{', '.join(doing)}] --dont-ask" + " --release" * last, False, why + (T("auto.and_compose") if last else ""),
+                    doing, kind="build"), **({"release": row["name"]} if row else {})}
+
+
+def _last(now: Plan, packs: list[str], ids: list[str]) -> bool:
+    """These are all that is left of the packs of a release, and none of them waits for its features."""
+    features = [now["all_packs"][k]["features"] for k in packs if k in now["all_packs"]]
+    return all(features) and not any(now["state"].get(i) not in BUILT for i in now.planned(sum(features, [])) if i not in ids)
+
+
+def _going(now: Plan, step: dict) -> list[str]:
+    """Of what a step builds, what is underway: what was started, and what the last test asked for (F257)."""
+    asked = rounds.waiting(now)
+    return [i for i in step["ids"] or [] if now["state"][i] == "doing" or i in asked]
 
 
 def _starts_new(now: Plan, step: dict) -> bool:
     """A request of another project comes before starting anything new, and after finishing what is underway."""
-    return bool(step["ids"]) and not any(now["state"][i] == "doing" for i in step["ids"])
+    return bool(step["ids"]) and not _going(now, step)
+
+
+def _asks_first(p: Project) -> bool:
+    """Something has to be answered before anything new starts: the doctor, or a request nobody adopted."""
+    return bool(_doctor_call(p)) or any(r["status"] == ASKED for r in inbox(p))
 
 
 def _underway_first(now: Plan, step: dict) -> dict | None:
-    """With the doctor waiting, a stretch that mixes what is underway with what is new is not built in one go: what is
+    """With the doctor or another project waiting, a stretch that mixes what is underway with what is new is not built in one go: what is
     underway finishes, and the new ones start after the question (F167)."""
-    doing = [i for i in step["ids"] or [] if now["state"][i] == "doing"]
-    if not doing or len(doing) == len(step["ids"]) or not _doctor_call(now.project):
+    going = _going(now, step)
+    if not going or len(going) == len(step["ids"]) or not _asks_first(now.project):
         return None
-    return _step(f"/feature [{', '.join(doing)}] --dont-ask", False, T("auto.finish_doing"), doing, kind="build")
+    started = all(now["state"][i] == "doing" for i in going)
+    return _step(f"/feature [{', '.join(going)}] --dont-ask", False, T("auto.finish_doing" if started else "auto.fix_round"), going,
+                 brief=None if started else step["brief"], kind="build")
 
 
 def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None, effort: str | None = None,
@@ -214,6 +249,7 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None,
     what a build is about to start (a release, or the pack of the first priority): `auto` shows its plan
     and goes on, `semi` stops for the author's yes (`go`) first (F24, F25). `leap`: the author asked for the stretch
     now (`/leap`), so it comes before what the priority would put first."""
+    now = settled(now)
     p = now.project
     typed = typed or {}
     one = p.mode == "manual" and not flags_on(p, typed, effort)["dont-ask"]
@@ -251,16 +287,18 @@ def _wait_for_yes(st: dict, ask: "str | None", go) -> None:
         st.update(then=st["run"], run=None, stop=True, **stop)
 
 
-def next_line(now: Plan, short: bool = False) -> str:
-    """What `--next` says (the automatic step in `auto` and `semi`, the skill to run in `manual`); `short`,
-    for the workspace's column (F44): up to the first explanation, the colon or the ` · `."""
-    p = now.project
-    if p.mode in ("auto", "semi"):
-        st = auto_step(now)
-        line = T("next.auto_run", run=st["run"], why=st["why"]) if st["run"] else f"👉 {st['why']}."
-        return line.removeprefix("👉 ").split(":")[0].rstrip(".") if short else line
-    line = suggest(now)
-    return line.removeprefix("👉 ").split(" · ")[0] if short else line
+def next_line(now: Plan) -> str:
+    """What `--next` says: the automatic step in `auto` and `semi`, the skill to run in `manual`."""
+    if now.project.mode not in ("auto", "semi"):
+        return suggest(now)
+    st = auto_step(now)
+    return T("next.auto_run", run=st["run"], why=st["why"]) if st["run"] else f"👉 {st['why']}."
+
+
+def short_line(now: Plan) -> str:
+    """The same, for the workspace's column (F44): up to the first explanation, which comes after a colon or, in `manual`, a ` · `."""
+    with until(":" if now.project.mode in ("auto", "semi") else " · "):
+        return next_line(now).removeprefix("👉 ").rstrip(".")
 
 
 def _step(run, stop, why, ids=None, brief=None, kind=None) -> dict:
@@ -273,7 +311,7 @@ def _release_step(now: Plan, ready: list[dict], todo: list[str], doing: list[str
     v = now["version"]
     stage = test_stage(now, doing + todo)  # a correction already started is still to build (F70)
     if stage == "close":
-        return _step("/release --close", True, T("auto.close", who=closed_by(now), name=ready[0]["name"])
+        return _step("/release --close", True, T("auto.close", who=closed_by(now), name=ready[0]["name"], left=_left_out(now))
                      + _held(p, "auto.held"), kind="publish")
     wait = proof_wait(now, doing + todo)
     if wait:  # a library that names provers waits for them, not for notes typed here (F113)
@@ -290,22 +328,26 @@ def _release_step(now: Plan, ready: list[dict], todo: list[str], doing: list[str
                  T("auto.fix_pack", v=v, name=ready[0]["name"]), brief="pack", kind="build")
 
 
-def _pack_step(now: Plan, todo: list[str]) -> dict:
+def _pack_step(now: Plan, todo: list[str], only: list[str] | None = None) -> dict:
     """One pack per call, the one the table of the release marks (F233); the last pack left also composes the release. `brief`
-    is what starts: the release, or the next line of its table. `release` is whose table the report shows."""
+    is what starts: the release, or the next line of its table. `release` is whose table the report shows. `only`: what may be
+    built now, while the rest waits for the doctor."""
     for r in now["releases"]:
-        left = [(k, [f for f in fs if f in todo]) for k, fs in r["packs"]]
+        left = [(k, [f for f in fs if f in (only or todo)]) for k, fs in r["packs"]]
         left = [(k, ids) for k, ids in left if ids]
         if not left:
             continue
         k, ids = _marked(now, r, left)
-        last = len(left) == 1
+        last = _last(now, [p for p, _ in r["packs"]], ids)
         fresh = all(now["state"].get(f, "todo") == "todo" for f in r["ids"])
-        after = T("auto.packs_after", n=len(left) - 1)
-        starts = all(now["state"].get(f, "todo") == "todo" for f in dict(r["packs"])[k])
+        others = sum(any(f in todo for f in fs) for other, fs in r["packs"] if other != k)
+        after = T("auto.packs_after", n=others) if others else ""
+        starts = all(now["state"].get(f, "todo") == "todo" for f in dict(r["packs"])[k]) or test_stage(now, todo) == "fix"  # a round of fixes asks too
         return {**_step(f"/feature [{', '.join(ids)}] --dont-ask" + (" --release" if last else ""), False,
                         T("auto.build_pack", pack=k, release=r["name"]) + (T("auto.and_compose") if last else after),
                         ids, brief=r["name"] if fresh else k if starts else None, kind="build"), "release": r["name"]}
+    if only:
+        return _step(f"/feature [{', '.join(only)}] --dont-ask --release", False, T("auto.fix_round"), only, brief="pack", kind="build")
     return _step(f"/feature {T('auto.first_pack')} --dont-ask --release", False, T("auto.build_first_pack"), brief="pack",
                  kind="build")
 
@@ -317,6 +359,19 @@ def _marked(now: Plan, release: dict, left: list[tuple[str, list[str]]]) -> tupl
     return next(((k, ids) for k, ids in left if k in coming), left[0])
 
 
+def _track_step(now: Plan, one: bool, asked: dict | None) -> dict | None:
+    """What the pointer asks for; anything new waits for the doctor and for what another project `asked`."""
+    leap = _leap_step(now, one)
+    leap = leap and (_underway_first(now, leap) or leap)
+    return (leap and _starts_new(now, leap) and (_doctor_step(now.project) or asked)) or leap
+
+
+def _fix_step(now: Plan, todo: list[str]) -> dict | None:
+    """The pack of what the last test asked for (F257); with the doctor or another project waiting, only that of it."""
+    fixes = rounds.waiting(now)
+    return _pack_step(now, todo, fixes if _asks_first(now.project) or not now["releases"] else None) if fixes else None
+
+
 def _auto_step(now: Plan, one: bool = False) -> dict:
     """The next step, by the flow's priority: publish, the ready release, what is underway, the requests,
     the next pack, the release of what is in dev. The pointer of the release comes before a planned one (F106)."""
@@ -326,16 +381,18 @@ def _auto_step(now: Plan, one: bool = False) -> dict:
         return _step("/pr", True, T("auto.prs_ready"), kind="publish")
     asked = _step("/roadmap --dont-ask", False, T("auto.adopt"), kind="ask") \
         if any(r["status"] == ASKED for r in inbox(p)) else None
-    leap = _leap_step(now, one)
-    if leap:
-        leap = _underway_first(now, leap) or leap
-        return (_starts_new(now, leap) and (_doctor_step(p) or asked)) or leap
+    first = _track_step(now, one, asked)
+    if first:
+        return first
     todo, doing = now.planned(pl["todo"]), now.underway()
     ready = now.ready_releases()
     if ready:
         return _release_step(now, ready, todo, doing)
     if doing:
         return _resumed(now, doing, T("auto.finish_doing"))
+    fixes = _fix_step(now, todo)
+    if fixes:
+        return fixes
     unfold = now.unfolding()
     if unfold:
         return _step(None, True, T("auto.unfold", packs=_packs(unfold[1]), release=unfold[0]), kind="empty")

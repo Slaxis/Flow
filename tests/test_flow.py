@@ -1823,6 +1823,8 @@ class FlowTest(unittest.TestCase):
         for said in ("`run` is `/flow doctor yes`", "`brief` is `doctor`", "`flow.py --doctor yes`, which keeps the answer",
                      "With `run` null and no `then`, in `auto` and in `semi` alike",
                      "`flow.py --doctor no`, its line relayed", "Never answer for them in `semi` or `manual`",
+                     "The diagnosis confirmed → `flow.py --doctor yes`", "Not confirmed → `flow.py --doctor unconfirmed`",
+                     "answer it and stop, in `auto` too, with nothing built or written", "what `flow.py --next` says",
                      "Never argue with a no", "the doctor's alert (`- ⚠️`, `- 🛑`) with them"):
             self.assertIn(said, text["flow"])
         self.assertIn("**The brake (F167):** `FLOW --doctor --json`", text["release"])
@@ -1837,7 +1839,7 @@ class FlowTest(unittest.TestCase):
         contract = " ".join((skills / "flow" / "contract.md").read_text(encoding="utf-8").split())
         self.assertIn("**When a remedy is due the process calls the doctor** (F167, decision 0023)", contract)
         self.assertIn("At the doctor's urgent (🛑) the close also asks for the author's explicit yes, in every mode", contract)
-        self.assertIn("| `flow.py --doctor [yes\\|no]` |", contract)
+        self.assertIn("| `flow.py --doctor [yes\\|no\\|unconfirmed]` |", contract)
         self.assertTrue((SCRIPT.parents[3] / "docs" / "decisions" / "0023-the-process-calls-the-doctor.md").is_file())
 
     def test_the_doctor_knows_nothing_of_the_process(self):

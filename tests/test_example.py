@@ -41,8 +41,8 @@ RESULT = {f"flow/result/app/{name}.txt": ("app", args) for name, args in
 
 
 # The commands that read the standard input, with what the skill would send: the split of a batch (F200).
-FILES = {"F7": {"files": ["src/total.py"]}, "F8": {"files": ["src/total.py"]}, "T2": {"files": ["build.sh"]}, "F9": {"files": ["src/ideia.py"]}}
-SENT = [("app", ["--split", "T2,F9"]), ("app", ["--split", "T2,F9,F7,F8", "--flags", "subagents,max"])]
+FILES = {"F7": {"files": ["src/total.py"]}, "F8": {"files": ["src/total.py"]}, "T2": {"files": ["build.sh"]}, "F9": {"files": ["src/ideia.py"]}, "F10": {"files": ["src/nota.py"]}}
+SENT = [("app", ["--split", "T2,F9,F10"]), ("app", ["--split", "T2,F9,F10,F7,F8", "--flags", "subagents,max"])]
 
 
 def set_to(root: Path, folder: str, args: list[str], **cfg) -> str:

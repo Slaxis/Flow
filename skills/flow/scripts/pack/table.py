@@ -6,6 +6,7 @@ from pack import forecast
 from pack.blocks import before, needs_of
 from pack.cut import open_of
 from pack.packview import call, clipped, known, plain_name
+from pack.round import waiting
 from pack.run import free, next_step
 from project.releases import open_rows
 from project.track import BUILT
@@ -14,30 +15,36 @@ from sources.lang import T
 MOST = 3  # names in a cell or a line; the rest is a number
 
 
-def lines(p, now, release: dict, requests: dict) -> list[dict]:
-    """The packs in the order of the release, each with its state: `done`, `doing`, `next`, `waiting` or `empty`."""
-    out = [_line(now, k, release, requests) for k in release["packs"]]
+def lines(p, now, release: dict, requests: dict, gone: list[str] = ()) -> list[dict]:
+    """The packs in the order of the release, each with its state: `done`, `doing`, `next`, `waiting` or `empty`. What is `gone` holds none."""
+    out = [_line(now, k, release, requests, gone) for k in release["packs"]]
     if not any(line["state"] == "doing" for line in out):  # what is underway is finished before anything starts
-        coming = _coming(p, now, release, requests)
+        coming = _coming(p, now, release, [line["id"] for line in out if line["state"] != "done"], requests)
         out = [{**line, "state": "next", "waits": []} if line["id"] in coming else line for line in out]
     return out
 
 
-def _coming(p, now, release: dict, requests: dict) -> list[str]:
-    """The lines to build now: the step of the pipeline the author follows, when all of it is free; else the first free pack."""
+def _coming(p, now, release: dict, packs: list[str], requests: dict) -> list[str]:
+    """The lines to build now, of the `packs` not done: the pack of what the last test asked for; else the step of the pipeline the author follows, when all
+    of it is free; else the first free pack."""
+    asked = set(waiting(now))
+    fixing = [k for k in packs if asked & set(now["all_packs"][k]["features"]) and free(now, k, requests)]
+    if fixing:
+        return fixing[:1]
     step = [b["id"] for b in next_step(now, forecast.of(p, release["name"]))]
-    if step and all(k in release["packs"] and free(now, k, requests) for k in step):
+    if step and all(k in packs and free(now, k, requests) for k in step):
         return step
-    return [k for k in release["packs"] if free(now, k, requests)][:1]
+    return [k for k in packs if free(now, k, requests)][:1]
 
 
-def _line(now, k: str, release: dict, requests: dict) -> dict:
+def _line(now, k: str, release: dict, requests: dict, gone: list[str]) -> dict:
     mine = now.planned([f for f in now["all_packs"][k]["features"] if f in now["state"]])
-    left = open_of(now, k)
+    unbuilt = open_of(now, k)
+    left = [i for i in unbuilt if i not in gone]
     doing = any(now["state"].get(i) == "doing" for i in left)
     twice = k in now.twice
     state = "waiting" if twice else "empty" if not now["all_packs"][k]["features"] else "done" if not left else "doing" if doing else "waiting"
-    return {**known(now, k), "name": plain_name(now["all_packs"][k]["name"]), "state": state, "built": len(mine) - sum(i in left for i in mine), "all": len(mine), "gets": _gets(now, k, mine),
+    return {**known(now, k), "name": plain_name(now["all_packs"][k]["name"]), "state": state, "built": len(mine) - sum(i in unbuilt for i in mine), "all": len(mine), "gets": _gets(now, k, mine),
             "waits": [T("table.twice")] if twice else _waits(now, left, release, requests) if state == "waiting" else []}
 
 

@@ -10,6 +10,7 @@
   "F7": "todo",
   "F8": "todo",
   "F9": "todo",
+  "F10": "todo",
   "T1": "todo",
   "T2": "doing"
  },
@@ -25,6 +26,7 @@
   "F7",
   "F8",
   "F9",
+  "F10",
   "T2"
  ],
  "done": [
@@ -36,7 +38,8 @@
   "T2"
  ],
  "loose": [
-  "F9"
+  "F9",
+  "F10"
  ],
  "unknown": [],
  "releases": [
@@ -94,7 +97,8 @@
   "F7": "dividir o total em partes iguais, com a `lib` nova (lib@v0.2.0)",
   "F8": "arredondar a parte de cada um",
   "T2": "o build do aparelho num comando",
-  "F9": "uma ideia solta, ainda fora de todo pack"
+  "F9": "uma ideia solta, ainda fora de todo pack",
+  "F10": "comparar dois jeitos de ler a nota do mercado, um agente em cada"
  },
  "closed_in": {
   "F1": "0.1.0",
@@ -163,7 +167,8 @@
   "F6": "quem foi à feira",
   "F7": "dividir o total em partes iguais",
   "F8": "arredondar a parte de cada um",
-  "T2": "o build do aparelho num comando"
+  "T2": "o build do aparelho num comando",
+  "F10": "dois jeitos de ler a nota"
  },
  "deps": {
   "T1": "",
@@ -172,7 +177,8 @@
   "F6": "",
   "F7": "F6, R2",
   "F8": "F7, R3",
-  "T2": ""
+  "T2": "",
+  "F10": "🤖 abre agentes"
  },
  "all_packs": {
   "P1": {
@@ -221,6 +227,7 @@
   "F6",
   "F7",
   "F8",
+  "F10",
   "T1",
   "T2"
  ],
@@ -233,7 +240,8 @@
    "F7",
    "F8",
    "T2",
-   "F9"
+   "F9",
+   "F10"
   ]
  },
  "name": "app",
@@ -243,6 +251,7 @@
    "F7",
    "F8",
    "F9",
+   "F10",
    "T1"
   ],
   "doing": [

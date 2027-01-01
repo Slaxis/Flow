@@ -132,6 +132,7 @@ from turn import history
 from pack import cut as cuts
 from pack import forecast
 from pack import proposal
+from pack import round as rounds
 from pack import run as running
 from pack import split
 from pack import table as tables
@@ -160,7 +161,7 @@ from health.scoreboard import CANON_MEASURES, blind_lines, canon, canon_delta, l
 from screen.screens import briefing, details, doctor_lines, header, prepare_auto, repo_warning, top, warnings, workspace_table
 from step.settings import (DELEGATE, EVERY_MODE, KEPT_FLAGS, PASS_FLAGS, PRESETS, RELEASE, REMEDY_WORDS, TYPED_ONLY, effort_of, flag_words,
                       flags_on, flags_table, keep_flags, keep_member, preset, refused, remedy_of, remedy_said, remedy_to_keep)
-from step.steps import auto_step, examined, next_line, suggest
+from step.steps import auto_step, examined, next_line, settled, suggest
 from project.track import move_pointer, pointer, refusal, stretch, track_table
 from turn.turn import object_lines, turn_block
 
@@ -256,11 +257,12 @@ def cmd_notes(args, now: Plan) -> None:
         if args.conflicts < 0:
             raise ValueError(f"--conflicts {args.conflicts}: a count is 0 or more")
         asked, loose = asked_of(now, args.asked), named_notes(p, args.loose)
+        fixing = rounds.named(now, kinds, round=args.round, ideas=args.ideas)
     except ValueError as e:
         sys.exit(f"flow: --notes {e}; nothing written")
     tested_version = ".".join(map(str, named.pop())) if named else now["version"]
     rcs = verdicts(p, asked)
-    print(notes_line(*hand_test(p, now, tested_version, fates, kinds, args.conflicts, rcs)))
+    print(notes_line(*hand_test(p, now, tested_version, fates, kinds, args.conflicts, rcs, fixing)))
     take(p, loose)
     print("\n".join(verdict_lines(rcs)), end="\n" if rcs else "")
     sat = satisfaction_line(satisfaction(p))
@@ -392,7 +394,7 @@ def accepted(now: Plan) -> list[str]:
 
 def table_of(now: Plan, release: dict, suggest: bool = False) -> list[str]:
     """The table of a release; bare `/pack` ends it with what to type next, the only suggestion of the screen (F222)."""
-    rows = tables.lines(now.project, now, release, waited_on(now))
+    rows = tables.lines(now.project, now, release, waited_on(now), settled(now).out)
     return tables.view(now, release, rows) + (["", tables.suggestion(rows) or next_line(now)] if suggest else [])
 
 
@@ -414,7 +416,7 @@ def _off_line(dose: dict) -> str:
 def _answered(word: str, found: dict, off: bool) -> str:
     """Which line confirms the answer. A no says what goes on after it, and that is the process's to say: with
     `remedy: off` only the alert of the header goes on, at any level; under time for the remedy nothing was asking."""
-    if word == "yes":
+    if word != "no":
         return word
     if off:
         return "no_off"
@@ -422,8 +424,8 @@ def _answered(word: str, found: dict, off: bool) -> str:
 
 
 def cmd_doctor(args, now: Plan) -> None:
-    """The doctor's screen, read with the limits of the project (F168); with `yes` or `no`, keeps the author's answer
-    to its first remedy (F167)."""
+    """The doctor's screen, read with the limits of the project (F168); with `yes`, `no` or `unconfirmed`, keeps
+    the answer to its first remedy (F167, F257)."""
     p = now.project
     dose, found = remedy_of(p), examined(p)
     off = dose["off"]
@@ -735,7 +737,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--quadrant", action="store_true")
     ap.add_argument("--energy", action="store_true")
     ap.add_argument("--leap", nargs="?", const="", metavar="ID")
-    ap.add_argument("--doctor", nargs="?", const="", choices=("", *ANSWERS), metavar="yes|no")
+    ap.add_argument("--doctor", nargs="?", const="", choices=("", *ANSWERS), metavar="yes|no|unconfirmed")
     ap.add_argument("--note", nargs="?", const="", metavar="-")
     ap.add_argument("--pack", nargs="?", const="", metavar="RELEASE|new|-|yes|P1,P2")
     ap.add_argument("--show", action="store_true")
@@ -751,6 +753,8 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--fates", default="")
     ap.add_argument("--kinds", default="")
     ap.add_argument("--conflicts", type=int, default=0)
+    ap.add_argument("--round", metavar="F8,F9")
+    ap.add_argument("--ideas", metavar="F9")
     ap.add_argument("--asked", default="", metavar="R7,R8")
     ap.add_argument("--ids", default="")
     ap.add_argument("--model", default="")

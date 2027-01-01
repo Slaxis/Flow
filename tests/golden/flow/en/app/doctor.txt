@@ -4,24 +4,25 @@
 
 Limits of this project: 💊 0.5 · ⚠️ 1.5 · 🛑 2.5 (the standard is 💊 1 · ⚠️ 2 · 🛑 3).
 
+- ⚪ the project is still small: 11 code files. With so few, a change in one always reaches a good part of the others, and the propagation looks high without being a problem. It starts to count at 30 files
+
 **📋 Dossier**
 
 | Measure | Solidity | History | Now | Urgency | Level |
 |---|:-:|---|:-:|:-:|:-:|
 | cycles | ●●●●● | `▁█` | 1 🔴 | 5.00 | 🛑 |
-| propagation | ●●●○○ | `▂▄` | 18% 🟡 | 3.00 | 🛑 |
 | cross commits | ●●●○○ | `▃▄` | 35% 🟡 | 2.50 | 🛑 |
 | test coverage | ●●○○○ | `▁█` | 55% 🔴 | 2.00 | ⚠️ |
 | dead code | ●●○○○ | `▂▅` | 3 🟡 | 2.00 | ⚠️ |
 | complexity excess | ●●●○○ | `▁▂` | 70 🟡 | 0.72 | 💊 |
-| **score of the canon** | | `▂▅` | 48% | | |
+| propagation | ●●●○○ | `··` | 18% ⚪ | — | ⚪ |
+| **score of the canon** | | `▂▅` | 46% | | |
 
 `0.1.0` → `0.2.0` · a tall bar is far from green · `·` was not measured · no alert in these releases: large files, mass (median), mass (p90)
 
 **📜 Episodes**
 
 - 🛑 cycles · `0.2.0` (1 release) · **open**
-- 🛑 propagation · `0.2.0` (1 release) · **open**
 - 🛑 cross commits · `0.2.0` (1 release) · **open**
 - ⚠️ test coverage · `0.2.0` (1 release) · **open**
 - ⚠️ dead code · `0.2.0` (1 release) · **open**
@@ -31,7 +32,7 @@ Limits of this project: 💊 0.5 · ⚠️ 1.5 · 🛑 2.5 (the standard is 💊
 | # | Remedy | Treats | Now → target | When |
 |:-:|---|---|---|---|
 | 1 | `/canon test` | test coverage | 55% → 76% | 🛑 now |
-| 2 | `/canon modularize` | cycles, propagation, cross commits | 1 → 0; 18% → 13%; 35% → 24% | 🛑 now |
+| 2 | `/canon modularize` | cycles, cross commits | 1 → 0; 35% → 24% | 🛑 now |
 | 3 | `/canon prune` | dead code | 3 → 1 | ⚠️ now |
 | 4 | `/canon simplify` | complexity excess | 70 → stop getting worse | 💊 when you want |
 

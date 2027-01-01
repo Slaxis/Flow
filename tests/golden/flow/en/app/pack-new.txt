@@ -13,6 +13,14 @@
    "words": "uma ideia solta, ainda fora de todo pack",
    "waits": [],
    "held": null
+  },
+  {
+   "id": "F10",
+   "name": "dois jeitos de ler a nota",
+   "words": "comparar dois jeitos de ler a nota do mercado, um agente em cada",
+   "waits": [],
+   "held": null,
+   "opens_agents": true
   }
  ]
 }

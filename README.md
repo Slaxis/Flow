@@ -159,6 +159,7 @@ skills/flow/scripts/case/     the case of a hand test: what varies, what was pla
   die.py                      which case to play now, and why
 skills/flow/scripts/pack/     the next features in packs: the cut, its screen, the packs in the plan, what runs, how a batch is shared out among agents
   blocks.py                   the blocks of /pack: what goes together, and what may run at the same time
+  round.py                    what the last hand test asked for and is not built yet
   table.py                    the table of a release: a line for each pack, and the one that comes next
   show.py                     one pack opened: the graph of its features and its story
   packview.py                 the screen of the cut: the graph, the name and the story of each pack, the pipelines

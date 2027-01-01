@@ -1,9 +1,10 @@
-**🤖 2 agentes, no máximo 2 ao mesmo tempo** · o máximo de paralelismo · ≈ 2.1M
+**🤖 2 agentes, no máximo 2 ao mesmo tempo** · o máximo de paralelismo · ≈ 3.1M
 
 | Passo | Agente | Constrói | Por quê |
 |:-:|:-:|---|---|
 | 1 | 1 | T2 | não divide nada com os outros |
 | 1 | 2 | F9 | não divide nada com os outros |
+| 2 | esta sessão | F10 | não divide nada com os outros |
 
 - ⏸️ dividir o total em partes iguais (F7): espera R2 (lib)
 - ⏸️ arredondar a parte de cada um (F8): espera R3 (lib)

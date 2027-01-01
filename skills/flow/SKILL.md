@@ -127,8 +127,9 @@ pack of it and each round of fixes. In both, a pack built ends with the same tab
    worked, what broke) → run `/test-notes <version>: <text>` first. Ideas, wishes, a direction → run
    `/roadmap` with the text first. In `semi`, `/flow yes`, or text that approves the plan shown last in
    any language ("yes", "ok", "go", "sim", "vai") → `--go` below; text that changes it → `/roadmap` with it, then the plan again.
-   A question about Flow itself (whether it is safe, what a chip means) → answer it from section 4 and stop: it is
-   neither a note nor an idea. `/flow doctor no`, or text that refuses the remedy the doctor asked for last ("no",
+   A question is neither a note nor an idea: answer it and stop, in `auto` too, with nothing built or written. "What now?",
+   "e agora?", "where am I?" → what `flow.py --next` says, in everyday words; about Flow itself (whether it is safe, what a
+   chip means) → section 4. Only bare `/flow` goes on. `/flow doctor no`, or text that refuses the remedy the doctor asked for last ("no",
    "not now", "não", "agora não") → `flow.py --doctor no`, its line relayed, then go on. Nothing → go on.
 2. **The loop.** Run `flow.py --auto` (with `--go <kind>` after the author's yes, the `kind` of the stop they said
    yes to, `plan` or `remedy`: a yes to a plan never applies a remedy that came due since, which comes back as a new
@@ -156,7 +157,8 @@ pack of it and each round of fixes. In both, a pack built ends with the same tab
    not pass (`ignored`): say that publishing is `/release --close --act`, run by the author. One release
    per `/flow` at most: the loop always meets the hand test, and a release closes only when the last
    test of its version approves it with no correction left (F27, F49): corrections are built first, and the
-   next version waits for its own test; expansions hold nothing, they go to the next plan.
+   next version waits for its own test; expansions hold nothing: a small one goes with the
+   corrections of the same notes (F258), the others to the next plan.
 5. **Report:** `news` set in a step (Flow updated itself, F134) → the report opens with its lines, as they are.
    Then one line per step run (the skill, what it did, the version), then the report of the last
    skill as it is, then the 🔒 line: what the author does now, in their words (`why`), and how to come
@@ -273,9 +275,11 @@ automatic `/flow` does not.
     header of every reply carries the alert, and before anything new starts `flow.py --next` names `/flow doctor`.
     Ask the author, in one line with the first remedy and what it treats: yes or no. Never answer for them in
     `semi` or `manual`.
-  - `/flow doctor yes` (a yes to that question, `/f`; in `auto`, the loop by itself): `flow.py --doctor yes`, which
-    keeps the answer, then `/canon <remedy> --dont-ask` for the first remedy. Its items enter the plan at the head
-    of the track, before the author's next item (`/roadmap`). End with the command that builds the first of them.
+  - `/flow doctor yes` (a yes to that question, `/f`; in `auto`, the loop by itself): `/canon <remedy> --dont-ask` for the first
+    remedy. The diagnosis confirmed → `flow.py --doctor yes`, which keeps the answer, and its items enter the plan at the
+    head of the track, before the author's next item (`/roadmap`). End with the command that builds the first of them. Not
+    confirmed → `flow.py --doctor unconfirmed`, its line relayed with what the reading found: nothing was accepted, no item
+    enters, and the doctor asks again when the next release is measured.
   - `/flow doctor no` (a no): `flow.py --doctor no`, its line relayed. Nothing else changes: the alert stays in every
     header, and the question comes back when the next release is measured. Never argue with a no.
   - At 🛑 a release closes only with the author's explicit yes (`/release --close`), whatever was answered here.

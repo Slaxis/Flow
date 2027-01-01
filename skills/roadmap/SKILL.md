@@ -46,6 +46,8 @@ out of every pack, a pack naming an id the backlog lacks) before replying.
 4. **Keep the author's words** in the item, cut to what they recognize, dated. Say what they asked, not
    how you would build it. When the code tells something the words do not (today's behavior, the
    cause), add it after the words, in one line.
+   **Its work is to open agents** (to try one, to run a round by another) → `🤖 opens agents`, in the author's language, in its `Depends on` cell
+   (F254): only the session builds it, never a delegated agent. The script reads the 🤖.
 5. **Name conflicts** with the doc of decisions, the roadmap or another item, and ask instead of picking
    one quietly.
 6. **Report a delta:** the header, then a short table of what entered, moved and left.
@@ -148,8 +150,8 @@ The order is saved in the roadmap, in a section of its own, so that every sessio
   release underway: up to it is this release, after it the next ones. What is in `dev` or done leaves the count by itself.
 - `/roadmap` and `/test-notes` write the order; `/checklist` only reads it; only `/leap` moves the pointer. A plan
   with no track and more than a few open features → write one, from the priority list, and say so in one line.
-- **Where a new item enters:** a correction of what was tested goes before the pointer, for this release to carry; an
-  expansion, an idea or an old bug after it, at the place its gain ÷ cost gives. The items of a remedy the doctor
+- **Where a new item enters:** a correction of what was tested goes before the pointer, for this release to carry, and so does a small
+  idea of the same notes (`/test-notes` says what is small); any other expansion, an idea or an old bug after it, at the place its gain ÷ cost gives. The items of a remedy the doctor
   says is due (⚠️ or 🛑 in `flow.py --doctor`) go to the head of the track, in one pack, before the author's next
   item (F167); of a remedy taken at a warning (💊), where their gain ÷ cost gives. An item the track holds moves only
   when what decided its place changed. `flow.py --since` says what moved: that line goes in the reply.

@@ -55,6 +55,11 @@ Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then `${CLAUDE_SKILL_DIR}/
    In doubt, a correction. The size of the change says nothing: a one-word fix is a correction, a whole new pack
    may be an expansion. The author reads the kind in the report and may change it.
 
+   **A small 🔵 goes with the corrections** (F258, decision 0033): when these same notes ask for a correction, it is built in
+   their round and tried in the next test. **Small:** one thing added to what was just tried, said in one sentence with no "and",
+   that asks the author nothing and needs nothing new (a sound when the pair matches). In doubt, or with no correction, it
+   goes to the next plan. It stays 🔵, and never holds a release.
+
    A note of the canon (C1, C2...) takes a fate like any other: usually added (an item to bring the
    measure back, naming the principle and the numbers before and after) or already planned.
 
@@ -63,7 +68,7 @@ Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then `${CLAUDE_SKILL_DIR}/
    A bug in an item already done is a new item that names it. Done items are not reopened. A bug in a feature still in `review` sets its PR on hold: say so, because it should not merge before the fix.
 6. **Sweep the whole plan once:** redundant items, items whose reason the notes took away, broken dependencies, packs that lost their sense. Merge the redundancies. An idea of the author that is not redundant, and that no note drops, leaves only after a yes.
 7. **Name the conflicts** between notes, or of a note with the docs or an item, and ask instead of picking one quietly.
-8. **Write it:** the Backlog, the Packs and the track of the roadmap (a 🔴 correction enters before the pointer, a 🔵 expansion after it, as `/roadmap` says), the checklist where an open item changed, and the test under the hand-test item (`hand_proof` of `flow.json`): date, version, what was used, what was felt, in the author's words. Then run `flow.py --since` and fix what it warns about. Then record the satisfaction: `flow.py --notes <version> --fates "approved=1,added=2,..." --kinds "correction=1,expansion=1" --conflicts <n> [--asked R7,R8] [--loose <ids>]`, with the count of each fate of the author's notes (the canon's notes stay out), the kinds adding up to the notes that became work, and the conflicts named in step 7; `--loose` names every loose note this
+8. **Write it:** the Backlog, the Packs and the track of the roadmap (a 🔴 correction and a small 🔵 of its round enter before the pointer and in a pack of this release, any other 🔵 after it, as `/roadmap` says; the notes that approve with no correction send an idea of the round still open back, after the pointer and out of the release), the checklist where an open item changed, and the test under the hand-test item (`hand_proof` of `flow.json`): date, version, what was used, what was felt, in the author's words. Then run `flow.py --since` and fix what it warns about. Then record the satisfaction: `flow.py --notes <version> --fates "approved=1,added=2,..." --kinds "correction=1,expansion=1" --conflicts <n> [--round F8] [--ideas F9] [--asked R7,R8] [--loose <ids>]`, with the count of each fate of the author's notes (the canon's notes stay out), the kinds adding up to the notes that became work, and the conflicts named in step 7; `--round` names the items of this release its corrections became, new or changed: they are built next, before any remedy (F257), and `--ideas` the small ideas that go with them; `--loose` names every loose note this
    triage took, by its `id`: only then do they stop waiting, and one that arrived meanwhile stays for the next. It writes one `kind: notes` line of the ledger and prints `Sₜ`. `--asked` carries the requests this triage opened for other projects, always, when there is one: a library of `uses` that stands on an rc (a tag `v1.2.0-rc2` on its checkout) gets its verdict in the same line, with nothing typed by the author (F111): the request, or ok when no note fell on it. The `🧪` lines it prints go in the report, as they are, under the satisfaction. Commit the docs only if `flow.md` says they are in git. With `--tracker`, move the tracker's items the notes close or open; without it, list them under **Tracker (you apply)**.
 9. **Keep the case that was played** (F234), only in a project with `.claude/flow-cases.json`: what the author says they used
    ("I played Ana, the smith") → `flow.py --case <version> <<'END_OF_THE_CASES'`, then the list as JSON, `[{"character": "Ana", "job":
@@ -89,7 +94,8 @@ In the author's language, short, in this order:
    saved the most reading. Notes already sharp → one line saying so.
 3. **What changed:** one table, one row per item touched (the canon's notes with their C number), grouped by added, removed, changed, adapted. A merge shows as removed, naming the id that stayed.
 
-   The first column is the color of the kind, 🔴 or 🔵.
+   The first column is the color of the kind, 🔴 or 🔵, and 🔵 ⏩ for a small idea that entered the round. Under the table, when
+   there is one: which ideas go in this round, and that the author may take any out.
 
    | | Id | What | Before → now | Note |
    |---|---|---|---|---|

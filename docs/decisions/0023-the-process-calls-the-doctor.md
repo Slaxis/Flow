@@ -46,6 +46,11 @@ in the text of two skills: no script said it, so an agent could forget it.
   stops and asks. Nobody saw that measure since.
 - **The quadrant is a portrait.** Its reserve and its brake leave, with `debt_streak`.
 
+- [P] 2027-01-01 (F257) **The correction just asked for is underway,** from the moment the triage writes it, also when the release
+  has more to build: it comes before the remedy, in the three modes, and the remedy right after it. The triage names its items in the line of the test.
+- [P] 2027-01-01 (F257) **The yes is kept when the diagnosis is confirmed.** One the reading of the code does not confirm is kept as
+  `unconfirmed`: nobody accepted it, no item enters, and the doctor asks again with the next release.
+
 ## What it costs
 
 - A release whose score fell with every measure still quiet reserves nothing any more: the doctor names no remedy.

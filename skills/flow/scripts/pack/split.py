@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from pack.blocks import AT_ONCE, MOST, asked_first, each_once, needs_of, propose, share, waves
+from pack.blocks import AT_ONCE, MOST, asked_first, each_once, needs_of, opens_agents, propose, share, waves
 from ledger.energy import short
 from sources.lang import T
 from pack.packview import inside, waiting_rows
@@ -31,7 +31,8 @@ def batch(now, typed: str, requests: dict) -> list[dict]:
 def _candidate(now, i: str, requests: dict, mine: set, outside: set) -> dict:
     needs = needs_of(now, i)
     return {"id": i, "name": now["names"].get(i) or now["titles"].get(i, "")[:80], "words": now["titles"].get(i, ""),
-            "waits": [d for d in needs if d in mine], "held": asked_first(i, needs, requests, outside)}
+            "waits": [d for d in needs if d in mine], "held": asked_first(i, needs, requests, outside),
+            **({"opens_agents": True} if opens_agents(now, i) else {})}
 
 
 def share_out(found: list[dict], said: dict, most_parallel: bool = False) -> tuple[list[dict], list[list[dict]], dict]:

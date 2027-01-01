@@ -266,12 +266,12 @@ class SaidTest(Repo):
     def test_the_canon_of_a_release_shows_no_number_no_green_and_says_why(self):
         said = self.flow("--canon", "One")
         self.assertIn("| ●●○○○ | test coverage | — → — ⚪ |", said)
-        self.assertIn("measures not read", next(l for l in said.splitlines() if l.startswith("canon score")))
+        self.assertIn("measures left out", next(l for l in said.splitlines() if l.startswith("canon score")))
         self.assertIn("the files that the page `index.html` loads work together, and I could not see how. Not measured: cycles", said)
 
     def test_the_score_in_the_quadrant_never_passes_for_a_whole_one(self):
         self.keep(summary={"reached_by_tests_ratio": 0.0, "module_cycles": 0})
-        said = re.search(r"⚪ \d+ measures not read", self.flow("--canon", "One"))[0]
+        said = re.search(r"⚪ \d+ measures left out", self.flow("--canon", "One"))[0]
         whole, short = self.flow("--quadrant").splitlines()[2:]
         self.assertIn(said, short)
         self.assertNotIn("⚪", whole)
@@ -290,7 +290,7 @@ class SaidTest(Repo):
     def test_the_block_of_the_turn_is_no_green_either(self):
         said = self.flow("--ledger", self.base, "--ids", "F1", "--tests", "1/0/0")
         row = next(l for l in said.splitlines() if l.startswith("| 🔬"))
-        self.assertIn("measures not read", row)
+        self.assertIn("measures left out", row)
         self.assertNotIn("🟢", row)
         self.assertIn("- ⚪ the files that the page `index.html`", said)
         self.assertNotIn("unread", json.loads(said.splitlines()[0]), "it is for the screen, and is not kept")

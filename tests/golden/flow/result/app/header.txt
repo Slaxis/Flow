@@ -2,14 +2,14 @@
 
 | packs | features planejadas | feitas | plano feito |
 |:-:|:-:|:-:|:--|
-| 3 | 7 | 3 | ███░░░░░░░ 30% |
+| 3 | 8 | 3 | ███░░░░░░░ 27% |
 
 🚀 **A feira no bolso** · 0/2 feitas, 2 para você experimentar · ░░░░░░░░ 0%
 🚀 **Contas divididas** · 0/3 feitas, 1 para você experimentar · ░░░░░░░░ 0%
 ◆ **F5** · alcançado: nada a construir até ele
 
 - ⚪ em andamento: T2
-- 🔴 fora de pack: F9
+- 🔴 fora de pack: F9, F10
 - ✅ R1 → lib: F2, v0.1.0: já está em `vendor/lib`; feche o pedido com `done`
 - 📬 R2 → lib: F3, v0.2.0: atualize `vendor/lib`
 - 🔴 R5 → site: a pasta de `site` não existe

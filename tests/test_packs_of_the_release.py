@@ -92,6 +92,24 @@ class Written(unittest.TestCase):
 TODO = ("todo", "")
 
 
+class MarkedAfterTheCutTest(Written):
+    """F254: a feature marked after the yes as one that opens agents leaves the step of two packs, and every screen names what runs."""
+    def test_the_table_and_the_pipeline_name_a_step_that_runs(self):
+        for marked, first, then in (("F2", "P1", "P2"), ("F1", "P2", "P1")):
+            with self.subTest(marked):
+                self.write({"F1": TODO, "F2": TODO})
+                self.accept({"F1": ["a"], "F2": ["b"]})
+                self.assertIn("👉 `/pack [P1, P2]`", self.flow("--pack"), "the setup")
+                text = self.check.read_text(encoding="utf-8")
+                self.check.write_text(text.replace(f"| nome {marked} |  |", f"| nome {marked} | 🤖 abre agentes |"), encoding="utf-8")
+                self.assertIn(f"👉 `/pack {first}`", self.flow("--pack"))
+                self.assertIn(f"`/pack {first}`", self.flow("--pack", "A", ok=False))
+                self.assertIn("--delegate", json.loads(self.flow("--pack", first))["run"])
+                self.set_state("F1" if first == "P1" else "F2", "dev")
+                self.assertIn(f"👉 `/pack {then}`", self.flow("--pack"))
+                self.assertNotIn("--delegate", json.loads(self.flow("--pack", then))["run"])
+
+
 class CutOfAReleaseTest(Written):
     def test_with_no_yes_nothing_of_the_plan_is_written(self):
         self.write({"F1": TODO, "F2": TODO})

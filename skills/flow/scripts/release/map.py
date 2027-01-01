@@ -32,8 +32,9 @@ def lines(now) -> list[dict]:
 
 def _line(now, release: dict) -> dict:
     ids = list(dict.fromkeys(f for k in release["packs"] for f in now["all_packs"][k]["features"] if f in now["state"]))
-    mine, left = now.planned(ids), list(dict.fromkeys(i for k in release["packs"] for i in open_of(now, k)))
-    lacks = not release["packs"] or any(not now["all_packs"][k]["features"] for k in release["packs"])
+    mine, unbuilt = now.planned(ids), list(dict.fromkeys(i for k in release["packs"] for i in open_of(now, k)))
+    left = [i for i in unbuilt if i in now["state"]]  # an id the backlog does not have is no feature
+    lacks = not release["packs"] or bool(release["lost"]) or any(not now["all_packs"][k]["features"] for k in release["packs"])
     begun = len(left) < len(mine) or any(now["state"].get(i) == "doing" for i in left)
     return {**release, "state": ("started" if begun else "later") if left else "empty" if lacks else _built(now, mine),
             "begun": bool(left) and begun, "built": len([i for i in mine if i not in left]), "all": len(mine)}
@@ -44,8 +45,8 @@ def _built(now, mine: list[str]) -> str:
     states = {now["state"][i] for i in mine}
     if not mine:
         return "yours"
-    if states & {"built", "review"}:
-        return "review"
+    if states & {"built", "review"}:  # with no PR to carry it, what is built is still underway
+        return "review" if now.project.ship == "pr" or "review" in states else "started"
     waits = "dev" in states if now.project.integration else any(i not in now["closed_in"] for i in mine)
     return "test" if waits and not approved(now) else "close"
 

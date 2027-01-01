@@ -52,6 +52,15 @@ class TheMapTest(Map):
         self.write({"F1": TODO}, [("P1", "um", "F1", "Casa"), ("P2", "dois", "", "Barco")], [("Casa", "P1"), ("Barco", "P2"), ("Ponte", "")])
         self.assertEqual([self.rows()[k][0] for k in ("Barco", "Ponte")], ["📝 a detalhar"] * 2)
 
+    def test_a_pack_the_plan_lost_keeps_its_release_from_the_test_and_an_id_it_lost_hides_no_start(self):
+        self.write({"F1": DEV, "F2": TODO, "F3": TODO}, [("P0", "zero", "F3", "Casa"), ("P1", "um", "F1", "Barco"), ("P2", "dois", "F1, F2, F9", "Ponte")],
+                   [("Casa", "P0"), ("Barco", "P1, P8"), ("Ponte", "P2")])
+        self.assertEqual([self.rows()[k][0] for k in ("Barco", "Ponte")], ["📝 a detalhar", "🔨 começado"])
+
+    def test_what_is_built_and_no_pr_will_carry_is_still_underway(self):
+        self.three(F3=("built", ""))
+        self.assertEqual(self.rows()["Barco"][0], "🔨 começado")
+
     def test_no_open_release_is_said(self):
         self.write({"F1": TODO})
         self.assertIn("Nenhum release aberto", self.flow("--map"))

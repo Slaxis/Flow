@@ -248,13 +248,13 @@
 | F246 | hipóteses da revisão da F244 | | todo | each has a red test and its fix, or is dropped with the reason |
 | F247 | a recusa do `--case` na língua do projeto | | todo | with `"language": "pt"`, a version said wrong is refused in Portuguese |
 | F248 | `--sync --fix` não volta um estado | | todo | the red test `.flow/hostile/2026-12-31/t103/test_sync_fix_state_moved_meanwhile.py` goes green |
-| F249 | o cânone diz quando não leu | | todo | the red test `.flow/hostile/2026-12-31/t103/test_canon_history_git_refuses.py` goes green; a package with no `__init__.py` has its imports read, or the measure says it did not read them, red first |
+| F249 | o cânone diz quando não leu | | doing | the red test `.flow/hostile/2026-12-31/t103/test_canon_history_git_refuses.py` goes green; a package with no `__init__.py` has its imports read, or the measure says it did not read them, red first |
 | F250 | hipóteses das revisões da F239 e da T103 | | todo | each has a red test and its fix, or is dropped with the reason |
 | F251 | o passo do `semi` e do `auto` no meio de um pack | F233 | todo | the red tests `q7_test_hq7_last_pack_resumed_composes`, `q7_test_hq7_semi_fix_in_a_built_pack` and `q8_test_next_short_release_name_with_a_colon` of `.flow/hostile/2026-12-31/p2/` go green |
 | F252 | hipóteses das revisões da F231 à F233 | F233 | todo | each has a red test and its fix, or is dropped with the reason |
-| F253 | o cânone não cobra teste de arquivo sem código | | todo | a file with only a docstring is out of the count, red first; the app of the start reads 100% |
+| F253 | o cânone não cobra teste de arquivo sem código | | doing | a file with only a docstring is out of the count, red first; the app of the start reads 100% |
 | F254 | `/pack` não entrega o que precisa abrir agentes | F231 | todo | a pack whose feature opens agents is built by the session, with no forecast too, red first |
-| F255 | o começo sem adivinhar | F237 | todo | each point is confirmed or dropped with the reason; a start by a fresh agent brings none of them back |
+| F255 | o começo sem adivinhar | F237 | doing | each point is confirmed or dropped with the reason; a start by a fresh agent brings none of them back |
 | T108 | o tamanho da receita, com o que se mediu | T107 | todo | the author says what changes; what was changed is measured again by the same trial |
 | T109 | a volta de prova: um pedido, do começo ao fechamento, duas vezes | | dev | 0.20.33: `research/data/2026-12-31-a-volta.md`, its plan committed before the round: two versions closed in 10 messages, checked by an agent that took no part; it did not pass, nine holes, each with its item |
 | T110 | a volta de novo, por outro agente | T109, F253, F249, F255, F254, F251, F257, F258, F256, F259, F124, F210, F241, F242 | todo | the round ends with two versions closed, nothing guessed, and one next step at the end of each screen |

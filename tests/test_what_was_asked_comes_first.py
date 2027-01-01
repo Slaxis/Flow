@@ -145,6 +145,26 @@ class AskedFirst(Asked):
                 self.built(*new, version="0.1.2")
                 self.assertEqual(self.asked(), "remedy")
 
+    def test_with_a_request_waiting_only_what_is_underway_goes_before_it(self):
+        """A game of the workspace asked for something, and nobody adopted it: what is new beside the correction waits for the answer."""
+        cases = {"the correction": (TODO, False), "the correction, on the track": (TODO, True),
+                 "what was started, on the track": (DOING, True)}
+        for name, (state, track) in cases.items():
+            with self.subTest(name):
+                self.plan({"F1": DEV, "F2": TODO, "F3": state}, [("P1", "Casco", "F1, F2, F3", "Barco")], "auto", ("F3", "F1, F2, F3") if track else None,
+                          [("Barco", "P1")])
+                self.ledger.unlink()  # the doctor has nothing to say
+                (self.dir / ".claude/flow-workspace.json").write_text(json.dumps({"title": "W", "projects": {"lib": ".", "game": "game"}}), encoding="utf-8")
+                for folder in (".claude", "docs"):
+                    (self.dir / "game" / folder).mkdir(parents=True, exist_ok=True)
+                (self.dir / "game/.claude/flow.json").write_text(json.dumps({"title": "G", "ids": "F", "language": "pt"}), encoding="utf-8")
+                (self.dir / "game/docs/ROADMAP.md").write_text("| Id | Para | Pedido | Espera por ele | Estado |\n|---|---|---|---|---|\n"
+                                                               "| R1 | lib | um som | F9 | open |\n", encoding="utf-8")
+                if state == TODO:
+                    self.assertIn("/roadmap", json.loads(self.flow("--auto"))["run"], "all is new")
+                    self.notes(1, "F3")
+                self.assertEqual(json.loads(self.flow("--auto"))["ids"], ["F3"])
+
     def test_an_item_of_a_release_nobody_began_is_not_of_the_round(self):
         self.plan({"F1": DEV, "F2": TODO, "F3": TODO}, [("P1", "Casco", "F1, F2", "Barco"), ("P2", "Vela", "F3", "Canoa")], "auto",
                   releases=[("Barco", "P1"), ("Canoa", "P2")])

@@ -226,11 +226,16 @@ def _starts_new(now: Plan, step: dict) -> bool:
     return bool(step["ids"]) and not _going(now, step)
 
 
+def _asks_first(p: Project) -> bool:
+    """Something has to be answered before anything new starts: the doctor, or a request nobody adopted."""
+    return bool(_doctor_call(p)) or any(r["status"] == ASKED for r in inbox(p))
+
+
 def _underway_first(now: Plan, step: dict) -> dict | None:
-    """With the doctor waiting, a stretch that mixes what is underway with what is new is not built in one go: what is
+    """With the doctor or another project waiting, a stretch that mixes what is underway with what is new is not built in one go: what is
     underway finishes, and the new ones start after the question (F167)."""
     going = _going(now, step)
-    if not going or len(going) == len(step["ids"]) or not _doctor_call(now.project):
+    if not going or len(going) == len(step["ids"]) or not _asks_first(now.project):
         return None
     started = all(now["state"][i] == "doing" for i in going)
     return _step(f"/feature [{', '.join(going)}] --dont-ask", False, T("auto.finish_doing" if started else "auto.fix_round"), going,
@@ -362,9 +367,9 @@ def _track_step(now: Plan, one: bool, asked: dict | None) -> dict | None:
 
 
 def _fix_step(now: Plan, todo: list[str]) -> dict | None:
-    """The pack of what the last test asked for (F257); with the doctor waiting, only that of it."""
+    """The pack of what the last test asked for (F257); with the doctor or another project waiting, only that of it."""
     fixes = rounds.waiting(now)
-    return _pack_step(now, todo, fixes if _doctor_call(now.project) or not now["releases"] else None) if fixes else None
+    return _pack_step(now, todo, fixes if _asks_first(now.project) or not now["releases"] else None) if fixes else None
 
 
 def _auto_step(now: Plan, one: bool = False) -> dict:

@@ -9,13 +9,18 @@ from ledger.ledger import ledger_lines
 from project.plan import Plan, is_closed, read_road
 from project.project import DEFAULTS, Project
 from project.version import project_version, version
-from release.rc import outside_plan, proving
+from release.proof import hand_tests, own_word, proven_commit
+from release.rc import changed_code, outside_plan
 
-LISTED = 3  # of the files that changed after the test; the rest is a number
+LISTED = 3  # of the files that changed after the test
 
 
 class NotKept(Exception):
     """Why the version cannot be kept, in the words of the author's language: nothing was written."""
+
+
+def some(files: list[str]) -> str:
+    return ", ".join(files[:LISTED]) + (f" +{len(files) - LISTED}" if len(files) > LISTED else "")
 
 
 def has_remote(p: Project) -> bool:
@@ -86,16 +91,19 @@ def _closing(p: Project, dev: str, v: tuple) -> str | None:
     return next((sha for l in reversed(_lines(p, "release", v)) if (sha := _commit(p, l.get("head"))) and _inside(p, sha, dev)), None)
 
 
+def _at(p: Project, sha: str) -> tuple:
+    return version(project_version(_file(p, sha, "version")))
+
+
 def _is_in(p: Project, ref: str, dev: str, v: tuple) -> bool:
     """The version is already in this branch, with a tag of its own or not: by what the branch says of itself, by the tag, or by the ledger."""
-    at = lambda sha: version(project_version(_file(p, sha, "version")))
-    there = at(ref)
+    there = _at(p, ref)
     if there > v or max(_closed_in(p, ref), default=(0,)) >= v:
         return True
     known = [_commit(p, f"refs/tags/{_tag(v)}"), *(_commit(p, l.get("head")) for l in _lines(p, "release", v))]
-    if any(sha and _inside(p, sha, ref) and at(sha) == v for sha in known):  # a tag put on something else says nothing
+    if any(sha and _inside(p, sha, ref) and _at(p, sha) == v for sha in known):  # a tag put on something else says nothing
         return True
-    return there == v and bool(c := _closing(p, dev, v)) and _changed(p, c, ref) == []
+    return there == v and bool(c := _closing(p, dev, v)) and changed_code(p, c, ref) == []
 
 
 def _tag(v: tuple) -> str:
@@ -113,12 +121,6 @@ def unkept(now: Plan) -> dict | None:
     return {"v": v, "version": _tag(v)[1:], "names": closed[v], "remote": has_remote(p), "stable": p.branches["stable"].removeprefix("origin/"), "dev": dev}
 
 
-def _changed(p: Project, old: str, new: str) -> list[str]:
-    """What a person tries that differs between two commits: a page of notes (`.md`) is not it, nor is the plan."""
-    files = outside_plan(p, old, new)
-    return ["?"] if files is None else [f for f in files if not f.endswith(".md") and f != ".gitignore"]
-
-
 def _before(a: str | None, b: str | None) -> bool:
     try:
         return moment(a) <= moment(b)
@@ -126,34 +128,42 @@ def _before(a: str | None, b: str | None) -> bool:
         return False
 
 
-def _tested(p: Project, closing: str, v: tuple) -> str | None:
-    """The commit the author tested: where the version was born, or the last batch recorded in it before they approved; in a library proven by who
-    uses it, its rc."""
-    notes = next((l for l in reversed(_lines(p, "notes", v)) if l.get("approve")), None)
-    rc = None if notes else proving(p.root, _tag(v)[1:])
-    if rc:
-        return rc["commit"]
-    at = _since(p, closing, "version", lambda sha: version(project_version(_file(p, sha, "version"))) == v)
-    for line in _lines(p, "feature", v):
-        head = _commit(p, line.get("head"))
-        if head and _inside(p, head, closing) and (not notes or _before(line.get("at"), notes.get("at"))) and (not at or _inside(p, at, head)):
-            at = head
-    return at
+def _born(p: Project, closing: str, v: tuple) -> str | None:
+    """The first commit of the branch at this version, not the one that put it back. None when the file that says it came with it: the version may be
+    older than the file."""
+    name = _tag(v)[1:]
+    found = (git(p.root, "log", "--first-parent", "-m", "--reverse", "--format=%H", f"-S{name}", closing, "--", _path(p, "version")) or "").split()
+    first = next((sha for sha in found if _at(p, sha) == v), None)
+    return None if first and _commit(p, f"{first}^") and not _file(p, f"{first}^", "version") else first
 
 
-def what_was_tested(p: Project, found: dict) -> str:
-    """The commit to keep: the one of the close, once its code is the one of the test."""
-    closing = _closing(p, found["dev"], found["v"])
+def _noted_at(now: Plan, closing: str, v: tuple) -> str | None:
+    """The commit of the author's own approval: the one its notes were typed at. A line of before F256 does not have it: then the last batch recorded in the
+    version before those notes, and with none, where the version was born, which is the one sure thing."""
+    p = now.project
+    notes = next(iter(hand_tests(p, _tag(v)[1:])[-1:]), {})
+    head = _commit(p, notes.get("head"))
+    if head and _at(p, head) == v:
+        return head
+    last = [l for l in _lines(p, "feature", v) if _before(l.get("at"), notes.get("at"))][-1:]
+    return _commit(p, last[0].get("head")) if last else _born(p, closing, v)
+
+
+def what_was_tested(now: Plan, found: dict) -> tuple[str, list[str]]:
+    """The commit to keep, the one of the close, once its code is the one that was approved, by the author or by the rc the provers said ok to; and
+    the texts that changed since. The contents are compared, never the history."""
+    p, v = now.project, found["v"]
+    closing = _closing(p, found["dev"], v)
     if not closing:
         raise NotKept(T("keep.not_committed", v=found["version"]))
-    tested = _tested(p, closing, found["v"])
-    if not tested:
+    own = _noted_at(now, closing, v) if own_word(now, found["version"]) else None
+    seen = {sha: files for sha in (own, proven_commit(now, found["version"])) if sha and (files := changed_code(p, sha, closing)) is not None}
+    if not seen:
         raise NotKept(T("keep.unknown", v=found["version"]))
-    files = _changed(p, tested, closing)
-    if files:
-        more = f" +{len(files) - LISTED}" if len(files) > LISTED else ""
-        raise NotKept(T("keep.changed", v=found["version"], files=", ".join(files[:LISTED]) + more))
-    return closing
+    sha = min(seen, key=lambda s: len(seen[s]))
+    if seen[sha]:
+        raise NotKept(T("keep.changed", v=found["version"], files=some(seen[sha])))
+    return closing, [f for f in outside_plan(p, sha, closing) if f.endswith(".md")]
 
 
 def _open_at(p: Project, stable: str) -> str | None:
@@ -177,7 +187,7 @@ def _merge(p: Project, found: dict, was: str, closing: str) -> str:
     that exists is never moved."""
     tag, name = _tag(found["v"]), "; ".join(found["names"])
     old = _commit(p, f"refs/tags/{tag}")
-    if old and _changed(p, old, closing):
+    if old and changed_code(p, old, closing) != []:
         raise NotKept(T("keep.tag", tag=tag))
     if old and _inside(p, was, old) and _inside(p, closing, old):
         return old
@@ -188,10 +198,11 @@ def _merge(p: Project, found: dict, was: str, closing: str) -> str:
     return new
 
 
-def keep(p: Project, found: dict) -> dict:
+def keep(now: Plan, found: dict) -> tuple[str, list[str]]:
     """Merges the version in `stable` and tags it with no checkout: no file of the author is touched. Raises NotKept, with nothing written, when it
-    would not be what was tested, or when `stable` went its own way."""
-    closing, ref = what_was_tested(p, found), f"refs/heads/{found['stable']}"
+    would not be what was tested, or when `stable` went its own way. Gives what `what_was_tested` gives."""
+    p = now.project
+    (closing, texts), ref = what_was_tested(now, found), f"refs/heads/{found['stable']}"
     was = _commit(p, ref)
     base = git(p.root, "merge-base", ref, closing)
     if not base or git(p.root, "diff", "--name-only", base, ref) != "":
@@ -200,9 +211,9 @@ def keep(p: Project, found: dict) -> dict:
         raise NotKept(T("keep.open", stable=found["stable"], folder=folder))
     new = _merge(p, found, was, closing)
     _written(git(p.root, "update-ref", "-m", f"flow: {_tag(found['v'])} kept", ref, new, was))
-    return {"commit": closing, "stable": new}
+    return closing, texts
 
 
 def went_on(p: Project, found: dict, closing: str) -> bool:
     """The work went on after the close: what is kept is not the tip."""
-    return bool(_changed(p, closing, found["dev"]))
+    return bool(changed_code(p, closing, found["dev"]))

@@ -68,8 +68,8 @@ A version already closed and not kept (`FLOW --next` says so) → steps 5 to 8 a
    in the last column of its row in the backlog; the hand-test line closed. After the commit,
    `FLOW --ledger <the stable branch> --kind release --ids <ids> --model <model>`.
 5. **Keep it (F256, decision 0034):** `FLOW --keep`, at once. What is kept is the commit of the close, never the tip of a branch that went on.
-   - **With no remote** it merges in `stable` and tags, here, with no checkout: the words that closed the release are the yes. Paste its line, skip
-     step 6, and speak of no PR, merge, tag or branch.
+   - **With no remote** it merges in `stable` and tags, here, with no checkout: the words that closed the release are the yes. Paste its line, with the
+     texts it names, skip step 6, and speak of no PR, merge, tag or branch.
    - **With a remote** it writes nothing and names the commit. `git fetch` first: the author may have merged it there. The PR to `stable` is of that commit: from the
      integration branch when nothing came after it, else from `release/<version>`, a branch made on it. Title
      `<version> <release name>`, body with the packs, the features and the hand test. Bare: print it and the compare URL. With

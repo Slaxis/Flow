@@ -228,7 +228,8 @@ anything in the tracker; deploy to production.
 - **Versions** `x.y.z` (decision 0015): every feature or batch merged into the integration branch moves `z`, in
   every mode, and so does a fix after a test. The first merge after a release closed opens the next one: it moves
   `y` and zeroes `z`. A closed release is the tag on `stable` of the version the author tested:
-  while `stable` does not have the last one closed, keeping it is the next step, before anything new, and it is the commit that was closed, not what came after (F256).
+  while `stable` does not have the last one closed, keeping it is the next step, before anything new, and it is the commit that was closed, not what came after (F256). The line `--notes` writes
+  keeps the commit it was typed at, which is what was tested: run it before anything else is committed to the code.
 - **Size.** A feature is cut by the idea, never by its lines. Only a project whose `flow.json` sets `size`
   (a reviewer reads its PRs, or a process imposes a PR size) caps it: insertions plus deletions against its
   base, up to `size.ok` (1000) fine; up to `size.max` (1500) needs a yes; above, split **before** building,

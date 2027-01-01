@@ -10,8 +10,8 @@ from project.plan import Plan
 from project import yours
 from project.project import Project
 from project.releases import open_rows, row_of
-from release.keep import has_remote, keeps, unkept
-from release.proof import approved, closed_by, proof_wait, test_stage
+from release.keep import has_remote, keeps, some, unkept
+from release.proof import approved, changed_since, closed_by, proof_wait, test_stage
 from step.settings import KEPT_FLAGS, PASS_FLAGS, flags_on, remedy_of
 from project.track import BUILT, pointer, stretch
 
@@ -97,6 +97,7 @@ def _ready_hint(now: Plan, names: str, doing: list[str], todo: list[str]) -> str
         return T("next.proof_wait", wait=wait, names=names)
     return {
         "close": T("next.close", who=closed_by(now), names=names, left=_left_out(now)) + _held(now.project, "next.held"),
+        "changed": T("next.changed", dev=dev, files=some(changed_since(now))),
         "test": T("next.test", dev=dev, names=names),
         "yes": T("next.yes", v=v, names=names),
         "retest": T("next.retest", dev=dev, v=v, names=names),
@@ -340,6 +341,8 @@ def _release_step(now: Plan, ready: list[dict], todo: list[str], doing: list[str
     wait = proof_wait(now, doing + todo)
     if wait:  # a library that names provers waits for them, not for notes typed here (F113)
         return _step(None, True, T("auto.proof_wait", wait=wait), kind="test")
+    if stage == "changed":
+        return _step(None, True, T("auto.changed", dev=_tried(now), files=some(changed_since(now))), kind="test")
     if stage == "test":
         return _step(None, True, T("auto.test", dev=_tried(now)), kind="test")
     if stage == "yes":

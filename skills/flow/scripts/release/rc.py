@@ -182,6 +182,13 @@ def outside_plan(lib, old: str, new: str) -> list[str] | None:
     return [f for f in changed.splitlines() if f not in plan and not (flow and f.startswith(flow))]
 
 
+def changed_code(p, old: str, new: str) -> list[str] | None:
+    """What a person tries that differs between two commits, whatever the history between them: a text (`.md`) is not it, nor what git
+    ignores. None when git has one of them no more."""
+    files = outside_plan(p, old, new)
+    return None if files is None else [f for f in files if not f.endswith(".md") and f != ".gitignore"]
+
+
 def moved_on(lib, commit: str) -> bool:
     """The library's branch is no longer what the rc proved: the rc is not in it, or a file outside the plan changed
     after it. The roadmap, the checklist and Flow's own files (`.claude/`) may move: they are not what a prover
@@ -211,6 +218,13 @@ def prover_test(lib, version: str) -> dict | None:
     if any(r["ok"] is False for r in rows):
         return {**out, "state": ASKED_FIX}
     return {**out, "state": WAITING if out["waits"] else PROVEN}
+
+
+def proven_rc(lib, version: str) -> str | None:
+    """The commit of the newest rc of a version, when every prover the library names said ok to it, whatever came to the branch since."""
+    pr = proof(lib, version) if lib.provers else None
+    ok = {r["name"].lower() for r in pr["rows"] if r["ok"]} if pr else set()
+    return pr["commit"] if pr and ok.issuperset(lib.provers) else None
 
 
 # ---------------------------------------------------------------- the item of moving (F115)

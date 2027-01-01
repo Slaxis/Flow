@@ -157,7 +157,7 @@ from project.project import DEFAULTS, Project
 from project.releases import WORDS, named as named_release, uncut
 from project.version import versions_in
 from project.workspace import WORKSPACE, Workspace
-from release.keep import NotKept, keep, unkept, went_on, what_was_tested
+from release.keep import NotKept, keep, some, unkept, went_on, what_was_tested
 from release.rc import proof, proof_lines, verdict_lines, verdicts
 from health.satisfaction import counts, hand_test, instruction_quality, notes_line, parse_notes, quality_line, satisfaction, satisfaction_line
 from health.scoreboard import CANON_MEASURES, blind_lines, canon, canon_delta, ledger, quadrant_table, quadrants
@@ -591,11 +591,11 @@ def cmd_keep(args, now: Plan) -> None:
     if not found:
         return print(T("keep.nothing"))
     try:
-        sha = what_was_tested(p, found) if found["remote"] else keep(p, found)["commit"]
+        sha, texts = (what_was_tested if found["remote"] else keep)(now, found)
     except NotKept as why:
         sys.exit(f"flow: {why}; {T('nothing_written')}")
     after = T("keep.went_on") if went_on(p, found, sha) else ""
-    print(T("keep.to_publish" if found["remote"] else "keep.done", v=found["version"], stable=found["stable"], commit=sha[:7]) + after)
+    print(T("keep.to_publish" if found["remote"] else "keep.done", v=found["version"], stable=found["stable"], commit=sha[:7]) + after + (T("keep.texts", files=some(texts)) if texts else ""))
 
 
 def cmd_json(args, now: Plan) -> None:

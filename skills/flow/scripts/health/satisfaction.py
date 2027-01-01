@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 from pathlib import Path
 
+from sources.gitwatch import git
 from sources.lang import FALLBACK, T, key_of, read
 from ledger.ledger import ledger_lines
 
@@ -96,6 +97,7 @@ def hand_test(p, now: dict, version: str, fates: dict[str, int], kinds: dict[str
         "notes": sum(fates.values()), "fates": fates, **t, "hostile": kinds.get("hostile", 0) + fixed, "fixed": fixed,
         "satisfaction": None if s is None else round(s, 3), "conflicts": conflicts,
         **({"rcs": rcs} if rcs else {}), **(asked or {}),
+        **({"head": head} if (head := git(p.root, "rev-parse", "HEAD")) else {}),  # the commit it was typed at: what was tested (F256)
     }
     return line, prev
 

@@ -190,16 +190,6 @@ class WhatIsKept(Kept):
         self.close()
         self.assertNothingWritten("game.js")
 
-    def test_in_a_library_proven_by_who_uses_it_what_was_tested_is_the_rc(self):
-        self.built()
-        (self.dir / ".claude/flow-ledger.jsonl").unlink()
-        self.put("game.js", "play(1)\n")
-        self.commit("a fix before the rc")
-        self.git("tag", "v0.1.0-rc1")
-        self.close(provers=["game"])
-        self.flow("--keep")
-        self.assertKept()
-
     def test_the_notes_and_the_pages_between_them_change_nothing(self):
         self.built()
         self.put("docs/CHANGES.md", "0.1.0\n")
@@ -225,6 +215,120 @@ class WhatIsKept(Kept):
         self.closed_here()
         self.git("worktree", "add", "-q", str(self.dir / "other"), "main")
         self.assertNothingWritten("está aberta em")
+
+
+class WhatWasTested(Kept):
+    """The commit the author's notes were typed at; for a line of before, the last batch recorded in the version before them. Contents, never history."""
+
+    def notes(self, **more):
+        return json.loads([l for l in (self.dir / ".claude/flow-ledger.jsonl").read_text(encoding="utf-8").splitlines() if '"notes"' in l][-1])
+
+    def no_ledger(self):
+        (self.dir / ".claude/flow-ledger.jsonl").unlink()
+
+    def test_the_notes_keep_the_commit_they_were_typed_at_and_it_is_what_was_tested(self):
+        """A last touch after the batch was recorded and before the test was tested with it."""
+        self.built()
+        self.no_ledger()
+        self.put("game.js", "play(1)\n")
+        tested = self.commit("a touch before the test")
+        self.flow("--notes", "0.1.0", "--fates", "aprovou=1")
+        self.assertEqual(self.notes()["head"], tested)
+        self.close()
+        self.flow("--keep")
+        self.assertKept()
+
+    def test_code_changed_after_the_approval_is_said_before_the_close(self):
+        for mode in ("auto", "manual"):
+            with self.subTest(mode):
+                self.built(mode=mode) if mode == "auto" else self.plan("dev", mode=mode)
+                self.flow("--notes", "0.1.0", "--fates", "aprovou=1")
+                self.assertIn("/release --close", self.flow("--next"))
+                self.put("game.js", f"other({mode!r})\n")
+                self.commit("a last touch")
+                self.assertIn("game.js", self.flow("--next"))
+                self.assertNotIn("/release --close", self.flow("--next"))
+                self.assertEqual(self.step()["kind"], "test")
+
+    def test_the_version_put_back_is_not_born_again(self):
+        self.built()
+        self.put("game.js", "other()\n")
+        self.put("VERSION", "0.2.0\n")
+        late = self.commit("F2: version 0.2.0")
+        self.line("feature", "2027-01-01T12:00:00-03:00", ids=["F2"], head=late[:7], version="0.2.0")
+        self.put("VERSION", "0.1.0\n")
+        self.commit("back to 0.1.0, to close it")
+        self.close()
+        self.assertNothingWritten("game.js")
+
+    def test_the_version_in_another_file_is_not_born_there(self):
+        for ledger in (True, False):
+            with self.subTest(ledger):
+                self.git("switch", "-q", "-C", "dev", self.start)
+                self.built()
+                self.put("game.js", "other()\n")
+                self.put("package.json", json.dumps({"name": "game", "version": "0.1.0"}))
+                (self.dir / "VERSION").unlink()
+                self.plan("dev", version="package.json")
+                self.commit("the version goes to package.json, and a last touch")
+                self.close(version="package.json")
+                if not ledger:
+                    self.no_ledger()
+                self.assertNothingWritten("game.js" if ledger else "nada diz qual commit")
+
+    def test_the_same_code_under_another_commit_is_what_was_tested(self):
+        self.put("VERSION", "0.1.0\n")
+        self.commit("version 0.1.0")
+        self.put("game.js", "play()\n")
+        self.plan("dev")
+        tested = self.commit("F1: in dve")
+        self.line("feature", "2027-01-01T10:00:00-03:00", ids=["F1"], head=tested[:7])
+        self.line("notes", "2027-01-01T11:00:00-03:00", approve=1, fates={"approved": 1}, notes=1)
+        self.git("commit", "-q", "--amend", "-m", "F1: in dev")
+        self.close()
+        self.flow("--keep")
+        self.assertKept()
+
+    def test_with_no_line_of_notes_only_what_did_not_change_since_it_was_born_serves(self):
+        """The approval is in the proof of the hand-test item alone: a batch recorded in the version may have come after it."""
+        self.built()
+        self.no_ledger()
+        self.put("game.js", "other()\n")
+        late = self.commit("F2: with no new version")
+        self.line("feature", "2027-01-01T12:00:00-03:00", ids=["F2"], head=late[:7])
+        self.close()
+        self.assertNothingWritten("game.js")
+
+    def test_an_rc_in_a_project_that_names_no_provers_says_nothing(self):
+        self.built()
+        self.no_ledger()
+        self.put("game.js", "other()\n")
+        self.commit("a touch")
+        self.git("tag", "v0.1.0-rc1")
+        self.close()
+        self.assertIn("game.js", self.flow("--keep", ok=False))
+        self.assertEqual(self.main(), self.start)
+
+    def test_notes_that_ask_a_correction_approve_nothing(self):
+        self.built()
+        self.line("notes", "2027-01-01T11:30:00-03:00", approve=1, correct=1, fates={"approved": 1, "added": 1}, notes=2)
+        self.close()
+        self.assertNothingWritten("nada diz qual commit")
+
+    def test_notes_that_ask_nothing_and_do_not_say_they_approve_were_closed_by_the_word_of_the_author(self):
+        self.built()
+        self.line("notes", "2027-01-01T11:30:00-03:00", approve=0, expand=2, fates={"added": 2}, notes=2)
+        self.close()
+        self.flow("--keep")
+        self.assertKept()
+
+    def test_the_texts_that_changed_after_the_test_are_said_and_hold_nothing(self):
+        self.built()
+        self.put("skills/one.md", "another rule\n")
+        self.commit("a text")
+        self.close()
+        self.assertIn("skills/one.md", self.flow("--keep"))
+        self.assertKept()
 
 
 class NothingTwice(Kept):

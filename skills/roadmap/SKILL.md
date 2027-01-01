@@ -46,6 +46,8 @@ out of every pack, a pack naming an id the backlog lacks) before replying.
 4. **Keep the author's words** in the item, cut to what they recognize, dated. Say what they asked, not
    how you would build it. When the code tells something the words do not (today's behavior, the
    cause), add it after the words, in one line.
+   **Its work is to open agents** (to try one, to run a round by another) → `🤖 opens agents`, in the author's language, in its `Depends on` cell
+   (F254): only the session builds it, never a delegated agent. The script reads the 🤖.
 5. **Name conflicts** with the doc of decisions, the roadmap or another item, and ask instead of picking
    one quietly.
 6. **Report a delta:** the header, then a short table of what entered, moved and left.

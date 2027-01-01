@@ -15,6 +15,7 @@ from project.track import in_order
 
 LOOK = 12     # how many of the next features that wait for nobody are looked at
 MOST = 4      # features in a block: one hand test still covers it
+OPENS = "🤖"   # in the cell of dependencies: the work of the feature is to open agents, and only the session can build it (F254)
 AT_ONCE = 3   # blocks at the same time: of eight batches in a row, two to four could (2026-12-28, eight projects)
 
 
@@ -33,6 +34,11 @@ def needs_of(now, i: str) -> list[str]:
     return list(dict.fromkeys(re.findall(r"\b[A-Z]+\d+[a-z]?\b", now["deps"].get(i, ""))))
 
 
+def opens_agents(now, i: str) -> bool:
+    """What the plan says of it, in the cell a reader of the checklist sees; never worked out from the words of the feature."""
+    return OPENS in now["deps"].get(i, "")
+
+
 def candidates(now, requests: dict[str, str]) -> list[dict]:
     """The next features that no open release took, in the order of the plan, with what each waits for. `requests`: the open ones,
     R<n> → project."""
@@ -48,7 +54,7 @@ def candidates(now, requests: dict[str, str]) -> list[dict]:
         if held:
             stuck.add(i)
         out.append({"id": i, "name": now["names"].get(i) or now["titles"].get(i, "")[:80], "words": now["titles"].get(i, ""),
-                    "waits": [d for d in typed if d in now["state"]], "held": held})
+                    "waits": [d for d in typed if d in now["state"]], "held": held, **({"opens_agents": True} if opens_agents(now, i) else {})})
     here = {c["id"] for c in out}
     for c in out:
         c["waits"] = [d for d in c["waits"] if d in here]
@@ -57,7 +63,7 @@ def candidates(now, requests: dict[str, str]) -> list[dict]:
 
 def answers(raw: bytes, found: list[dict], root: Path) -> tuple[dict, dict]:
     """What the skill read of each candidate, `{"F1": {"files": [...]}, "F2": {"hold": "the question"}}`, and what is of
-    them all: `blocks`, their stories, once it has them, `one_writer`, the way it recommends, `because` of what, and the `release` with what the author `sees` of it. `opens_agents` marks a feature an agent cannot build."""
+    them all: `blocks`, their stories, once it has them, `one_writer`, the way it recommends, `because` of what, and the `release` with what the author `sees` of it. `opens_agents` marks a feature an agent cannot build, here or in the plan."""
     try:
         said = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=_once)
     except (json.JSONDecodeError, UnicodeDecodeError):
@@ -68,11 +74,12 @@ def answers(raw: bytes, found: list[dict], root: Path) -> tuple[dict, dict]:
     strangers = sorted(set(said) - {c["id"] for c in found})
     if strangers:
         raise ValueError(T("pack.stranger", ids=", ".join(strangers)))
+    marked = {c["id"] for c in found if c.get("opens_agents")}
     missing = [c["id"] for c in found if not c["held"] and not _answered(said.get(c["id"]))]  # a question holds, files or not
     if missing:
         raise ValueError(T("pack.missing", ids=", ".join(missing)))
     return {i: {"files": [_inside(f, root) for f in a.get("files") or []], "hold": (a.get("hold") or "").strip(),
-                "alone": a.get("opens_agents", False)}
+                "alone": a.get("opens_agents", False) or i in marked}
             for i, a in said.items() if _answered(a)}, rest
 
 

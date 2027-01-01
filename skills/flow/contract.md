@@ -201,6 +201,8 @@ anything in the tracker; deploy to production.
 
 - A project with no `branches.integration` has no `review` and no `dev`: `/feature` closes
   a feature as `done`, and the release closes when it takes a version.
+- `Depends on` names the ids a feature waits for. 🤖 there (`F7, 🤖 opens agents`) says that its work is to open agents, so only
+  the session builds it: `/pack` and `/feature --split` read it (F254).
 - **Observed truth wins.** What git or the provider owns (branch, merge, PR) comes from `flow.py --sync`,
   never from memory. A state never moves backwards on its own: a bug in something done is a new item.
 - **Limits** (`limits` of `flow.json`): a pile at its limit stops the work upstream of it. `built` full →

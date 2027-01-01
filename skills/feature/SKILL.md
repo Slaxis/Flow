@@ -197,7 +197,8 @@ The whole batch goes to **one fresh agent** (F201), **the builder** (contract, s
 **every recommended answer** as with `--dont-ask`, and only its report comes back. The author's conversation stays
 short, and free while it works. Typed with `--subagents` in the same call → ask which of the two: one is a single agent in
 series, the other several at once. A `--subagents` kept, or turned on by the effort, gives way to a typed `--delegate`. No tool for agents in this
-session → say so, and build here with `--dont-ask`.
+session → say so, and build here with `--dont-ask`. A feature marked 🤖 in `Depends on` opens agents, and a delegated one may open
+none: refuse the flag, by its id.
 
 1. **Before:** "Before the plan" and step 5 of this file, here. Then the brief, a file in the scratchpad put together by a
    command (the long parts copied, never typed again) whose path the agent gets. It stands alone: the folder, the branch

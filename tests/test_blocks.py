@@ -421,6 +421,31 @@ class PackTest(unittest.TestCase):
             with self.subTest(typed):
                 self.assertIn("abre agentes", self.ask(typed, *flags))
 
+    def test_the_plan_says_that_a_feature_opens_agents_and_it_holds_with_no_forecast(self):
+        """F254: `/pack` sent to one agent a pack whose work was to open several, since nobody had foreseen its files."""
+        self.yes(self.ALL)
+        (self.dir / ".claude/flow-packs/cuts.json").unlink()
+        pack = lambda *flags: self.ask("P1", *flags)
+        self.assertTrue(pack()["run"].endswith(" --delegate"), "a plan that says nothing stays as it is")
+        path = self.dir / "docs/CHECKLIST.md"
+        plan = path.read_text(encoding="utf-8")
+        path.write_text(plan.replace("| F3 | the third | |", "| F3 | the third, which opens agents | |"), encoding="utf-8")
+        self.assertTrue(pack()["run"].endswith(" --delegate"), "never guessed from the words of a feature")
+        path.write_text(plan.replace("| F3 | the third | |", "| F3 | the third | 🤖 abre agentes |"), encoding="utf-8")
+        self.assertRegex(pack()["run"], r"F3.* --dont-ask$")
+        self.assertIn("abre agentes", pack("--flags", "delegate"))
+        self.assertIn("abre agentes", self.ask("P1,P2"))
+        path.write_text(plan.replace("| F3 | the third | | todo |", "| F3 | the third | 🤖 | dev |"), encoding="utf-8")
+        self.assertNotIn("abre agentes", str(self.ask("P1")), "built, it holds nobody")
+
+    def test_the_mark_of_the_plan_cuts_it_in_a_pack_by_itself(self):
+        path = self.dir / "docs/CHECKLIST.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("| F3 | the third | |", "| F3 | the third | 🤖 |"), encoding="utf-8")
+        self.assertEqual([c.get("opens_agents") for c in json.loads(self.run_flow("--pack", "new"))["candidates"]], [True, None, None])
+        self.yes(touch(F3=["a.py"], F4=["a.py"], F5=["a.py"]))
+        said = self.ask("P1")
+        self.assertEqual((said["run"], said["split"]["F3"]), ("/feature F3 --dont-ask", {"files": ["a.py"], "opens_agents": True}))
+
     def test_a_pack_that_no_longer_holds_is_refused_with_the_reason(self):
         self.plan([("F6", "F3", "todo"), *((f"F{n}", "", "todo") for n in (7, 8, 9))])
         self.yes({**touch(F4=["a.py"], F5=["a.py"], F6=["b.py"], F7=["a.py"], F8=["c.py"], F9=["d.py"]),
@@ -523,8 +548,8 @@ class PackTest(unittest.TestCase):
 
     def plan(self, rows):
         road, check = self.dir / "docs" / "ROADMAP.md", self.dir / "docs" / "CHECKLIST.md"
-        road.write_text(road.read_text() + "".join(f"| {i} | item {i} | |\n" for i, _, _ in rows))
-        check.write_text(check.read_text() + "".join(f"| {i} | item {i} | {deps} | {state} | |\n" for i, deps, state in rows))
+        road.write_text(road.read_text(encoding="utf-8") + "".join(f"| {i} | item {i} | |\n" for i, _, _ in rows), encoding="utf-8")
+        check.write_text(check.read_text(encoding="utf-8") + "".join(f"| {i} | item {i} | {deps} | {state} | |\n" for i, deps, state in rows), encoding="utf-8")
 
     def test_a_block_of_one_that_comes_after_another_says_which_one_ties_it(self):
         self.plan([("F6", "", "todo"), ("F7", "", "todo")])

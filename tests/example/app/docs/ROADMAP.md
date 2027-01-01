@@ -29,7 +29,7 @@
 
 | Ponteiro | Trilha |
 |---|---|
-| F5 | F4, F6, F5, F7, F8, T2, F9 |
+| F5 | F4, F6, F5, F7, F8, T2, F9, F10 |
 
 ## Backlog
 
@@ -46,6 +46,7 @@
 | F8 | arredondar a parte de cada um | |
 | T2 | o build do aparelho num comando | |
 | F9 | uma ideia solta, ainda fora de todo pack | |
+| F10 | comparar dois jeitos de ler a nota do mercado, um agente em cada | |
 
 ## Pedidos
 

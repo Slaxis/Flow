@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from pack import forecast, split
-from pack.blocks import form_of, needs_of, share
+from pack.blocks import form_of, needs_of, opens_agents, share
 from pack.cut import open_of
 from pack.packview import call, called, known
 from pack.proposal import other_meaning
@@ -24,7 +24,7 @@ def run(p, now, typed: str, requests: dict, flags: dict[str, bool], effort: str 
     foreseen = {i: files for b in packs for i, files in b["cut"]["files"].items()}
     form = _form(now, packs, flags, foreseen, requests)
     _follow(p, now, packs)
-    alone = {i for b in packs for i in b["cut"]["alone"]}
+    alone = {i for b in packs for i in b["alone"]}
     entries = {i: {"files": foreseen[i], **({"opens_agents": True} if i in alone else {})} for i in ids if i in foreseen}
     return {"packs": [called(b) for b in packs], "run": _command(ids, form, flags, effort, high),
             "split": {**entries, "one_writer": any(b["cut"]["one_writer"] for b in packs)} if len(entries) == len(ids) else None}
@@ -39,9 +39,10 @@ def typed_packs(p, now, typed: str, requests: dict) -> list[str]:
 
 
 def _pack(p, now, k: str) -> dict:
-    """A pack of the plan, with the features left, and what was foreseen of its release."""
+    """A pack of the plan, with the features left, what was foreseen of its release, and the ones only the session can build: the plan
+    says it, or the forecast does."""
     cut, left = forecast.of(p, release_of(now, k)), open_of(now, k)
-    return {**known(now, k), "ids": left, "cut": cut, "alone": any(i in cut["alone"] for i in left), "release": release_of(now, k)}
+    return {**known(now, k), "ids": left, "cut": cut, "alone": [i for i in left if i in cut["alone"] or opens_agents(now, i)], "release": release_of(now, k)}
 
 
 def next_step(now, cut: dict, letter: str | None = None) -> list[dict]:

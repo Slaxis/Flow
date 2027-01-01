@@ -9,3 +9,4 @@
 | F7 | dividir o total em partes iguais | F6, R2 | todo | |
 | F8 | arredondar a parte de cada um | F7, R3 | todo | |
 | T2 | o build do aparelho num comando | | doing | |
+| F10 | dois jeitos de ler a nota | 🤖 abre agentes | todo | |

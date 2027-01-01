@@ -1,4 +1,4 @@
-### ◆ The track · 0 up to the pointer, 4 after
+### ◆ The track · 0 up to the pointer, 5 after
 
 | # | Id | What | State | Depends on |
 |:-:|---|---|---|---|
@@ -7,5 +7,6 @@
 | 2 | F8 | arredondar a parte de cada um | todo | F7, R3 |
 | 3 | T2 | o build do aparelho num comando | doing |  |
 | 4 | F9 | uma ideia solta, ainda fora de todo pack | todo |  |
+| 5 | F10 | dois jeitos de ler a nota | todo | 🤖 abre agentes |
 
 👉 `/feature <the pack of the 1st of the list> --dont-ask --subagents --verify` · the plan before building: `/flow yes` builds it, `/flow <what to change>` adjusts the plan

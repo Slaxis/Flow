@@ -1,6 +1,7 @@
-**🤖 2 agentes, no máximo 2 ao mesmo tempo** · a divisão mais barata · ≈ 2.1M
+**🤖 2 agentes, no máximo 2 ao mesmo tempo** · a divisão mais barata · ≈ 3.1M
 
 | Passo | Agente | Constrói | Por quê |
 |:-:|:-:|---|---|
 | 1 | 1 | T2 | não divide nada com os outros |
 | 1 | 2 | F9 | não divide nada com os outros |
+| 2 | esta sessão | F10 | não divide nada com os outros |

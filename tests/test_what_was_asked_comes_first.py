@@ -58,32 +58,30 @@ class AskedFirst(Asked):
         for mode in MODES:
             for name, (packs, pointer) in cases.items():
                 for state in (TODO, DOING):
-                    for named in ((), ("F2",)):
-                        with self.subTest(mode=mode, where=name, state=state[0], named=named):
-                            self.plan({"F1": DEV, "F2": state, "F3": TODO}, packs, mode, pointer)
-                            self.notes(1, *named)
-                            self.assertEqual(self.asked(), "F2")
+                    with self.subTest(mode=mode, where=name, state=state[0]):
+                        self.plan({"F1": DEV, "F2": state, "F3": TODO}, packs, mode, pointer)
+                        self.notes(1, "F2")
+                        self.assertEqual(self.asked(), "F2")
 
     def test_the_remedy_comes_right_after_it(self):
         for mode in MODES:
             with self.subTest(mode):
                 self.plan({"F1": DEV, "F2": TODO, "F3": TODO}, [("P1", "Casco", "F1, F2", "Barco"), ("P2", "Vela", "F3", "Barco")], mode)
-                self.notes(1)
+                self.notes(1, "F2")
                 self.assertEqual(self.asked(), "F2")
                 self.built("F2", version="0.1.1")
                 self.assertEqual(self.asked(), "remedy", "F3 is new, and waits for the doctor")
 
     def test_a_second_correction_waits_for_no_remedy_after_the_version_moved(self):
         for mode in MODES:
-            for named in ((), ("F2", "F4")):
-                with self.subTest(mode=mode, named=named):
-                    self.plan({"F1": DEV, "F2": TODO, "F3": TODO, "F4": TODO},
-                              [("P1", "Casco", "F1, F2, F4", "Barco"), ("P2", "Vela", "F3", "Barco")], mode)
-                    self.notes(2, *named)
-                    self.built("F2", version="0.1.1")
-                    self.assertEqual(self.asked(), "F4")
-                    self.built("F4", version="0.1.2")
-                    self.assertEqual(self.asked(), "remedy")
+            with self.subTest(mode):
+                self.plan({"F1": DEV, "F2": TODO, "F3": TODO, "F4": TODO},
+                          [("P1", "Casco", "F1, F2, F4", "Barco"), ("P2", "Vela", "F3", "Barco")], mode)
+                self.notes(2, "F2", "F4")
+                self.built("F2", version="0.1.1")
+                self.assertEqual(self.asked(), "F4")
+                self.built("F4", version="0.1.2")
+                self.assertEqual(self.asked(), "remedy")
 
     def test_what_is_new_still_waits_for_the_doctor(self):
         packs = [("P1", "Casco", "F1", "Barco"), ("P2", "Vela", "F2, F3", "Barco")]
@@ -113,37 +111,28 @@ class AskedFirst(Asked):
             with self.subTest(mode):
                 self.plan({"F1": DEV, "F2": TODO, "F3": TODO}, packs, mode)
                 self.assertIn("/pack P1", self.flow("--pack"))
-                self.notes(1)
+                self.notes(1, "F2")
                 self.assertEqual(self.asked(), "F2")
                 self.assertIn("/pack P2", self.flow("--pack"))
 
     def test_only_an_approval_or_the_build_ends_the_round(self):
         for mode in MODES:
-            for named in ((), ("F2",)):
-                for fates, kinds in (("answered=1", ""), ("entrou=1", "expansão=1")):
-                    with self.subTest(mode=mode, named=named, fates=fates):
-                        self.plan({"F1": DEV, "F2": TODO, "F3": TODO}, [("P1", "Casco", "F1, F2", "Barco"), ("P2", "Vela", "F3", "Barco")], mode)
-                        self.notes(1, *named)
-                        self.flow("--notes", "0.1.0", "--fates", fates, "--kinds", kinds)
-                        self.assertEqual(self.asked(), "F2")
-                        self.flow("--notes", "0.1.0", "--fates", "aprovou=1")
-                        self.assertEqual(self.asked(), "remedy")
+            for fates, kinds in (("answered=1", ""), ("entrou=1", "expansão=1")):
+                with self.subTest(mode=mode, fates=fates):
+                    self.plan({"F1": DEV, "F2": TODO, "F3": TODO}, [("P1", "Casco", "F1, F2", "Barco"), ("P2", "Vela", "F3", "Barco")], mode)
+                    self.notes(1, "F2")
+                    self.flow("--notes", "0.1.0", "--fates", fates, "--kinds", kinds)
+                    self.assertEqual(self.asked(), "F2")
+                    self.flow("--notes", "0.1.0", "--fates", "aprovou=1")
+                    self.assertEqual(self.asked(), "remedy")
 
-    def test_corrections_with_no_name_are_the_last_items_open_at_the_test(self):
-        """Another feature built does not pay for one, each test adds its own, and the letter of an id says nothing."""
-        one = [("P1", "Casco", "F1, {}", "Barco"), ("P2", "Vela", "F3", "Barco")]
-        for new in (("F9", "F2"), ("F10", "F10a")):
-            with self.subTest(new):
-                self.plan({"F1": DEV, "F3": TODO, "F5": TODO, **{i: TODO for i in new}},
-                          [(k, n, f.format(", ".join(("F5", *new))), r) for k, n, f, r in one], "auto")
-                self.notes(1)
-                self.assertEqual(self.asked(), new[1])
-                self.built("F5", version="0.1.1")
-                self.assertEqual(self.asked(), new[1], "F5 was another thing")
-                self.notes(1, version="0.1.1")
-                self.assertEqual(self.asked(), ", ".join(new), "one of each test")
-                self.built(*new, version="0.1.2")
-                self.assertEqual(self.asked(), "remedy")
+    def test_a_test_that_names_no_item_makes_flow_guess_none(self):
+        """A line of before, with only the count: an old item still open is not taken for what the test asked."""
+        self.plan({"F1": DEV, "F2": TODO, "F3": TODO}, [("P1", "Casco", "F1, F2", "Barco"), ("P2", "Vela", "F3", "Barco")], "auto")
+        self.notes(1)
+        self.assertEqual(self.asked(), "remedy")
+        self.notes(1, "F2")
+        self.assertEqual(self.asked(), "F2", "named, it goes first")
 
     def test_with_a_request_waiting_only_what_is_underway_goes_before_it(self):
         """A game of the workspace asked for something, and nobody adopted it: what is new beside the correction waits for the answer."""

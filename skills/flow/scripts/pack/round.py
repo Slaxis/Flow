@@ -26,21 +26,18 @@ def _home(now, i: str) -> str | None:
 
 
 def _words(now) -> dict:
-    """The last word on each item: `fix`, `ideas` and `gone`, the last two with the release. `unnamed`: the corrections of lines that name
-    none, and what was `built` since the first of them."""
-    blank = lambda gone: {"fix": [], "ideas": {}, "gone": gone, "unnamed": 0, "built": set()}
+    """The last word on each item: `fix`, `ideas` and `gone`, the last two with the release. A line that names no item, as those written before
+    the triage named them, says only how many: nothing is guessed from it, and its corrections are built in the order of the plan."""
+    blank = lambda gone: {"fix": [], "ideas": {}, "gone": gone}
     said = blank({})
     for line in ledger_lines(now.project):
         if line.get("kind") == "release":
             said = blank({})
-        elif line.get("kind") == "feature" and said["unnamed"]:
-            said["built"] |= set(line.get("ids") or [])
         elif line.get("kind") == "notes":
             fix, ideas, n = line.get("round") or [], line.get("ideas") or {}, to_correct(line)
             other = lambda ids: [i for i in ids if i not in fix and i not in ideas]
             said.update(fix=other(said["fix"]) + fix, **{k: {i: said[k][i] for i in other(said[k])} for k in ("ideas", "gone")})
             said["ideas"] |= ideas
-            said["unnamed"] += max(n, 0) if "round" not in line else 0
             if line.get("approve") and n <= 0:  # only an approval with no correction ends a round
                 said = blank({**said["gone"], **said["ideas"]})
     return said
@@ -49,7 +46,7 @@ def _words(now) -> dict:
 def waiting(now) -> list[str]:
     """What is left of the round in the release under test, each after what it depends on."""
     said = _words(now)
-    asked = {*said["fix"], *said["ideas"], *_newest(now, said)}
+    asked = {*said["fix"], *said["ideas"]}
     return in_order(now, [i for i in _scope(now) if i in asked])
 
 
@@ -73,13 +70,3 @@ def _scope(now) -> list[str]:
         return now["track"]["ids"][:now["track"]["ids"].index(to) + 1]
     rows = [r for r in now["releases"] if r["dev"]] or now["releases"][:1]
     return [i for r in rows for i in r["ids"]] if rows else list(now["state"])
-
-
-def _newest(now, said: dict) -> list[str]:
-    """Lines that say only how many corrections: the last items of the backlog that were open then, outside the packs nobody had begun."""
-    if not said["unnamed"]:
-        return []
-    then = lambda i: now["state"].get(i) not in BUILT or i in said["built"]
-    new = {i for v in now["all_packs"].values() if all(map(then, v["features"])) for i in v["features"]}
-    inside = set(_scope(now)) - new - {*said["fix"], *said["ideas"], *said["gone"]}
-    return [i for i in now.planned(now["titles"]) if i in inside and then(i)][-said["unnamed"]:]

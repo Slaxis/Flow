@@ -218,13 +218,17 @@ def keep(now: Plan, found: dict) -> tuple[str, list[str]]:
     would not be what was tested, or when `stable` went its own way. Gives what `what_was_tested` gives."""
     p = now.project
     (closing, texts), ref = what_was_tested(now, found), f"refs/heads/{found['stable']}"
-    was = _commit(p, ref)
+    was, tag = _commit(p, ref), f"refs/tags/{_tag(found['v'])}"
     if _own(p, ref, closing):
         raise NotKept(T("keep.diverged", stable=found["stable"]))
     if folder := _open_at(p, found["stable"]):
         raise NotKept(T("keep.open", stable=found["stable"], folder=folder))
+    had = _commit(p, tag)
     new = _merge(p, found, was, closing)
-    _written(git(p.root, "update-ref", "-m", f"flow: {_tag(found['v'])} kept", ref, new, was))
+    if git(p.root, "update-ref", "-m", f"flow: {_tag(found['v'])} kept", ref, new, was) is None:
+        if not had:  # the tag of a moment ago: with the branch where it was, nothing was written
+            git(p.root, "update-ref", "-d", tag)
+        raise NotKept(T("keep.git"))
     return closing, texts
 
 

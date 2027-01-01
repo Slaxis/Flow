@@ -374,6 +374,11 @@ class WhatStableHas(Kept):
         self.assertIn("nada é forçado", self.flow("--keep", ok=False))
         self.assertEqual(self.main(), was)
 
+    def test_git_that_refuses_to_move_the_branch_leaves_no_tag(self):
+        self.closed_here()
+        (self.dir / ".git/refs/heads/main.lock").write_bytes(b"")
+        self.assertNothingWritten("nada foi gravado")
+
 
 class NothingTwice(Kept):
     def test_again_writes_nothing(self):

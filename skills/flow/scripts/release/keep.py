@@ -98,14 +98,15 @@ def _at(p: Project, sha: str) -> tuple:
 
 
 def _is_in(p: Project, ref: str, dev: str, v: tuple) -> bool:
-    """The version is already in this branch, with a tag of its own or not: by what the branch says of itself, by the tag, or by the ledger."""
-    there = _at(p, ref)
-    if there > v or max(_closed_in(p, ref), default=(0,)) >= v:
+    """The version is already in this branch, with a tag of its own or not: its plan has it closed, or it holds the tag, the commit the ledger names, or the very
+    code that was closed. Its number alone says nothing: the branch may have been born with that one, or a higher one."""
+    if max(_closed_in(p, ref), default=(0,)) >= v:
         return True
     known = [_commit(p, f"refs/tags/{_tag(v)}"), *(_commit(p, l.get("head")) for l in _lines(p, "release", v))]
-    if any(sha and _inside(p, sha, ref) and _at(p, sha) == v for sha in known):  # a tag put on something else says nothing
+    said = lambda sha: _at(p, sha) == v or not _file(p, sha, "version")  # a tag put on something else says nothing; one of before the file moved does
+    if any(sha and _inside(p, sha, ref) and said(sha) for sha in known):
         return True
-    return there == v and bool(c := _closing(p, dev, v)) and changed_code(p, c, ref) == []
+    return _at(p, ref) == v and bool(c := _closing(p, dev, v)) and changed_code(p, c, ref) == []
 
 
 def _tag(v: tuple) -> str:

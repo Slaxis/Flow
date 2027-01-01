@@ -375,6 +375,18 @@ class WhatStableHas(Kept):
         self.assertIn("nada é forçado", self.flow("--keep", ok=False))
         self.assertEqual(self.main(), was)
 
+    def test_a_version_below_the_one_main_was_born_with_is_still_asked_for(self):
+        self.git("switch", "-q", "main")
+        self.put("VERSION", "1.0.0\n")
+        self.start = self.commit("born at 1.0.0")
+        self.git("switch", "-q", "dev")
+        self.git("merge", "-q", "--ff-only", "main")
+        self.closed_here()
+        self.assertEqual(self.step()["kind"], "keep")
+        self.flow("--keep")
+        self.assertKept()
+        self.assertNotEqual(self.step()["kind"], "keep")
+
     def test_git_that_refuses_to_move_the_branch_leaves_no_tag(self):
         self.closed_here()
         (self.dir / ".git/refs/heads/main.lock").write_bytes(b"")

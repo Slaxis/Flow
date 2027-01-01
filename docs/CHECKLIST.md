@@ -193,7 +193,7 @@
 | F121 | with a pointer and `ship: direct`, a feature built and not merged is finished first | | todo | red test in `.flow/hostile/2026-12-21/quick/`: test_leap_built_with_ship_direct.py |
 | F122 | a row with no closing bar is read whole | | todo | red tests in `.flow/hostile/2026-12-21/quick/`: test_row_with_no_closing_bar_is_read.py, test_closing_bar_last_cell_read.py |
 | F123 | `--sync --fix` and the tables keep what a line is | | todo | red tests in `.flow/hostile/2026-12-21/quick/`: test_sync_fix_keeps_the_line_endings.py, test_line_separator_in_a_cell.py |
-| F124 | a release is not composed over what is still open | | doing | red tests in `.flow/hostile/2026-12-21/quick/`: test_compose_with_a_pack_to_unfold.py, test_auto_correction_underway_with_more_to_do.py; the second waits for the author's word on `semi` |
+| F124 | a release is not composed over what is still open | | dev | 0.20.36: `tests/test_auto_correction_underway.py`; the first half was of F251 |
 | F125 | the installers at the edges of what they register | | todo | four red tests in `.flow/hostile/2026-12-21/quick/`: test_uninstall_without_python.py, test_install_skill_a_release_drops.py, test_install_backup_same_minute.py, test_install_sh_saved_alone.py |
 | F126 | eight doubts about the config and the installers, settled | | todo | each has a red test and its fix, or is dropped with why |
 | F141 | the scan and the build at their edges | - | todo | the three red tests left of `.flow/hostile/2026-12-22/` go green |
@@ -214,7 +214,7 @@
 | F204 | a energia compara modelos diferentes | | todo | red first: the same tokens on a dear and on a cheap model do not give the same energy; the limit written in the theory leaves with the fix |
 | F199 | a medida que anda um ponto conta como melhor | — | todo | the two red tests of `.flow/hostile/2026-12-27/` go green |
 | F209 | o quadrante lê o teste da correção | — | todo | the red test on the quadrant of `.flow/hostile/2026-12-28/f203/` goes green; each doubt has its test, red first, or leaves |
-| F210 | release com packs a desdobrar não some | — | doing | the red tests of `.flow/hostile/2026-12-28/f135/` on it go green |
+| F210 | release com packs a desdobrar não some | — | dev | 0.20.36: `tests/test_release_to_detail.py`, red first |
 | F211 | o nome do release, em qualquer caixa | — | todo | the red tests of `.flow/hostile/2026-12-28/f135/` on it go green; each doubt has its test, red first, or leaves |
 | F215 | avisos do Flow que dizem errado | — | todo | the red tests of `.flow/hostile/2026-12-28/f201/` and the one of the lines of `f212/` go green |
 | F216 | cinco dúvidas da revisão do `/note` | — | todo | each has its test, red first, or leaves |
@@ -237,8 +237,8 @@
 | F238 | o remédio usa a receita do tipo | F236 | dev | 0.20.31: `tests/test_recipes.py`: the remedy reads the recipe `flow.md` names, one line of its own (`recipe: web`, `recipe: none`), and the doctor names it; followed by hand over a web app in one file, it gave six items in the order of the recipe; two hostile agents, 4 bugs of its own, fixed; still by hand: `/canon modularize` in a real web app |
 | F239 | os princípios OO, conferidos a cada lote | | dev | 0.20.30: `tests/test_objects.py`: the close of a batch names the file with two classes and the folder that mixes subjects, only when the batch made them; over an installed Python it names 5 of 2,873 files of functions and 7 of 505 folders; two hostile agents, 8 bugs of its own, fixed with their tests |
 | F240 | o remédio espera o que está em obra | | todo | `.flow/hostile/2026-12-29/lighter/test_hostile_underway_outside_the_stretch.py` passes in `tests/` |
-| F241 | sem branch `dev`, o teste também é pedido | | doing | the two red tests of `.flow/hostile/2026-12-29/lighter/` on the hand test pass in `tests/` |
-| F242 | número entre aspas não derruba as notas | | doing | `.flow/hostile/2026-12-29/lighter/test_ledger_number_in_quotes_stops_the_hand_test.py` passes in `tests/` |
+| F241 | sem branch `dev`, o teste também é pedido | | dev | 0.20.36: `tests/test_hand_test_with_no_dev.py`, red first |
+| F242 | número entre aspas não derruba as notas | | dev | 0.20.36: `tests/test_ledger_number_in_quotes.py`, red first |
 | F243 | hipóteses da revisão do T101 | | todo | each has a red test and its fix, or is dropped with the reason |
 | F244 | o arquivo do projeto por qualquer caminho | | dev | 0.20.27: `tests/test_blocks.py`: a path through a link is the file of the project, one outside keeps its whole path; the whole suite is green with the temporary folder behind a link, where one test failed before; one hostile agent, no bug of its own |
 | F245 | o porquê do pack diz todos os arquivos | | todo | `.flow/hostile/2026-12-30/f244/test_blocks_two_patterns_of_one_folder.py` passes in `tests/` |
@@ -258,10 +258,10 @@
 | T108 | o tamanho da receita, com o que se mediu | T107, 🤖 opens agents | todo | the author says what changes; what was changed is measured again by the same trial |
 | T109 | a volta de prova: um pedido, do começo ao fechamento, duas vezes | | dev | 0.20.33: `research/data/2026-12-31-a-volta.md`, its plan committed before the round: two versions closed in 10 messages, checked by an agent that took no part; it did not pass, nine holes, each with its item |
 | T110 | a volta de novo, por outro agente | T109, F253, F249, F255, F254, F251, F257, F258, F256, F259, F124, F210, F241, F242, 🤖 opens agents | todo | the round ends with two versions closed, nothing guessed, and one next step at the end of each screen |
-| F256 | a versão aprovada não fica sem guardar | | doing | a release closed in the plan and not in the stable branch is the next step of `--next` and `--auto`, red first; what is kept is the version that was tested |
+| F256 | a versão aprovada não fica sem guardar | | dev | 0.20.36: `tests/test_closed_is_kept.py`, `tests/test_library_proven_is_kept.py`, red first, decision 0034; the round of T109 closed again on a copy, from the approval to the tag, with the work after it left out; 13 projects, three answers changed (two of them by this), all judged true; seven defects of its own in the review, fixed. No real remote tried |
 | F257 | o que a pessoa pediu vem antes do alarme | | dev | 0.20.35: `tests/test_what_was_asked_comes_first.py`, `tests/test_small_project.py`, red first; on the folder of the round of T109 the correction comes before the remedy in the three modes; under 30 code files propagation asks for nothing (13 projects, `research/data/2027-01-01-propagacao-tamanho.json`); the question in `auto` is text of the skill, not tried in a live session |
 | F258 | a ideia pequena do teste entra na mesma rodada | | dev | 0.20.35: `tests/test_small_idea_same_round.py`, red first, decision 0033; the second round of a trial is T110 |
-| F259 | o que só a pessoa pode fazer | | doing | an item that waits for the author is not `done` before their word, red first |
+| F259 | o que só a pessoa pode fazer | | dev | 0.20.36: `tests/test_only_the_author.py` (its first ten were written after the code, not seen red); three defects of its own in the review, fixed, red first |
 | F260 | o cânone lê errado o teste e o pacote | | todo | the red tests `.flow/hostile/2027-01-01/p3/1_*` and `2_*` still red there go green; each doubt has its test or is dropped |
 | F261 | o histórico do cânone com assinatura e com merge | | todo | the red tests `.flow/hostile/2027-01-01/p3/4_test_hp_history_*` go green; each doubt has its test or is dropped |
 | F262 | as telas contam errado o que mudou | | todo | the red tests `.flow/hostile/2027-01-01/p3/5_*` go green; each doubt has its test or is dropped |
@@ -271,6 +271,10 @@
 | F266 | dúvidas das revisões do P129 | | todo | each has a red test and its fix, or is dropped with the reason |
 | F267 | a documentação como a parte derivada do cânone | | todo | the theory says what the fourth part is and what it is not; the canon says whether the docs of a project are up to date, and never asks for more of them |
 | T111 | a prova da wiki: a mesma mudança com ela e sem ela | F267, 🤖 opens agents | todo | the rule written before; the energy and the mistakes of the same change in a game, three of each side |
+| F268 | o que as revisões do P130 acharam, de antes | | todo | the red tests of `.flow/hostile/2027-01-01/p5/` still red at 0.20.36 go green, the two of a library that closes over an open correction first |
+| F269 | dúvidas das revisões do P130 | | todo | each has a red test and its fix, or is dropped with the reason |
+| F270 | fechar uma versão com o `dev` já adiante | | todo | a version closed in the plan after `dev` moved on is kept as it was tested, and never refused for what came after, red first |
+| T112 | o teste da pasta recusada vale em qualquer máquina | — | dev | 0.20.36: the whole suite green with `safe.directory = *`, where that test was red; the run on GitHub confirms it |
 | T107 | a receita provada num projeto de verdade | F236, F237 | dev | 0.20.32: `research/data/2026-12-31-receita-do-app-web.md`, its plan committed before the measure: six apps, the second feature 36% dearer with the recipe (169 to 183k against 114 to 126k), all six pass what was asked; the real start left the first piece in layers, 0 violations with 17 imports read, 19 tests; still by hand: the start by the author |
 | F218 | `/pack`: cada bloco com nome e história | F213 | dev | 0.20.14: `tests/test_blocks.py`: a block with no name or half a story is refused, and so is a name given twice; no id and no file is in the story; by hand: the author reads the screen of a real project and says what each block brings |
 | F219 | `/pack`: o grafo e a estratégia | F218 | dev | 0.20.14: over 400 drawn plans, the drawing says who waits for whom and who needs whom, no more and no less, and no step breaks the order; a feature that opens agents is a block by itself, with no `--delegate`; every strategy comes with its commands; over the history of eight projects, 58 drawings, none wrong and none wider than a line; by hand: the author chooses a strategy without asking what it means |

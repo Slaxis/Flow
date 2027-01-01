@@ -41,6 +41,10 @@ class ByTheTrackTest(base.Written):
         self.plan("F3")
         self.assertEqual(self.order(), ["Ponte", "Casa", "Barco"])
 
+    def test_what_only_the_author_can_do_holds_no_place(self):
+        self.plan("F2, F3, F1", {"F2": ("todo", "✋ abrir a conta"), "F4": DEV})
+        self.assertEqual(self.order(), ["Ponte", "Casa", "Barco"])
+
     def test_the_automatic_flow_builds_the_release_the_table_shows(self):
         self.plan("F3, F1, F2, F4", mode="auto")
         self.assertEqual(json.loads(self.flow("--auto", "--go"))["release"], "Ponte")

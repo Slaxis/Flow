@@ -48,6 +48,17 @@ class SmallTest(Project):
         self.assertIn("✅", said.splitlines()[2])
         self.assertNotIn("/flow doctor", self.flow("--next"))
 
+    def test_a_rise_of_it_is_no_measure_that_got_worse(self):
+        """`/test-notes` makes a note of each row marked worse."""
+        self.write(star(9))
+        self.flow("--canon", "One")
+        for name in ("f5", "f6"):
+            (self.root / f"pkg/{name}.py").unlink()
+        self.write(star(7))
+        said = self.flow("--canon", "Two")
+        self.assertRegex(said, r"\| propagation \| 19% → 22% ⚪ \| = \|")
+        self.assertIn("0 worse", said)
+
     def test_a_small_project_with_a_cycle_is_still_told(self):
         self.write(star(7, {"pkg/rules.py": "from pkg import f1\nX = 1\n"}))
         self.flow("--canon", "One")

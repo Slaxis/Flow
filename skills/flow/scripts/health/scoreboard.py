@@ -243,12 +243,13 @@ def canon_block(what: str, version: str, summary: dict, prev: dict | None, unrea
     The solidity prints on the first row of its group only (F37), so each weight reads as one merged cell. `unread`: the
     measures left out, which are no green (F249, F257)."""
     since = T("canon.since", release=prev.get("release"), version=prev.get("version")) if prev else T("canon.first")
+    aside = unread | (left_out(prev) if prev else set())  # a measure out of the count, now or before, went nowhere
     rows, trend, zones, last = [], {"worse": 0, "better": 0, "same": 0}, {"🟢": 0, "🟡": 0, "🔴": 0}, None
     for k, _, good, unit, solid, green, red in CANON_MEASURES:
         a, b = (prev or {}).get("summary", {}).get(k), summary.get(k)
         z = "⚪" if k in unread else zone(b, good, green, red)
         zones[z] = zones.get(z, 0) + 1
-        if a is None or b is None or _measure(a, unit) == _measure(b, unit):  # as the block shows them (F39)
+        if k in aside or a is None or b is None or _measure(a, unit) == _measure(b, unit):  # as the block shows them (F39)
             how, cell = "same", "="
         else:
             up = b > a

@@ -41,16 +41,25 @@ def typed_packs(p, now, typed: str, requests: dict) -> list[str]:
 def _pack(p, now, k: str) -> dict:
     """A pack of the plan, with the features left, what was foreseen of its release, and the ones only the session can build: the plan
     says it, or the forecast does."""
-    cut, left = forecast.of(p, release_of(now, k)), open_of(now, k)
-    return {**known(now, k), "ids": left, "cut": cut, "alone": [i for i in left if i in cut["alone"] or opens_agents(now, i)], "release": release_of(now, k)}
+    cut = forecast.of(p, release_of(now, k))
+    return {**known(now, k), "ids": open_of(now, k), "cut": cut, "alone": _alone(now, cut, k), "release": release_of(now, k)}
+
+
+def _alone(now, cut: dict, k: str) -> list[str]:
+    return [i for i in open_of(now, k) if i in cut["alone"] or opens_agents(now, i)]
+
+
+def _left(now, cut: dict, step: list[str]) -> list[str]:
+    """What is left of a step that still runs together: a pack marked since the cut as one that opens agents goes by itself, after the others."""
+    left = [k for k in step if k in now["all_packs"] and open_of(now, k)]
+    return [k for k in left if not _alone(now, cut, k)] or left[:1]
 
 
 def next_step(now, cut: dict, letter: str | None = None) -> list[dict]:
     """The first step still to build of the pipeline the author follows, and with none followed yet, of the marked one, which is the first."""
     lines = cut["pipelines"]
     steps = lines.get(letter or cut["follows"]) or next(iter(lines.values()), [])
-    left = (([k for k in step if k in now["all_packs"] and open_of(now, k)]) for step in steps)
-    return [known(now, k) for k in next(filter(None, left), [])]
+    return [known(now, k) for k in next(filter(None, (_left(now, cut, step) for step in steps)), [])]
 
 
 def current(now) -> dict | None:
@@ -158,8 +167,7 @@ def _apart(now, packs: list[dict], alone: list[dict], foreseen: dict) -> str | N
 def _follow(p, now, packs: list[dict]) -> None:
     """Which pipeline the author follows, kept, since what is left of a step of one may be a step of another (F228)."""
     cut, typed = packs[0]["cut"], {b["id"] for b in packs}
-    left = lambda step: {k for k in step if k in now["all_packs"] and open_of(now, k)}
-    mine = [letter for letter, steps in cut["pipelines"].items() if any(typed == left(step) for step in steps)]
+    mine = [letter for letter, steps in cut["pipelines"].items() if any(typed == set(_left(now, cut, step)) for step in steps)]
     if mine and cut["follows"] not in mine:
         forecast.keep(p, packs[0]["release"], follows=mine[0])
 

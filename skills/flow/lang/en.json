@@ -486,6 +486,7 @@
   "rc.two_items": "{items} move to `{lib}`: the new version enters the item still open, not a second one",
   "recipe.web": "a web app",
   "releases.all_numbered": "Every open release has its id.",
+  "releases.bar": "the row of {names} has a bar in the middle of its words; nothing was written: write that bar as `\\|`",
   "releases.close": "✅ to close",
   "releases.columns": "| | Id | Release | What one will notice | Built |",
   "releases.empty": "📝 to detail",

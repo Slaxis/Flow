@@ -78,6 +78,11 @@ class Page:
         head = max(n for n, _ in self._tables(match) if n < at)
         self._insert(at, f"| {' | '.join(said.get(h, '') for h in cells(self.lines[head]))} |")
 
+    def too_wide(self, match) -> list[dict[str, str]]:
+        """The rows with more cells than their header: a bar in the middle of the words, which the reader takes for the end of a cell."""
+        return [self._named(cells(self.lines[head]), cells(self.lines[n])) for head, lines in self._tables(match) for n in lines
+                if len(cells(self.lines[n])) > len(cells(self.lines[head]))]
+
     def widen(self, match, column: str) -> None:
         """One more column, the last, in the tables that lack it; a row gets its cell when it is written."""
         for head, _ in self._tables(match):

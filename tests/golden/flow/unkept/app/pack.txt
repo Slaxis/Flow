@@ -1,0 +1,9 @@
+### 📋 Contas divididas · 0 de 1 pack pronto · 1 de 3 features
+
+| | Pack | O que você ganha | Feito | Espera |
+|---|---|---|:-:|---|
+| ⏳ esperando | ➗ Dividir (P4) | cada um sabe quanto pagar, sem sobrar centavo | 1/3 | R2 (lib); R3 (lib) |
+
+Também aberto: A feira no bolso.
+
+👉 `/flow` · vai rodar `/release --close`: a v0.2.0 está aprovada e fechada, e ainda não foi guardada: guarda o que você testou, antes de algo novo.

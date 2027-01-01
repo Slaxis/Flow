@@ -93,7 +93,7 @@ your test; `/flow cases` shows which cases were already played, read from your n
 | build one feature, or a batch | `/feature` | plans, then builds, a feature or a batch; a feature that changes code goes through the hostile review before `dev`; `--delegate` gives the whole batch to one agent |
 | build everything up to a point | `/leap` | moves the pointer of the release to a feature and builds everything up to it, one by one or all at once by the mode, then asks for the hand test; alone, it shows the track, the order the features are built in |
 | open and follow PRs | `/pr` | opens, follows and merges the PRs into the integration branch |
-| close a version you approved | `/release` | plans and closes a release, after the hand test |
+| close a version you approved | `/release` | plans and closes a release, after the hand test. A closed version is kept before anything new is built: in a repo with no remote it is merged and tagged right there; with one, Flow reminds you of the command until it is published |
 | review how the code is organized | `/canon` | an engineering review of a repo's canon, ending with the `/roadmap` that turns its findings into items; `/canon <remedy>` (modularize, simplify, test, prune) proposes the items that bring a measure back |
 | try to break code or a research | `/hostile` | alone, it sweeps the project and offers 5 attacks to choose from; with files, a fresh agent that did not write the code tries to break up to 3 of them, one angle at a time, skipping what it already found; a bug comes with a test that fails, and enters the plan by itself, prioritized. With a research (`/hostile docs/research.md`), two agents look for the source that contradicts it and for what is missing |
 
@@ -170,6 +170,7 @@ skills/flow/scripts/pack/     the next features in packs: the cut, its screen, t
   split.py                    how a batch is shared out among agents: the cheapest split, or the most parallel one
 skills/flow/scripts/release/  what a version owes others and what proves it: the rc of a library, the hand tests, the requests between projects
   proof.py                    what proves a version: the hand tests that let a release close
+  keep.py                     the last closed version, kept in the stable branch exactly as you tested it
   asks.py                     what the projects of a workspace ask of one another
   rc.py                       the rc of a library, read from its tags: who uses it, where each stands, what its test said
 skills/flow/scripts/step/     the next step: what each effort turns on, what the project keeps, and the step itself

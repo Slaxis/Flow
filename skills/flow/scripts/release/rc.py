@@ -173,6 +173,15 @@ def _flow_folder(lib) -> str | None:
         return None
 
 
+def outside_plan(lib, old: str, new: str) -> list[str] | None:
+    """The files that differ between two commits, without the roadmap, the checklist and Flow's own files."""
+    changed = git(lib.root, "-c", "core.quotepath=false", "diff", "--no-renames", "--name-only", old, new)
+    if changed is None:
+        return None
+    plan, flow = _plan_files(lib), _flow_folder(lib)
+    return [f for f in changed.splitlines() if f not in plan and not (flow and f.startswith(flow))]
+
+
 def moved_on(lib, commit: str) -> bool:
     """The library's branch is no longer what the rc proved: the rc is not in it, or a file outside the plan changed
     after it. The roadmap, the checklist and Flow's own files (`.claude/`) may move: they are not what a prover
@@ -181,11 +190,7 @@ def moved_on(lib, commit: str) -> bool:
     ref = f"refs/heads/{name}" if name and git(lib.root, "rev-parse", "-q", "--verify", f"refs/heads/{name}") else "HEAD"
     if git(lib.root, "merge-base", "--is-ancestor", commit, ref) is None:
         return True
-    changed = git(lib.root, "-c", "core.quotepath=false", "diff", "--name-only", commit, ref)
-    if changed is None:
-        return True
-    flow = _flow_folder(lib)
-    return any(f not in _plan_files(lib) and not (flow and f.startswith(flow)) for f in changed.splitlines())
+    return outside_plan(lib, commit, ref) != []
 
 
 def prover_test(lib, version: str) -> dict | None:

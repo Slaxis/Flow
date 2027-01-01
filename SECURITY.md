@@ -26,7 +26,10 @@ command.
 | when you install or update | `git clone` or `git pull`, of this repo | `install.sh`, `install.ps1` |
 | `--sync`, in a project whose provider is GitHub | `gh pr list`, of your own repo | `skills/flow/scripts/sources/gitwatch.py` |
 | `/pr`, or `/roadmap` on a tracker's item | the agent reads your PRs and tickets, with the tools you set up | the skills |
+| a version you closed is not published yet | `git fetch`, of your own repo | the skills |
 | only with `--act`, typed by you | the agent pushes, opens or merges a PR, pushes a tag | the skills |
+
+In a repo with no remote, closing a version merges it in the stable branch and tags it on your machine, with no `--act`: nothing is sent.
 
 No telemetry: Flow has no server, and sends nothing about you or your project anywhere.
 

@@ -10,6 +10,7 @@ from project.plan import Plan
 from project import yours
 from project.project import Project
 from project.releases import open_rows, row_of
+from release.keep import has_remote, keeps, unkept
 from release.proof import approved, closed_by, proof_wait, test_stage
 from step.settings import KEPT_FLAGS, PASS_FLAGS, flags_on, remedy_of
 from project.track import BUILT, pointer, stretch
@@ -140,6 +141,9 @@ def suggest(now: Plan) -> str:
     now = settled(now)
     p = now.project
     pl = now.piles()
+    keep = _keep_step(now)
+    if keep:
+        return T("next.leap", run=keep["run"], why=keep["why"]) if keep["run"] else f"👉 {keep['why']}."
     publish = _publish_hint(p, pl)
     if publish:
         return publish
@@ -156,11 +160,11 @@ def suggest(now: Plan) -> str:
 
 # Why each stop of the automatic /flow exists, in everyday words, for a project with `explain: plain` or `result` (F17).
 # Each is the text `explain.<kind>` of the language.
-EXPLAIN = ("test", "retest", "plan", "publish", "empty", "remedy", "yours")
+EXPLAIN = ("test", "retest", "plan", "publish", "empty", "remedy", "yours", "close", "keep")
 # The cycle of the cheat sheet, and the place of each kind of step in it: with `explain: plain`, every step
 # says where the author is, so the first project teaches the cycle by going round it (F18).
 CYCLE = 5  # its steps are the texts `cycle.1` to `cycle.5`
-PLACE = {"empty": 0, "yours": 0, "ask": 0, "plan": 0, "remedy": 0, "build": 1, "publish": 2, "test": 3, "retest": 3}
+PLACE = {"empty": 0, "yours": 0, "ask": 0, "plan": 0, "remedy": 0, "build": 1, "publish": 2, "test": 3, "retest": 3, "close": 4, "keep": 4}
 PLACE_CLOSE = 4
 
 
@@ -175,6 +179,16 @@ def examined(p: Project) -> dict | None:
     """What the doctor finds here, read with the limits of the project."""
     dose = remedy_of(p)
     return exam(p, dose["limits"], dose["horizon"])
+
+
+def _keep_step(now: Plan) -> dict | None:
+    """A version approved and closed is kept before anything new is built on it (F256): here, with no remote; by the author's own command, with one."""
+    found = unkept(now)
+    if not found:
+        return None
+    if found["remote"]:
+        return _step(None, True, T("keep.theirs", v=found["version"], stable=found["stable"]), kind="keep")
+    return _step("/release --close", False, T("keep.step", v=found["version"]), kind="keep")
 
 
 def _leap_step(now: Plan, one: bool = False) -> dict | None:
@@ -254,7 +268,7 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None,
     p = now.project
     typed = typed or {}
     one = p.mode == "manual" and not flags_on(p, typed, effort)["dont-ask"]
-    st = (_leap_step(now, one) if leap else None) or _auto_step(now, one)
+    st = _keep_step(now) or (_leap_step(now, one) if leap else None) or _auto_step(now, one)
     if st["run"] and st["run"].startswith("/feature"):
         st["run"] += _passed(p, typed, effort, high or [])
     st["ignored"] = [f"--{'' if v else 'no-'}{f}" for f, v in typed.items()
@@ -262,7 +276,7 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None,
     ask = st.pop("ask", None)
     if p.mode == "semi":
         _wait_for_yes(st, ask, go)
-    if st["stop"] and st["kind"] != "yours" and (line := yours.line(now)):
+    if st["stop"] and st["kind"] not in ("yours", "keep") and (line := yours.line(now)):
         st["yours"] = line
     if p.cfg.get("explain") in ("plain", "result"):
         st["where"] = where(st["kind"], st["run"])
@@ -314,8 +328,10 @@ def _release_step(now: Plan, ready: list[dict], todo: list[str], doing: list[str
     v = now["version"]
     stage = test_stage(now, doing + todo)  # a correction already started is still to build (F70)
     if stage == "close":
-        return _step("/release --close", True, T("auto.close", who=closed_by(now), name=ready[0]["name"], left=_left_out(now))
-                     + _held(p, "auto.held"), kind="publish")
+        said = dict(who=closed_by(now), name=ready[0]["name"], left=_left_out(now))
+        if has_remote(p):
+            return _step("/release --close", True, T("auto.close", **said) + _held(p, "auto.held"), kind="publish")
+        return _step("/release --close", True, T("auto.close_here", **said) + T("auto.and_keeps") * keeps(p) + _held(p, "auto.held"), kind="close")
     wait = proof_wait(now, doing + todo)
     if wait:  # a library that names provers waits for them, not for notes typed here (F113)
         return _step(None, True, T("auto.proof_wait", wait=wait), kind="test")

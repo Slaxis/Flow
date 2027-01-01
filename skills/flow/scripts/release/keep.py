@@ -1,0 +1,208 @@
+"""The last version the author approved and closed, kept: merged in `stable` and tagged, and it is exactly what was tested (F256, decision 0034).
+Whether it is kept is read from git each time, never from a note. Nothing here leaves the machine: with a remote, who publishes is the author."""
+from __future__ import annotations
+
+from sources.gitwatch import git
+from sources.lang import T
+from ledger.energy import moment
+from ledger.ledger import ledger_lines
+from project.plan import Plan, is_closed, read_road
+from project.project import DEFAULTS, Project
+from project.version import project_version, version
+from release.rc import outside_plan, proving
+
+LISTED = 3  # of the files that changed after the test; the rest is a number
+
+
+class NotKept(Exception):
+    """Why the version cannot be kept, in the words of the author's language: nothing was written."""
+
+
+def has_remote(p: Project) -> bool:
+    return bool(git(p.root, "remote"))
+
+
+def _commit(p: Project, name: str | None) -> str | None:
+    return git(p.root, "rev-parse", "-q", "--verify", f"{name}^{{commit}}") if name else None
+
+
+def _inside(p: Project, old: str, new: str) -> bool:
+    return git(p.root, "merge-base", "--is-ancestor", old, new) is not None
+
+
+def _heads(p: Project) -> tuple[str | None, list[str]]:
+    """The commit of the integration branch, and the names `stable` has here: its own and the one of the remote."""
+    dev, stable = ((p.branches.get(k) or "").removeprefix("origin/") for k in ("integration", "stable"))
+    if not dev or not stable or dev == stable:
+        return None, []
+    return _commit(p, f"refs/heads/{dev}"), [r for r in (f"refs/heads/{stable}", f"refs/remotes/origin/{stable}") if _commit(p, r)]
+
+
+def keeps(p: Project) -> bool:
+    """The project has a branch of the closed versions, apart from the one where the work is."""
+    return all(_heads(p))
+
+
+def _closed(rows: list[dict]) -> dict[tuple, list[str]]:
+    """The releases already closed, by version: two may close with the same one."""
+    out: dict[tuple, list[str]] = {}
+    for r in rows:
+        if is_closed(r["name"]):
+            out.setdefault(version(r["name"].split(" ")[0]), []).append(r["name"])
+    return out
+
+
+def _closed_in(p: Project, at: str) -> set[tuple]:
+    return set(_closed(read_road(p, _file(p, at, "roadmap"))["releases"]))
+
+
+def _path(p: Project, key: str) -> str:
+    return p.cfg.get(key, DEFAULTS[key])
+
+
+def _file(p: Project, at: str, key: str) -> str:
+    return git(p.root, "show", f"{at}:./{_path(p, key)}") or ""
+
+
+def _since(p: Project, at: str, key: str, holds) -> str | None:
+    """The commit of this line of work since which a file of the project says something."""
+    found = None
+    for sha in (git(p.root, "log", "--first-parent", "--format=%H", at, "--", _path(p, key)) or "").split():
+        if not holds(sha):
+            break
+        found = sha
+    return found
+
+
+def _lines(p: Project, kind: str, v: tuple) -> list[dict]:
+    return [l for l in ledger_lines(p) if l.get("kind") == kind and version(str(l.get("version"))) == v]
+
+
+def _closing(p: Project, dev: str, v: tuple) -> str | None:
+    """The commit that closed the version in the plan; where the plan is out of git, the one the ledger names."""
+    found = _since(p, dev, "roadmap", lambda sha: v in _closed_in(p, sha))
+    if found or _file(p, dev, "roadmap"):
+        return found
+    return next((sha for l in reversed(_lines(p, "release", v)) if (sha := _commit(p, l.get("head"))) and _inside(p, sha, dev)), None)
+
+
+def _is_in(p: Project, ref: str, dev: str, v: tuple) -> bool:
+    """The version is already in this branch, with a tag of its own or not: by what the branch says of itself, by the tag, or by the ledger."""
+    at = lambda sha: version(project_version(_file(p, sha, "version")))
+    there = at(ref)
+    if there > v or max(_closed_in(p, ref), default=(0,)) >= v:
+        return True
+    known = [_commit(p, f"refs/tags/{_tag(v)}"), *(_commit(p, l.get("head")) for l in _lines(p, "release", v))]
+    if any(sha and _inside(p, sha, ref) and at(sha) == v for sha in known):  # a tag put on something else says nothing
+        return True
+    return there == v and bool(c := _closing(p, dev, v)) and _changed(p, c, ref) == []
+
+
+def _tag(v: tuple) -> str:
+    return "v" + ".".join(map(str, v))
+
+
+def unkept(now: Plan) -> dict | None:
+    """The last closed version, when `stable` does not have it. None too when nothing is closed, or the project has nowhere to keep it. An older one is
+    never asked for: the last one carries it."""
+    p, closed = now.project, _closed(now.rows)
+    dev, refs = _heads(p) if closed else (None, [])
+    if not dev or not refs or any(_is_in(p, r, dev, max(closed)) for r in refs):
+        return None
+    v = max(closed)
+    return {"v": v, "version": _tag(v)[1:], "names": closed[v], "remote": has_remote(p), "stable": p.branches["stable"].removeprefix("origin/"), "dev": dev}
+
+
+def _changed(p: Project, old: str, new: str) -> list[str]:
+    """What a person tries that differs between two commits: a page of notes (`.md`) is not it, nor is the plan."""
+    files = outside_plan(p, old, new)
+    return ["?"] if files is None else [f for f in files if not f.endswith(".md") and f != ".gitignore"]
+
+
+def _before(a: str | None, b: str | None) -> bool:
+    try:
+        return moment(a) <= moment(b)
+    except (TypeError, ValueError, AttributeError):
+        return False
+
+
+def _tested(p: Project, closing: str, v: tuple) -> str | None:
+    """The commit the author tested: where the version was born, or the last batch recorded in it before they approved; in a library proven by who
+    uses it, its rc."""
+    notes = next((l for l in reversed(_lines(p, "notes", v)) if l.get("approve")), None)
+    rc = None if notes else proving(p.root, _tag(v)[1:])
+    if rc:
+        return rc["commit"]
+    at = _since(p, closing, "version", lambda sha: version(project_version(_file(p, sha, "version"))) == v)
+    for line in _lines(p, "feature", v):
+        head = _commit(p, line.get("head"))
+        if head and _inside(p, head, closing) and (not notes or _before(line.get("at"), notes.get("at"))) and (not at or _inside(p, at, head)):
+            at = head
+    return at
+
+
+def what_was_tested(p: Project, found: dict) -> str:
+    """The commit to keep: the one of the close, once its code is the one of the test."""
+    closing = _closing(p, found["dev"], found["v"])
+    if not closing:
+        raise NotKept(T("keep.not_committed", v=found["version"]))
+    tested = _tested(p, closing, found["v"])
+    if not tested:
+        raise NotKept(T("keep.unknown", v=found["version"]))
+    files = _changed(p, tested, closing)
+    if files:
+        more = f" +{len(files) - LISTED}" if len(files) > LISTED else ""
+        raise NotKept(T("keep.changed", v=found["version"], files=", ".join(files[:LISTED]) + more))
+    return closing
+
+
+def _open_at(p: Project, stable: str) -> str | None:
+    """The folder where the branch is checked out: moving it under that folder would leave it dirty."""
+    folder = None
+    for line in (git(p.root, "worktree", "list", "--porcelain") or "").splitlines():
+        folder = line.removeprefix("worktree ") if line.startswith("worktree ") else folder
+        if line == f"branch refs/heads/{stable}":
+            return folder
+    return None
+
+
+def _written(sha: str | None) -> str:
+    if sha is None:
+        raise NotKept(T("keep.git"))
+    return sha
+
+
+def _merge(p: Project, found: dict, was: str, closing: str) -> str:
+    """The commit `stable` goes to, tagged: the one an old tag already names when it holds both, else a merge with the files of the close. A tag
+    that exists is never moved."""
+    tag, name = _tag(found["v"]), "; ".join(found["names"])
+    old = _commit(p, f"refs/tags/{tag}")
+    if old and _changed(p, old, closing):
+        raise NotKept(T("keep.tag", tag=tag))
+    if old and _inside(p, was, old) and _inside(p, closing, old):
+        return old
+    sign = ["-S"] if git(p.root, "config", "--type=bool", "commit.gpgsign") == "true" else []
+    new = _written(git(p.root, "commit-tree", *sign, f"{closing}^{{tree}}", "-p", was, "-p", closing, "-m", name))
+    if not old:
+        _written(git(p.root, "tag", "-a", tag, new, "-m", name.removeprefix(found["version"]).lstrip(" ,·:-") or name))
+    return new
+
+
+def keep(p: Project, found: dict) -> dict:
+    """Merges the version in `stable` and tags it with no checkout: no file of the author is touched. Raises NotKept, with nothing written, when it
+    would not be what was tested, or when `stable` went its own way."""
+    closing, ref = what_was_tested(p, found), f"refs/heads/{found['stable']}"
+    was = _commit(p, ref)
+    base = git(p.root, "merge-base", ref, closing)
+    if not base or git(p.root, "diff", "--name-only", base, ref) != "":
+        raise NotKept(T("keep.diverged", stable=found["stable"]))
+    if folder := _open_at(p, found["stable"]):
+        raise NotKept(T("keep.open", stable=found["stable"], folder=folder))
+    new = _merge(p, found, was, closing)
+    _written(git(p.root, "update-ref", "-m", f"flow: {_tag(found['v'])} kept", ref, new, was))
+    return {"commit": closing, "stable": new}
+
+
+def went_on(p: Project, found: dict, closing: str) -> bool:
+    """The work went on after the close: what is kept is not the tip."""
+    return bool(_changed(p, closing, found["dev"]))

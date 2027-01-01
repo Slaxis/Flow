@@ -1,0 +1,1 @@
+{"run": "/release --close", "stop": false, "why": "a v0.2.0 está aprovada e fechada, e ainda não foi guardada: guarda o que você testou, antes de algo novo", "ids": null, "brief": null, "kind": "keep", "ignored": []}

@@ -98,7 +98,8 @@ says in everyday words why it exists, for an author who is not a developer: the 
 - **Approval:** the PR is opened from the user's account, and the user's merge
   is the approval. A project may require an approving review from someone else in `flow.json`.
 - **Versions** (decision 0015): every feature or batch merged into `dev` moves `z`; the first after a release closed
-  moves `y` and zeroes `z`. A closed release is the tag on `main` of the version the author tested.
+  moves `y` and zeroes `z`. A closed release is the tag on `main` of the version the author tested
+  (kept before anything new, decision 0034).
 - **PR size:** only where `flow.json` sets `size` (the `client`, `team` and `corporate` presets): up to
   1000 lines changed is fine, 1000 to 1500 needs a yes, above 1500 is split before the build. The `indie`
   preset has none: a feature is cut by the idea (decision 0003).
@@ -226,6 +227,8 @@ skills/flow/scripts/pack/    the next features in packs: the cut, its screen, th
   split.py                   how a batch is shared out among agents (F200): the cut of blocks.py, its cheapest and its most parallel form
 skills/flow/scripts/release/ what a version owes others and what proves it: the rc of a library, the hand tests, the requests between projects
   proof.py                   what proves a version: the hand tests of the author, and of who uses a library
+  keep.py                    the last closed version, kept (F256, decision 0034): whether `stable` has it, read from git; the commit that was tested;
+                             the merge and the tag with no checkout, in a repo with no remote
   asks.py                    the requests between the projects of a workspace, read from both plans
   rc.py                      the rc of a library (P59): the tags `v<version>-rc<n>` the author cut, the verdict of who uses it
 skills/flow/scripts/step/    the next step: what each effort turns on, what the project keeps, and the step itself

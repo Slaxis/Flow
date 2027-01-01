@@ -126,7 +126,8 @@ pack of it and each round of fixes. In both, a pack built ends with the same tab
 1. **What the author sent.** Text after `/flow` that reads as notes of a test ("I tested it", "I played it", what
    worked, what broke) → run `/test-notes <version>: <text>` first. Ideas, wishes, a direction → run
    `/roadmap` with the text first. In `semi`, `/flow yes`, or text that approves the plan shown last in
-   any language ("yes", "ok", "go", "sim", "vai") → `--go` below; text that changes it → `/roadmap` with it, then the plan again.
+   any language ("yes", "ok", "go", "sim", "vai") → `--go` below; "keep the version", "guarde a versão" or a yes, when the last stop was of `kind` `keep` → `/release --close --act merge`,
+   which these words name (F256); text that changes it → `/roadmap` with it, then the plan again.
    A question is neither a note nor an idea: answer it and stop, in `auto` too, with nothing built or written. "What now?",
    "e agora?", "where am I?" → what `flow.py --next` says, in everyday words; about Flow itself (whether it is safe, what a
    chip means) → section 4. Only bare `/flow` goes on. `/flow doctor no`, or text that refuses the remedy the doctor asked for last ("no",
@@ -154,7 +155,8 @@ pack of it and each round of fixes. In both, a pack built ends with the same tab
 4. **Flags.** `--subagents`, `--verify`, `--hostile`, or their `--no-`, typed after `/flow` go to every
    `/feature` of the loop (`--flags subagents,no-hostile`; `--subagents max` is `--flags subagents,max`); those the project keeps come in `run` by
    themselves. Never add a flag the author neither typed nor keeps. `--act` and `--tracker` do
-   not pass (`ignored`): say that publishing is `/release --close --act`, run by the author. One release
+   not pass (`ignored`): say that publishing is `/release --close --act`, run by the author. A stop of `kind` `keep` → `git fetch`, and `--auto` once more: it may
+   be there already (F256). One release
    per `/flow` at most: the loop always meets the hand test, and a release closes only when the last
    test of its version approves it with no correction left (F27, F49): corrections are built first, and the
    next version waits for its own test; expansions hold nothing: a small one goes with the

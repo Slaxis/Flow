@@ -20,6 +20,8 @@ of the states, the open releases, the next skill to run, and the ledger. No mode
     python flow.py --split F1,F2 [--flags subagents,max]   how a batch is shared out among agents, from the files each feature
                                         touches (the JSON of --pack -); max is the most parallel split
     python flow.py --sync [--fix]       compare the states with git and the provider; --fix writes them
+    python flow.py --keep               the last closed version kept: merged in the stable branch and tagged, here, with no checkout; with a
+                                        remote it writes nothing, and says which commit is to be published
     python flow.py --ledger REV --ids A1,A2 [--model M] [--tests P/F/S] [--kind feature|release]
                     [--hostile bugs=1,old=2,hypotheses=0,questions=1,accepted=0,tokens=90000]
                     [--effort low|medium|high] [--flags verify] [--since S.json]
@@ -155,6 +157,7 @@ from project.project import DEFAULTS, Project
 from project.releases import WORDS, named as named_release, uncut
 from project.version import versions_in
 from project.workspace import WORKSPACE, Workspace
+from release.keep import NotKept, keep, unkept, went_on, what_was_tested
 from release.rc import proof, proof_lines, verdict_lines, verdicts
 from health.satisfaction import counts, hand_test, instruction_quality, notes_line, parse_notes, quality_line, satisfaction, satisfaction_line
 from health.scoreboard import CANON_MEASURES, blind_lines, canon, canon_delta, ledger, quadrant_table, quadrants
@@ -398,7 +401,7 @@ def accepted(now: Plan) -> list[str]:
 def table_of(now: Plan, release: dict, suggest: bool = False) -> list[str]:
     """The table of a release; bare `/pack` ends it with what to type next, the only suggestion of the screen (F222)."""
     rows = tables.lines(now.project, now, release, waited_on(now), settled(now).out)
-    return tables.view(now, release, rows) + (["", tables.suggestion(rows) or next_line(now)] if suggest else [])
+    return tables.view(now, release, rows) + (["", not unkept(now) and tables.suggestion(rows) or next_line(now)] if suggest else [])
 
 
 def cmd_canon(args, now: Plan) -> None:
@@ -582,6 +585,19 @@ def cmd_sync(args, now: Plan) -> None:
         cmd_json(args, now)
 
 
+def cmd_keep(args, now: Plan) -> None:
+    """Keeps the last closed version (F256). With a remote it writes nothing: it says what the author's own command has to take."""
+    p, found = now.project, unkept(now)
+    if not found:
+        return print(T("keep.nothing"))
+    try:
+        sha = what_was_tested(p, found) if found["remote"] else keep(p, found)["commit"]
+    except NotKept as why:
+        sys.exit(f"flow: {why}; {T('nothing_written')}")
+    after = T("keep.went_on") if went_on(p, found, sha) else ""
+    print(T("keep.to_publish" if found["remote"] else "keep.done", v=found["version"], stable=found["stable"], commit=sha[:7]) + after)
+
+
 def cmd_json(args, now: Plan) -> None:
     p = now.project
     _json({**now, "name": p.name, "workspace": str(p.ws.home) if p.ws else None, "piles": now.piles(),
@@ -675,7 +691,7 @@ def cmd_header(args, now: Plan) -> None:
 ANYWHERE = {"preset": cmd_preset, "workspace": cmd_workspace, "words": cmd_words}  # need no project
 COMMANDS = {"note": cmd_note, "case": cmd_case, "cases": cmd_cases, "roll": cmd_roll, "pack": cmd_pack, "split": cmd_split, "inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
             "doctor": cmd_doctor, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "energy": cmd_energy, "engine": cmd_engine, "turns": cmd_turns,
-            "leap": cmd_leap, "sync": cmd_sync, "config": cmd_config,
+            "leap": cmd_leap, "keep": cmd_keep, "sync": cmd_sync, "config": cmd_config,
             "json": cmd_json, "auto": cmd_auto, "brief": cmd_brief, "prepare_auto": cmd_prepare_auto, "next": cmd_next}
 
 
@@ -733,6 +749,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--words", action="store_true")
     ap.add_argument("--prepare-auto", action="store_true")
     ap.add_argument("--sync", action="store_true")
+    ap.add_argument("--keep", action="store_true")
     ap.add_argument("--fix", action="store_true")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--ledger", metavar="REV")

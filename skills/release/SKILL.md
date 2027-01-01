@@ -39,7 +39,9 @@ Composes the next release, as a proposal the author accepts or cuts.
 
 ## --close (gate G4)
 
-1. **The scope.** Every feature of the release is `dev` or `done`; one with a ✋ is the author's, holds nothing and stays as it is in step 6 (F259). A planned release with features
+A version already closed and not kept (`FLOW --next` says so) → steps 5 to 8 alone, of that version: the test and the plan are done (F256).
+
+1. **The scope.** Every feature of the release is `dev` or `done`; one with a ✋ is the author's, holds nothing and stays as it is in step 4 (F259). A planned release with features
    missing: list them, and close only with the owner's yes that cuts them (the cut ones go back to the
    backlog, out of the release). A small idea of the notes still open needs no yes: the approval lets it go (F258, `FLOW --next`
    names it), and it goes after the pointer, out of the release. A harvested release is what is in `dev`.
@@ -48,7 +50,7 @@ Composes the next release, as a proposal the author accepts or cuts.
    felt. No line → stop: the release waits for the author. Loose notes still waiting (`FLOW --note`) → paste them and ask whether
    `/test-notes` triages them first or they stay for the next version: one of them may be a correction of this one. **A library that names `provers`** (contract, section
    10) is tested through them: when `FLOW --next` says the rc was proven by them (`was proven by`), the hand test is theirs. Paste the `🧪`
-   table of `FLOW --inbox` in the report. The line of the hand-test item is written only in step 6, with the rest
+   table of `FLOW --inbox` in the report. The line of the hand-test item is written only in step 4, with the rest
    of the close, never here: the date, the version, the rc, the names of the provers, "ok". It names no other
    version (not the one a prover was at): an entry proves the version it starts with. When `--next`
    says what the proof waits for, relay that line and stop. Tests and simulations alone never close it.
@@ -61,15 +63,21 @@ Composes the next release, as a proposal the author accepts or cuts.
    `kind: canon` line for this version (a release composed by `--plan`, not by `/feature --release`), run
    `FLOW --canon "<release name>"` now. Its block goes in the PR body and in the report, as it printed
    (contract, section 9; with `explain: result`, in neither).
-4. **The PR to stable:** title `<version> <release name>`, body with the packs, the features and the hand
-   test. Bare: print it and the compare URL. With `--act`: open it, and merge it only when the user
-   named the merge in this request (`/release --close --act merge`), with a merge commit.
-5. **The tag:** with `--act`, `git tag -a v<version> -m "<release name>"` on the merge in `stable`, and
-   push the tag. Bare: print the commands.
-6. **Write:** the version at the start of the release's row (the next merge into the integration branch opens the
+4. **Write, and commit it,** before anything is published, so that what is kept is what was closed: the version at the start of the release's row (the next merge into the integration branch opens the
    next release: it moves `y` and zeroes `z`); the features `done`, each with the version
-   in the last column of its row in the backlog; the hand-test line closed;
-   `FLOW --ledger <the stable branch before the merge> --kind release --ids <ids> --model <model>`.
+   in the last column of its row in the backlog; the hand-test line closed. After the commit,
+   `FLOW --ledger <the stable branch> --kind release --ids <ids> --model <model>`.
+5. **Keep it (F256, decision 0034):** `FLOW --keep`, at once. What is kept is the commit of the close, never the tip of a branch that went on.
+   - **With no remote** it merges in `stable` and tags, here, with no checkout: the words that closed the release are the yes. Paste its line, skip
+     step 6, and speak of no PR, merge, tag or branch.
+   - **With a remote** it writes nothing and names the commit. `git fetch` first: the author may have merged it there. The PR to `stable` is of that commit: from the
+     integration branch when nothing came after it, else from `release/<version>`, a branch made on it. Title
+     `<version> <release name>`, body with the packs, the features and the hand test. Bare: print it and the compare URL. With
+     `--act`: open it, and merge it only when the user named the merge in this request (`/release --close --act merge`), with a merge commit.
+   - **It refuses** → relay why, in the author's words, and stop: never merge or tag by hand around it, never force. The code changed between the test and the
+     close → offer to reopen: the number leaves the release's row and its features, which go back to `dev`, `z` moves, and the author tests what is there now.
+6. **The tag,** with a remote: with `--act`, `git tag -a v<version> -m "<release name>"` on the merge in `stable`, and
+   push the tag; one that exists is never moved. Bare: print the commands.
 7. **Who was waiting.** In a workspace, `FLOW --inbox`: for each request this release delivered, one
    line in the report with the asker, the request and the version, and the step that is the asker's own
    (update its checkout to `v<version>`, then close the request). Nothing is written in the asker's
@@ -93,6 +101,7 @@ Composes the next release, as a proposal the author accepts or cuts.
 
 ## Rules
 
-- Never close on green tests alone; never tag without `--act`; never delete a branch.
-- In a project with no integration branch (`ship: direct`), `--close` is steps 1, 2, 3, 6, 7 and 8, and the
+- Never close on green tests alone; never delete a branch; never tag without `--act`, but by `FLOW --keep`, which sends nothing anywhere.
+- The report ends, before the message of step 8, with `FLOW --next`.
+- In a project with no integration branch (`ship: direct`), `--close` is steps 1, 2, 3, 4, 6, 7 and 8, the
   tag with `--act`.

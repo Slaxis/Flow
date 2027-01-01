@@ -371,7 +371,7 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   the cycle (`where`: 📥 request → 🔨 build → 👀 review → 🧪 you test → 📤 done), so a first project
   teaches the cycle by going round it (F18).
 - **`explain: result`** (F255), of who never programmed: all of `plain`, and every report says only what they will see and try. This
-  holds over the template of any skill. Out of it: the canon (its block, its score, the doctor while `auto` treats it by itself), `S̄`,
+  holds over the template of any skill. Out of it: the header, the plan table and the priority list, the canon (its block, its score, the doctor while `auto` treats it by itself), `S̄`,
   the name of a branch, "For who changes it", the ⚪ and 🗂️ lines, and the insides of the reviews (what a review found and was fixed is one
   sentence). `flow.py` already prints without them, and still measures and keeps it all: never add them back. **It ends with one
   request,** the 🔒 line: one thing to do, with its steps. A question that can wait goes in the plan, not beside it.

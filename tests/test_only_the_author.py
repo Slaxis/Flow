@@ -114,6 +114,22 @@ class OnlyTheAuthor(packs_of.Written):
                 self.write({"F1": todo, "F2": todo, "F3": todo, "F4": f4}, [(f"P{k}", f"Pack {k}", f"F{k}", "Casa") for k in range(1, 5)], [("Casa", "P1, P2, P3, P4")], "auto")
                 self.assertEqual(sum(c["check"] == "release grande" for c in json.loads(self.flow("--prepare-auto"))), n)
 
+    def test_with_its_request_to_another_project_open_it_is_not_said_to_be_ready(self):
+        for state, said in (("", False), ("done", True)):
+            with self.subTest(state):
+                self.plan(f2=("todo", f"R1, {HAND}"))
+                self.road.write_text(self.road.read_text(encoding="utf-8") + "\n## Pedidos\n\n| Id | Para | Pedido | Espera | Estado |\n|---|---|---|---|---|\n"
+                                     f"| R1 | lib | assinar o pacote | F2 | {state} |\n", encoding="utf-8")
+                self.assertEqual("✋ Com você" in self.flow(), said)
+
+    def test_one_that_waits_for_the_hand_test_is_ready_when_what_it_needs_was_closed(self):
+        for closed, said in (("", False), ("0.1.0", True)):
+            with self.subTest(closed):
+                self.plan(f2=("todo", f"F1, T1, {HAND}"), ids="FT", hand_proof=["T1"])
+                self.check.write_text(self.check.read_text(encoding="utf-8") + "| T1 | o teste | | todo | |\n", encoding="utf-8")
+                self.road.write_text(self.road.read_text(encoding="utf-8").replace("| F1 | o item F1 |  |", f"| F1 | o item F1 | {closed} |") + "| T1 | o teste | |\n", encoding="utf-8")
+                self.assertEqual("✋ Com você" in self.flow(), said)
+
     def test_nothing_is_guessed_from_the_words_of_an_item(self):
         self.plan(f2=("todo", "F1"))
         self.road.write_text(self.road.read_text(encoding="utf-8").replace("| F2 | o item F2 |", "| F2 | ✋ publicar pede uma conta do autor |"), encoding="utf-8")

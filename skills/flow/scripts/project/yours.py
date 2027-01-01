@@ -30,9 +30,20 @@ def behind(now) -> set[str]:
     return out - set(now.yours)
 
 
+def _ready(now, i: str) -> bool:
+    """What it needs is built, and no request it waits for is open. One that waits for the hand test needs the rest approved: closed in a version."""
+    needs = _needs(now, i)
+    if needs & {r["id"] for r in now["requests"] if not r["closed"]}:
+        return False
+    if not needs & now.project.hand:
+        return all(now["state"].get(d, BUILT[0]) in BUILT for d in needs)
+    rest = [d for d in needs - now.project.hand if d in now["state"]]
+    return all(d in now["closed_in"] for d in rest) and bool(now["closed_in"])
+
+
 def said(now) -> str:
-    """The ones the author can do now, in their words: what each needs is built. Empty when there is none."""
-    ready = [i for i in now.yours if i in now["state"] and all(now["state"].get(d, BUILT[0]) in BUILT for d in _needs(now, i))]
+    """The ones the author can do now, in their words. Empty when there is none."""
+    ready = [i for i in now.yours if i in now["state"] and _ready(now, i)]
     words = [(now.yours[i] or now["names"].get(i) or i) + ("" if now.project.result_only else f" ({i})") for i in ready]
     return "; ".join(words[:MOST]) + (f" +{len(words) - MOST}" if len(words) > MOST else "")
 

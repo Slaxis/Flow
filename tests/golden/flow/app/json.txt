@@ -11,6 +11,7 @@
   "F8": "todo",
   "F9": "todo",
   "F10": "todo",
+  "F11": "todo",
   "T1": "todo",
   "T2": "doing"
  },
@@ -27,6 +28,7 @@
   "F8",
   "F9",
   "F10",
+  "F11",
   "T2"
  ],
  "done": [
@@ -56,7 +58,8 @@
      "P3",
      [
       "F4",
-      "F5"
+      "F5",
+      "F11"
      ]
     ]
    ],
@@ -98,7 +101,8 @@
   "F8": "arredondar a parte de cada um",
   "T2": "o build do aparelho num comando",
   "F9": "uma ideia solta, ainda fora de todo pack",
-  "F10": "comparar dois jeitos de ler a nota do mercado, um agente em cada"
+  "F10": "comparar dois jeitos de ler a nota do mercado, um agente em cada",
+  "F11": "a Feira na loja de aplicativos"
  },
  "closed_in": {
   "F1": "0.1.0",
@@ -168,7 +172,8 @@
   "F7": "dividir o total em partes iguais",
   "F8": "arredondar a parte de cada um",
   "T2": "o build do aparelho num comando",
-  "F10": "dois jeitos de ler a nota"
+  "F10": "dois jeitos de ler a nota",
+  "F11": "a Feira na loja"
  },
  "deps": {
   "T1": "",
@@ -178,7 +183,8 @@
   "F7": "F6, R2",
   "F8": "F7, R3",
   "T2": "",
-  "F10": "🤖 abre agentes"
+  "F10": "🤖 abre agentes",
+  "F11": "F5, ✋ publicar na loja, com uma conta sua"
  },
  "all_packs": {
   "P1": {
@@ -200,7 +206,8 @@
    "name": "No bolso",
    "features": [
     "F4",
-    "F5"
+    "F5",
+    "F11"
    ],
    "release": "A feira no bolso"
   },
@@ -228,6 +235,7 @@
   "F7",
   "F8",
   "F10",
+  "F11",
   "T1",
   "T2"
  ],
@@ -252,6 +260,7 @@
    "F8",
    "F9",
    "F10",
+   "F11",
    "T1"
   ],
   "doing": [

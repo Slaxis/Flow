@@ -16,6 +16,7 @@ from project.plan import Plan, STATES, _order
 from project.project import Project
 from project.releases import by_name
 from project.workspace import Workspace
+from project import yours
 from release.rc import move_problems, proof, proof_lines, users
 from health.satisfaction import satisfaction, satisfaction_line
 from step.settings import CLOSES, GROWS, STILL, WRONG, flag_warnings, preset_drift
@@ -90,12 +91,12 @@ def header(now: Plan, before: dict | None = None) -> list[str]:
     parts += [f"{ICON[s]} {len(pl[s])} {s}{light(len(pl[s]), p.limits.get(s))}" for s in shown]
     out += [] if p.result_only else [" · ".join(parts)]
     for r in now["releases"]:
-        if not r["features"]:
+        if not r["features"] and now.to_unfold(r):
             out.append(T("header.to_detail", name=r["name"]))
             continue
         out.append(T("header.release", name=r["name"], done=r["done"], all=r["features"])
                    + (T("header.in_dev", n=r["dev"]) if p.integration else "") + f" · {_bar(r['done'], r['features'], 8)}")
-    out += track_header(now)
+    out += track_header(now) + [line for line in [yours.line(now)] if line]
     sat = satisfaction_line(satisfaction(p))
     if sat and not p.result_only:
         out.append(sat)
@@ -180,7 +181,7 @@ def briefing(now: Plan, target: str) -> list[str]:
             out.append(f"| {k} | | {plain_name(pack['name'])} | {T('table.empty')} | |")
         for f in pack["features"]:
             st = now["state"].get(f, "todo")
-            left += st in ("todo", "doing")
+            left += st in ("todo", "doing") and f not in now.yours
             out.append(f"| {k} | {f} | {now['names'].get(f) or now['titles'].get(f, '')[:80]} | {state_word(st)} | "
                        f"{now['deps'].get(f, '')} |")
     out += ["", T("brief.left", left=left, n=len(packs))]

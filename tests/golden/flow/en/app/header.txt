@@ -2,12 +2,13 @@
 
 | packs | features planned | done | plan done |
 |:-:|:-:|:-:|:--|
-| 3 | 8 | 3 | ███░░░░░░░ 27% |
+| 3 | 9 | 3 | ██░░░░░░░░ 25% |
 
-📋 5 todo · 🔨 1 doing · 📦 0 built · 👀 0 review · 🧪 3 dev
+📋 6 todo · 🔨 1 doing · 📦 0 built · 👀 0 review · 🧪 3 dev
 🚀 **A feira no bolso** · 0/2 done, 2 in dev · ░░░░░░░░ 0%
 🚀 **Contas divididas** · 0/3 done, 1 in dev · ░░░░░░░░ 0%
 ◆ **F5** · reached: nothing to build up to it
+✋ With you, when you can: publicar na loja, com uma conta sua (F11)
 🙂 S̄ = 0.78 · the last 3 tests: 🟢 6 approval · 🔵 1 expansion · 🔴 1 correction · ⚪ 1 untyped
 
 - ⚪ underway: T2

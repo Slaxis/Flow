@@ -707,7 +707,7 @@ class FlowTest(unittest.TestCase):
         from step import steps as mod
         kinds = set(re.findall(r'kind="(\w+)"', (SCRIPT.parent / "step" / "steps.py").read_text(encoding="utf-8")))
         self.assertEqual(kinds, set(mod.PLACE), "every step has its place in the cycle")
-        self.assertEqual(set(mod.EXPLAIN), {"test", "retest", "plan", "publish", "empty", "remedy"})
+        self.assertEqual(set(mod.EXPLAIN), {"test", "retest", "plan", "publish", "empty", "remedy", "yours"})
 
     def test_with_plain_explaining_every_step_says_where_it_is_in_the_cycle(self):
         self.direct()

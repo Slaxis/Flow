@@ -187,6 +187,7 @@ skills/flow/scripts/project/ what a Flow project is: its folder, its workspace, 
   tables.py                  the markdown tables the plan is written in, and the column a header names
   version.py                 the versions a text names
   track.py                   the track: the order the author left, the pointer of the release, the stretch up to it
+  yours.py                   what only the author can finish, by the ✋ of its row (F259): what it waits for, and who waits for it
   notes.py                   the loose notes of /note, in a folder of the project that ignores itself
 skills/flow/scripts/ledger/  the ledger of a project: the file, and what each batch in it really cost
   ledger.py                  the file of the ledger: a line kept, the lines read back, the ones it cannot read

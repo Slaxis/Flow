@@ -47,7 +47,7 @@ def waiting(now) -> list[str]:
     """What is left of the round in the release under test, each after what it depends on."""
     said = _words(now)
     asked = {*said["fix"], *said["ideas"]}
-    return in_order(now, [i for i in _scope(now) if i in asked])
+    return now.to_build(in_order(now, [i for i in _scope(now) if i in asked]))
 
 
 def lost(now) -> list[str]:

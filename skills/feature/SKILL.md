@@ -35,7 +35,8 @@ call only: it is never kept. A refusal is relayed as it prints. Flow raises no s
   feature needs a change there, the plan says so under **To decide**, as a request for that project
   (`/roadmap` records it), and the feature waits for it or is built around it.
 - Each id must exist in the backlog or the checklist; an unknown one is recorded first, as `/roadmap`
-  does. A suggestion `S2` of an earlier report is recorded the same way, and planned under its new id.
+  does. A suggestion `S2` of an earlier report is recorded the same way, and planned under its new id. One with a ✋ is not built: say what
+  it waits for from the author (F259). A part of a feature that only they can do is such an item, never a step of `done`.
 
 ## Part 1: the plan (gate G0)
 

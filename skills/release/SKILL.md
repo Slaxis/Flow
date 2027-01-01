@@ -39,7 +39,7 @@ Composes the next release, as a proposal the author accepts or cuts.
 
 ## --close (gate G4)
 
-1. **The scope.** Every feature of the release is `dev` or `done`. A planned release with features
+1. **The scope.** Every feature of the release is `dev` or `done`; one with a ✋ is the author's, holds nothing and stays as it is in step 6 (F259). A planned release with features
    missing: list them, and close only with the owner's yes that cuts them (the cut ones go back to the
    backlog, out of the release). A small idea of the notes still open needs no yes: the approval lets it go (F258, `FLOW --next`
    names it), and it goes after the pointer, out of the release. A harvested release is what is in `dev`.

@@ -86,7 +86,7 @@ instead of counting by hand.
 | `flow.py --top 10` | the bar of the priority list |
 | `flow.py --next` | the one skill to run next (in `mode: auto`, what `/flow` will run) |
 | `flow.py --prepare-auto` | is the repo ready for `mode: auto`: each check as JSON, 🔴 blocks, ⚠️ weighs, ✅ ready (`/flow auto`) |
-| `flow.py --auto [--go [plan\|remedy]] [--flags subagents,no-hostile]` | the next step of the automatic `/flow`, as JSON: `run` (the command, or null), `stop` (a 🔒 after it), `why`, `brief` (the release, the id of its next pack, or `pack`, about to start; `doctor` when a remedy is due), `release` (whose table, `--pack RELEASE`, ends the step), in `semi` `then` (what the author's yes, `--go`, runs; `--go plan` or `--go remedy` says the `kind` of the stop the yes was given to, and the other kind is then shown, never run: F168), `ignored` (flags that do not pass) |
+| `flow.py --auto [--go [plan\|remedy]] [--flags subagents,no-hostile]` | the next step of the automatic `/flow`, as JSON: `run` (the command, or null), `stop` (a 🔒 after it), `why`, `yours` (in a stop, the one line of what only the author can finish, F259), `brief` (the release, the id of its next pack, or `pack`, about to start; `doctor` when a remedy is due), `release` (whose table, `--pack RELEASE`, ends the step), in `semi` `then` (what the author's yes, `--go`, runs; `--go plan` or `--go remedy` says the `kind` of the stop the yes was given to, and the other kind is then shown, never run: F168), `ignored` (flags that do not pass) |
 | `flow.py --brief RELEASE\|P1,P2` | the plan of a release or of packs before they are built: packs, features, states, dependencies |
 | `flow.py --sync [--fix]` | the states against git and the provider; `--fix` writes them |
 | `flow.py --ledger REV --ids A,B --model M --tests P/F/S [--hostile bugs=1,old=2,...] [--since S]` | one line of the ledger, with what the batch really cost; with the counts of its hostile reviews, and the `--effort` and `--flags` typed for it. Under the block, each file and folder the batch left out of the principles of the tree (section 6), or nothing |
@@ -204,6 +204,10 @@ anything in the tracker; deploy to production.
   a feature as `done`, and the release closes when it takes a version.
 - `Depends on` names the ids a feature waits for. 🤖 there (`F7, 🤖 opens agents`) says that its work is to open agents, so only
   the session builds it: `/pack` and `/feature --split` read it (F254).
+- ✋ there, always last (`F6, ✋ publish the folder on a site of yours`), says that **only the author can finish it** (an account, a publication, a
+  payment), and what it waits for (F259). What Flow can build of it is another item. While the ✋ is there the item is `todo`, whatever is
+  written in its state or closes with its release: nobody builds it, it holds no release, and every header says it in one line. It closes with their word that it
+  happened, never with the approval of a test: then the ✋ leaves the cell, the state is `done` and the proof is that word, dated.
 - **Observed truth wins.** What git or the provider owns (branch, merge, PR) comes from `flow.py --sync`,
   never from memory. A state never moves backwards on its own: a bug in something done is a new item.
 - **Limits** (`limits` of `flow.json`): a pile at its limit stops the work upstream of it. `built` full →

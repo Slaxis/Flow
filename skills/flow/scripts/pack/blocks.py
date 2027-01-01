@@ -42,7 +42,7 @@ def opens_agents(now, i: str) -> bool:
 def candidates(now, requests: dict[str, str]) -> list[dict]:
     """The next features that no open release took, in the order of the plan, with what each waits for. `requests`: the open ones,
     R<n> → project."""
-    out, stuck, theirs = [], set(), taken(now)
+    out, stuck, theirs = [], set(now.yours), taken(now)
     for i in in_order(now, [*(now.get("track") or {"ids": []})["ids"], *now["features"]]):
         if sum(not c["held"] for c in out) == LOOK:
             break

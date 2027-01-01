@@ -2,7 +2,7 @@
 
 | Project | | Version | 📋 | 🔨 | 📦 | 👀 | 🧪 | 📨 | ⚠️ | Next |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| app | 🧺 Feira | 0.2.3 | 5 | 1 | 0 | 0 | 3 |  |  | `/flow` · will run `/feature [T2] --dont-ask --subagents --verify` |
+| app | 🧺 Feira | 0.2.3 | 6 | 1 | 0 | 0 | 3 |  |  | `/flow` · will run `/feature [T2] --dont-ask --subagents --verify` |
 | lib | 🧮 Contas | 0.2.1 | 2 | 0 | 1 | 1 | 0 | 1 | ⚪2 | `/flow` · will run `/pr` |
 | blog | | | | | | | | | | no Flow: `/flow init` there |
 | site | | | | | | | | | | folder does not exist |

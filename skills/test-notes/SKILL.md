@@ -65,6 +65,8 @@ Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then `${CLAUDE_SKILL_DIR}/
 
    A note whose cause is in another project's code (a library of `uses`) enters as a request for that project, as `/roadmap` writes them, and the table shows it as added.
 
+   An item with a ✋ (F259; contract, section 4) is not finished by an approval, only by their word that it happened: a decision.
+
    A bug in an item already done is a new item that names it. Done items are not reopened. A bug in a feature still in `review` sets its PR on hold: say so, because it should not merge before the fix.
 6. **Sweep the whole plan once:** redundant items, items whose reason the notes took away, broken dependencies, packs that lost their sense. Merge the redundancies. An idea of the author that is not redundant, and that no note drops, leaves only after a yes.
 7. **Name the conflicts** between notes, or of a note with the docs or an item, and ask instead of picking one quietly.

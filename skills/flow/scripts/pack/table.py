@@ -43,16 +43,17 @@ def _line(now, k: str, release: dict, requests: dict, gone: list[str]) -> dict:
     left = [i for i in unbuilt if i not in gone]
     doing = any(now["state"].get(i) == "doing" for i in left)
     twice = k in now.twice
-    state = "waiting" if twice else "empty" if not now["all_packs"][k]["features"] else "done" if not left else "doing" if doing else "waiting"
+    yours = [now.yours[i] or _name(now, i) for i in now["all_packs"][k]["features"] if i in now.yours]
+    state = "waiting" if twice else "empty" if not now["all_packs"][k]["features"] else ("yours" if yours else "done") if not left else "doing" if doing else "waiting"
     return {**known(now, k), "name": plain_name(now["all_packs"][k]["name"]), "state": state, "built": len(mine) - sum(i in unbuilt for i in mine), "all": len(mine), "gets": _gets(now, k, mine),
-            "waits": [T("table.twice")] if twice else _waits(now, left, release, requests) if state == "waiting" else []}
+            "waits": [T("table.twice")] if twice else _waits(now, left, release, requests) if state == "waiting" else yours if state == "yours" else []}
 
 
 def _gets(now, k: str, mine: list[str]) -> str:
     """What the author has when it is over, from its story; a pack with none says the names of its features."""
     if end := now.stories.get(k, {}).get("end"):
         return end
-    names = [_name(now, i) for i in mine]
+    names = [_name(now, i) for i in mine or now["all_packs"][k]["features"]]
     return _some(names)
 
 
@@ -101,5 +102,5 @@ def suggestion(rows: list[dict]) -> str | None:
     if step := [r for r in rows if r["state"] == "next"]:
         return f"👉 `{call(step)}`"
     empty = next((r for r in rows if r["state"] == "empty"), None)
-    alone = empty and all(r["state"] in ("done", "empty") for r in rows)
+    alone = empty and all(r["state"] in ("done", "yours", "empty") for r in rows)
     return f"👉 `/roadmap unfold {empty['id']}`" if alone else None

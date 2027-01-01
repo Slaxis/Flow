@@ -161,7 +161,7 @@ pack of it and each round of fixes. In both, a pack built ends with the same tab
    corrections of the same notes (F258), the others to the next plan.
 5. **Report:** `news` set in a step (Flow updated itself, F134) → the report opens with its lines, as they are.
    Then one line per step run (the skill, what it did, the version), then the report of the last
-   skill as it is, then the 🔒 line: what the author does now, in their words (`why`), and how to come
+   skill as it is, then `yours`, when the step has it, as it is (F259: what only the author can finish), then the 🔒 line: what the author does now, in their words (`why`), and how to come
    back (`/f` is short for each, and `/f` alone is `/flow yes`): `/flow <notes>` after a test, `/flow <ideas>` on an empty plan, `/flow yes` on a plan in
    `semi`, `/flow --manual` to drive. With `explain: plain` or `result`, each step line starts with the step's
    `where` (📍, its place in the cycle), and the `explain` of the last one goes right under the 🔒 line,

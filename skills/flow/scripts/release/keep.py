@@ -86,11 +86,12 @@ def _lines(p: Project, kind: str, v: tuple) -> list[dict]:
 
 
 def _closing(p: Project, dev: str, v: tuple) -> str | None:
-    """The commit that closed the version in the plan; where the plan is out of git, the one the ledger names."""
+    """The commit that closed the version in the plan; where the plan is out of git, or moved to another path since, the one the ledger names."""
     found = _since(p, dev, "roadmap", lambda sha: v in _closed_in(p, sha))
-    if found or _file(p, dev, "roadmap"):
+    born_there = found and _commit(p, f"{found}^") and not _file(p, f"{found}^", "roadmap")
+    if _file(p, dev, "roadmap") and not born_there:
         return found
-    return next((sha for l in reversed(_lines(p, "release", v)) if (sha := _commit(p, l.get("head"))) and _inside(p, sha, dev)), None)
+    return next((sha for l in reversed(_lines(p, "release", v)) if (sha := _commit(p, l.get("head"))) and _inside(p, sha, dev)), found)
 
 
 def _at(p: Project, sha: str) -> tuple:

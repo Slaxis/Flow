@@ -331,6 +331,20 @@ class WhatWasTested(Kept):
         self.assertIn("skills/one.md", self.flow("--keep"))
         self.assertKept()
 
+    def test_a_plan_moved_after_the_close_was_closed_before(self):
+        self.built()
+        self.close()
+        self.line("release", "2027-01-01T12:00:00-03:00", ids=["F1"], head=self.closed[:7])
+        self.put("game.js", "play(3)\n")
+        self.commit("F2: not tested")
+        (self.dir / "plan").mkdir()
+        self.git("mv", "docs/ROADMAP.md", "plan/ROADMAP.md")
+        cfg = self.dir / ".claude/flow.json"
+        cfg.write_text(json.dumps({**json.loads(cfg.read_text(encoding="utf-8")), "roadmap": "plan/ROADMAP.md"}), encoding="utf-8")
+        self.commit("the plan in a folder of its own")
+        self.flow("--keep")
+        self.assertKept()
+
 
 class WhatStableHas(Kept):
     def squashed(self):

@@ -24,8 +24,9 @@ VERSION = re.compile(r"\(v?\d+(?:\.\d+)+\)\s*|v?\d+(?:\.\d+)+:\s+")
 def lines(now) -> list[dict]:
     """The open releases, each with its state: `next`, `started`, `later`, `empty`, `yours`, `review`, `test` or `close`."""
     out = [_line(now, r) for r in open_rows(now)]
-    building = (current(now) or {"name": None})["name"]
-    return [{**r, "state": "next"} if r["name"] == building and r["state"] in BUILDING else r for r in out]
+    building = current(now) or {}
+    coming = next((n for n, r in enumerate(out) if r["state"] in BUILDING and all(r[k] == building.get(k) for k in ("name", "packs"))), None)
+    return [{**r, "state": "next"} if n == coming else r for n, r in enumerate(out)]
 
 
 def _line(now, release: dict) -> dict:

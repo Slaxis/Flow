@@ -37,6 +37,15 @@ class TurnTest(unittest.TestCase):
             "Testes": ("12 ✅ · 0 ❌ · 1 ⏭️", "🟢"), "Projeto": ("95% → 95%", "🟢 ="),
             "Satisfação": ("Sₜ sua vez", "S̄ ⚪ sem teste")})
 
+    def test_who_never_programmed_gets_it_with_no_canon_and_no_satisfaction_number(self):
+        """F255: `explain: result`."""
+        lang.use("pt", result=True)
+        before = [built(1), {"kind": "notes", "version": "0.1.1", "fates": {"approved": 2}, "satisfaction": 1.0}]
+        said = turn_block(LINE, before, {"F2": "riscar o que comprei"}, result=True)
+        self.assertEqual(len(said), len(turn_block(LINE, before, {})) - 1)
+        self.assertEqual(said[-1], "| 🏄 | Satisfação | sua vez |  |")
+        self.assertNotIn("🔬", "".join(said))
+
     def test_the_block_opens_with_the_project_that_moved(self):
         """"o ícone do flow parece que foi o flow que subiu" (F194)."""
         title = lambda **m: self.rows({**LINE, **m}, [built(1)]) and self.block[0]

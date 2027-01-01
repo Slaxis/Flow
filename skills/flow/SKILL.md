@@ -27,7 +27,7 @@ plan, one yes. Nothing is written before that yes.
 
    | Question | Options | What it sets in this project |
    |---|---|---|
-   | Do you program? | never · a little · I am a developer | never → `explain: plain`, `mode: auto`. A little → `explain: plain`, `mode: semi`. Developer → `explain: short`, and one more question, step 0 of section 5: who else works here, and the mode |
+   | Do you program? | never · a little · I am a developer | never → `explain: result`, `mode: auto`. A little → `explain: plain`, `mode: semi`. Developer → `explain: short`, and one more question, step 0 of section 5: who else works here, and the mode |
    | What is it? | the three solutions that make most sense for this wish, worked out from it (below) | a line of `flow.md`, where things live: the solution chosen and who uses it. It shapes the first piece: when several people use it, putting it online is a piece of the plan, said in "Later" |
    | How much care? | fast and cheap · balanced · careful, which costs more | `effort`: low · medium with `verify` kept (`flow.py --config verify`) · high. Each option says what it turns on: the choice is the first config |
 
@@ -82,7 +82,10 @@ plan, one yes. Nothing is written before that yes.
    them), else `en`: it goes in `flow.json`, and the tables of the plan are written with its headers. What the repo shows wins over `indie`: other people's commits or a tracker → say so and ask who else works
    here. The three lines go in the roadmap, in the row of the first pack, as the author's decision (`[D]`, dated): they
    are what the yes approved, and what `--verify` reads the build against. No pack exists yet: the start opens `P1`,
-   named after "First", and `/roadmap` then fills that pack with the first features of the wish, never another one.
+   named after "First", and `/roadmap` then fills that pack with the first features of the wish, never another one. The name is a short
+   one, up to 40 characters, and the lines go whole after it, in brackets in the same cell, where no screen shows them:
+   `| P1 | Lend a tool ([D] <date>: "🎯 … 🏄 … ⏭️ …") | F1 | |`. Each thing of "Later" becomes an item too, in a pack after `P1`
+   with no release: what stays only in the text is never built.
    Nobody is asked about what the folder does not show yet (how to test, how to build): `flow.md` says it is not set,
    for the first feature to set.
    **The recipe is written before the first piece,** so that the piece is born in it. In `flow.md`, where things live: the
@@ -158,10 +161,11 @@ pack of it and each round of fixes. In both, a pack built ends with the same tab
    Then one line per step run (the skill, what it did, the version), then the report of the last
    skill as it is, then the 🔒 line: what the author does now, in their words (`why`), and how to come
    back (`/f` is short for each, and `/f` alone is `/flow yes`): `/flow <notes>` after a test, `/flow <ideas>` on an empty plan, `/flow yes` on a plan in
-   `semi`, `/flow --manual` to drive. With `explain: plain`, each step line starts with the step's
+   `semi`, `/flow --manual` to drive. With `explain: plain` or `result`, each step line starts with the step's
    `where` (📍, its place in the cycle), and the `explain` of the last one goes right under the 🔒 line,
    as it is. The first release a guided project closes (below) ends with **What you just did**:
-   the five steps of the cycle, one line each, with what happened in each of them in this project.
+   the five steps of the cycle, one line each, with what happened in each of them in this project. With `explain: result`, what the
+   reports leave out, and the one request they end with, is in the contract, section 9.
 
 ## 1. Where we are
 
@@ -256,7 +260,7 @@ automatic `/flow` does not.
   ask "shall I turn the automatic on?"; with a yes, write `"mode": "auto"` in `flow.json` and end with `/flow`.
 - `/flow semi`: the same checks and the same yes, then `"mode": "semi"`.
 - `/flow help`: writes `"explain": "plain"` in `flow.json` (contract, section 9), so every stop says why
-  it exists; `/flow help off` takes it out. Nothing to check. The arguments of `/flow` are English words
+  it exists (`result` already does: it stays); `/flow help off` takes it out. Nothing to check. The arguments of `/flow` are English words
   (`init`, `auto`, `semi`, `manual`, `help`, `config`, `doctor`, `cases`, `roll`, `yes`); what the author writes after them, in any language.
 - `/flow doctor` (F166): the health of the canon across the releases: `flow.py --doctor`, pasted as it prints, every block
   of it: the verdict (✅ quiet, 💊 a warning, ⚠️ time for the remedy, 🛑 urgent), the dossier (one line per measure
@@ -323,7 +327,7 @@ files the repo already keeps (in `.claude/` or `docs/`), and a workspace above. 
    `ship: pr` even when its author is alone: the PRs are the history its users read.
 1. **`.claude/flow.json`**, from the preset: title (with an emoji the user may change), `ids` (letters
    for the areas the user names; default `F` for features and `T` for tools and process; never `R` or
-   `P`, which name requests and packs), the version file the repo already has, the hand-test item
+   `P`, which name requests and packs), the version file the repo already has (none → `VERSION`, born `0.0.0`: the first piece that enters `dev` makes it `0.0.1`), the hand-test item
    (`T1`), `git` true when the docs are committed, `branches` (the names the repo uses; propose `dev`
    and `main`), `provider` (`github` only when `gh` is installed and the remote is GitHub; else `none`,
    and say what `/pr` will leave to the author), `uses` (each submodule or vendored checkout that is a
@@ -335,8 +339,8 @@ files the repo already keeps (in `.claude/` or `docs/`), and a workspace above. 
    in `.claude/` becomes `flow.json`, its fields kept where they match. `mode`: from the answer of the start
    (never → `auto`, a little → `semi`); a developer is asked, in the same question
    as the preset, recommending `auto` (you say what you want and test; Flow does the rest), `semi` when
-   the author wants to approve the plan of each release first, `manual` to drive each step. `explain` and `effort` come from the answers of the start: who does not program gets
-   `"explain": "plain"` (contract, section 9: each stop says why it exists, each word is explained once).
+   the author wants to approve the plan of each release first, `manual` to drive each step. `explain` and `effort` come from the answers of the start: never programmed →
+   `"explain": "result"`, a little → `"plain"` (contract, section 9).
 2. **`.claude/flow.md`**, short, with the sections the contract lists as the project's (where things
    live, ids and areas, how behavior is written, validation, version and build, commits, subagents,
    closing report). Fill what the repo shows; leave the rest as questions in the reply, not guesses in
@@ -347,8 +351,9 @@ files the repo already keeps (in `.claude/` or `docs/`), and a workspace above. 
    `| Release | Packs | What the author sees |`, `| Id | Pack | Features | Release |`,
    `| Id | Item | Release |` in the roadmap; `| Id | Feature | Depends on | State | Proof |` in the
    checklist, with the hand-test item `T1` open.
-4. **The integration branch**, when `ship` is `pr` and it does not exist: propose
-   `git branch <integration> <stable>`; push only with `--act`.
+4. **The integration branch**, in every preset that names one, when it does not exist: after the commit with the files above,
+   `git switch -c <integration>` from `<stable>` (in a new repo, `git init -b main`, then `dev`). The features leave from it and come
+   back to it; push only with `--act`.
 
 5. **The workspace,** when there is one above: propose the line that names this project in its
    `flow-workspace.json`, and write it only if this session is the one opened in the workspace folder;
@@ -357,7 +362,7 @@ files the repo already keeps (in `.claude/` or `docs/`), and a workspace above. 
 End with `flow.py` run once on the new files, and `/roadmap` as the next step.
 
 **The first project, guided (F18).** It is the start (**No project here yet**, F136) answered "never": `indie`,
-`mode: auto` and `explain: plain`; `git init` when there is no repo; the files written as above. With no wish typed,
+`mode: auto` and `explain: result`; `git init` when there is no repo; the files written as above. With no wish typed,
 its question comes before the three: "what do you want to build? tell it your way, in a few sentences". The author
 learns the cycle by going round it, each step saying where it is (📍), never by reading about it first. Point to
 `flow-commands.html` of the Flow folder once, at the end of the first report.

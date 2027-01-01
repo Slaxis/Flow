@@ -53,7 +53,7 @@ needs), `tracker` (`none`, `github`, `jira`), `origin` (what a new release is: `
 hand test is the library's own, section 10), `ledger`, `mode` (`auto`: bare `/flow` runs the steps
 itself; `semi`: the same, after the author's yes on the plan of each release and on each pack of it; `manual`, or no field: it
 shows where you are and you run each skill; decision 0009), `explain` (`plain` for someone who is not a
-developer: section 9; `short`, or no field, for one who is), `flags` (the flags kept on or off, section 3), `core` (the files
+developer, `result` for who never programmed: section 9; `short`, or no field, for one who is), `flags` (the flags kept on or off, section 3), `core` (the files
 where a mistake costs most: a feature that touches one gets two angles of the hostile review).
 
 **The way of working is the project's, not the user's.** The same person is alone in one repo, in a team
@@ -370,6 +370,11 @@ try it: <2 or 3 steps the author can run, "do X; Y should happen">
   the states and the commands are the same. Each step of the automatic `/flow` also says where it is in
   the cycle (`where`: 📥 request → 🔨 build → 👀 review → 🧪 you test → 📤 done), so a first project
   teaches the cycle by going round it (F18).
+- **`explain: result`** (F255), of who never programmed: all of `plain`, and every report says only what they will see and try. This
+  holds over the template of any skill. Out of it: the canon (its block, its score, the doctor while `auto` treats it by itself), `S̄`,
+  the name of a branch, "For who changes it", the ⚪ and 🗂️ lines, and the insides of the reviews (what a review found and was fixed is one
+  sentence). `flow.py` already prints without them, and still measures and keeps it all: never add them back. **It ends with one
+  request,** the 🔒 line: one thing to do, with its steps. A question that can wait goes in the plan, not beside it.
 
 ## 10. The workspace and the requests between projects
 

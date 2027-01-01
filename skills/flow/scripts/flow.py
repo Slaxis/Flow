@@ -264,7 +264,7 @@ def cmd_notes(args, now: Plan) -> None:
     take(p, loose)
     print("\n".join(verdict_lines(rcs)), end="\n" if rcs else "")
     sat = satisfaction_line(satisfaction(p))
-    if sat:
+    if sat and not p.result_only:
         print(sat)
     if flags_on(p, flag_words(args.flags))["tips"]:  # off: no word on the prompt (F95); q is still worked out from the ledger
         print(quality_line(instruction_quality(p)))
@@ -398,7 +398,11 @@ def table_of(now: Plan, release: dict, suggest: bool = False) -> list[str]:
 
 def cmd_canon(args, now: Plan) -> None:
     p = now.project
-    print("\n".join(canon_delta(*canon(p, now, args.canon))))
+    block = canon_delta(*canon(p, now, args.canon))
+    if p.result_only:  # measured and kept, and no part of the report (F255)
+        print("flow: the canon is measured and kept; with `explain: result` the report carries none of it", file=sys.stderr)
+    else:
+        print("\n".join(block))
 
 
 def _off_line(dose: dict) -> str:
@@ -469,8 +473,8 @@ def cmd_ledger(args, now: Plan) -> None:
                    "high": args.high, **turn})
     why, objects, unread = line.pop("why", None), line.pop("objects", {}), line.pop("unread", {})
     print(json.dumps(line, ensure_ascii=False, default=int))
-    print("\n" + ("\n".join(turn_block(line, before, now["names"], why, unread)) if args.kind == "feature" else energy_line(line)))
-    if mixed := blind_lines(unread) + object_lines(objects):
+    print("\n" + ("\n".join(turn_block(line, before, now["names"], why, unread, p.result_only)) if args.kind == "feature" else energy_line(line)))
+    if not p.result_only and (mixed := blind_lines(unread) + object_lines(objects)):
         print("\n" + "\n".join(mixed))
 
 
@@ -773,7 +777,7 @@ def main(argv: list[str] | None = None) -> int:
         run(args)
         return 0
     p = Project.find(Path.cwd(), args.project)
-    use(p.language)
+    use(p.language, p.result_only)
     args.high = stations_raised(args)
     (command(COMMANDS, args) or cmd_header)(args, Plan.load(p))
     return 0

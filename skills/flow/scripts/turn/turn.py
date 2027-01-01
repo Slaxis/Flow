@@ -113,9 +113,11 @@ def _pleased(before: list[dict]) -> str:
     return f"S̄ {face(sat['S'])} {sat['S']:.2f}" if sat else f"S̄ ⚪ {T('turn.no_score')}"
 
 
-def turn_block(line: dict, before: list[dict], names: dict, why: str | None = None, unread: dict | None = None) -> list[str]:
+def turn_block(line: dict, before: list[dict], names: dict, why: str | None = None, unread: dict | None = None,
+               result: bool = False) -> list[str]:
     """`before`: the ledger as it was when this line was written; `names`: what each id is called in the checklist;
-    `why`: what the canon answered when it could not measure; `unread`: what it did not read (F249)."""
+    `why`: what the canon answered when it could not measure; `unread`: what it did not read (F249);
+    `result`: for who never programmed, with no canon and no S̄ (F255)."""
     project = _canon(line, before, why)
     left = unread_said(not_read(unread or {}))
     now = line["version"]
@@ -123,7 +125,8 @@ def turn_block(line: dict, before: list[dict], names: dict, why: str | None = No
     rows = [("📥", T("turn.asked"), _asked(line["ids"], names), ""), ("🔨", T("turn.change"), _changed(line), ""),
             ("⚡", T("turn.energy"), *_energy(line, before)), ("🥊", T("turn.review"), *_review(line.get("hostile"))),
             ("🧪", T("turn.tests"), *_tests(line.get("tests"))), ("🔬", T("turn.project"), project[0] + left, project[1].replace("🟢", "⚪") if left else project[1]),
-            ("🏄", T("turn.satisfaction"), T("turn.your_turn"), _pleased(before))]
+            ("🏄", T("turn.satisfaction"), T("turn.your_turn"), "" if result else _pleased(before))]
+    rows = [r for r in rows if not (result and r[0] == "🔬")]
     # the project that moved, by its own title: the wave is of Flow alone (F194)
     title = _plain(line.get("project") or "")
     versions = f"v{was} → v{now}" if was != now else f"v{now}"

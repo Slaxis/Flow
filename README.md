@@ -27,7 +27,8 @@ test. `/flow semi`: it stops for your yes on the plan of each release and on eac
 it shows where you are and you run each skill. Move between them as the project moves: auto to prototype
 fast, semi and manual to work the details. `/flow doctor` shows the health of the code across the releases: the
 history of each measure and the smallest sequence of remedies. `/flow help` makes every stop say, in plain words, why it
-stopped and where you are in the cycle; `/flow help off` takes it out. `/flow config
+stopped and where you are in the cycle; `/flow help off` takes it out. Who answers "never" to "do you program?" reads only the result: no measure of the code, no name of a
+branch, and one thing to do at the end. `/flow config
 --subagents` keeps a flag on in the project, in any level; `/flow config` shows what is on. `/flow config
 --effort low` turns every extra off in one word (`high` turns them all on; `medium`, the default, is today's Flow).
 `--high attack`, typed in one call, raises only that station of the build (`attack`, `check`) to what `high` does.

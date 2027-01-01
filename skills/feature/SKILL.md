@@ -261,7 +261,7 @@ asking**; with `--verify`, what the verifier left;
 plan, with their ids, and its design questions, one line each; **Suggestions** `S1, S2`, each with the feature it
 came from; the questions still open, recommended answer first. Nothing in the report is a guess: each
 value to try and each test was run before it was written. What only a human can judge is marked "by hand
-only" or "by ear only".
+only" or "by ear only". With `explain: result`, the contract (section 9) says what leaves this template.
 
 ## Scope
 

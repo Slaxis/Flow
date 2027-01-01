@@ -97,6 +97,16 @@ class LanguagesTest(unittest.TestCase):
         self.assertEqual(lang.use("xx"), "en", "a language with no file falls back to English")
         self.assertEqual(lang.T("chip.debt"), "⚠️ debt")
 
+    def test_who_wants_only_the_result_gets_its_own_form_of_a_text_for_any_number(self):
+        lang.use("en", result=True)
+        self.assertEqual([lang.T("auto.compose_dev", n=n) for n in (1, 2)], ["puts together the version for you to try"] * 2)
+        self.assertEqual((lang.state_word("dev"), lang.T("track.left", n=3)), ("for you to try", "3 left up to it"))
+        lang.use("en")
+        self.assertEqual((lang.state_word("dev"), lang.T("auto.compose_dev", n=2)), ("dev", "composes the release with the 2 in dev"))
+        for code in lang.languages():
+            texts = lang.read(code)["texts"]
+            self.assertEqual([k for k in texts if k.endswith(".result") and not k.startswith("state.") and k.removesuffix(".result") not in texts], [])
+
     def test_a_name_typed_in_any_language_is_read(self):
         for typed, key in (("aprovou", "approved"), ("approved", "approved"), ("já estava", "planned"),
                            ("Already planned", "planned"), ("entrou", "added"), ("added", "added")):

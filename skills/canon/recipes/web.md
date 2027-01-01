@@ -27,6 +27,7 @@ In doubt between two, take the smaller: a folder is cheap to add and dear to tak
 | It enters | When | Before that |
 |---|---|---|
 | the folder of the work (`lending/`), in a page | a route starts to decide something, or two routes repeat the same steps | the route calls `domain` and the door |
+| `api/pages/` | the server draws the page (a template, HTML written by code), from the first one | a file in `web/`, with nothing to draw |
 | `api/schemas/` | a route takes or returns a shape that is not the one of the domain | the route returns the thing itself |
 | an interface for a door (`storage/loan_store.py` over `storage/sqlite_loan_store.py`) | there is a second one, or the tests need one that runs without the disk or the network | the only class, with its own name |
 | `container` | the second concrete piece somebody has to choose (a store, a sender, a model) | `main` makes the one there is and hands it to `api` |
@@ -47,6 +48,8 @@ toolshed/container/__init__.py
 toolshed/container/container.py
 toolshed/api/__init__.py
 toolshed/api/dependencies.py
+toolshed/api/pages/__init__.py
+toolshed/api/pages/shelf_page.py
 toolshed/api/routes/__init__.py
 toolshed/api/routes/loans.py
 toolshed/api/routes/tools.py
@@ -86,7 +89,7 @@ tests/api/test_loans.py
 | `reminders`, and each door to a service outside | the only place that knows the library of that service | `domain` |
 | `lending`, the work | what the app does, one class for each thing it does; it gets the doors ready made | `domain`, the doors by their interface |
 | `container` | the only place that picks the concrete pieces and puts them together | all of the above |
-| `api` | the web: one file of routes for each resource, one class for each shape that comes in or goes out. A route reads the request, calls the work and answers: a rule in it is out of place | `container`, `lending`, `domain` |
+| `api` | the web: one file of routes for each resource, one class for each shape that comes in or goes out. A route reads the request, calls the work and answers: a rule in it is out of place. What draws a page is in `api/pages`, which imports `domain` and never a route | `container`, `lending`, `domain` |
 | `main` | makes the app and adds the routes | `api`, `container` |
 
 The framework of the web appears only in `api` and `main`; the library of the database, only in `storage`. That is what lets
@@ -112,7 +115,9 @@ main = ["toolshed/main.py"]
 ```
 
 Only `main` stays at the root of the app: a second file there, imported by the
-folders, closes a cycle between them and the root. `/canon` counts each import against it
+folders, closes a cycle between them and the root. The same happens inside a layer, where the order says nothing:
+with a file loose in `api/` that the routes import (what draws a page) and another that imports the routes (who adds them), `api` and
+`api/routes` close a cycle; so what draws a page has its folder. `/canon` counts each import against the order
 (`layer_violations`), and the count is 0 from the first piece. The order is a line, and the
 table above is stricter: two doors (`storage`, `reminders`) do not import each other.
 
@@ -135,7 +140,8 @@ With the first piece, in `tests/`, which repeats the folders of the app:
 - `domain` and the work are tested with nothing around: no server, no disk; the doors are made by hand in the test.
 - A door is tested against the real thing in a temporary folder; the network is never called.
 - A route is tested by the client of the framework, with a `container` of the test: that it asks, answers and refuses right.
-- `test_layers.py` holds the direction: it reads the imports of each file and fails on one that goes up. A few lines, in the suite
+- `test_layers.py` holds the direction: it reads the imports of each file and fails on one that goes up, and on two folders that reach each
+  other, each folder by its whole path (`api` and `api/routes` are two): the order alone does not see those. A few lines, in the suite
   from the first day, so an import out of place is red before it is a habit.
 
 ## 6. The first piece

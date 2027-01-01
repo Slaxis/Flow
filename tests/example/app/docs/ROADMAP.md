@@ -16,7 +16,7 @@
 | P1 | A lista | F1, F2 | 0.1.0 A lista |
 | P2 | Os preços | F3 | 0.2.0 Os preços |
 | P3 | No bolso | F4, F5 | A feira no bolso |
-| P4 | Dividir | F6, F7, F8 | Contas divididas |
+| P4 | Dividir ([D] 2026-11-22: "🎯 Entendi: dividir a conta da feira. 🏄 Primeiro: ver quanto cada um paga. ⏭️ Depois: cobrar pelo celular.") | F6, F7, F8 | Contas divididas |
 | P5 | Arrumação ([D] "um comando só") | T2 | |
 
 ## A história de cada pack

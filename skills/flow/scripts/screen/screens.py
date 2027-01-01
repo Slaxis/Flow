@@ -7,8 +7,9 @@ from pathlib import Path
 from release.asks import ASKED, inbox
 from health.doctor import due
 from sources.gitwatch import git, observe
-from sources.lang import T, names
+from sources.lang import T, names, state_word
 from ledger.ledger import unread_line
+from pack.packview import plain_name
 from project.notes import note_lines
 from project.plan import Plan, STATES, _order
 from project.project import Project
@@ -86,13 +87,13 @@ def header(now: Plan, before: dict | None = None) -> list[str]:
         shown = [s for s in shown if pl[s]]
     parts = [f"{ICON['todo']} {len(pl['todo'])} todo"]
     parts += [f"{ICON[s]} {len(pl[s])} {s}{light(len(pl[s]), p.limits.get(s))}" for s in shown]
-    out.append(" · ".join(parts))
+    out += [] if p.result_only else [" · ".join(parts)]
     for r in now["releases"]:
         out.append(T("header.release", name=r["name"], done=r["done"], all=r["features"])
                    + (T("header.in_dev", n=r["dev"]) if p.integration else "") + f" · {_bar(r['done'], r['features'], 8)}")
     out += track_header(now)
     sat = satisfaction_line(satisfaction(p))
-    if sat:
+    if sat and not p.result_only:
         out.append(sat)
     out += note_lines(p)
     unread = unread_line(p)
@@ -116,7 +117,7 @@ def details(now: dict, before: dict | None) -> list[str]:
         ):
             if ids:
                 out.append(f"- {color} {label}: {', '.join(sorted(ids, key=_order))}")
-        moved = [f"{i} {before.get('state', {}).get(i, '?')}→{s}" for i, s in now["state"].items()
+        moved = [f"{i} {state_word(before.get('state', {}).get(i, '?'))}→{state_word(s)}" for i, s in now["state"].items()
                  if i in before.get("state", {}) and before["state"][i] != s and s != "done"]
         if moved:
             out.append(f"- {STILL} {T('since.moved')}: {', '.join(moved)}")
@@ -133,7 +134,7 @@ def details(now: dict, before: dict | None) -> list[str]:
 def doctor_lines(p: Project) -> list[str]:
     """The alert of the process (F167): while a remedy is due and the author did not accept it, every header says
     to call the doctor; a refusal is said with it, and the alert goes on."""
-    call = due(examined(p))
+    call = None if p.result_only else due(examined(p))  # who reads only the result meets it as a step (F255)
     if not call or call["answer"] == "yes":
         return []
     refused = T("header.doctor_refused", on=call["on"]) if call["answer"] else ""
@@ -163,7 +164,7 @@ def briefing(now: Plan, target: str) -> list[str]:
         missing = [k for k in packs if k not in now["all_packs"]]
         if missing or not packs:
             raise SystemExit(f"flow: no release or pack named {target!r}")
-        title, sees = " + ".join(f"{k} {now['all_packs'][k]['name']}" for k in packs), ""
+        title, sees = " + ".join(f"{k} {plain_name(now['all_packs'][k]['name'])}" for k in packs), ""
     out = [T("brief.title", title=title), ""] + ([sees, ""] if sees else [])
     out += [T("brief.columns"), "|---|---|---|---|---|"]
     left = 0
@@ -171,7 +172,7 @@ def briefing(now: Plan, target: str) -> list[str]:
         for f in now["all_packs"].get(k, {}).get("features", []):
             st = now["state"].get(f, "todo")
             left += st in ("todo", "doing")
-            out.append(f"| {k} | {f} | {now['names'].get(f) or now['titles'].get(f, '')[:80]} | {st} | "
+            out.append(f"| {k} | {f} | {now['names'].get(f) or now['titles'].get(f, '')[:80]} | {state_word(st)} | "
                        f"{now['deps'].get(f, '')} |")
     out += ["", T("brief.left", left=left, n=len(packs))]
     return out

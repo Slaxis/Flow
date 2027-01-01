@@ -123,6 +123,10 @@ class PageTest(Repo):
             with self.subTest(body):
                 self.assertEqual(self.links({"index.html": page("a.js", "b.js"), "a.js": "let size = 4;\n", "b.js": f"class Card {{\n  {body}\n}}\n"}), {("b.js", "a.js")})
 
+    def test_a_private_member_is_no_use_of_a_global(self):
+        self.assertEqual(self.links({"index.html": page("a.js", "b.js"), "a.js": "const deck = [];\n",
+                                     "b.js": "class Hand {\n  constructor() { this.#deck.push(1); }\n}\n"}), set())
+
     def test_a_name_in_a_template_or_a_spread_is_one(self):
         self.assertEqual(self.links({"index.html": page("a.js", "b.js", "c.js"), "a.js": "const WORDS = { hi: 1 };\nconst MORE = [];\n",
                                      "b.js": "document.title = `say ${WORDS.hi}`;\n", "c.js": "document.x = [...MORE];\n"}), {("b.js", "a.js"), ("c.js", "a.js")})

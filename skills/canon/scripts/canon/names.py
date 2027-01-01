@@ -5,8 +5,8 @@ import re
 from collections import defaultdict
 
 NAME = r"[A-Za-z_$][\w$]*"
-# A name used, and what is taken from it: never what comes after a dot, unless it is a spread.
-USE = re.compile(rf"(?<![\w$])(?:(?<=\.\.\.)|(?<!\.))(?:(?:window|globalThis|self)\.)?({NAME})(?:\s*\??\.\s*({NAME}))?(\s*:)?")
+# A name used, and what is taken from it: never what comes after a dot, unless it is a spread, nor a private name (`#deck`).
+USE = re.compile(rf"(?<![\w$#])(?:(?<=\.\.\.)|(?<!\.))(?:(?:window|globalThis|self)\.)?({NAME})(?:\s*\??\.\s*({NAME}))?(\s*:)?")
 
 # A method where it is declared: its name, what it gets and its body. A call has no body.
 METHOD = re.compile(rf"{NAME}\s*\((?:[^()]|\([^()]*\))*\)\s*\{{")

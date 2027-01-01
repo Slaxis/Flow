@@ -147,6 +147,14 @@ def is_closed(name: str) -> bool:
     return bool(version(name.split(" ")[0]))
 
 
+def _in_turn(releases: list[dict], packs: dict, state: dict, track: list[str]) -> list[dict]:
+    """The releases in the order they will be built (F271): by the first feature each still has to build on the track. The others, built
+    or off the track, come after, in the order of the roadmap, which is also the order of a plan with no track."""
+    at = {i: n for n, i in reversed(list(enumerate(track))) if state.get(i) in ("todo", "doing")}
+    first = lambda r: min((at[f] for k in r["packs"] for f in packs.get(k, {}).get("features", []) if f in at), default=len(track))
+    return sorted(releases, key=lambda r: first(r) if is_open(r["name"]) else len(track))
+
+
 def _open_releases(releases: list[dict], packs: dict, state: dict, hands: dict) -> list[dict]:
     """Each with what it has to build: what only the author can finish holds no release."""
     out = []
@@ -196,6 +204,7 @@ class Plan(dict):
         states, proofs, names, deps = _read_checklist(project, rev)
         hands = yours.of(deps, project.hand)  # only the author's word finishes one, which takes the mark out (F259)
         state = {i: "todo" if i in hands else "done" if i in road["closed_in"] else states.get(i, "todo") for i in road["items"]}
+        road["releases"] = _in_turn(road["releases"], road["packs"], state, road.get("track", {}).get("ids", []))
         plan = cls(project, {
             "version": project_version(project.read("version", rev)),
             "state": dict(sorted(state.items(), key=lambda kv: _order(kv[0]))),

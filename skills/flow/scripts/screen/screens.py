@@ -223,7 +223,7 @@ def prepare_auto(now: Plan) -> list[dict]:
     pl = now.piles()
     todo = set(pl["todo"]) | set(pl["doing"])
     for r in now["releases"]:
-        left = [k for k, fs in r.get("packs", []) if any(f in todo for f in fs)]
+        left = [k for k, fs in r.get("packs", []) if any(f in todo for f in now.planned(fs))]
         if len(left) > AUTO_PACKS_WARN:
             add("⚠️", T("prep.big"), T("prep.big_why", name=r["name"], n=len(left)))
     if git(p.root, "status", "--porcelain", "--untracked-files=no"):

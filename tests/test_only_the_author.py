@@ -107,6 +107,13 @@ class OnlyTheAuthor(packs_of.Written):
         self.assertIn("| ✋ o jogo na internet (F2) |", row)
         self.assertNotIn("(P1)", row.split("|")[5])
 
+    def test_a_pack_of_the_author_is_not_one_that_the_warning_of_a_large_release_counts(self):
+        todo = ("todo", "")
+        for f4, n in ((todo, 1), (("todo", HAND), 0)):
+            with self.subTest(f4):
+                self.write({"F1": todo, "F2": todo, "F3": todo, "F4": f4}, [(f"P{k}", f"Pack {k}", f"F{k}", "Casa") for k in range(1, 5)], [("Casa", "P1, P2, P3, P4")], "auto")
+                self.assertEqual(sum(c["check"] == "release grande" for c in json.loads(self.flow("--prepare-auto"))), n)
+
     def test_nothing_is_guessed_from_the_words_of_an_item(self):
         self.plan(f2=("todo", "F1"))
         self.road.write_text(self.road.read_text(encoding="utf-8").replace("| F2 | o item F2 |", "| F2 | ✋ publicar pede uma conta do autor |"), encoding="utf-8")

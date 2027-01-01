@@ -189,6 +189,12 @@ class NotReadTest(Repo):
         self.assertEqual([(b["why"], b["measures"]) for b in found["graph"]["blind_spots"]], [("opened", ["reached_by_tests_ratio"])])
         self.assertEqual(found["summary"]["module_cycles"], 0, "how its scripts join was read")
 
+    def test_a_page_opened_in_a_template_is_opened_too(self):
+        for goto in ('BASE + "/index.html"', "`${BASE}/index.html`", "`index.html`", "`${BASE}/index.html?level=2`"):
+            with self.subTest(goto):
+                found = self.canon({**PageTest.GAME, "tests/page.test.js": f'test("it", async () => {{ await page.goto({goto}); }});\n'})
+                self.assertEqual((found["summary"]["reached_by_tests_ratio"], [b["why"] for b in found["graph"]["blind_spots"]]), (None, ["opened"]))
+
     def test_the_zones_are_the_ones_of_the_scoreboard(self):
         sys.path.insert(0, str(FLOW.parent))
         from health.scoreboard import CANON_MEASURES

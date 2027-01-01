@@ -23,7 +23,7 @@ def may_join(page):
 def may_run(page, tested, texts):
     """The scripts a test may reach unseen: all of a page it opens by its name, whatever it runs there; the loose ones, by a
     test of their language."""
-    opens = re.compile(r"[\"'/]" + re.escape(page.file.rsplit("/", 1)[-1]) + r"[\"'?#]")
+    opens = re.compile(r"[\"'`/]" + re.escape(page.file.rsplit("/", 1)[-1]) + r"[\"'`?#]")
     return {(t, s) for t in tested for s in (page.scripts if opens.search(texts.get(t, "")) else page.loose if t in page.tests else ())}
 
 

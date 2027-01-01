@@ -9,7 +9,7 @@ from .files import read_text
 from .names import Names, bare, used
 
 TAG = re.compile(r"<script\b((?:\"[^\"]*\"|'[^']*'|[^>\"'])*)>(.*?)</script\s*>", re.I | re.S)
-ATTRIBUTE = re.compile(r"\b(src|type|on\w+)\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>\"']+)", re.I)
+ATTRIBUTE = re.compile(r"([^\s=<>\"'/]+)\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>\"']+)", re.I)
 PLAIN = {"", "text/javascript", "application/javascript"}
 
 
@@ -48,7 +48,7 @@ def tags(text):
         if kind in PLAIN | {"module"}:
             loads += [(said["src"], kind in PLAIN)] if said.get("src") else []
             inline += [] if said.get("src") else [body]
-    inline += [v.strip("\"'") for k, v in ATTRIBUTE.findall(TAG.sub("", text)) if k.lower().startswith("on")]
+    inline += [v.strip("\"'") for k, v in ATTRIBUTE.findall(TAG.sub("", text)) if re.match(r"on\w+$", k, re.I)]
     return loads, "\n".join(inline)
 
 

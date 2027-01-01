@@ -142,6 +142,12 @@ class PageTest(Repo):
                                      "b.js": head + "(function () {\n  App.Game = function () { return new App.Board(); };\n})();\n", "c.js": "window.start = () => new App.Game();\n"}),
                          {("b.js", "a.js"), ("c.js", "b.js"), ("c.js", "a.js")})
 
+    def test_an_attribute_that_ends_like_another_is_not_it(self):
+        self.write({"index.html": '<script src="new.js" data-src="old.js" data-type="core" title=" src=older.js"></script><script src="b.js"></script>',
+                    "new.js": "const DECK = [];\n", "b.js": "go(DECK);\n", "old.js": "go();\n", "older.js": "go();\n"})
+        self.assertEqual([d["file"] for d in self.canon()["dead_code_candidates"]], ["old.js", "older.js"])
+        self.assertEqual(self.links({}), {("b.js", "new.js")})
+
     def test_a_script_of_a_page_is_no_dead_code_wherever_the_server_says_it_is(self):
         self.write({"web/index.html": page("/static/app.js?v=2", "https://cdn.example.com/lost.js") + '<!-- <script src="old.js"></script> -->'
                     + '<script type="module" src="./mod/start.js"></script>', "web/app.js": "go();\n", "web/mod/start.js": "import './part.js';\n",

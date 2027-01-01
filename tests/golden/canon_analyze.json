@@ -728,7 +728,7 @@
   "modules_in_cycles": 5,
   "package_cycles": 1,
   "propagation_cost": 0.1653,
-  "reached_by_tests_ratio": 0.45,
+  "reached_by_tests_ratio": 0.71,
   "sdp_violations": 1,
   "source_files": 11,
   "source_tokens": 303,
@@ -740,8 +740,8 @@
   "coverage_xml": null,
   "imported_directly_by_tests": 1,
   "reached_by_tests": 5,
-  "reached_ratio": 0.45,
-  "source_modules_in_graph": 11,
+  "reached_ratio": 0.71,
+  "source_modules_in_graph": 7,
   "test_cases_by_language": {},
   "test_cases_js": 0,
   "test_files": 1,
@@ -756,22 +756,6 @@
    {
     "file": "app/core/legacy.py",
     "tokens": 9
-   },
-   {
-    "file": "app/__init__.py",
-    "tokens": 0
-   },
-   {
-    "file": "app/core/__init__.py",
-    "tokens": 0
-   },
-   {
-    "file": "app/db/__init__.py",
-    "tokens": 0
-   },
-   {
-    "file": "app/util/__init__.py",
-    "tokens": 0
    }
   ],
   "untested_tokens": 105

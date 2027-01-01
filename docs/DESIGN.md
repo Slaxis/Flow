@@ -399,6 +399,12 @@ the pipeline does not notice [P]. The list of the machines lives in `canon_stats
 nothing: with the list inside the package, its folder and `machines/` depended on each other, and the canon counted that
 cycle in itself. No file of the package passes 4k tokens. What `/canon` prints did not move.
 
+### What a test owes nothing to (F253)
+
+A file with no code of its own (a docstring, comments, nothing) leaves the count of what the tests must reach: the recipe asks for an
+`__init__.py` that says what its folder is, and a new app with all its code tested read 56% and was told to test. One statement, an import too, and the file counts. It
+still counts in the number of files, in the mass and in the propagation [P].
+
 ## 8. The workspace
 
 ```

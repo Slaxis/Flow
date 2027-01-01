@@ -74,7 +74,9 @@ def py_analyze(text):
             if "__name__" in src and "__main__" in src:
                 has_main = True
     return {"imports": imports, "funcs": funcs, "classes": classes, "tests": tests, "asserts": asserts,
-            "has_main": has_main, "top": top}
+            "has_main": has_main, "top": top,
+            "has_code": not all(isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str)
+                                for n in tree.body)}
 
 
 def py_resolve(imp, importer_mod, is_pkg, index):

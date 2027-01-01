@@ -783,7 +783,7 @@ class MachinesTest(unittest.TestCase):
             ["sizes", "python_graph", "language_graphs", "duplicated_code"],
             ["whole_graph", "size_section"],
             ["source_graph", "function_measures"],
-            ["module_measures", "package_measures", "programs", "test_reach", "objects"],
+            ["module_measures", "package_measures", "programs", "test_reach", "owing_a_test", "objects"],
             ["layer_measures", "test_measures", "dead_code", "history", "graph_section"],
             ["summarize"],
             ["report"],

@@ -152,7 +152,7 @@ def _open_releases(releases: list[dict], packs: dict, state: dict) -> list[dict]
         if not is_open(r["name"]):
             continue
         feats = [f for k in r["packs"] for f in packs.get(k, {}).get("features", [])]
-        if feats:
+        if feats or any(k in packs for k in r["packs"]):  # one whose packs all wait to be unfolded is open too (F210)
             out.append({"name": r["name"], "features": len(feats), "ids": feats, "sees": r.get("sees", ""),
                         "packs": [(k, packs.get(k, {}).get("features", [])) for k in r["packs"]],
                         "dev": sum(1 for f in feats if state.get(f) in ("dev", "done")),
@@ -246,10 +246,13 @@ class Plan(dict):
         return [k for k, features in release.get("packs", []) if not features]
 
     def unfolding(self) -> tuple[str, list[str]] | None:
-        """The release that only waits for a pack to be unfolded: everything it has is in dev."""
+        """The release that only waits for a pack to be unfolded: everything it has is in dev; or it has nothing yet, and no release
+        before it has anything left to build (F210)."""
+        left = False
         for r in self["releases"]:
-            if r["features"] and r["dev"] == r["features"] > r["done"] and self.to_unfold(r):
+            if self.to_unfold(r) and r["dev"] == r["features"] and (r["features"] > r["done"] or not r["features"] and not left):
                 return r["name"], self.to_unfold(r)
+            left = left or r["dev"] < r["features"]
         return None
 
     def underway(self) -> list[str]:

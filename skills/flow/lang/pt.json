@@ -290,6 +290,7 @@
   "header.in_dev": ", {n} em dev",
   "header.in_dev.result": ", {n} para você experimentar",
   "header.release": "🚀 **{name}** · {done}/{all} feitas",
+  "header.to_detail": "🚀 **{name}** · 📝 a detalhar: os packs ainda não têm features",
   "header.unread": "{n} linhas do histórico não foram lidas ({which}); nada foi apagado: `{path}`",
   "header.unread.one": "{n} linha do histórico não foi lida ({which}); nada foi apagado: `{path}`",
   "leap.build": "constrói a trilha até o ponteiro {id} e monta o release",

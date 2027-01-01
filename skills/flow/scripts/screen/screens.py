@@ -90,6 +90,9 @@ def header(now: Plan, before: dict | None = None) -> list[str]:
     parts += [f"{ICON[s]} {len(pl[s])} {s}{light(len(pl[s]), p.limits.get(s))}" for s in shown]
     out += [] if p.result_only else [" · ".join(parts)]
     for r in now["releases"]:
+        if not r["features"]:
+            out.append(T("header.to_detail", name=r["name"]))
+            continue
         out.append(T("header.release", name=r["name"], done=r["done"], all=r["features"])
                    + (T("header.in_dev", n=r["dev"]) if p.integration else "") + f" · {_bar(r['done'], r['features'], 8)}")
     out += track_header(now)
@@ -172,7 +175,10 @@ def briefing(now: Plan, target: str) -> list[str]:
     out += [T("brief.columns"), "|---|---|---|---|---|"]
     left = 0
     for k in packs:
-        for f in now["all_packs"].get(k, {}).get("features", []):
+        pack = now["all_packs"].get(k, {"name": "", "features": []})
+        if not pack["features"]:
+            out.append(f"| {k} | | {plain_name(pack['name'])} | {T('table.empty')} | |")
+        for f in pack["features"]:
             st = now["state"].get(f, "todo")
             left += st in ("todo", "doing")
             out.append(f"| {k} | {f} | {now['names'].get(f) or now['titles'].get(f, '')[:80]} | {state_word(st)} | "

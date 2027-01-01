@@ -55,15 +55,14 @@ def _dev_hint(now: Plan, pl: dict, doing: list[str], todo: list[str], fixes: lis
     The author tests releases, not batches (decision 0008): features in dev do not stop the work. The hand
     test comes first only when a composed release waits only for it (G4); with nothing left to build, the
     next step is to compose the release."""
-    p = now.project
-    if not pl["dev"]:
-        return None, ""
     ready = [r["name"] for r in now.ready_releases()]
     if ready:
         return _ready_hint(now, ", ".join(ready), doing, todo), ""
     unfold = now.unfolding()
     if unfold and not doing and not fixes:
         return T("next.unfold", release=unfold[0], packs=_packs(unfold[1])), ""
+    if not pl["dev"]:
+        return None, ""
     if not doing and not todo:
         return T("next.compose", n=len(pl["dev"])), ""
     return None, T("next.dev_waiting", n=len(pl["dev"]))
@@ -369,7 +368,7 @@ def _track_step(now: Plan, one: bool, asked: dict | None) -> dict | None:
 def _fix_step(now: Plan, todo: list[str]) -> dict | None:
     """The pack of what the last test asked for (F257); with the doctor or another project waiting, only that of it."""
     fixes = rounds.waiting(now)
-    return _pack_step(now, todo, fixes if _asks_first(now.project) or not now["releases"] else None) if fixes else None
+    return _pack_step(now, todo, fixes if _asks_first(now.project) or not any(r["ids"] for r in now["releases"]) else None) if fixes else None
 
 
 def _auto_step(now: Plan, one: bool = False) -> dict:

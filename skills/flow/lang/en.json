@@ -290,6 +290,7 @@
   "header.in_dev": ", {n} in dev",
   "header.in_dev.result": ", {n} for you to try",
   "header.release": "🚀 **{name}** · {done}/{all} done",
+  "header.to_detail": "🚀 **{name}** · 📝 to detail: its packs have no features yet",
   "header.unread": "{n} lines of the ledger could not be read ({which}); nothing was erased: `{path}`",
   "header.unread.one": "{n} line of the ledger could not be read ({which}); nothing was erased: `{path}`",
   "leap.build": "builds the track up to the pointer {id} and composes the release",

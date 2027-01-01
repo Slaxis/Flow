@@ -7,6 +7,7 @@
 | 0.1.0 Somar | P1 | planned · somar valores, com centavos |
 | 0.2.0 Dividir | P2 | planned · dividir um valor sem perder centavo |
 | Moedas | P3 | planned · valores em real, dólar e euro |
+| Impostos | P4 | planned · o imposto de cada valor |
 
 ## Packs
 
@@ -15,6 +16,7 @@
 | P1 | Somar | F1, F2 | 0.1.0 Somar |
 | P2 | Dividir | F3 | 0.2.0 Dividir |
 | P3 | Moedas | F4, F5, F6 | Moedas |
+| P4 | Impostos | | Impostos |
 
 ## Backlog
 

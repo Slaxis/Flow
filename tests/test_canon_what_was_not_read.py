@@ -14,6 +14,7 @@ import test_objects  # noqa: E402
 
 sys.path.insert(0, str(test_objects.CANON.parent))
 import canon_stats  # noqa: E402
+from canon import pages  # noqa: E402
 from canon.stats import ZONES  # noqa: E402
 
 FLOW = test_objects.FLOW
@@ -170,6 +171,13 @@ class PageTest(Repo):
                     "new.js": "const DECK = [];\n", "b.js": "go(DECK);\n", "old.js": "go();\n", "older.js": "go();\n"})
         self.assertEqual([d["file"] for d in self.canon()["dead_code_candidates"]], ["old.js", "older.js"])
         self.assertEqual(self.links({}), {("b.js", "new.js")})
+
+    def test_the_address_of_a_script_is_read_as_a_browser_reads_it(self):
+        for src, file in (("my%20game.js", "my game.js"), ("a%C3%A7%C3%A3o.js", "ação.js"), ("R&amp;D.js?v=1", "R&D.js"), ("R&D.js", "R&D.js"),
+                          ("{{ url_for('static', filename='R&D.js') }}", "R&D.js"), ("{% static js/go.js %}", "js/go.js")):
+            with self.subTest(src):
+                self.assertEqual(pages.script_of(src, "index.html", {"index.html", "D.js", file}, [".js"]), file)
+        self.assertIsNone(pages.script_of("R&D.js", "index.html", {"index.html", "D.js"}, [".js"]), "another file is not it")
 
     def test_a_script_of_a_page_is_no_dead_code_wherever_the_server_says_it_is(self):
         self.write({"web/index.html": page("/static/app.js?v=2", "https://cdn.example.com/lost.js") + '<!-- <script src="old.js"></script> -->'

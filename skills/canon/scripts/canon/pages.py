@@ -1,5 +1,6 @@
 """The pages of a repo whose scripts are plain `<script>` tags (F249): they import nothing, and what one declares at its top
 level the others use by its name. The patterns are of the language (`page` of its file)."""
+import html
 import os
 import re
 from collections import defaultdict
@@ -25,10 +26,19 @@ class Page:
     alike: tuple
 
 
+def unescaped(address):
+    """An address with its `%20` and the like as the letters they stand for."""
+    return re.sub(rb"%([0-9a-fA-F]{2})", lambda m: bytes.fromhex(m[1].decode()), address.encode()).decode("utf-8", "replace")
+
+
 def script_of(src, page, fileset, extensions):
     """The file of the repo a `src` names: by the folder of the page, or by the longest end of its path that is of one file
-    only (a server may give a folder another name)."""
-    found = re.findall(r"[\w@.\-/ ]+", src.split("?")[0].split("#")[0]) if not re.match(r"(?:[a-z]+:)?//", src, re.I) else []
+    only (a server may give a folder another name). An address written by a template has it in one of its pieces."""
+    src = html.unescape(src)
+    if re.match(r"(?:[a-z]+:)?//", src, re.I):
+        return None
+    said = unescaped(src.split("?")[0].split("#")[0])
+    found = re.findall(r"[^'\"`{}()<>=,%|]+", said) if re.search(r"[{<]", said) else [said]
     path = next((p.strip() for p in reversed(found) if os.path.splitext(p.strip())[1] in extensions), None)
     if not path:
         return None

@@ -331,6 +331,50 @@ class WhatWasTested(Kept):
         self.assertKept()
 
 
+class WhatStableHas(Kept):
+    def squashed(self):
+        self.closed_here()
+        self.git("switch", "-q", "main")
+        self.git("merge", "-q", "--squash", "dev")
+        self.commit("squashed by hand")
+        self.git("switch", "-q", "dev")
+
+    def next_closed(self):
+        self.put("game.js", "play(2)\n")
+        self.put("VERSION", "0.2.0\n")
+        tested = self.commit("F2: version 0.2.0")
+        self.line("feature", "2027-01-02T10:00:00-03:00", ids=["F2"], head=tested[:7], version="0.2.0")
+        self.line("notes", "2027-01-02T11:00:00-03:00", approve=1, fates={"approved": 1}, notes=1, version="0.2.0")
+        self.road.write_text(self.road.read_text(encoding="utf-8").replace("| Rua | P2 |", "| 0.2.0 Rua | P2 |"), encoding="utf-8")
+        return self.commit("0.2.0 closed")
+
+    def test_after_a_squash_made_by_hand_the_next_version_is_kept(self):
+        self.squashed()
+        closed = self.next_closed()
+        self.flow("--keep")
+        self.assertEqual(self.git("rev-parse", "main^{tree}"), self.git("rev-parse", f"{closed}^{{tree}}"))
+
+    def test_something_of_its_own_that_it_took_back_holds_nothing(self):
+        self.closed_here()
+        self.git("switch", "-q", "main")
+        self.put("hotfix.js", "x\n")
+        self.commit("a fix made here")
+        self.git("revert", "--no-edit", "HEAD")
+        self.git("switch", "-q", "dev")
+        self.flow("--keep")
+        self.assertKept()
+
+    def test_a_version_undone_in_stable_is_not_put_back_over_it(self):
+        self.squashed()
+        self.git("switch", "-q", "main")
+        self.git("revert", "--no-edit", "HEAD")
+        was = self.main()
+        self.git("switch", "-q", "dev")
+        self.next_closed()
+        self.assertIn("nada é forçado", self.flow("--keep", ok=False))
+        self.assertEqual(self.main(), was)
+
+
 class NothingTwice(Kept):
     def test_again_writes_nothing(self):
         self.closed_here()

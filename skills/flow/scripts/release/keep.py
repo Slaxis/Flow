@@ -176,6 +176,21 @@ def _open_at(p: Project, stable: str) -> str | None:
     return None
 
 
+def _own(p: Project, ref: str, closing: str) -> bool:
+    """`stable` has something the version does not: files the version's line never had, or an older state put back over a newer one. After a merge, or a squash made
+    by hand, it has the files of a commit of that line."""
+    base = git(p.root, "merge-base", ref, closing)
+    if not base:
+        return True
+    trees = lambda *what: (git(p.root, "log", "--topo-order", "--format=%T", *what) or "").split()
+    place: dict[str, int] = {}
+    for n, tree in enumerate(trees(closing)):
+        place.setdefault(tree, n)
+    now = place.get(trees("-1", ref)[0])
+    before = [place[tree] for tree in [*trees("--first-parent", f"{closing}..{ref}"), *trees("-1", base)] if tree in place]
+    return now is None or now > min(before)
+
+
 def _written(sha: str | None) -> str:
     if sha is None:
         raise NotKept(T("keep.git"))
@@ -204,8 +219,7 @@ def keep(now: Plan, found: dict) -> tuple[str, list[str]]:
     p = now.project
     (closing, texts), ref = what_was_tested(now, found), f"refs/heads/{found['stable']}"
     was = _commit(p, ref)
-    base = git(p.root, "merge-base", ref, closing)
-    if not base or git(p.root, "diff", "--name-only", base, ref) != "":
+    if _own(p, ref, closing):
         raise NotKept(T("keep.diverged", stable=found["stable"]))
     if folder := _open_at(p, found["stable"]):
         raise NotKept(T("keep.open", stable=found["stable"], folder=folder))

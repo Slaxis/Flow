@@ -34,7 +34,7 @@ No track in the plan (`no track`) → offer `/roadmap`, which writes the order.
    - **`auto`:** shows the plan of the stretch and builds it.
 3. **At the pointer:** the release is composed (`/feature --release`, in the same command when the stretch is built at
    once) and waits for the hand test. Only that test closes it: an approval in the middle of the way approves a plan, never the
-   release. Its corrections enter before the pointer and are the next step; its expansions go after it.
+   release. Its corrections, with the small ideas of the same notes, enter before the pointer and are the next step; its other expansions go after it.
 
 A stretch built at once is one batch per feature or per few that only make sense together, each merged into the
 integration branch before the next starts, so a stop in the middle loses nothing: `/leap` again goes on from there.

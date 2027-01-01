@@ -13,7 +13,7 @@ MODES = ("auto", "semi", "manual")
 RELEASE = [("Barco", "P1, P2")]
 
 
-class AskedFirst(packs_of.Written):
+class Asked(packs_of.Written):
     def plan(self, features, packs, mode, pointer=None, releases=RELEASE):
         """A project under test at 0.1.0 whose last release measured a cycle, so the doctor asks for a remedy."""
         self.write(features, packs, releases, mode)
@@ -50,6 +50,8 @@ class AskedFirst(packs_of.Written):
             self.assertIn(said, line)
         return said
 
+
+class AskedFirst(Asked):
     def test_the_correction_comes_before_the_remedy_in_every_mode(self):
         cases = {"with no pointer": ([("P1", "Casco", "F1, F2", "Barco"), ("P2", "Vela", "F3", "Barco")], None),
                  "at the pointer": ([("P1", "Casco", "F1, F2", "Barco"), ("P2", "Vela", "F3", "")], ("F1", "F2, F1, F3"))}

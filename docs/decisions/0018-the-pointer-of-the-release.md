@@ -21,6 +21,6 @@ Status: accepted · 2026-12-20 · built 2026-12-21 (F105, F106)
    per feature, not two.
 4. **The pointer rules:** with a planned release open too, what the pointer asks for comes first.
 5. **It may go back.** What was not built leaves the release; what is in `dev` stays.
-6. **The end is the hand test,** the only one that closes. Corrections enter before the pointer, expansions after.
+6. **The end is the hand test,** the only one that closes. Corrections enter before the pointer, expansions after (a small one with the corrections, since 0033).
 7. **The estimate** is the mean energy of a feature in the same mode × effort (decision 0017), or of all of them, and it
    says which.

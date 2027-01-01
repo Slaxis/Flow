@@ -213,7 +213,8 @@ skills/flow/scripts/case/    the case of a hand test: what varies, what was play
                              same history; it writes nothing
 skills/flow/scripts/pack/    the next features in packs: the cut, its screen, the packs in the plan, what runs, how a batch is shared out among agents
   blocks.py                  the blocks of /pack: which of the next features go together, and which may run at the same time
-  round.py                   what the last hand test asked for and is not built yet (F257): it comes before the doctor and before anything new
+  round.py                   what the last hand test asked for and is not built yet, the corrections (F257) and the small ideas (F258): it
+                             comes before the doctor and before anything new, and an approval lets go of the ideas still open
   table.py                   the table of a release (F232): its packs, the state of each, what it waits for, and the one that comes next
   show.py                    one pack opened (F233): the graph of its features, its story, what it waits for
   packview.py                the screen of the cut: the name and the story the skill gave each block (F218), the graph and the pipelines (F219, F228)

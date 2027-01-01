@@ -157,7 +157,8 @@ pack of it and each round of fixes. In both, a pack built ends with the same tab
    not pass (`ignored`): say that publishing is `/release --close --act`, run by the author. One release
    per `/flow` at most: the loop always meets the hand test, and a release closes only when the last
    test of its version approves it with no correction left (F27, F49): corrections are built first, and the
-   next version waits for its own test; expansions hold nothing, they go to the next plan.
+   next version waits for its own test; expansions hold nothing: a small one goes with the
+   corrections of the same notes (F258), the others to the next plan.
 5. **Report:** `news` set in a step (Flow updated itself, F134) → the report opens with its lines, as they are.
    Then one line per step run (the skill, what it did, the version), then the report of the last
    skill as it is, then the 🔒 line: what the author does now, in their words (`why`), and how to come

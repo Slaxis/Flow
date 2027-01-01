@@ -132,6 +132,7 @@ from turn import history
 from pack import cut as cuts
 from pack import forecast
 from pack import proposal
+from pack import round as rounds
 from pack import run as running
 from pack import split
 from pack import table as tables
@@ -256,9 +257,7 @@ def cmd_notes(args, now: Plan) -> None:
         if args.conflicts < 0:
             raise ValueError(f"--conflicts {args.conflicts}: a count is 0 or more")
         asked, loose = asked_of(now, args.asked), named_notes(p, args.loose)
-        fixing = None if args.round is None else [i for i in map(str.strip, args.round.split(",")) if i]
-        if lost := [i for i in fixing or [] if i not in now["state"]]:
-            raise ValueError(f"--round {', '.join(lost)}: no item of this plan has that id")
+        fixing = rounds.named(now, kinds, round=args.round, ideas=args.ideas)
     except ValueError as e:
         sys.exit(f"flow: --notes {e}; nothing written")
     tested_version = ".".join(map(str, named.pop())) if named else now["version"]
@@ -755,6 +754,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--kinds", default="")
     ap.add_argument("--conflicts", type=int, default=0)
     ap.add_argument("--round", metavar="F8,F9")
+    ap.add_argument("--ideas", metavar="F9")
     ap.add_argument("--asked", default="", metavar="R7,R8")
     ap.add_argument("--ids", default="")
     ap.add_argument("--model", default="")

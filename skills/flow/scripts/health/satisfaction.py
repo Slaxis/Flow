@@ -75,12 +75,13 @@ def tally_line(t: dict[str, int]) -> str:
 
 
 def hand_test(p, now: dict, version: str, fates: dict[str, int], kinds: dict[str, int],
-              conflicts: int, rcs: dict | None = None, asked: list[str] | None = None) -> tuple[dict, dict | None]:
+              conflicts: int, rcs: dict | None = None, asked: dict | None = None) -> tuple[dict, dict | None]:
     """The hand test of a version (F20): the fates of its triage and the kinds of its work (F49), one `kind: notes`
     line in the ledger with the satisfaction S_t, and the notes line before it, to compare. The findings of the
     hostile review the author accepted while building, since the last test, come in as corrections already `fixed`.
     The canon's notes never come in here. `rcs` is the verdict of each library the project uses at an rc (F111).
-    `asked`: the items of the plan that enter the round of fixes, when the triage names them (F257)."""
+    `asked`: the items of the plan that enter the round of fixes, when the triage names them: its corrections
+    (`round`, F257) and its small `ideas` (F258), which count as the expansions they are."""
     past = ledger_lines(p)
     last = max((i for i, l in enumerate(past) if l.get("kind") == "notes"), default=-1)
     prev = past[last] if last >= 0 else None
@@ -94,7 +95,7 @@ def hand_test(p, now: dict, version: str, fates: dict[str, int], kinds: dict[str
         "flow": (FLOW / "VERSION").read_text().strip() if (FLOW / "VERSION").is_file() else "?",
         "notes": sum(fates.values()), "fates": fates, **t, "hostile": kinds.get("hostile", 0) + fixed, "fixed": fixed,
         "satisfaction": None if s is None else round(s, 3), "conflicts": conflicts,
-        **({"rcs": rcs} if rcs else {}), **({} if asked is None else {"round": asked}),
+        **({"rcs": rcs} if rcs else {}), **(asked or {}),
     }
     return keep_line(p, line), prev
 

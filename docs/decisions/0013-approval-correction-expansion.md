@@ -20,7 +20,7 @@ Status: accepted · 2026-12-19 · built 2026-12-19 (F49)
 2. **The satisfaction** is `S = (a + x) / (a + x + c)`: only a correction lowers it. `S̄` still pools the last
    three tests. A second number, `X = x / (a + x + c)`, says how far the test moved the target; it is neither
    good nor bad.
-3. **A release closes** with an approval and no correction. An expansion goes to the next plan. This changes F27,
+3. **A release closes** with an approval and no correction. An expansion goes to the next plan (a small one, since 0033, with the corrections of the same notes). This changes F27,
    by which the automatic Flow built every demand before closing. [P] 2026-12-20, F61: the three modes follow what
    the test said, `manual` too, and the version tested is read as the author writes it: with a `v` or without, at
    the end of a sentence or not.

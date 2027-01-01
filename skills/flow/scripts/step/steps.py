@@ -9,9 +9,9 @@ from sources.lang import T, name as said_as, until
 from project.plan import Plan
 from project.project import Project
 from project.releases import open_rows, row_of
-from release.proof import closed_by, proof_wait, test_stage
+from release.proof import approved, closed_by, proof_wait, test_stage
 from step.settings import KEPT_FLAGS, PASS_FLAGS, flags_on, remedy_of
-from project.track import BUILT, pointer, stretch
+from project.track import BUILT, in_order, pointer, stretch
 
 
 def _alert(call: dict) -> str:
@@ -127,6 +127,9 @@ def suggest(now: Plan) -> str:
     publish = _publish_hint(p, pl)
     if publish:
         return publish
+    freed = _freed(now)
+    if freed:
+        return T("next.close_freed", who=closed_by(now), name=freed[0], ids=freed[1]) + _held(p, "next.held")
     leap = _leap_step(now, one=not flags_on(p)["dont-ask"])
     if leap:
         leap = _underway_first(now, leap) or leap
@@ -189,6 +192,15 @@ def _leap_step(now: Plan, one: bool = False) -> dict | None:
     if test_stage(now, []) == "close":
         return _step("/release --close", True, T("leap.close") + _held(now.project, "auto.held"), kind="publish")
     return _step(None, True, T("leap.reached_test", id=to, v=now["version"]), kind="test")
+
+
+def _freed(now: Plan) -> tuple[str, str] | None:
+    """The release the test approved with a small idea of the notes still open, and the idea: it closes without it (F258)."""
+    ideas = rounds.let_go(now)
+    if not ideas or not approved(now):
+        return None
+    left = [(r["name"], in_order(now, r["ids"])) for r in now["releases"] if not now.to_unfold(r)] + [(pointer(now), stretch(now))]
+    return next(((name, ", ".join(ids)) for name, ids in left if ids and set(ids) <= set(ideas)), None)
 
 
 def _resumed(now: Plan, doing: list[str], why: str) -> dict:
@@ -343,6 +355,25 @@ def _marked(now: Plan, release: dict, left: list[tuple[str, list[str]]]) -> tupl
     return next(((k, ids) for k, ids in left if k in coming), left[0])
 
 
+def _freed_step(now: Plan) -> dict | None:
+    freed = _freed(now)
+    return freed and _step("/release --close", True, T("auto.close_freed", who=closed_by(now), name=freed[0], ids=freed[1])
+                           + _held(now.project, "auto.held"), kind="publish")
+
+
+def _track_step(now: Plan, one: bool, asked: dict | None) -> dict | None:
+    """What the pointer asks for; anything new waits for the doctor and for what another project `asked`."""
+    leap = _leap_step(now, one)
+    leap = leap and (_underway_first(now, leap) or leap)
+    return (leap and _starts_new(now, leap) and (_doctor_step(now.project) or asked)) or leap
+
+
+def _fix_step(now: Plan, todo: list[str]) -> dict | None:
+    """The pack of what the last test asked for (F257); with the doctor waiting, only that of it."""
+    fixes = rounds.waiting(now)
+    return _pack_step(now, todo, fixes if _doctor_call(now.project) or not now["releases"] else None) if fixes else None
+
+
 def _auto_step(now: Plan, one: bool = False) -> dict:
     """The next step, by the flow's priority: publish, the ready release, what is underway, the requests,
     the next pack, the release of what is in dev. The pointer of the release comes before a planned one (F106)."""
@@ -352,19 +383,18 @@ def _auto_step(now: Plan, one: bool = False) -> dict:
         return _step("/pr", True, T("auto.prs_ready"), kind="publish")
     asked = _step("/roadmap --dont-ask", False, T("auto.adopt"), kind="ask") \
         if any(r["status"] == ASKED for r in inbox(p)) else None
-    leap = _leap_step(now, one)
-    if leap:
-        leap = _underway_first(now, leap) or leap
-        return (_starts_new(now, leap) and (_doctor_step(p) or asked)) or leap
+    first = _freed_step(now) or _track_step(now, one, asked)
+    if first:
+        return first
     todo, doing = now.planned(pl["todo"]), now.underway()
     ready = now.ready_releases()
     if ready:
         return _release_step(now, ready, todo, doing)
     if doing:
         return _resumed(now, doing, T("auto.finish_doing"))
-    asked_in_test = rounds.waiting(now)
-    if asked_in_test:
-        return _pack_step(now, todo, asked_in_test if _doctor_call(p) or not now["releases"] else None)
+    fixes = _fix_step(now, todo)
+    if fixes:
+        return fixes
     unfold = now.unfolding()
     if unfold:
         return _step(None, True, T("auto.unfold", packs=_packs(unfold[1]), release=unfold[0]), kind="empty")

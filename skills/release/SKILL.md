@@ -41,7 +41,8 @@ Composes the next release, as a proposal the author accepts or cuts.
 
 1. **The scope.** Every feature of the release is `dev` or `done`. A planned release with features
    missing: list them, and close only with the owner's yes that cuts them (the cut ones go back to the
-   backlog, out of the release). A harvested release is what is in `dev`.
+   backlog, out of the release). A small idea of the notes still open needs no yes: the approval lets it go (F258, `FLOW --next`
+   names it), and it goes after the pointer, out of the release. A harvested release is what is in `dev`.
 2. **The hand test.** The author tested the build of the current dev version and the notes went through
    `/test-notes`: the hand-test item (`hand_proof`) has a line for this version, with what the author
    felt. No line → stop: the release waits for the author. Loose notes still waiting (`FLOW --note`) → paste them and ask whether

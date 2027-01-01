@@ -5,6 +5,7 @@ lines between the version you had and the new one.
 
 | Version | Ids | What you see |
 |---|---|---|
+| 0.20.34 | F253, F249, F255 | a new project no longer opens with a false alarm: a file with no code owes no test, and the scripts of a web page are read as they join each other. What the canon could not read shows ⚪ with the reason, never a number, and asks for no remedy. Who never programmed starts with nothing left to guess, and the reports carry only what they will see and try, with one request at the end |
 | 0.20.33 | T109 | nothing changes in what Flow does. One invented wish went through the whole cycle twice, and nine places where Flow stops, contradicts itself or asks too much of who never programmed are in the plan |
 | 0.20.32 | T107 | nothing changes in what Flow does. The recipe of the web app was put to the test, and its page now says what came out: a small app costs more to begin and to change with it, not less, and does the same |
 | 0.20.31 | F238, F231, F232, F233 | `/pack` shows the table of the open release: a line for each pack, what is done, what comes next and what waits, and it comes back updated when a pack is built. The packs are now those of the roadmap: `/pack new` proposes, `/pack yes` writes, and a number means one pack only, so one of an old proposal is refused. `/pack P1 --show` opens a pack without building it. `semi` now stops for your yes at each pack. `/canon modularize` follows the recipe of the kind of project (today, the web app) |

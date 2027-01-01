@@ -321,7 +321,7 @@ def _release_step(now: Plan, ready: list[dict], todo: list[str], doing: list[str
         return _step(None, True, T("auto.yes", v=v, name=ready[0]["name"]), kind="test")
     if stage == "retest":
         return _step(None, True, T("auto.retest", v=v), kind="retest")
-    if doing and not todo:  # nothing new starts: what is underway is all there is to build
+    if doing:  # finished first, also with another correction to do (F124)
         return _resumed(now, doing, T("auto.fix_doing", v=v, name=ready[0]["name"]))
     return _step(f"/feature {T('auto.first_pack')} --dont-ask", False,
                  T("auto.fix_pack", v=v, name=ready[0]["name"]), brief="pack", kind="build")

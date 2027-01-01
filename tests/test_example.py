@@ -226,7 +226,7 @@ class ExampleTest(unittest.TestCase):
         self.assertIn("F5: review -> dev", sync, "the git ahead of the checklist")
         self.assertIn("conferem", self.out[name_of("app", ["--sync"])])
         auto = [json.loads(self.out[name_of(f, ["--auto"])]) for f in ("app", "lib")]
-        self.assertEqual([a["kind"] for a in auto], ["plan", "publish"], "semi stops on the plan; ship pr on the PR")
+        self.assertEqual([a["kind"] for a in auto], ["build", "publish"], "semi finishes what is underway with no new yes (F124); ship pr stops on the PR")
         self.assertIn("pasta não existe", self.out[name_of(".", ["--workspace"])])
 
     def test_who_never_programmed_reads_no_canon_no_satisfaction_number_and_no_branch(self):

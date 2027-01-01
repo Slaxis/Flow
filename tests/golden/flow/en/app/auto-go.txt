@@ -1,1 +1,1 @@
-{"run": "/feature <the pack of the 1st of the list> --dont-ask --subagents --verify", "stop": false, "why": "the test of v0.2.3 asked for corrections: builds the pack of the first of the list; A feira no bolso waits for the next test", "ids": null, "brief": "pack", "kind": "build", "ignored": []}
+{"run": "/feature [T2] --dont-ask --subagents --verify", "stop": false, "why": "the test of v0.2.3 asked for corrections: finishes what is underway; A feira no bolso waits for the next test", "ids": ["T2"], "brief": null, "kind": "build", "ignored": []}

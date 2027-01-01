@@ -106,7 +106,7 @@ For a release with its scope given: a tracker's story, a client's list, the auth
    `Pack | Id | Feature | Delivers | Size (lines) | Check | Depends on`. When the project sets a
    `size`, a feature over `size.ok` is split here into two ids; work that is not a code change (a run,
    a message, a decision) is a task of the pack with no branch. Features stay out of the tracker. Stop for a yes.
-5. **Write:** the release in the Releases table with its origin (`planned`), the packs with their
+5. **Write:** the release in the Releases table with its origin (`planned`) and, when the table has the column `Id`, the next `L` of it, the packs with their
    release, the features in the backlog. With `--tracker`, create or edit the approved packs and read
    them back; without it, list the rows under **Tracker (you apply)**.
 

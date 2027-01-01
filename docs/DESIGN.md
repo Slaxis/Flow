@@ -115,7 +115,7 @@ says in everyday words why it exists, for an author who is not a developer: the 
 | `/feature <id> \| [ids]` | `todo → built` | plans, waits for the answer, builds, commits locally |
 | `/leap [id]` | the pointer; `todo → dev` | the track and where the pointer stands; with an id, moves it there and builds up to it, by the mode (decision 0018) |
 | `/pr` | `built → review → dev` | prepares the PR text; reads comments and drafts replies |
-| `/release` | `dev → done` | `--plan` composes a release; `--close` checks the gate and prepares the PR to `main` |
+| `/release` | `dev → done` | bare, the map of the open releases in the order of the track, drawn by the script, each with an id, `L1`, that never changes (F271); `--plan` composes a release; `--close` checks the gate and prepares the PR to `main` |
 | `/test-notes` | notes → `todo` | triages the notes of a hand test into the plan; never builds |
 | `/note` | nothing | keeps a loose note, on this machine only, for the next `/test-notes`; bare, lists the ones waiting |
 | `/pack` | nothing bare; `todo → built` with an id | the table of the open release, a line for each pack, drawn by the script and the same in every screen (F232); with none cut, or `/pack new`, the next release cut into packs ready to run, written in the roadmap with the author's yes, `/pack yes`, and the same until it closes (F231, decision 0030): what waits for each other or touches the same files goes together (F213). Each has an id, the one of the roadmap (F223), a name and a story (F218); a graph and the pipelines, each a way to run them all with a letter of its own (F219, F228), help to choose, with one suggestion (F222); `/pack P1` runs that pack only, by `/feature` (F224), and ends with the table, its line done and the next one marked; `/pack P1 --show` opens a line, its graph and its story, and builds nothing (F233). `semi` and `auto` end each pack with the same table |
@@ -229,6 +229,7 @@ skills/flow/scripts/release/ what a version owes others and what proves it: the 
   proof.py                   what proves a version: the hand tests of the author, and of who uses a library
   keep.py                    the last closed version, kept (F256, decision 0034): whether `stable` has it, read from git; the commit that was tested;
                              the merge and the tag with no checkout, in a repo with no remote
+  map.py                     the map of the open releases (F271), and the ids it writes when asked
   asks.py                    the requests between the projects of a workspace, read from both plans
   rc.py                      the rc of a library (P59): the tags `v<version>-rc<n>` the author cut, the verdict of who uses it
 skills/flow/scripts/step/    the next step: what each effort turns on, what the project keeps, and the step itself

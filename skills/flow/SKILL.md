@@ -218,7 +218,7 @@ With no argument, show this table:
 | `/feature [ids]` | `todo → built` | a plan, your yes, the build of the batch, local commits; with no id, the next of the list | `--verify`, `--release` |
 | `/leap [id]` | the pointer; `todo → dev` | bare, the track; with an id, moves the pointer of the release there and builds up to it, one by one or all by the mode | `--dont-ask`, the flags of `/feature` |
 | `/pr` | `built → review → dev` | the PR text for you to open; reads comments and drafts replies | `merge <id>` |
-| `/release` | `dev → done` | where the release stands; `--plan` composes one, `--close` checks the gate | `--plan`, `--close` |
+| `/release` | `dev → done` | the map of the open releases, and the next one; `/release L2` opens one, `--plan` composes one, `--close` checks the gate | `ids`, `--plan`, `--close` |
 | `/test-notes <notes>` | notes → `todo` | triages the notes of your hand test; builds nothing | |
 | `/note [text]` | — | keeps one loose note while Flow works, word for word; bare, the ones waiting. `/test-notes` triages them | |
 | `/pack [P1]` | — bare; `todo → built` with an id | the table of the open release, a line for each pack, and the one to build next. With none cut, or `/pack new`: the next release in packs, and the pipelines that run them all, with one suggestion; `/pack yes` writes them in the plan. `/pack P1` runs that pack only, and ends with the table updated | `--show` (opens it, builds nothing), `--delegate`, `--subagents`, those of `/feature` |
@@ -332,8 +332,8 @@ files the repo already keeps (in `.claude/` or `docs/`), and a workspace above. 
    author can change one field instead of the preset. A library other projects depend on is worth
    `ship: pr` even when its author is alone: the PRs are the history its users read.
 1. **`.claude/flow.json`**, from the preset: title (with an emoji the user may change), `ids` (letters
-   for the areas the user names; default `F` for features and `T` for tools and process; never `R` or
-   `P`, which name requests and packs), the version file the repo already has (none → `VERSION`, born `0.0.0`: the first piece that enters `dev` makes it `0.0.1`), the hand-test item
+   for the areas the user names; default `F` for features and `T` for tools and process; never `R`,
+   `P` or `L`, which name requests, packs and releases), the version file the repo already has (none → `VERSION`, born `0.0.0`: the first piece that enters `dev` makes it `0.0.1`), the hand-test item
    (`T1`), `git` true when the docs are committed, `branches` (the names the repo uses; propose `dev`
    and `main`), `provider` (`github` only when `gh` is installed and the remote is GitHub; else `none`,
    and say what `/pr` will leave to the author), `uses` (each submodule or vendored checkout that is a
@@ -354,7 +354,7 @@ files the repo already keeps (in `.claude/` or `docs/`), and a workspace above. 
    A new project also gets here the recipe the start picked, with its `.flow/layers.toml` (F237); a repo with code does not.
 3. **`docs/ROADMAP.md`** and **`docs/CHECKLIST.md`** when missing, with the tables the script reads, their headers in
    the project's language (`headers` of `flow.py --words`; in English they are):
-   `| Release | Packs | What the author sees |`, `| Id | Pack | Features | Release |`,
+   `| Release | Packs | What the author sees | Id |`, `| Id | Pack | Features | Release |`,
    `| Id | Item | Release |` in the roadmap; `| Id | Feature | Depends on | State | Proof |` in the
    checklist, with the hand-test item `T1` open.
 4. **The integration branch**, in every preset that names one, when it does not exist: after the commit with the files above,

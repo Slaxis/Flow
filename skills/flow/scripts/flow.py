@@ -157,6 +157,7 @@ from project.project import DEFAULTS, Project
 from project.releases import WORDS, named as named_release, uncut
 from project.version import versions_in
 from project.workspace import WORKSPACE, Workspace
+from release import map as release_map
 from release.keep import NotKept, keep, some, unkept, went_on, what_was_tested
 from release.rc import proof, proof_lines, verdict_lines, verdicts
 from health.satisfaction import counts, hand_test, instruction_quality, notes_line, parse_notes, quality_line, satisfaction, satisfaction_line
@@ -385,6 +386,18 @@ def cmd_pack(args, now: Plan) -> None:
     else:
         proposal.drop(p)
     print("\n".join(screen))
+
+
+def cmd_map(args, now: Plan) -> None:
+    """The map of the releases (F271); with `--fix`, the ones with no id get theirs first."""
+    if args.fix:
+        try:
+            done = release_map.number(now.project, now)
+        except ValueError as e:
+            sys.exit(f"flow: --map: {e}")
+        now = Plan.load(now.project)
+        print(release_map.numbered(done) + "\n")
+    print("\n".join([*release_map.view(now), "", next_line(now)]))
 
 
 def accepted(now: Plan) -> list[str]:
@@ -689,7 +702,7 @@ def cmd_header(args, now: Plan) -> None:
 # The option that calls each command. With more than one typed, the first of the table runs, so the order is
 # part of the behavior: --json comes after the commands that take it as their format.
 ANYWHERE = {"preset": cmd_preset, "workspace": cmd_workspace, "words": cmd_words}  # need no project
-COMMANDS = {"note": cmd_note, "case": cmd_case, "cases": cmd_cases, "roll": cmd_roll, "pack": cmd_pack, "split": cmd_split, "inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
+COMMANDS = {"note": cmd_note, "case": cmd_case, "cases": cmd_cases, "roll": cmd_roll, "pack": cmd_pack, "map": cmd_map, "split": cmd_split, "inbox": cmd_requests, "requests": cmd_requests, "top": cmd_top, "notes": cmd_notes, "canon": cmd_canon,
             "doctor": cmd_doctor, "quadrant": cmd_quadrant, "ledger": cmd_ledger, "energy": cmd_energy, "engine": cmd_engine, "turns": cmd_turns,
             "leap": cmd_leap, "keep": cmd_keep, "sync": cmd_sync, "config": cmd_config,
             "json": cmd_json, "auto": cmd_auto, "brief": cmd_brief, "prepare_auto": cmd_prepare_auto, "next": cmd_next}
@@ -761,6 +774,7 @@ def options() -> argparse.ArgumentParser:
     ap.add_argument("--note", nargs="?", const="", metavar="-")
     ap.add_argument("--pack", nargs="?", const="", metavar="RELEASE|new|-|yes|P1,P2")
     ap.add_argument("--show", action="store_true")
+    ap.add_argument("--map", action="store_true")
     ap.add_argument("--split", metavar="IDS")
     ap.add_argument("--notes", metavar="VERSION")
     ap.add_argument("--case", metavar="VERSION")

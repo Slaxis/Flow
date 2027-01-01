@@ -46,27 +46,7 @@
  "unknown": [],
  "releases": [
   {
-   "name": "A feira no bolso",
-   "features": 2,
-   "ids": [
-    "F4",
-    "F5"
-   ],
-   "sees": "planned · a lista no celular, mesmo sem internet",
-   "packs": [
-    [
-     "P3",
-     [
-      "F4",
-      "F5",
-      "F11"
-     ]
-    ]
-   ],
-   "dev": 2,
-   "done": 0
-  },
-  {
+   "id": "L4",
    "name": "Contas divididas",
    "features": 3,
    "ids": [
@@ -86,6 +66,28 @@
     ]
    ],
    "dev": 1,
+   "done": 0
+  },
+  {
+   "id": "L3",
+   "name": "A feira no bolso",
+   "features": 2,
+   "ids": [
+    "F4",
+    "F5"
+   ],
+   "sees": "planned · a lista no celular, mesmo sem internet",
+   "packs": [
+    [
+     "P3",
+     [
+      "F4",
+      "F5",
+      "F11"
+     ]
+    ]
+   ],
+   "dev": 2,
    "done": 0
   }
  ],

@@ -8,7 +8,7 @@ from pack.cut import open_of
 from pack.packview import call, clipped, known, plain_name
 from pack.round import waiting
 from pack.run import free, next_step
-from project.releases import open_rows
+from project.releases import called as release_called, open_rows
 from project.track import BUILT
 from sources.lang import T
 
@@ -87,8 +87,8 @@ def _waits(now, left: list[str], release: dict, requests: dict) -> list[str]:
 
 def view(now, release: dict, rows: list[dict]) -> list[str]:
     done = [r for r in rows if r["state"] == "done"]
-    title = T("table.title", name=release["name"], done=len(done), n=len(rows), built=sum(r["built"] for r in rows), all=sum(r["all"] for r in rows))
-    others = [r["name"] for r in open_rows(now) if r != release and r["packs"]]
+    title = T("table.title", name=release_called(release), done=len(done), n=len(rows), built=sum(r["built"] for r in rows), all=sum(r["all"] for r in rows))
+    others = [release_called(r) for r in open_rows(now) if r != release and r["packs"]]
     lost = release["lost"]
     if not rows:
         return [title, "", T("table.none")]

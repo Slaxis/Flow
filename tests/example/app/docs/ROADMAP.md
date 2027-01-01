@@ -2,12 +2,12 @@
 
 ## Releases
 
-| Release | Packs | O que o autor vê |
-|---|---|---|
-| 0.1.0 A lista | P1 | harvested · a lista de compras, item por item |
-| 0.2.0 Os preços | P2 | harvested · o preço de cada item e o total da feira |
-| A feira no bolso | P3 | planned · a lista no celular, mesmo sem internet |
-| Contas divididas | P4 | harvested · o total dividido entre quem foi à feira |
+| Release | Packs | O que o autor vê | Id |
+|---|---|---|---|
+| 0.1.0 A lista | P1 | harvested · a lista de compras, item por item | L1 |
+| 0.2.0 Os preços | P2 | harvested · o preço de cada item e o total da feira | L2 |
+| A feira no bolso | P3 | planned · a lista no celular, mesmo sem internet | L3 |
+| Contas divididas | P4 | harvested · o total dividido entre quem foi à feira | L4 |
 
 ## Packs
 

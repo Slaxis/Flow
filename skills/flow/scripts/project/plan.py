@@ -11,6 +11,7 @@ from project.version import project_version, version
 from sources.lang import names
 
 PACK = re.compile(r"^P\d+$")
+RELEASE_ID = re.compile(r"L[1-9][0-9]*")
 STATES = ["todo", "doing", "built", "review", "dev", "done"]
 REQUEST = re.compile(r"^R\d+$")
 STORY = {"icon": "icon", "what": "told", "first": "order", "end": "end", "test": "by_hand"}  # a field of a story → its column
@@ -59,10 +60,12 @@ def _read_packs(p: Project, header: list[str], rows: list[list[str]], road: dict
 
 
 def _read_releases(p: Project, header: list[str], rows: list[list[str]], road: dict) -> None:
+    at = column(header, "Id")
     for r in rows:
         if r and r[0]:
+            k = r[at].strip("`* ").upper() if at is not None and len(r) > at else ""
             ps = [x.upper() if PACK.match(x.upper()) else x for x in map(str.strip, r[1].split(",")) if x] if len(r) > 1 else []
-            road["releases"].append({"name": r[0], "packs": ps, "sees": r[2] if len(r) > 2 else ""})
+            road["releases"].append({"name": r[0], "packs": ps, "sees": r[2] if len(r) > 2 and at != 2 else "", "id": k if RELEASE_ID.fullmatch(k) else ""})
 
 
 def _read_stories(p: Project, header: list[str], rows: list[list[str]], road: dict) -> None:
@@ -147,6 +150,14 @@ def is_closed(name: str) -> bool:
     return bool(version(name.split(" ")[0]))
 
 
+def _in_turn(releases: list[dict], packs: dict, state: dict, track: list[str], hands: dict) -> list[dict]:
+    """The releases in the order they will be built (F271): by the first feature each still has to build on the track. The others, built
+    or off the track, come after, in the order of the roadmap, which is also the order of a plan with no track."""
+    at = {i: n for n, i in reversed(list(enumerate(track))) if state.get(i) in ("todo", "doing") and i not in hands}
+    first = lambda r: min((at[f] for k in r["packs"] for f in packs.get(k, {}).get("features", []) if f in at), default=len(track))
+    return sorted(releases, key=lambda r: first(r) if is_open(r["name"]) else len(track))
+
+
 def _open_releases(releases: list[dict], packs: dict, state: dict, hands: dict) -> list[dict]:
     """Each with what it has to build: what only the author can finish holds no release."""
     out = []
@@ -155,7 +166,7 @@ def _open_releases(releases: list[dict], packs: dict, state: dict, hands: dict) 
             continue
         feats = [f for k in r["packs"] for f in packs.get(k, {}).get("features", []) if f not in hands]
         if feats or any(k in packs for k in r["packs"]):  # one whose packs all wait to be unfolded is open too (F210)
-            out.append({"name": r["name"], "features": len(feats), "ids": feats, "sees": r.get("sees", ""),
+            out.append({**({"id": r["id"]} if r.get("id") else {}), "name": r["name"], "features": len(feats), "ids": feats, "sees": r.get("sees", ""),
                         "packs": [(k, packs.get(k, {}).get("features", [])) for k in r["packs"]],
                         "dev": sum(1 for f in feats if state.get(f) in ("dev", "done")),
                         "done": sum(1 for f in feats if state.get(f) == "done")})
@@ -196,6 +207,7 @@ class Plan(dict):
         states, proofs, names, deps = _read_checklist(project, rev)
         hands = yours.of(deps, project.hand)  # only the author's word finishes one, which takes the mark out (F259)
         state = {i: "todo" if i in hands else "done" if i in road["closed_in"] else states.get(i, "todo") for i in road["items"]}
+        road["releases"] = _in_turn(road["releases"], road["packs"], state, road.get("track", {}).get("ids", []), hands)
         plan = cls(project, {
             "version": project_version(project.read("version", rev)),
             "state": dict(sorted(state.items(), key=lambda kv: _order(kv[0]))),

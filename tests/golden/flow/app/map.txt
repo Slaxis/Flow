@@ -1,0 +1,10 @@
+### 🗺️ 🧺 Feira · 2 releases abertos
+
+| | Id | Release | O que se nota | Pronto |
+|---|---|---|---|:-:|
+| ▶️ próximo | L4 | **Contas divididas** | o total dividido entre quem foi à feira | 1/3 |
+| 🧪 testar | L3 | A feira no bolso | a lista no celular, mesmo sem internet | 2/2 |
+
+- 3 features a construir não estão em release nenhum.
+
+👉 `/flow` · vai rodar `/feature [T2] --dont-ask --subagents --verify`: o teste da v0.2.3 pediu correções: termina o que está em andamento; A feira no bolso espera o teste seguinte.

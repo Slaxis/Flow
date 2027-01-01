@@ -1,7 +1,7 @@
 ---
 name: release
-description: Plan, follow and close a release of a Flow project. --plan composes the next release (from packs given from above, or harvested from what is in dev); bare shows where a release stands; --close checks the gate (the scope in dev, the author's hand test of the dev build), opens the PR from the integration branch to the stable one, and with --act merges it and tags the version. A release closes only after the author tests it by hand. Use when the user runs /release, asks what goes in the next version, what is missing for a version, whether it can ship, or to close or tag a release.
-argument-hint: "[release] [--plan | --close] [--act] [--tracker]"
+description: Plan, follow and close a release of a Flow project. --plan composes the next release (from packs given from above, or harvested from what is in dev); bare shows the map of the open releases, in order, and which comes next; with an id (/release L2) it shows where that one stands; --close checks the gate (the scope in dev, the author's hand test of the dev build), opens the PR from the integration branch to the stable one, and with --act merges it and tags the version. A release closes only after the author tests it by hand. Use when the user runs /release, asks which releases are open or what comes after this one, what goes in the next version, what is missing for a version, whether it can ship, or to close or tag a release.
+argument-hint: "[L1 | ids] [--plan | --close] [--act] [--tracker]"
 ---
 
 # /release
@@ -12,9 +12,22 @@ Read `${CLAUDE_SKILL_DIR}/../flow/contract.md` first, then `.claude/flow.md`. Th
 A release has a name and no number while it is open ("A banda"); it takes the version the integration
 branch is at when it closes, and its row in the Releases table starts with that number ("0.4.0 A banda").
 
-## Bare: where it stands
+It also has an id, `L1`, the last column of that table (F271): written once, never changed by the order nor by the close, and typed in place of the
+name wherever a release is named (`/release L2`, `/pack L2`).
 
-`FLOW --sync`, then `FLOW`. For the named release (or the first open one): `FLOW --pack "<release>"`, pasted as it prints (the
+## Bare: what comes next
+
+**`FLOW --map`** prints the map (F271): every open release, one line each, in the order they will be built, the next one marked, and
+what no release holds. Paste it as it prints and stop: it is of the script, never drawn by hand, and its last line is the only suggestion.
+When it says that several are half built, and the author asks: everything a project builds goes into one `dev`, so what they test and publish
+carries all of them; one release in work at a time and the others in line is what makes a release small enough to test.
+
+**`/release ids`** → `FLOW --map --fix`, pasted as it prints: it writes the ids the open releases lack, and nothing else. Typing it is the yes; never
+run it by yourself in a project whose releases have none. Commit it as the project commits its plan.
+
+## `<release>`, by its id or its name: where it stands
+
+`FLOW --sync`, then `FLOW`, then `FLOW --pack "<release>"`, pasted as it prints (the
 table of `/pack`), then what is in `dev`, what is still `todo` or `doing`, whether the hand test of the current dev
 version is recorded, and what waits for the author. End with `FLOW --next`.
 
@@ -32,8 +45,8 @@ Composes the next release, as a proposal the author accepts or cuts.
   → a remedy is due and was not accepted: answer it before composing, as `/flow doctor` says. Accepted, its items
   are at the head of the track and their pack is the first of this release, before the author's packs. One remedy
   per release. Refused, say so in one line with the plan: the alert goes on.
-- Write, after a yes: the row in the Releases table (`| Release | Packs | What the author sees |`), with its
-  origin, and the release of each pack; the checklist sections of its packs, one line per feature with
+- Write, after a yes: the row in the Releases table (`| Release | Packs | What the author sees | Id |`), with its
+  origin and the next `L` of the table (a table with no `Id` column stays so), and the release of each pack; the checklist sections of its packs, one line per feature with
   its proof (how we will know it works). With `--tracker`, the release's items on the tracker; without
   it, the list under **Tracker (you apply)**.
 

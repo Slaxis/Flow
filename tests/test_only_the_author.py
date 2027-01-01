@@ -13,13 +13,13 @@ SAID = "publicar o jogo num site, com uma conta sua"
 
 
 class OnlyTheAuthor(packs_of.Written):
-    def plan(self, f1="dev", f2=("todo", f"F1, {HAND}"), f3=("todo", ""), mode="auto", releases=(("Casa", "P1"),), packs=None, explain="short"):
+    def plan(self, f1="dev", f2=("todo", f"F1, {HAND}"), f3=("todo", ""), mode="auto", releases=(("Casa", "P1"),), packs=None, explain="short", **cfg_more):
         self.write({"F1": (f1, ""), "F2": f2, "F3": f3},
                    packs or [("P1", "Publicar", "F1, F2", "Casa"), ("P2", "Som", "F3", "")], list(releases), mode)
         self.check.write_text(self.check.read_text(encoding="utf-8").replace("nome F2", "o jogo na internet"), encoding="utf-8")
         (self.dir / "VERSION").write_text("0.1.0\n", encoding="utf-8")
         cfg = self.dir / ".claude" / "flow.json"
-        cfg.write_text(json.dumps({**json.loads(cfg.read_text(encoding="utf-8")), "explain": explain}), encoding="utf-8")
+        cfg.write_text(json.dumps({**json.loads(cfg.read_text(encoding="utf-8")), "explain": explain, **cfg_more}), encoding="utf-8")
 
     def step(self):
         return json.loads(self.flow("--auto"))
@@ -89,7 +89,7 @@ class OnlyTheAuthor(packs_of.Written):
             self.assertIn(SAID, self.flow("--next"))
             self.assertNotIn("/feature", self.flow("--next"))
         self.assertEqual(self.step()["kind"], "yours")
-        self.assertIn("| ⏳ esperando | Som (P2) | nome F3 | 0/1 | Publicar (P1) |", self.flow("--pack"), "the table says what it waits for")
+        self.assertIn("| ⏳ esperando | Som (P2) | nome F3 | 0/1 | ✋ o jogo na internet (F2) |", self.flow("--pack"), "the table says what it waits for")
 
     def set_cfg_mode(self, mode):
         cfg = self.dir / ".claude" / "flow.json"
@@ -100,6 +100,12 @@ class OnlyTheAuthor(packs_of.Written):
         table = self.flow("--pack")
         self.assertIn(f"| ✋ com você | Publicar (P1) | o jogo na internet | 0/0 | {SAID} |", table)
         self.assertIn("0 de 2 packs", table)
+
+    def test_a_pack_held_by_the_part_of_the_author_in_it_does_not_wait_for_itself(self):
+        self.plan(f1="dev", f2=("todo", HAND), f3=("todo", "F2"), packs=[("P1", "Publicar", "F1, F2, F3", "Casa")])
+        row = next(line for line in self.flow("--pack").splitlines() if "(P1) |" in line)
+        self.assertIn("| ✋ o jogo na internet (F2) |", row)
+        self.assertNotIn("(P1)", row.split("|")[5])
 
     def test_nothing_is_guessed_from_the_words_of_an_item(self):
         self.plan(f2=("todo", "F1"))

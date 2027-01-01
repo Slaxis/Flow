@@ -4,6 +4,8 @@ import os
 import sys
 from collections import defaultdict
 
+from .files import nearest
+
 
 def py_module_name(root, rel):
     """The module name by Python's rule: it goes up while there is an __init__.py."""
@@ -125,5 +127,4 @@ def py_resolve(imp, rel, names, paths):
     if not found:
         parts = name.split(".")
         found = next(([c] for n in range(len(parts), 0, -1) if (c := ".".join(parts[:n])) in names), [])
-    # homonyms: it prefers the one of the same root as the importer
-    return [max(names[c], key=lambda f: len(os.path.commonprefix([f, rel]))) for c in found]
+    return [nearest(names[c], rel) for c in found]

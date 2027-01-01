@@ -38,6 +38,18 @@ class Repo(test_objects.ObjectsTest):
         return {(a, b) for a, to in edges.items() for b in to}
 
 
+class NearestTest(Repo):
+    """Of two files that answer for one name, the nearest by folders, never by letters: `boot` is no nearer to `board/`."""
+    def test_it_is_the_one_beside_then_the_one_with_more_folders_in_common(self):
+        for files, rel, near in ((("game/board/util", "game/util"), "game/boot", "game/util"), (("game/util", "game/hand/util"), "game/hand/card", "game/hand/util"),
+                                 (("gamma/util", "game/lib/util"), "game/hand/card", "game/lib/util")):
+            for ext, made, use in ((".py", "X = 1\n", "import util\n"), (".js", "const util = 1;\n", "go(util);\n")):
+                with self.subTest(f"{rel}{ext}"), tempfile.TemporaryDirectory() as tmp:
+                    self.root = Path(tmp)
+                    shown = {"index.html": page(*(f + ext for f in files), rel + ext)}
+                    self.assertEqual(self.links({**shown, **{f + ext: made for f in files}, rel + ext: use}), {(rel + ext, near + ext)})
+
+
 class GitTest(Repo):
     def test_a_repo_git_refuses_to_open_is_not_one_with_no_commits(self):
         self.write({"a/x.py": "X = 1\n"})

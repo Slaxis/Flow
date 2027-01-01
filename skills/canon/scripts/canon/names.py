@@ -1,8 +1,9 @@
 """The names a plain script declares for the others and the ones it uses of them (F249), by the patterns of the language (`page` of its
 file). A pattern is no parser: in doubt, a name is no link."""
-import os
 import re
 from collections import defaultdict
+
+from .files import nearest
 
 NAME = r"[A-Za-z_$][\w$]*"
 # A name used, and what is taken from it: never what comes after a dot, unless it is a spread, nor a private name (`#deck`).
@@ -84,4 +85,4 @@ class Names:
         own = bound(self.code[rel], self.rule) | names
         shared = {n for n in own if rel in self.by.get(n, ()) and len(self.by[n]) > 1}  # `var App = App || {}`, in each file
         wanted = used(self.code[rel], own - shared) - shared - things
-        return {max(self.by[n], key=lambda f: len(os.path.commonprefix([f, rel]))) for n in wanted if n in self.by} - {rel}
+        return {nearest(self.by[n], rel) for n in wanted if n in self.by} - {rel}

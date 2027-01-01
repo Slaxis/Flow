@@ -32,16 +32,25 @@ COUNTED = ("approve", "expand", "correct", "demand", "fixed", "conflicts")
 def _well_counted(line: dict) -> bool:
     """Whether what the commands count is a number: the counts of any line, and by its kind the fates and the score of a hand test
     (F135), or the reviews of a batch (F242)."""
-    numbers = lambda found: all(isinstance(n, (int, float)) for n in found)
-    group = lambda key: line[key] if line.get(key) else {}
-    texts = lambda found: all(isinstance(v, str) for v in found)
-    if not (isinstance(case := line.get("case", {}), dict) and texts(case.values())):  # F234: what was played in a hand test, name by name
+    if not (isinstance(case := line.get("case", {}), dict) and _texts(case.values())):  # F234: what was played in a hand test, name by name
         return False
-    counts = group("fates" if line.get("kind") == "notes" else "hostile")
-    if not (isinstance(counts, dict) and numbers(line.get(k, 0) for k in COUNTED) and numbers(counts.values())):
-        return False
-    return line.get("kind") != "notes" or numbers([line.get("notes", 0), line.get("satisfaction") or 0]) \
-        and isinstance(named := line.get("round") or [], list) and isinstance(group("ideas"), dict) and texts(named)
+    notes = line.get("kind") == "notes"
+    counts = line.get("fates" if notes else "hostile") or {}
+    return isinstance(counts, dict) and _numbers([*(line.get(k, 0) for k in COUNTED), *counts.values()]) and (not notes or _well_noted(line))
+
+
+def _well_noted(line: dict) -> bool:
+    """Of a hand test, its score, and the names of its round and of its ideas."""
+    return _numbers([line.get("notes", 0), line.get("satisfaction") or 0]) and isinstance(line.get("ideas") or {}, dict) \
+        and isinstance(named := line.get("round") or [], list) and _texts(named)
+
+
+def _numbers(found) -> bool:
+    return all(isinstance(n, (int, float)) for n in found)
+
+
+def _texts(found) -> bool:
+    return all(isinstance(v, str) for v in found)
 
 
 def read_ledger(p) -> tuple[list[dict], list[int]]:

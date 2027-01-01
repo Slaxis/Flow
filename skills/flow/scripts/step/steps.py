@@ -276,9 +276,14 @@ def auto_step(now: Plan, go: bool = False, typed: dict[str, bool] | None = None,
     ask = st.pop("ask", None)
     if p.mode == "semi":
         _wait_for_yes(st, ask, go)
+    return _told(now, st)
+
+
+def _told(now: Plan, st: dict) -> dict:
+    """The step with what the author reads beside it: what is theirs to do, where it is in the cycle, and why it stops."""
     if st["stop"] and st["kind"] not in ("yours", "keep") and (line := yours.line(now)):
         st["yours"] = line
-    if p.cfg.get("explain") in ("plain", "result"):
+    if now.project.cfg.get("explain") in ("plain", "result"):
         st["where"] = where(st["kind"], st["run"])
         if st["stop"]:
             st["explain"] = T(f"explain.{st['kind']}")
@@ -423,6 +428,11 @@ def _auto_step(now: Plan, one: bool = False) -> dict:
     if pl["dev"] and not now.author_holds():
         return _step("/feature --release --dont-ask", False, T("auto.compose_dev", n=len(pl["dev"])),
                      kind="build")
+    return _nothing_to_build(now)
+
+
+def _nothing_to_build(now: Plan) -> dict:
+    """What is left is the author's: something only they can finish, or the ideas."""
     if what := yours.said(now):
         return _step(None, True, T("auto.yours", what=what), kind="yours")
     return _step(None, True, T("auto.empty"), kind="empty")

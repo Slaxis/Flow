@@ -37,16 +37,25 @@ def _coming(p, now, release: dict, packs: list[str], requests: dict) -> list[str
     return [k for k in packs if free(now, k, requests)][:1]
 
 
+def _state(now, k: str, left: list[str], yours: list[str]) -> str:
+    if k in now.twice:
+        return "waiting"
+    if not now["all_packs"][k]["features"]:
+        return "empty"
+    if not left:
+        return "yours" if yours else "done"
+    return "doing" if any(now["state"].get(i) == "doing" for i in left) else "waiting"
+
+
 def _line(now, k: str, release: dict, requests: dict, gone: list[str]) -> dict:
     mine = now.planned([f for f in now["all_packs"][k]["features"] if f in now["state"]])
     unbuilt = open_of(now, k)
     left = [i for i in unbuilt if i not in gone]
-    doing = any(now["state"].get(i) == "doing" for i in left)
-    twice = k in now.twice
     yours = [now.yours[i] or _name(now, i) for i in now["all_packs"][k]["features"] if i in now.yours]
-    state = "waiting" if twice else "empty" if not now["all_packs"][k]["features"] else ("yours" if yours else "done") if not left else "doing" if doing else "waiting"
+    state = _state(now, k, left, yours)
+    waits = {"waiting": lambda: [T("table.twice")] if k in now.twice else _waits(now, left, release, requests), "yours": lambda: yours}
     return {**known(now, k), "name": plain_name(now["all_packs"][k]["name"]), "state": state, "built": len(mine) - sum(i in unbuilt for i in mine), "all": len(mine), "gets": _gets(now, k, mine),
-            "waits": [T("table.twice")] if twice else _waits(now, left, release, requests) if state == "waiting" else yours if state == "yours" else []}
+            "waits": waits.get(state, list)()}
 
 
 def _gets(now, k: str, mine: list[str]) -> str:

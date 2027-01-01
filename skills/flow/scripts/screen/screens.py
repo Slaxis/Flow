@@ -73,6 +73,18 @@ def light(n: int, limit: int | None) -> str:
     return " 🔴" if n > limit else " 🟡" if n == limit else ""
 
 
+def _release_lines(now: Plan) -> list[str]:
+    """The open releases: how far each is, or that it waits to be detailed."""
+    out = []
+    for r in now["releases"]:
+        if not r["features"] and now.to_unfold(r):
+            out.append(T("header.to_detail", name=r["name"]))
+            continue
+        out.append(T("header.release", name=r["name"], done=r["done"], all=r["features"])
+                   + (T("header.in_dev", n=r["dev"]) if now.project.integration else "") + f" · {_bar(r['done'], r['features'], 8)}")
+    return out
+
+
 def header(now: Plan, before: dict | None = None) -> list[str]:
     p = now.project
     done, planned = len(now["done"]), len(now["features"])
@@ -90,13 +102,7 @@ def header(now: Plan, before: dict | None = None) -> list[str]:
     parts = [f"{ICON['todo']} {len(pl['todo'])} todo"]
     parts += [f"{ICON[s]} {len(pl[s])} {s}{light(len(pl[s]), p.limits.get(s))}" for s in shown]
     out += [] if p.result_only else [" · ".join(parts)]
-    for r in now["releases"]:
-        if not r["features"] and now.to_unfold(r):
-            out.append(T("header.to_detail", name=r["name"]))
-            continue
-        out.append(T("header.release", name=r["name"], done=r["done"], all=r["features"])
-                   + (T("header.in_dev", n=r["dev"]) if p.integration else "") + f" · {_bar(r['done'], r['features'], 8)}")
-    out += track_header(now) + [line for line in [yours.line(now)] if line]
+    out += _release_lines(now) + track_header(now) + [line for line in [yours.line(now)] if line]
     sat = satisfaction_line(satisfaction(p))
     if sat and not p.result_only:
         out.append(sat)

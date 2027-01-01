@@ -112,6 +112,17 @@ class PageTest(Repo):
         self.assertEqual(self.links({"index.html": page("a.js", "b.js"), "a.js": "const card = 1;\nfunction draw() {}\nconst deck = [];\n",
                                      "b.js": "const all = [1].map((card) => card);\nall.draw();\nconst x = { deck: 2 }; // draw()\nconst s = 'draw()';\n"}), set())
 
+    def test_a_method_or_a_field_a_class_declares_is_no_use_of_a_global(self):
+        for made, body in (("function draw() {}", "draw() {\n    return 1;\n  }"), ("function draw() {}", "static async draw(a = top(1)) { return 1; }"),
+                           ("const size = 4;", "size = 1;"), ("const size = 4;", "color = 2\n  size"), ("const size = 4;", "size: number = 1;")):
+            with self.subTest(body):
+                self.assertEqual(self.links({"index.html": page("a.js", "b.js"), "a.js": made + "\n", "b.js": f"class Card {{\n  {body}\n}}\n"}), set())
+
+    def test_what_a_class_computes_or_calls_is_still_a_use(self):
+        for body in ("wide = size;", "wide = 2 *\n    size;", "grow() {\n    size = 5;\n  }", "size = size + 1;", "size(a = size) { return a; }"):
+            with self.subTest(body):
+                self.assertEqual(self.links({"index.html": page("a.js", "b.js"), "a.js": "let size = 4;\n", "b.js": f"class Card {{\n  {body}\n}}\n"}), {("b.js", "a.js")})
+
     def test_a_name_in_a_template_or_a_spread_is_one(self):
         self.assertEqual(self.links({"index.html": page("a.js", "b.js", "c.js"), "a.js": "const WORDS = { hi: 1 };\nconst MORE = [];\n",
                                      "b.js": "document.title = `say ${WORDS.hi}`;\n", "c.js": "document.x = [...MORE];\n"}), {("b.js", "a.js"), ("c.js", "a.js")})

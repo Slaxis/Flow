@@ -8,6 +8,12 @@ NAME = r"[A-Za-z_$][\w$]*"
 # A name used, and what is taken from it: never what comes after a dot, unless it is a spread.
 USE = re.compile(rf"(?<![\w$])(?:(?<=\.\.\.)|(?<!\.))(?:(?:window|globalThis|self)\.)?({NAME})(?:\s*\??\.\s*({NAME}))?(\s*:)?")
 
+# A method where it is declared: its name, what it gets and its body. A call has no body.
+METHOD = re.compile(rf"{NAME}\s*\((?:[^()]|\([^()]*\))*\)\s*\{{")
+CLASS = re.compile(r"\bclass\b(?:[^{}();]|\([^()]*\))*\{")
+# A field at the start of a member of a class, after the words that may come before it.
+FIELD = re.compile(rf"(?:(?:static|readonly|public|private|protected|declare)\s+)*({NAME})\s*(?:=(?![=>])|[;:}}?!]|\n|$)")
+
 
 def bare(text, lang):
     """The code with no string and no comment; of a template, only what it computes."""
@@ -30,11 +36,31 @@ def bound(text, rule):
     return {n for g in groups for n in re.findall(NAME, re.sub(r"=[^,]*", "", g))}
 
 
+def fields(text):
+    """Where a class declares each of its fields: the start of a member, with no bracket open but the one of the class."""
+    at = set()
+    for head in CLASS.finditer(text):
+        depth, starts = 0, True
+        for i in range(head.end(), len(text)):
+            c = text[i]
+            if starts and depth == 0 and not c.isspace():
+                at.update([m.start(1)] if (m := FIELD.match(text, i)) else [])
+                starts = False
+            depth += (c in "{([") - (c in "})]")
+            if depth < 0:
+                break
+            if depth == 0 and (c in ";}" or c == "\n" and re.search(r"[\w$)\]\"'`]\s*$", text[max(head.end(), i - 80):i])):
+                starts = True
+    return at
+
+
 def used(text, own=frozenset()):
-    """The names a code uses that are not its own, and the things it takes from them; a key of an object is no use."""
-    out = set()
+    """The names a code uses that are not its own, and the things it takes from them; a key of an object is no use, and
+    neither is the name of a method or of a field where a class declares it."""
+    out, made = set(), fields(text)
     for m in USE.finditer(text):
-        if m[1] in own or (m[3] and text[max(0, m.start() - 80):m.start()].rstrip()[-1:] in ("{", ",")):
+        if m[1] in own or (m[3] and text[max(0, m.start() - 80):m.start()].rstrip()[-1:] in ("{", ",")) \
+                or m.start(1) in made or METHOD.match(text, m.start(1)):
             continue
         out.update({m[1], f"{m[1]}.{m[2]}"} if m[2] else {m[1]})
     return out

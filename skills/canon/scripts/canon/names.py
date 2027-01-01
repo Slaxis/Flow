@@ -18,7 +18,9 @@ FIELD = re.compile(rf"(?:(?:static|readonly|public|private|protected|declare)\s+
 def bare(text, lang):
     """The code with no string and no comment; of a template, only what it computes."""
     def left(m):
-        return " ".join(bare(x, lang) for x in re.findall(r"\$\{([^{}]*)\}", m[0])) if m[0][0] == "`" else '""'
+        if m[0][0] == "`":
+            return " ".join(bare(x, lang) for x in re.findall(r"\$\{([^{}]*)\}", m[0]))
+        return '""' if m[0][0] in "\"'" else " "  # a comment is no value: what comes after it comes after what was before
     for pattern in lang.get("strings", ()):
         text = re.sub(pattern, left, text)
     return text

@@ -127,6 +127,11 @@ class PageTest(Repo):
         self.assertEqual(self.links({"index.html": page("a.js", "b.js"), "a.js": "const deck = [];\n",
                                      "b.js": "class Hand {\n  constructor() { this.#deck.push(1); }\n}\n"}), set())
 
+    def test_a_key_after_a_comment_is_no_link(self):
+        for said in ("// the cards\n", "/* the cards */"):
+            with self.subTest(said):
+                self.assertEqual(self.links({"index.html": page("a.js", "b.js"), "a.js": "const deck = [];\n", "b.js": f"const x = {{\n  {said}  deck: 2,\n}};\n"}), set())
+
     def test_a_name_in_a_template_or_a_spread_is_one(self):
         self.assertEqual(self.links({"index.html": page("a.js", "b.js", "c.js"), "a.js": "const WORDS = { hi: 1 };\nconst MORE = [];\n",
                                      "b.js": "document.title = `say ${WORDS.hi}`;\n", "c.js": "document.x = [...MORE];\n"}), {("b.js", "a.js"), ("c.js", "a.js")})

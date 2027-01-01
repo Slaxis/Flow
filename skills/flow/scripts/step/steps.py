@@ -77,13 +77,18 @@ def _left_out(now: Plan) -> str:
     return T("close.left_out", ids=", ".join(now.out)) if now.out else ""
 
 
+def _tried(now: Plan) -> str:
+    """What the author tries: the build of the integration branch; with none, the version."""
+    return now.project.integration or f"v{now['version']}"
+
+
 def _packs(ids: list[str]) -> str:
     return T("packs", n=len(ids), ids=", ".join(ids))
 
 
 def _ready_hint(now: Plan, names: str, doing: list[str], todo: list[str]) -> str:
     """What a release that waits only for its test asks of the author, after what the last test said (F61)."""
-    dev, v = now.project.integration or "dev", now["version"]
+    dev, v = _tried(now), now["version"]
     build = f" [{', '.join(doing)}]" if doing else ""
     wait = proof_wait(now, doing + todo)
     if wait:  # a library that names provers: what its proof waits for (F113)
@@ -188,16 +193,11 @@ def _leap_step(now: Plan, one: bool = False) -> dict | None:
     built = [i for i in ids[:ids.index(to) + 1] if now["state"].get(i) in ("dev", "done") and i not in now["closed_in"]]
     inside = {i for r in now["releases"] for i in r["ids"]}
     waits = now.unfolding()  # composed, and one of its packs has no feature yet: the unfold is the step, not this one
-    if any(i not in inside for i in built) or (now.piles()["dev"] and not now.ready_releases() and not waits):
+    tried = now.piles()["dev"] if now.project.integration else built  # with no integration branch what is built is `done`
+    if any(i not in inside for i in built) or (tried and not now.ready_releases() and not waits):
         return _step("/feature --release" + ("" if one else " --dont-ask"), False,
                      T("leap.reached_compose", id=to), kind="build")
-    if now.project.integration or waits:
-        return None
-    # With no integration branch what is built is `done`, never in `dev`, until the release takes a version: the test
-    # is asked here, and nothing after the pointer starts.
-    if test_stage(now, []) == "close":
-        return _step("/release --close", True, T("leap.close", left=_left_out(now)) + _held(now.project, "auto.held"), kind="publish")
-    return _step(None, True, T("leap.reached_test", id=to, v=now["version"]), kind="test")
+    return None
 
 
 def _resumed(now: Plan, doing: list[str], why: str) -> dict:
@@ -316,7 +316,7 @@ def _release_step(now: Plan, ready: list[dict], todo: list[str], doing: list[str
     if wait:  # a library that names provers waits for them, not for notes typed here (F113)
         return _step(None, True, T("auto.proof_wait", wait=wait), kind="test")
     if stage == "test":
-        return _step(None, True, T("auto.test", dev=p.integration or "dev"), kind="test")
+        return _step(None, True, T("auto.test", dev=_tried(now)), kind="test")
     if stage == "yes":
         return _step(None, True, T("auto.yes", v=v, name=ready[0]["name"]), kind="test")
     if stage == "retest":

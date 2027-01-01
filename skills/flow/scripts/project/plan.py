@@ -235,10 +235,14 @@ class Plan(dict):
         return [i for i in ids if i not in self.project.hand]
 
     def ready_releases(self) -> list[dict]:
-        """The open releases whose features are all in dev and not all done: they wait for the hand test. A pack with
+        """The open releases whose features are all built: they wait for the hand test. A pack with
         no feature yet (an unfold underway) is work nobody built: its release is not ready (F70)."""
-        return [r for r in self["releases"] if r["features"] and r["dev"] == r["features"] > r["done"]
-                and not self.to_unfold(r)]
+        return [r for r in self["releases"] if self._built(r) and not self.to_unfold(r)]
+
+    def _built(self, r: dict) -> bool:
+        """Everything a release has is in dev, and not all done; with no integration branch what is built is `done`, and no version closed it (F241)."""
+        waits = r["features"] > r["done"] if self.project.integration else any(i not in self["closed_in"] for i in r["ids"])
+        return r["dev"] == r["features"] and waits
 
     @staticmethod
     def to_unfold(release: dict) -> list[str]:
@@ -250,7 +254,7 @@ class Plan(dict):
         before it has anything left to build (F210)."""
         left = False
         for r in self["releases"]:
-            if self.to_unfold(r) and r["dev"] == r["features"] and (r["features"] > r["done"] or not r["features"] and not left):
+            if self.to_unfold(r) and (self._built(r) or not r["features"] and not left):
                 return r["name"], self.to_unfold(r)
             left = left or r["dev"] < r["features"]
         return None

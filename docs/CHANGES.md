@@ -5,6 +5,7 @@ lines between the version you had and the new one.
 
 | Version | Ids | What you see |
 |---|---|---|
+| 0.20.33 | T109 | nothing changes in what Flow does. One invented wish went through the whole cycle twice, and nine places where Flow stops, contradicts itself or asks too much of who never programmed are in the plan |
 | 0.20.32 | T107 | nothing changes in what Flow does. The recipe of the web app was put to the test, and its page now says what came out: a small app costs more to begin and to change with it, not less, and does the same |
 | 0.20.31 | F238, F231, F232, F233 | `/pack` shows the table of the open release: a line for each pack, what is done, what comes next and what waits, and it comes back updated when a pack is built. The packs are now those of the roadmap: `/pack new` proposes, `/pack yes` writes, and a number means one pack only, so one of an old proposal is refused. `/pack P1 --show` opens a pack without building it. `semi` now stops for your yes at each pack. `/canon modularize` follows the recipe of the kind of project (today, the web app) |
 | 0.20.30 | F239, T103, F236, F237 | a new web app is born arranged: the plan of the start gains a line saying how, and the first piece comes in folders named after its subject. When a batch closes, Flow names with 🗂️ each file it left with two classes and each folder it left mixing subjects. The history the canon reads now follows a file that moved. The scripts of Flow moved into folders; every screen prints the same |

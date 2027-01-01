@@ -58,8 +58,8 @@ def loose(now) -> list[str]:
 
 def notices(sees: str) -> str:
     """What one will notice, from the words of the row, without where they came from, and short enough for a line."""
-    parts = sees.split(" · ")
-    while len(parts) > 1 and ORIGIN.fullmatch(parts[0].strip()):
+    parts = re.split(r"\s+·(?:\s+|$)", sees)
+    while parts and ORIGIN.fullmatch(parts[0].strip()):
         parts = parts[1:]
     said = " · ".join(parts).strip()
     said = VERSION.sub("", ASKED.sub("", said, count=1), count=1) if ASKED.match(said) or VERSION.match(said) else said

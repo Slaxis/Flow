@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from pack.cut import open_of
+from pack.round import settled
 from pack.run import current
 from project.page import Page
 from project.plan import read_road
@@ -71,6 +72,7 @@ def notices(sees: str) -> str:
 
 
 def view(now) -> list[str]:
+    now = settled(now)  # an idea let go by the approval holds no release
     rows, free = lines(now), loose(now)
     begun, bare, same = sum(r["begun"] for r in rows), sum(not r["id"] for r in rows), twice(now)
     title = T("releases.title", project=now.project.title, n=len(rows))

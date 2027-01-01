@@ -55,7 +55,7 @@ your test; `/flow cases` shows which cases were already played, read from your n
   define the system (requirement, code and tests). `/flow doctor` reads those measures across the releases and
   says when a remedy is due; the remedy (`/canon <remedy>`) proposes items for the plan, as the notes of your
   test do. When one is due every report says so, and `/flow` asks before starting anything new (in `auto` it
-  applies the first remedy). A no is kept and the alert goes on; at urgent a release closes only with your yes.
+  applies the first remedy). What could not be read is said so, with ⚪ and no number, and asks for no remedy. A no is kept and the alert goes on; at urgent a release closes only with your yes.
 - **The tree shows the modules.** Folders are the namespace, files are the objects: one class per file, named after it. Flow
   builds this way in every project, and when a batch closes a script names each file or folder that batch left otherwise. A new project of a kind Flow has a recipe for (today, a web app) is born in
   its folders, and the plan of the start says in one line how it is arranged; one that already grew is led there by the items of `/canon modularize`.

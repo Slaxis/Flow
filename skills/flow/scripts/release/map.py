@@ -16,7 +16,7 @@ from sources.lang import T
 WIDE = 100  # letters of what one notices
 BUILDING = ("next", "started", "later")
 # what the row says before it: where the release came from, its dates, the version it was thought for, and the words of who asked
-ORIGIN = re.compile(r"(planned|harvested)\b|\d{4}-\d\d-\d\d|v?\d+(\.\d+)+$")
+ORIGIN = re.compile(r"(planned|harvested|\d{4}-\d\d-\d\d)(\s*,.*)?|v?\d+(\.\d+)+")
 ASKED = re.compile(r'\[[DP]\][^":]*(?:"[^"]*"[^":]*)*:\s+')
 VERSION = re.compile(r"\(v?\d+(?:\.\d+)+\)\s*|v?\d+(?:\.\d+)+:\s+")
 
@@ -57,7 +57,7 @@ def loose(now) -> list[str]:
 def notices(sees: str) -> str:
     """What one will notice, from the words of the row, without where they came from, and short enough for a line."""
     parts = sees.split(" · ")
-    while len(parts) > 1 and ORIGIN.match(parts[0].strip()):
+    while len(parts) > 1 and ORIGIN.fullmatch(parts[0].strip()):
         parts = parts[1:]
     said = " · ".join(parts).strip()
     said = VERSION.sub("", ASKED.sub("", said, count=1), count=1) if ASKED.match(said) or VERSION.match(said) else said

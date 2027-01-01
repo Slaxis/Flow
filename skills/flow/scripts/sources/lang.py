@@ -6,12 +6,13 @@ tables, as that language writes them), the names of what the author or a skill t
 from __future__ import annotations
 
 import json
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 
 FOLDER = Path(__file__).resolve().parents[2] / "lang"
 FALLBACK = "en"  # the language of a project that names none and has no plan to tell it by
-_now: dict = {"code": None, "texts": {}}
+_now: dict = {"code": None, "texts": {}, "until": None}
 
 
 def languages() -> list[str]:
@@ -45,7 +46,18 @@ def T(key: str, /, **blanks) -> str:
     texts = _now["texts"]
     text = texts.get(f"{key}.one") if blanks.get("n") == 1 else None
     text = texts[key] if text is None else text
+    text = text.split(_now["until"])[0] if _now["until"] else text
     return text.format(**blanks) if blanks else text
+
+
+@contextmanager
+def until(mark: str):
+    """Inside it each text comes up to this mark of its own, cut before its blanks are filled: a name that holds the mark is whole."""
+    _now["until"] = mark
+    try:
+        yield
+    finally:
+        _now["until"] = None
 
 
 def state_word(state: str) -> str:

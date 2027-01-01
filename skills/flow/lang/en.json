@@ -320,6 +320,7 @@
   "next.empty": "👉 `/roadmap` · the plan is empty: time to plan.",
   "next.feature": "👉 `/feature` · the next of the list (or `/checklist` to choose){waiting}.",
   "next.fix": "👉 `/feature{build}` · the test of v{v} asked for a correction; {names} waits for the next test.",
+  "next.leap": "👉 `{run}` · {why}.",
   "next.hand_open": "👉 test the version and send `/test-notes` · the hand test ({ids}) is open.",
   "next.held": " 🛑 The doctor holds the close: it asks for your explicit yes (`/flow doctor`).",
   "next.pile_full": "👉 deliver before building more: the `built` pile is full.",

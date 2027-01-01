@@ -5,13 +5,13 @@ from step import engines
 from pack import split, table
 from release.asks import ASKED, inbox, waited_on
 from health.doctor import MARK, URGENT, due, exam, level
-from sources.lang import T, name as said_as
+from sources.lang import T, name as said_as, until
 from project.plan import Plan
 from project.project import Project
 from project.releases import open_rows, row_of
 from release.proof import closed_by, proof_wait, test_stage
 from step.settings import KEPT_FLAGS, PASS_FLAGS, flags_on, remedy_of
-from project.track import pointer, stretch
+from project.track import BUILT, pointer, stretch
 
 
 def _alert(call: dict) -> str:
@@ -129,7 +129,7 @@ def suggest(now: Plan) -> str:
     if leap:
         leap = _underway_first(now, leap) or leap
         return (_starts_new(now, leap) and (_doctor_hint(p) or _request_hint(p))) or \
-            (f"👉 `{leap['run']}` · {leap['why']}." if leap["run"] else f"👉 {leap['why']}.")
+            (T("next.leap", run=leap["run"], why=leap["why"]) if leap["run"] else f"👉 {leap['why']}.")
     doing, todo = now.underway(), now.planned(pl["todo"])
     step, waiting = _dev_hint(now, pl, doing, todo)
     return step or _work_hint(p, pl, doing, todo, waiting)
@@ -169,8 +169,9 @@ def _leap_step(now: Plan, one: bool = False) -> dict | None:
         if one:
             first = next((i for i in ids if now["state"][i] == "doing"), ids[0])  # finish before starting
             return _step(f"/feature {first}", False, T("leap.next", left=left), [first], kind="build")
-        return _step(f"/feature [{', '.join(ids)}] --dont-ask --release", False,
-                     T("leap.build", id=to), ids, brief=said_as("headers", "track").lower(), kind="build")
+        started = all(now["state"][i] == "doing" for i in ids)  # its plan had the yes already
+        return _step(f"/feature [{', '.join(ids)}] --dont-ask --release", False, T("leap.build", id=to), ids,
+                     brief=None if started else said_as("headers", "track").lower(), kind="build")
     ids = now["track"]["ids"]
     built = [i for i in ids[:ids.index(to) + 1] if now["state"].get(i) in ("dev", "done") and i not in now["closed_in"]]
     inside = {i for r in now["releases"] for i in r["ids"]}
@@ -188,9 +189,17 @@ def _leap_step(now: Plan, one: bool = False) -> dict | None:
 
 
 def _resumed(now: Plan, doing: list[str], why: str) -> dict:
-    """What is underway is finished first; a pack of an open release ends with the table of it, resumed or not."""
+    """What is underway is finished first; a pack of an open release ends with the table of it, and the last one composes it, resumed or not."""
     row = next(filter(None, (row_of(now, k) for k, v in now["all_packs"].items() if set(doing) & set(v["features"]))), None)
-    return {**_step(f"/feature [{', '.join(doing)}] --dont-ask", False, why, doing, kind="build"), **({"release": row["name"]} if row else {})}
+    last = bool(row) and _last(now, row["packs"], doing)
+    return {**_step(f"/feature [{', '.join(doing)}] --dont-ask" + " --release" * last, False, why + (T("auto.and_compose") if last else ""),
+                    doing, kind="build"), **({"release": row["name"]} if row else {})}
+
+
+def _last(now: Plan, packs: list[str], ids: list[str]) -> bool:
+    """These are all that is left of the packs of a release, and none of them waits for its features."""
+    features = [now["all_packs"][k]["features"] for k in packs if k in now["all_packs"]]
+    return all(features) and not any(now["state"].get(i) not in BUILT for i in now.planned(sum(features, [])) if i not in ids)
 
 
 def _starts_new(now: Plan, step: dict) -> bool:
@@ -251,16 +260,18 @@ def _wait_for_yes(st: dict, ask: "str | None", go) -> None:
         st.update(then=st["run"], run=None, stop=True, **stop)
 
 
-def next_line(now: Plan, short: bool = False) -> str:
-    """What `--next` says (the automatic step in `auto` and `semi`, the skill to run in `manual`); `short`,
-    for the workspace's column (F44): up to the first explanation, the colon or the ` · `."""
-    p = now.project
-    if p.mode in ("auto", "semi"):
-        st = auto_step(now)
-        line = T("next.auto_run", run=st["run"], why=st["why"]) if st["run"] else f"👉 {st['why']}."
-        return line.removeprefix("👉 ").split(":")[0].rstrip(".") if short else line
-    line = suggest(now)
-    return line.removeprefix("👉 ").split(" · ")[0] if short else line
+def next_line(now: Plan) -> str:
+    """What `--next` says: the automatic step in `auto` and `semi`, the skill to run in `manual`."""
+    if now.project.mode not in ("auto", "semi"):
+        return suggest(now)
+    st = auto_step(now)
+    return T("next.auto_run", run=st["run"], why=st["why"]) if st["run"] else f"👉 {st['why']}."
+
+
+def short_line(now: Plan) -> str:
+    """The same, for the workspace's column (F44): up to the first explanation, which comes after a colon or, in `manual`, a ` · `."""
+    with until(":" if now.project.mode in ("auto", "semi") else " · "):
+        return next_line(now).removeprefix("👉 ").rstrip(".")
 
 
 def _step(run, stop, why, ids=None, brief=None, kind=None) -> dict:
@@ -299,10 +310,10 @@ def _pack_step(now: Plan, todo: list[str]) -> dict:
         if not left:
             continue
         k, ids = _marked(now, r, left)
-        last = len(left) == 1
+        last = _last(now, [p for p, _ in r["packs"]], ids)
         fresh = all(now["state"].get(f, "todo") == "todo" for f in r["ids"])
-        after = T("auto.packs_after", n=len(left) - 1)
-        starts = all(now["state"].get(f, "todo") == "todo" for f in dict(r["packs"])[k])
+        after = T("auto.packs_after", n=len(left) - 1) if len(left) > 1 else ""
+        starts = all(now["state"].get(f, "todo") == "todo" for f in dict(r["packs"])[k]) or test_stage(now, todo) == "fix"  # a round of fixes asks too
         return {**_step(f"/feature [{', '.join(ids)}] --dont-ask" + (" --release" if last else ""), False,
                         T("auto.build_pack", pack=k, release=r["name"]) + (T("auto.and_compose") if last else after),
                         ids, brief=r["name"] if fresh else k if starts else None, kind="build"), "release": r["name"]}

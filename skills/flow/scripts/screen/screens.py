@@ -18,7 +18,7 @@ from project.workspace import Workspace
 from release.rc import move_problems, proof, proof_lines, users
 from health.satisfaction import satisfaction, satisfaction_line
 from step.settings import CLOSES, GROWS, STILL, WRONG, flag_warnings, preset_drift
-from step.steps import _alert, examined, next_line
+from step.steps import _alert, examined, short_line
 from project.track import pointer, track_header, track_moves, track_problems, track_table
 
 ICON = {"todo": "📋", "doing": "🔨", "built": "📦", "review": "👀", "dev": "🧪", "done": "✅"}
@@ -42,7 +42,7 @@ def workspace_table(ws: Workspace) -> list[str]:
         now = Plan.load(p)
         pl = now.piles()
         new = sum(1 for r in inbox(p) if r["status"] == ASKED)
-        nxt = next_line(now, short=True)
+        nxt = short_line(now)
         out.append(f"| {name} | {p.title} | {now['version']} | " + " | ".join(str(len(pl[k])) for k in STATES[:5])
                    + f" | {new or ''} | {count} | {nxt} |")
     out += [""] + reds if reds else []

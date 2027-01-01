@@ -784,8 +784,10 @@ class MachinesTest(unittest.TestCase):
             ["whole_graph", "size_section"],
             ["source_graph", "function_measures"],
             ["module_measures", "package_measures", "programs", "test_reach", "owing_a_test", "objects"],
-            ["layer_measures", "test_measures", "dead_code", "history", "graph_section"],
+            ["layer_measures", "test_measures", "dead_code", "history", "other_reading"],
+            ["unread"],
             ["summarize"],
+            ["graph_section"],
             ["report"],
         ])
 

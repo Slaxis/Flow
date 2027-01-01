@@ -1,6 +1,8 @@
 """Python, read with the `ast`: the name of a module, its imports, its functions and their paths."""
 import ast
 import os
+import sys
+from collections import defaultdict
 
 
 def py_module_name(root, rel):
@@ -79,28 +81,40 @@ def py_analyze(text):
                                 for n in tree.body)}
 
 
-def py_resolve(imp, importer_mod, is_pkg, index):
-    """Resolves an import to internal modules (a list of names)."""
-    name, level, names = imp
+def py_index(root, files):
+    """The files by the names they are imported by: the one of Python's rule, and the longer ones of the path, by which a folder
+    with no `__init__.py` is imported from above (F249). `paths`: the same by the whole path, where a relative import leads. A
+    name of the standard library is never of a folder with no `__init__.py`: Python finds its own first."""
+    names, paths = defaultdict(list), {}
+    for rel in files:
+        whole = dotted(rel)
+        paths[whole] = [rel]
+        name = py_module_name(root, rel)
+        names[name].append(rel)
+        parts = whole.split(".")
+        for n in range(name.count(".") + 2, len(parts) + 1):
+            if parts[-n] not in sys.stdlib_module_names:
+                names[".".join(parts[-n:])].append(rel)
+    return names, paths
+
+
+def dotted(rel):
+    """The path of a file as a name; the folder, for its `__init__.py`."""
+    parts = rel[:-3].split("/")
+    return ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
+
+
+def py_resolve(imp, rel, names, paths):
+    """The files of the repo an import leads to."""
+    name, level, wanted = imp
     if level:
-        base = importer_mod.split(".")
-        base = base if is_pkg else base[:-1]
-        base = base[: len(base) - (level - 1)] if level > 1 else base
-        full = ".".join([p for p in base + ([name] if name else []) if p])
-    else:
-        full = name
-    found = []
-    if names:
-        for n in names:
-            cand = f"{full}.{n}" if full else n
-            if cand in index:
-                found.append(cand)
+        folder = rel.split("/")[:-1]
+        if level - 1 > len(folder):  # above the repo
+            return []
+        names, name = paths, ".".join(folder[:len(folder) - level + 1] + ([name] if name else []))
+    found = [c for n in wanted or () if (c := f"{name}.{n}" if name else n) in names]
     if not found:
-        parts = full.split(".")
-        while parts:
-            cand = ".".join(parts)
-            if cand in index:
-                found.append(cand)
-                break
-            parts.pop()
-    return found
+        parts = name.split(".")
+        found = next(([c] for n in range(len(parts), 0, -1) if (c := ".".join(parts[:n])) in names), [])
+    # homonyms: it prefers the one of the same root as the importer
+    return [max(names[c], key=lambda f: len(os.path.commonprefix([f, rel]))) for c in found]

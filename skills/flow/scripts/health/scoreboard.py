@@ -43,8 +43,8 @@ def ledger(p, now: dict, base: str, ids: list[str], model: str, tests: str, kind
     if hostile is not None:
         line["hostile"] = hostile
     if kind == "feature":
-        line["why"], line["objects"] = feature_canon(p, line)  # for the screen of now, never kept
-    keep_line(p, {k: v for k, v in line.items() if k not in ("why", "objects")})
+        line["why"], line["objects"], line["unread"] = feature_canon(p, line)  # for the screen of now, never kept
+    keep_line(p, {k: v for k, v in line.items() if k not in ("why", "objects", "unread")})
     return line
 
 
@@ -115,6 +115,9 @@ def canon(p, now: dict, release: str) -> tuple[dict, dict | None]:
     return keep_line(p, line), prev
 
 
+UNREAD = ("scripts", "opened", "git")  # why something was not read: the text `canon.unread.<why>` of the language
+
+
 def blind_spots(line: dict) -> list[dict]:
     """What the canon of a release could not see (F186): the language, the file it did not find and the measures that
     may be wrong. A line written before it, or one a hand broke, has none."""
@@ -124,10 +127,20 @@ def blind_spots(line: dict) -> list[dict]:
 
 
 def blind_lines(line: dict) -> list[str]:
-    """One line per file the canon did not find, with the measures it may have wrong, in the order of the block."""
-    return [T("canon.blind", file=b["file"], language=b["language"],
-              names=", ".join(measure_name(m[0]) for m in CANON_MEASURES if m[0] in b["measures"] and m[0] not in SAME_FACT))
-            for b in blind_spots(line)]
+    """One line per thing the canon did not read, with the measures it may have wrong, or has none for (F249), in the order of
+    the block. One that could change no measure says nothing."""
+    out = []
+    for b in blind_spots(line):
+        names = ", ".join(measure_name(m[0]) for m in CANON_MEASURES if m[0] in b["measures"] and m[0] not in SAME_FACT)
+        text = f"canon.unread.{b['why']}" if b.get("why") in UNREAD else "canon.blind"
+        if names or text == "canon.blind":
+            out.append(T(text, file=b["file"], language=b["language"], names=names, reason=b.get("reason")))
+    return out
+
+
+def not_read(line: dict) -> set:
+    """The measures of this canon with no value because of something not read, and not because there is nothing to measure."""
+    return {m for b in blind_spots(line) for m in b["measures"] if isinstance(m, str) and (line.get("summary") or {}).get(m) is None}
 
 
 def _measure(x, unit: str = "n") -> str:
@@ -198,17 +211,18 @@ def score_line(q: float | None, before: float | None, same: tuple | None = None,
             + (T("canon.not_compared", names=", ".join(new), q=f"{q:.0%}") if new else ""))
 
 
-def canon_block(what: str, version: str, summary: dict, prev: dict | None) -> list[str]:
+def canon_block(what: str, version: str, summary: dict, prev: dict | None, unread: set = frozenset()) -> list[str]:
     """The canon block (F32, F33): one shape, whatever happened, when a release is composed. The
     measures from the most solid to the softest, before → now with the zone of now, and the trend since
     the release before, judged by the principle: ▲ worse, ▼ better, = the same. It is pasted as it prints,
     right above the 🔒 line of the report; the rows that got worse are the canon's notes for /test-notes.
-    The solidity prints on the first row of its group only (F37), so each weight reads as one merged cell."""
+    The solidity prints on the first row of its group only (F37), so each weight reads as one merged cell. `unread`: the
+    measures not read, which are no green (F249)."""
     since = T("canon.since", release=prev.get("release"), version=prev.get("version")) if prev else T("canon.first")
     rows, trend, zones, last = [], {"worse": 0, "better": 0, "same": 0}, {"🟢": 0, "🟡": 0, "🔴": 0}, None
     for k, _, good, unit, solid, green, red in CANON_MEASURES:
         a, b = (prev or {}).get("summary", {}).get(k), summary.get(k)
-        z = zone(b, good, green, red)
+        z = "⚪" if k in unread else zone(b, good, green, red)
         zones[z] = zones.get(z, 0) + 1
         if a is None or b is None or _measure(a, unit) == _measure(b, unit):  # as the block shows them (F39)
             how, cell = "same", "="
@@ -222,8 +236,14 @@ def canon_block(what: str, version: str, summary: dict, prev: dict | None) -> li
     return [f"#### 🔬 Canon · {what} · v{version} · {since}", "",
             T("canon.counts", worse=trend["worse"], better=trend["better"], same=trend["same"],
               green=zones["🟢"], yellow=zones["🟡"], red=zones["🔴"]), "",
-            _score_line(summary, prev.get("summary") if prev else None), "",
+            _score_line(summary, prev.get("summary") if prev else None) + unread_said(unread), "",
             T("canon.columns"), "|:-:|---|--:|:-:|", *rows]
+
+
+def unread_said(unread: set) -> str:
+    """Beside a score: how many measures it goes without, so that it never passes for a whole one."""
+    n = len(unread & {m[0] for m in CANON_MEASURES} - SAME_FACT)
+    return f" · ⚪ {T('canon.unread', n=n)}" if n else ""
 
 
 def _score_line(now: dict, before: dict | None) -> str:
@@ -237,21 +257,22 @@ def _score_line(now: dict, before: dict | None) -> str:
 def canon_delta(line: dict, prev: dict | None) -> list[str]:
     """The block of a release's canon line, against the release before."""
     blind = blind_lines(line)
-    return canon_block(line["release"], line["version"], line["summary"], prev) + ([""] + blind if blind else [])
+    return canon_block(line["release"], line["version"], line["summary"], prev, not_read(line)) + ([""] + blind if blind else [])
 
 
-def feature_canon(p, line: dict) -> tuple[str | None, dict]:
+def feature_canon(p, line: dict) -> tuple[str | None, dict, dict]:
     """The canon at the end of a batch (F32): measured now and kept in the batch's ledger line, for the block of the turn
-    (F142). A repo canon_stats cannot read: why, instead. And what the batch left out of the principles of the tree (F239)."""
+    (F142). A repo canon_stats cannot read: why, instead. What the batch left out of the principles of the tree
+    (F239), and what was not read, as the line of a release has it (F249)."""
     try:
         data = measure_canon(p, line["base"])
     except Exception as e:  # the canon never stops the batch: it is a measure, not a gate
-        return str(e) or type(e).__name__, {}
+        return str(e) or type(e).__name__, {}, {}
     summary = data["summary"]
     line["canon"] = {m[0]: summary.get(m[0]) for m in CANON_MEASURES}
     for k in ("funcs_complexity_over_10", "files_over_4k_tokens"):  # the series before T36 and F54
         line["canon"][k] = summary.get(k)
-    return None, data["objects"]
+    return None, data["objects"], {"summary": summary, "blind_spots": data["graph"].get("blind_spots")}
 
 
 # The quadrant of a release (F36): a portrait, which decides nothing: what a release in the debt asks for is said by

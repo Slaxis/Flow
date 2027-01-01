@@ -121,8 +121,7 @@ table above is stricter: two doors (`storage`, `reminders`) do not import each o
 The principles of the tree (contract, section 6), and how the language keeps them:
 
 - **Python:** one public class in each file, `loan_store.py` for `LoanStore`. A file of routes and a rule that is one calculation
-  (`late_fee.py`) are functions of one subject. `__init__.py` says what the folder is in one line, and imports nothing. Every folder has one: without it `/canon` does not
-  follow the imports, and counts 0 violations of nothing.
+  (`late_fee.py`) are functions of one subject. `__init__.py` says what the folder is in one line, and imports nothing. Every folder has one.
 - **JavaScript and TypeScript:** the same, `loan-store.ts` or `LoanStore.ts` as the framework writes it; a component is one file, and its
   parts used nowhere else stay in it. No `index.ts` that exports the folder again: it closes cycles. A framework that decides
   the place of the routes (a folder `app/` or `pages/`) keeps it: that folder is `api`, and the rest is as above.

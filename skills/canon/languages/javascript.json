@@ -1,6 +1,6 @@
 {
  "name": "javascript",
- "about": "JavaScript and TypeScript. A file depends on another when it imports it by a relative path.",
+ "about": "JavaScript and TypeScript. A file depends on another when it imports it by a relative path; the plain scripts of a page, when one uses a name another declares at its top level.",
  "extensions": [
   ".js",
   ".jsx",
@@ -41,5 +41,26 @@
   },
   "try_ext": true,
   "index": "index"
+ },
+ "page": {
+  "extensions": [
+   ".html",
+   ".htm"
+  ],
+  "declare": [
+   "(?m)^(?:async\\s+)?(?:class|const|let|var|function\\s*\\*?)\\s+([A-Za-z_$][\\w$]*)",
+   "(?<![\\w$.])(?:window|globalThis|self)\\.(?!(?:on[a-z]+|location|name|status)\\b)([A-Za-z_$][\\w$]*)\\s*=(?![=>])"
+  ],
+  "member": "(?m)^\\s*(?:(?:window|globalThis|self)\\.)?([A-Za-z_$][\\w$]*)\\.([A-Za-z_$][\\w$]*)\\s*=\\s*(?:(?:async\\s+)?function\\b|class\\b|new\\b|\\{|\\(|[A-Za-z_$][\\w$]*\\s*=>)",
+  "binds": [
+   "\\b(?:const|let|var|class|function\\s*\\*?)\\s+([A-Za-z_$][\\w$]*)",
+   "\\b(?:const|let|var)\\s*([\\[{][^=;]*?[\\]}])\\s*(?:=|\\bof\\b|\\bin\\b)",
+   "\\bfunction\\b[^(){}]*\\(([^()]*)\\)",
+   "\\(([^()]*)\\)\\s*=>",
+   "([A-Za-z_$][\\w$]*)\\s*=>",
+   "\\bcatch\\s*\\(([^()]*)\\)",
+   "(?m)^[ \\t]+(?:(?:static|async|get|set)\\s+|[#*])*(?!(?:if|for|while|switch|with|catch)\\b)[\\w$]+\\s*\\(([^()]*)\\)\\s*\\{",
+   "\\bimport\\s+([^'\\\"]*?)\\s+from\\b"
+  ]
  }
 }

@@ -11,9 +11,9 @@ SCHEMA = "canon-stats/0.1"
 
 @machine("summary")
 def summarize(info, by_kind, src_tokens, src_funcs, sccs, psccs, sdp, layers, propagation, closure_tokens, tests,
-              dead, hist, dup):
-    """The numbers the scoreboard reads, one per measure."""
-    return {"summary": {
+              dead, hist, dup, unknown):
+    """The numbers the scoreboard reads, one per measure; none where what was not read could change what it says (F249)."""
+    found = {
         "canon_tokens": sum(d["tokens"] for d in info.values() if d["kind"] in ("source", "test", "spec", "doc", "config")),
         "source_tokens": by_kind["source"]["tokens"],
         "test_tokens": by_kind["test"]["tokens"],
@@ -42,7 +42,8 @@ def summarize(info, by_kind, src_tokens, src_funcs, sccs, psccs, sdp, layers, pr
         "commits": hist.get("commits"),
         "cochange_pairs": hist.get("cochange_pairs"),
         "cross_package_commit_ratio": hist.get("cross_package_commit_ratio"),
-    }}
+    }
+    return {"summary": {k: None if k in unknown else x for k, x in found.items()}}
 
 
 @machine("size")
@@ -59,18 +60,18 @@ def size_section(info, by_kind, langs, src_tokens, top):
 
 
 @machine("graph", block=("code",))
-def graph_section(py_files, lang_used, languages, no_graph, blind_spots, parse_errors, src_graph, sedges, propagation, sccs,
+def graph_section(py_files, lang_used, languages, no_graph, unread, parse_errors, src_graph, sedges, summary, sccs,
                   psccs, modules, packages, sdp, top):
     """The section of the report on the graph of the code."""
     return {"graph": {
         "languages_analyzed": sorted(({"python"} if py_files else set()) | set(lang_used)),
         "languages_without_graph": no_graph,
-        "blind_spots": blind_spots,
+        "blind_spots": unread,
         "language_files": {l["name"]: l["source_file"] for l in languages if l["name"] in lang_used},
         "parse_errors": parse_errors,
         "source_modules": len(src_graph),
         "internal_edges": sum(len(v) for v in sedges.values()),
-        "propagation_cost": propagation,
+        "propagation_cost": summary["propagation_cost"],
         "module_cycles": sccs[:top],
         "package_cycles": psccs[:top],
         "most_depended_on": sorted(modules, key=lambda m: -m["ca"])[:top],
@@ -83,7 +84,8 @@ def graph_section(py_files, lang_used, languages, no_graph, blind_spots, parse_e
 
 @machine("report")
 def report(root, summary, size, graph, layers, function_view, tests, dup, dead, objects, hist, top):
-    """The whole report, in the order it is written."""
+    """The whole report, in the order it is written; what the summary does not know, no section says."""
+    layers = {**layers, **({"violations": summary["layer_violations"]} if layers["declared"] else {})}
     return {"report": {
         "schema": SCHEMA,
         "root": root,
@@ -95,7 +97,7 @@ def report(root, summary, size, graph, layers, function_view, tests, dup, dead, 
         "graph": graph,
         "layers": layers,
         "functions": function_view,
-        "tests": tests,
+        "tests": {**tests, "reached_ratio": summary["reached_by_tests_ratio"]},
         "duplication": dup,
         "dead_code_candidates": dead[:top],
         "objects": objects,

@@ -385,14 +385,14 @@ line, in one direction (`.flow/layers.toml` says it, and a test holds it):
 
 ```
 canon_stats.py            the command line; the list of the machines, in their order; analyze
-canon/machines/           the machines, one file per thing measured: reading, code, objects, tests, history, report
-canon/languages.py ids.py git.py what reads a repo through the files below
+canon/machines/           the machines, one file per thing measured: reading, code, objects, tests, history, unread, report
+canon/languages.py ids.py git.py names.py pages.py what reads a repo through the files below
 canon/board.py            Machine, machine, pipeline, run_machines: it imports nothing of the canon
 canon/files.py stats.py graph.py python.py layers.py    one thing of a repo each
 ```
 
 `Machine` is one class, frozen: a name, what runs, what it reads, what it writes, its blocks. `@machine(...)` makes one
-of a function, so there are twenty-one instances and no subclass: the machines differ in their data and in one function. A
+of a function, so there are twenty-four instances and no subclass: the machines differ in their data and in one function. A
 machine never sees the board: it is called with what it reads, so it cannot read what it did not declare. One that has to
 keep something between runs (the measure kept per file of T85, one measure over two blocks of F158) becomes a subclass, and
 the pipeline does not notice [P]. The list of the machines lives in `canon_stats.py` and `canon/__init__.py` imports
@@ -404,6 +404,15 @@ cycle in itself. No file of the package passes 4k tokens. What `/canon` prints d
 A file with no code of its own (a docstring, comments, nothing) leaves the count of what the tests must reach: the recipe asks for an
 `__init__.py` that says what its folder is, and a new app with all its code tested read 56% and was told to test. One statement, an import too, and the file counts. It
 still counts in the number of files, in the mass and in the propagation [P].
+
+### What was not read is said (F249)
+
+The canon read nothing where it could not read, and called it a number: a repo git refuses to open had "no commits", a package with no
+`__init__.py` had no import, a page of plain `<script>` tags had 0% of tests and dead files. Decision 0031: it reads more where the
+standard library reads it safely (the imports of a folder with no `__init__.py`, by the path; the scripts of a page, by the names one
+declares and the others use, in `canon/pages.py` and `canon/names.py`, with the patterns in the `page` block of the language), and where it still cannot, the
+machine `unread` measures again with every link there may be: a measure that would change zone has no value, and `graph.blind_spots`
+says why.
 
 ## 8. The workspace
 

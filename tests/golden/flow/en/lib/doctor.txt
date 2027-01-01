@@ -1,21 +1,29 @@
 ### 🩺 Flow doctor · 🧮 Contas · v0.2.0
 
-✅ **quiet** · 1 release measured
+⚪ **quiet in what was read** · 1 release measured
 
 Limits of this project: 💊 1.5 · ⚠️ 2.5 · 🛑 3.5 (the standard is 💊 1 · ⚠️ 2 · 🛑 3).
 
 - ⚪ `project.godot` not found: the names gdscript takes from it were left out. May be wrong: cycles, propagation, test coverage, dead code, mass (median), mass (p90). Say where they are in `.claude/canon/languages/gdscript.json`
+- ⚪ the files that the page `painel/index.html` loads work together, and I could not see how. Not measured: cycles, propagation, mass (median), mass (p90)
+- ⚪ git did not open this project (detected dubious ownership in repository), so its history was not read. Not measured: cross commits. Files that git leaves out may have been counted
 - ⚪ no remedy is asked by test coverage, dead code while that lasts: without those names they can only look worse than they are
+- ⚪ no remedy is asked by cycles, propagation, cross commits, mass (median), mass (p90): they were not read, and nobody knows how they are
 
 **📋 Dossier**
 
 | Measure | Solidity | History | Now | Urgency | Level |
 |---|:-:|---|:-:|:-:|:-:|
+| cycles | ●●●●● | `·` | — ⚪ | — | ⚪ |
+| propagation | ●●●○○ | `·` | — ⚪ | — | ⚪ |
+| cross commits | ●●●○○ | `·` | — ⚪ | — | ⚪ |
 | test coverage | ●●○○○ | `·` | 58% ⚪ | — | ⚪ |
 | dead code | ●●○○○ | `·` | 4 ⚪ | — | ⚪ |
-| **score of the canon** | | `▂` | 82% | | |
+| mass (median) | ●○○○○ | `·` | — ⚪ | — | ⚪ |
+| mass (p90) | ●○○○○ | `·` | — ⚪ | — | ⚪ |
+| **score of the canon** | | `▅` | 49% | | |
 
-`0.2.0` → `0.2.0` · a tall bar is far from green · `·` was not measured · no alert in these releases: cycles, propagation, cross commits, complexity excess, mass (median), mass (p90)
+`0.2.0` → `0.2.0` · a tall bar is far from green · `·` was not measured · no alert in these releases: complexity excess
 
 **📜 Episodes**
 

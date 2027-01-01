@@ -156,7 +156,7 @@ from project.version import versions_in
 from project.workspace import WORKSPACE, Workspace
 from release.rc import proof, proof_lines, verdict_lines, verdicts
 from health.satisfaction import counts, hand_test, instruction_quality, notes_line, parse_notes, quality_line, satisfaction, satisfaction_line
-from health.scoreboard import CANON_MEASURES, canon, canon_delta, ledger, quadrant_table, quadrants
+from health.scoreboard import CANON_MEASURES, blind_lines, canon, canon_delta, ledger, quadrant_table, quadrants
 from screen.screens import briefing, details, doctor_lines, header, prepare_auto, repo_warning, top, warnings, workspace_table
 from step.settings import (DELEGATE, EVERY_MODE, KEPT_FLAGS, PASS_FLAGS, PRESETS, RELEASE, REMEDY_WORDS, TYPED_ONLY, effort_of, flag_words,
                       flags_on, flags_table, keep_flags, keep_member, preset, refused, remedy_of, remedy_said, remedy_to_keep)
@@ -467,10 +467,10 @@ def cmd_ledger(args, now: Plan) -> None:
     line = ledger(p, now, args.ledger, ids, args.model, args.tests, args.kind, found,
                   {"mode": p.mode, "effort": effort_of(p, args.effort), "flags": built_with(flags_on(p, typed, args.effort), typed),
                    "high": args.high, **turn})
-    why, objects = line.pop("why", None), line.pop("objects", {})
+    why, objects, unread = line.pop("why", None), line.pop("objects", {}), line.pop("unread", {})
     print(json.dumps(line, ensure_ascii=False, default=int))
-    print("\n" + ("\n".join(turn_block(line, before, now["names"], why)) if args.kind == "feature" else energy_line(line)))
-    if mixed := object_lines(objects):
+    print("\n" + ("\n".join(turn_block(line, before, now["names"], why, unread)) if args.kind == "feature" else energy_line(line)))
+    if mixed := blind_lines(unread) + object_lines(objects):
         print("\n" + "\n".join(mixed))
 
 

@@ -128,11 +128,25 @@ def follow(commits, files):
             for c in commits if len(c["parents"]) < 2]
 
 
+def why_refused(root):
+    """Why git does not open a repo that is there (its folder is of another user, git is not installed), in its first line;
+    None when it does. A repo it refuses is not one with no commits (F249)."""
+    try:
+        r = subprocess.run(["git", "-C", root, "rev-parse", "--git-dir"], capture_output=True)
+    except OSError as e:
+        return f"git did not run: {e}"
+    said = r.stderr.decode("utf-8", "replace").strip().splitlines()
+    return (said[0].removeprefix("fatal: ") if said else f"git ended with {r.returncode}") if r.returncode else None
+
+
 def git_history(root, files, top, code=None, program_of=None):
     """`program_of`: the folder of the program of a file, for the files of one; the folders of a program are one package (T103)."""
     package = lambda f: (program_of or {}).get(f) or package_of(f)
     if not os.path.isdir(os.path.join(root, ".git")):
         return {"available": False, "reason": "not a git repository"}
+    refused = why_refused(root)
+    if refused:
+        return {"available": False, "refused": True, "reason": refused}
     head = subprocess.run(["git", "-C", root, "rev-parse", "--verify", "-q", "HEAD"], capture_output=True)
     if head.returncode != 0:
         return {"available": True, "commits": 0}
@@ -140,7 +154,7 @@ def git_history(root, files, top, code=None, program_of=None):
         r = subprocess.run(["git", "-C", root, "log", "--date-order", "-M", "--numstat", "-z", "--format=@@%H %ct %P"],
                            capture_output=True, check=True)
     except (OSError, subprocess.CalledProcessError) as e:
-        return {"available": False, "reason": f"git log failed: {e}"}
+        return {"available": False, "refused": True, "reason": f"git log failed: {e}"}
     fileset = set(files)
     commits = follow(read_log(r.stdout.decode("utf-8", "replace")), fileset)
     if not commits:

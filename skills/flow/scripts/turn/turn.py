@@ -9,7 +9,7 @@ import re
 from ledger.energy import measured as costed, per_feature, short, unweighed
 from sources.lang import T
 from health.satisfaction import face, pooled
-from health.scoreboard import CANON_EPS, CANON_MEASURES, SAME_FACT, _measure, canon_score, measured
+from health.scoreboard import CANON_EPS, CANON_MEASURES, SAME_FACT, _measure, canon_score, measured, not_read, unread_said
 
 # The energy of a feature against the usual of the project: up to CLOSE times it 🟢, up to FAR times 🟡, above it 🔴. With
 # fewer than ENOUGH features measured there is no usual yet.
@@ -113,14 +113,16 @@ def _pleased(before: list[dict]) -> str:
     return f"S̄ {face(sat['S'])} {sat['S']:.2f}" if sat else f"S̄ ⚪ {T('turn.no_score')}"
 
 
-def turn_block(line: dict, before: list[dict], names: dict, why: str | None = None) -> list[str]:
+def turn_block(line: dict, before: list[dict], names: dict, why: str | None = None, unread: dict | None = None) -> list[str]:
     """`before`: the ledger as it was when this line was written; `names`: what each id is called in the checklist;
-    `why`: what the canon answered when it could not measure."""
+    `why`: what the canon answered when it could not measure; `unread`: what it did not read (F249)."""
+    project = _canon(line, before, why)
+    left = unread_said(not_read(unread or {}))
     now = line["version"]
     was = next((l["version"] for l in reversed(before) if l.get("kind") in ("feature", "release") and l.get("version")), now)
     rows = [("📥", T("turn.asked"), _asked(line["ids"], names), ""), ("🔨", T("turn.change"), _changed(line), ""),
             ("⚡", T("turn.energy"), *_energy(line, before)), ("🥊", T("turn.review"), *_review(line.get("hostile"))),
-            ("🧪", T("turn.tests"), *_tests(line.get("tests"))), ("🔬", T("turn.project"), *_canon(line, before, why)),
+            ("🧪", T("turn.tests"), *_tests(line.get("tests"))), ("🔬", T("turn.project"), project[0] + left, project[1].replace("🟢", "⚪") if left else project[1]),
             ("🏄", T("turn.satisfaction"), T("turn.your_turn"), _pleased(before))]
     # the project that moved, by its own title: the wave is of Flow alone (F194)
     title = _plain(line.get("project") or "")
